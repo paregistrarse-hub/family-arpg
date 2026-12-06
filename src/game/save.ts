@@ -1,5 +1,5 @@
 import {
-  ENEMY_LIFE, ENEMY_RADIUS, ENEMY_SPAWNS, MAX_LIFE, MAX_MANA, PARTY, PLAYER_RADIUS,
+  CELL, HEIGHT, WIDTH, ENEMY_LIFE, ENEMY_RADIUS, ENEMY_SPAWNS, MAX_LIFE, MAX_MANA, PARTY, PLAYER_RADIUS,
   canOccupy, type Point,
 } from './arena.ts'
 import { ENEMIES, ENEMY_ORDER, type EnemyId } from '../content/combat.ts'
@@ -57,6 +57,25 @@ export function combatRound(count: number, archetype?: EnemyId, previous?: Round
         archetype: archetype ?? ENEMY_ORDER[index % ENEMY_ORDER.length]! }
     }),
   }
+}
+
+export const STRESS_ENEMY_COUNTS = [12, 30, 60, 100] as const
+export type StressEnemyCount = typeof STRESS_ENEMY_COUNTS[number]
+
+export function stressRound(players: number, count: StressEnemyCount): RoundState {
+  const round = combatRound(players)
+  const positions: Point[] = []
+  for (let y = CELL / 2; y < HEIGHT; y += CELL) {
+    for (let x = CELL / 2; x < WIDTH; x += CELL) {
+      if (canOccupy({ x, y }, ENEMY_RADIUS) &&
+          PARTY.every(({ spawn }) => Math.hypot(x - spawn.x, y - spawn.y) >= 90)) positions.push({ x, y })
+    }
+  }
+  round.enemies = Array.from({ length: count }, (_, index) => ({
+    ...positions[Math.floor((index + 0.5) * positions.length / count)]!,
+    life: ENEMY_LIFE, archetype: ENEMY_ORDER[index % ENEMY_ORDER.length]!,
+  }))
+  return round
 }
 
 function bounded(value: unknown, min: number, max: number): value is number {

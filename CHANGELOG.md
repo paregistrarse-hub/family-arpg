@@ -7,6 +7,7 @@
 - 32 habilidades, equipamiento de un básico y un especial, hitos de nivel e indicador de experiencia.
 - Laboratorio con nivel, especie, clase, atributos y habilidades simulados. Guardado v4 con migración de las versiones anteriores.
 - Auditoría técnica con correcciones de restauración y transacciones de guardado, colisiones en bordes y optimización de la arena. Pruebas de regresión, medición reproducible y controles de CI documentados.
+- Monitor opcional de rendimiento en el laboratorio y escenarios de estrés de 12, 30, 60 y 100 enemigos para uno a tres participantes.
 
 ## [0.3] — combate y habilidades
 

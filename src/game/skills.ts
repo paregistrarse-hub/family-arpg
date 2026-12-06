@@ -53,6 +53,10 @@ export class Skills {
     private report: (event: string) => void, private forceCritical: () => boolean,
     private canLand: (player: Player, at: Point) => boolean) {}
 
+  get activeEntities(): number {
+    return this.projectiles.length + this.areas.length + this.companions.length
+  }
+
   get companions() { return this.allies.map(ally => ally.actor).filter(actor => actor.alive) }
 
   attack(player: Player, enemies: readonly Enemy[], kind: AttackKind, time: number): boolean {

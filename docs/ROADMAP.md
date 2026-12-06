@@ -6,7 +6,7 @@
 | 0.2 | Núcleo | Perfiles, selección de dispositivos/personajes, 4 especies y 4 clases, persistencia versionada; conservar arena y controles |
 | 0.3 | Combate | Clases diferenciadas, pasivas raciales, apuntado semiautomático, enemigos, resurrección y cooperación |
 | 0.4 | Progresión | XP, niveles, atributos, desbloqueos en 1/5/20/40, asignación de puntos |
-| 0.5 | Equipamiento y botín | 9 ranuras, inventario, rarezas, atributos, conjuntos, legendarios e intercambio |
+| 0.5 | Equipamiento y botín | Revisión de escalabilidad de la persistencia completada antes de incorporar el inventario. 9 ranuras, inventario, rarezas, atributos, conjuntos, legendarios e intercambio. |
 | 0.6 | Aldea y economía | Comerciantes, mejoras, encantamientos, materiales, almacén, portales |
 | 0.7 | Bosque encantado | Primer mundo completo con 5 fases, minijefes/jefe y 3 desafíos; ARPG jugable a pequeña escala |
 | 0.8 | Audiovisual | Sprites y equipo visible, efectos, animaciones, música, sonidos y optimización |
@@ -21,3 +21,7 @@ Cada versión puede dividirse en PRs pequeñas. Validar funcionalidad, regresion
 - 0.2c: exportación/importación, recuperación, pruebas y validación de la versión integrada.
 
 No implementar todavía efectos raciales, árbol de habilidades, inventario, XP ni mundos completos; pertenecen a versiones posteriores. La separación propuesta es operativa, no una nueva decisión de diseño.
+
+## Requisito previo al inventario de v0.5
+
+Completar la revisión de escalabilidad de IndexedDB antes de incorporar el inventario. Medir tamaño, cuota y latencia de lectura y escritura con partidas representativas y con inventarios sintéticos de 30 objetos por personaje. Documentar la decisión de almacenamiento y sus límites. Si se requiere migración, verificar que conserva partidas, equipos ordenados y la atomicidad de progreso y recompensas. Verificar exportación, restauración y recuperación con el volumen previsto. [DT-01](TECHNICAL_DEBT.md#deuda-técnica-de-wildverse)

@@ -11,7 +11,7 @@ import { Skills, floatText } from './skills.ts'
 import { Enemy } from './enemy.ts'
 import { Navigation } from './navigation.ts'
 import { Player } from './player.ts'
-import { combatRound, freshRound, type RoundRewards, type RoundState } from './save.ts'
+import { combatRound, freshRound, stressRound, type RoundRewards, type RoundState, type StressEnemyCount } from './save.ts'
 import type { Command } from '../input/controls.ts'
 import type { Character } from '../domain/roster.ts'
 
@@ -33,10 +33,17 @@ export interface ArenaView {
   save: SaveStatus
 }
 
+export interface LaboratoryOptions {
+  archetype?: EnemyId
+  stressEnemies?: StressEnemyCount
+  critical: boolean
+  report: (event: string) => void
+}
+
 interface ArenaOptions {
   characters: readonly (Character | undefined)[]
   round?: RoundState
-  laboratory?: { archetype?: EnemyId; critical: boolean; report: (event: string) => void }
+  laboratory?: LaboratoryOptions
   commands: () => readonly Command[]
   save: (round: RoundState) => Promise<boolean>
 }
@@ -286,7 +293,16 @@ export class ArenaScene extends Phaser.Scene {
     })
   }
 
+  get activeEntities(): number {
+    return this.players.filter(player => player.alive).length +
+      this.enemies.filter(enemy => enemy.alive).length +
+      (this.enemyAI?.reinforcements.filter(enemy => enemy.alive).length ?? 0) +
+      (this.skills?.activeEntities ?? 0)
+  }
+
   private checkpoint(): RoundState {
+    const count = this.options.laboratory?.stressEnemies
+    if (count) return stressRound(this.options.characters.length, count)
     return this.modern ? combatRound(this.options.characters.length, this.options.laboratory?.archetype)
       : freshRound(this.options.characters.length)
   }

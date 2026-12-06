@@ -62,6 +62,8 @@ Mira hacia el enemigo para apuntar. El juego busca el objetivo visible más cerc
 
 Desde **Formar equipo**, entra en **Laboratorio de combate** con cualquier combinación de clase y especie. En la pausa puedes cargar el encuentro completo o un arquetipo aislado y activar críticos garantizados. Abre **Progresión de prueba** para elegir nivel, especie, clase, atributos y habilidades simulados de cada participante. Pulsa **Aplicar escenario** para probarlos. El panel registra daño, recuperación de maná por impacto, pasivas e invocaciones. También muestra el escalado del equipo y el maná actual de cada jugador. La práctica se ejecuta en una sesión separada.
 
+En la pausa del laboratorio puedes activar el **Monitor de rendimiento** y elegir una carga de **12, 30, 60 o 100 enemigos** en **Escenario de prueba**. El número de participantes se elige al formar el equipo. Sigue el [protocolo de medición a 1080p](docs/TECHNICAL_AUDIT.md#medición-con-gpu-real-a-1080p).
+
 ### Guardado y copias
 
 Los perfiles, personajes, calibraciones y rondas se guardan automáticamente en IndexedDB. Cada equipo ordenado tiene su propia ronda. **Continuar partida** preselecciona el último equipo registrado. Si el mismo navegador conserva la ronda v0.1, **Arena del prototipo v0.1** permite continuarla con sus personajes genéricos. Los datos originales de `localStorage` permanecen disponibles. Los personajes de copias tempranas de v0.2 se convierten de lobo a tigre y de zorro a mono, conservando el resto de sus datos.

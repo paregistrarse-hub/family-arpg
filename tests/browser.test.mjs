@@ -682,3 +682,60 @@ test('un cierre abrupto del renderizador conserva el último guardado confirmado
     await replacement.close()
   })
 })
+
+test('el monitor y las cuatro cargas de estrés se limitan al laboratorio', async () => {
+  await scenario(async page => {
+    await page.locator('#open-profiles').click()
+    await createProfile(page, 'Pruebas de rendimiento')
+    await createCharacter(page, 'Bruma', 'tiger', 'mage')
+    await createCharacter(page, 'Río', 'monkey', 'archer')
+    await createCharacter(page, 'Ascua', 'dragon', 'summoner')
+    const before = await saved(page)
+    await page.keyboard.press('Escape')
+    await page.locator('#open-party').click()
+    await page.locator('#party-size').selectOption('3')
+    await page.locator('#enter-laboratory').click()
+    await ready(page)
+    const monitor = page.locator('#laboratory-monitor')
+    const output = page.locator('#laboratory-performance')
+    assert.ok(await output.isHidden())
+    for (const count of [12, 30, 60, 100]) {
+      await page.keyboard.press('Escape')
+      await page.getByLabel('Escenario de prueba').selectOption('stress-' + count)
+      if (count === 100) {
+        assert.equal(await monitor.getAttribute('aria-pressed'), 'false')
+        await monitor.click()
+        assert.equal(await monitor.getAttribute('aria-pressed'), 'true')
+      }
+      await page.locator('#laboratory-apply').click()
+      await page.waitForFunction(count => document.querySelector('#enemies').textContent === String(count), count)
+      await page.locator('#laboratory-scale').filter({ hasText: count + ' enemigos iniciales' }).waitFor()
+    }
+    await output.filter({ hasText: /[\d,]+ FPS medios · [\d,]+ ms\/fotograma · 103 entidades activas/ }).waitFor()
+    const sample = await output.textContent()
+    for (const value of sample.matchAll(/([\d,]+) (?:FPS|ms)/g)) assert.ok(Number(value[1].replace(',', '.')) > 0)
+    await page.keyboard.down('j')
+    try {
+      await page.locator('#arena-message').waitFor({ state: 'hidden' })
+    } finally {
+      await page.keyboard.up('j')
+    }
+
+    await page.keyboard.press('Escape')
+    await monitor.click()
+    assert.ok(await output.isHidden())
+    await monitor.click()
+    await page.locator('#leave-arena').click()
+    await page.locator('#open-party').waitFor()
+    assert.deepEqual(await saved(page), before)
+
+    await page.locator('#open-party').click()
+    await page.locator('#enter-arena').click()
+    await ready(page)
+    await page.waitForFunction(() => document.querySelector('#enemies').textContent === '12')
+    await page.keyboard.press('Escape')
+    assert.ok(await monitor.isHidden())
+    assert.ok(await output.isHidden())
+    assert.equal(await monitor.getAttribute('aria-pressed'), 'false')
+  })
+})

@@ -1,10 +1,10 @@
 import Phaser from 'phaser'
-import { ENEMIES, ENEMY_ORDER, type EnemyId } from '../content/combat.ts'
+import { ENEMIES, ENEMY_ORDER } from '../content/combat.ts'
 import { cooperativeScale } from '../domain/combat.ts'
 import { HEIGHT, WIDTH } from './arena.ts'
-import { ArenaScene } from './arena-scene.ts'
+import { ArenaScene, type LaboratoryOptions } from './arena-scene.ts'
 import { partyKey, type Device, type Participant } from '../domain/party.ts'
-import type { RoundState } from './save.ts'
+import { STRESS_ENEMY_COUNTS, type RoundState } from './save.ts'
 import type { Controls } from '../input/controls.ts'
 import { recordRound } from '../persistence/schema.ts'
 import type { SaveSession } from '../persistence/repository.ts'
@@ -16,13 +16,20 @@ export class ArenaRuntime {
   private game?: Phaser.Game
   private arena?: ArenaScene
   private timer?: number
-  private laboratory?: { archetype?: EnemyId; critical: boolean; report: (event: string) => void }
+  private laboratory?: LaboratoryOptions
+  private monitor = find('#laboratory-monitor')
+  private performanceReadout = find('#laboratory-performance')
+  private sampleStart?: number
+  private sampleFrames = 0
   private messages: string[] = []
   private host = find('#game')
 
   constructor(private controls: Controls, private saves: SaveSession) {
     const enemy = find<HTMLSelectElement>('#laboratory-enemy')
-    enemy.replaceChildren(new Option('Encuentro completo', ''), ...ENEMY_ORDER.map(id => new Option(ENEMIES[id].name, id)))
+    enemy.replaceChildren(new Option('Encuentro completo', ''),
+      ...ENEMY_ORDER.map(id => new Option(ENEMIES[id].name, id)),
+      ...STRESS_ENEMY_COUNTS.map(count => new Option(`Estrés · ${count} enemigos`, `stress-${count}`)))
+    this.monitor.addEventListener('click', () => this.setMonitor(this.monitor.getAttribute('aria-pressed') === 'false'))
     const critical = find('#laboratory-critical')
     critical.addEventListener('click', () => {
       if (!this.laboratory) return
@@ -32,7 +39,10 @@ export class ArenaRuntime {
     })
     find('#laboratory-apply').addEventListener('click', () => {
       if (!this.laboratory) return
-      this.laboratory.archetype = enemy.value ? enemy.value as EnemyId : undefined
+      const count = STRESS_ENEMY_COUNTS.find(count => enemy.value === `stress-${count}`)
+      this.laboratory.stressEnemies = count
+      this.laboratory.archetype = ENEMY_ORDER.find(id => id === enemy.value)
+      this.resetSample()
       this.messages = []
       find('#combat-log').replaceChildren()
       this.arena?.restartRound()
@@ -40,11 +50,13 @@ export class ArenaRuntime {
     })
     window.addEventListener('pagehide', () => { void this.arena?.persist() })
     document.addEventListener('visibilitychange', () => {
+      this.resetSample()
       if (document.hidden) void this.arena?.persist()
     })
     this.host.addEventListener('pointerdown', () => this.focus())
     for (const selector of ['#restart', '#play-again']) {
       find(selector).addEventListener('click', () => {
+        this.resetSample()
         this.arena?.restartRound()
         this.focus()
       })
@@ -86,8 +98,6 @@ export class ArenaRuntime {
       critical.setAttribute('aria-pressed', 'false')
       critical.textContent = 'Forzar críticos: no'
       find('#combat-log').replaceChildren()
-      const scale = cooperativeScale(characters.length)
-      find('#laboratory-scale').textContent = `${characters.length} participantes · Vida enemiga ${Math.round(scale.life * 100)} % · Daño ${Math.round(scale.damage * 100)} % · Cantidad ${Math.round(scale.quantity * 100)} %`
     }
     const save = (next: RoundState) => this.saves.update(recordRound(this.saves.data, ids, next))
 
@@ -99,12 +109,19 @@ export class ArenaRuntime {
     ]
 
     const hud = createHud(characters)
+    const scale = cooperativeScale(characters.length)
     this.controls.suspend(false)
     this.arena = new ArenaScene({
       characters, round, save, laboratory: this.laboratory, commands: () => devices().map(device => this.controls.command(device)),
     }, view => {
       hud.show(view)
-      if (laboratory) {
+      if (this.laboratory) {
+        const { stressEnemies, archetype } = this.laboratory
+        const quantity = stressEnemies ? `${stressEnemies} enemigos iniciales` :
+          archetype ? '1 enemigo inicial' : `Cantidad ${Math.round(scale.quantity * 100)} %`
+        const summary = `${characters.length} participantes · Vida enemiga ${Math.round(scale.life * 100)} % · Daño ${Math.round(scale.damage * 100)} % · ${quantity}`
+        const scenario = find('#laboratory-scale')
+        if (scenario.textContent !== summary) scenario.textContent = summary
         const description = `Maná por jugador: ${view.mana.map(mana => Math.floor(mana)).join(' / ')} · Aliados invocados: ${view.summons}`
         const state = find('#laboratory-state')
         if (state.textContent !== description) state.textContent = description
@@ -135,6 +152,39 @@ export class ArenaRuntime {
     this.focus()
   }
 
+  private resetSample(): void {
+    this.sampleStart = undefined
+    this.sampleFrames = 0
+  }
+
+  private setMonitor(enabled: boolean): void {
+    if (!this.laboratory || !this.game) return
+    const event = Phaser.Core.Events.POST_RENDER
+    this.game.events.off(event, this.sampleFrame)
+    this.resetSample()
+    this.performanceReadout.hidden = !enabled
+    this.performanceReadout.textContent = enabled ? 'Midiendo rendimiento…' : ''
+    this.monitor.setAttribute('aria-pressed', String(enabled))
+    if (enabled) this.game.events.on(event, this.sampleFrame)
+  }
+
+  private sampleFrame = (_renderer: unknown, time: number): void => {
+    if (!this.arena?.scene.isActive() || document.hidden) return
+    if (this.sampleStart === undefined) {
+      this.sampleStart = time
+      return
+    }
+    const duration = time - this.sampleStart
+    this.sampleFrames++
+    if (duration < 1000) return
+    const ms = duration / this.sampleFrames
+    const format = (value: number) => value.toLocaleString('es', { maximumFractionDigits: 1 })
+    this.performanceReadout.textContent =
+      `${format(1000 / ms)} FPS medios · ${format(ms)} ms/fotograma · ${this.arena.activeEntities} entidades activas`
+    this.sampleStart = time
+    this.sampleFrames = 0
+  }
+
   private report(event: string): void {
     this.messages.unshift(event)
     this.messages.splice(8)
@@ -150,6 +200,7 @@ export class ArenaRuntime {
   }
 
   pause(paused: boolean): void {
+    this.resetSample()
     this.controls.suspend(paused || !this.active)
     if (!this.arena?.scene || !this.game?.isBooted) return
     if (paused) {
@@ -164,6 +215,7 @@ export class ArenaRuntime {
   async stop(): Promise<void> {
     if (!this.game || !this.arena) return
     const game = this.game
+    this.setMonitor(false)
     this.controls.suspend(true)
     this.arena.scene?.pause()
     await this.arena.persist()
