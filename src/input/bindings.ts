@@ -2,7 +2,8 @@ import { isRecord } from '../storage.ts'
 
 export const DIRECTIONS = ['up', 'right', 'down', 'left'] as const
 export const ATTACKS = ['basic', 'special'] as const
-export const ACTIONS = [...DIRECTIONS, ...ATTACKS] as const
+export const MENU_ACTIONS = ['pause'] as const
+export const ACTIONS = [...DIRECTIONS, ...ATTACKS, ...MENU_ACTIONS] as const
 
 export type Direction = typeof DIRECTIONS[number]
 export type Action = typeof ACTIONS[number]
@@ -24,6 +25,7 @@ export interface Profile {
   dpad?: DirectionBindings
   stick?: DirectionBindings
   attacks?: AttackBindings
+  menu?: Record<typeof MENU_ACTIONS[number], Binding>
 }
 
 export const AXIS_THRESHOLD = 0.5
@@ -101,6 +103,7 @@ export function parseProfile(value: unknown): Profile {
     dpad: hasBindings(value.dpad, DIRECTIONS) ? value.dpad : undefined,
     stick: hasBindings(value.stick, DIRECTIONS) ? value.stick : undefined,
     attacks: hasBindings(value.attacks, ATTACKS) ? value.attacks : undefined,
+    menu: hasBindings(value.menu, MENU_ACTIONS) ? value.menu : undefined,
   }
 }
 
@@ -109,7 +112,7 @@ function button(index: number): Binding {
 }
 
 const STANDARD_DPAD: DirectionBindings = { up: button(12), right: button(15), down: button(13), left: button(14) }
-const STANDARD_ATTACKS: AttackBindings = { basic: button(0), special: button(2) }
+const STANDARD_ATTACKS: AttackBindings = { basic: button(0), special: button(1) }
 
 export function readPad(pad: RawPad, profile: Profile, standard: boolean) {
   function pressed(action: Direction, axis: number, sign: 1 | -1): boolean {
@@ -123,6 +126,7 @@ export function readPad(pad: RawPad, profile: Profile, standard: boolean) {
     x: Number(pressed('right', 0, 1)) - Number(pressed('left', 0, -1)),
     y: Number(pressed('down', 1, 1)) - Number(pressed('up', 1, -1)),
     basic: !!attacks && isActive(pad, attacks.basic),
-    special: !!attacks && isActive(pad, attacks.special),
+    special: (!!attacks && isActive(pad, attacks.special)) ||
+      (standard && !profile.attacks && isActive(pad, button(2))),
   }
 }

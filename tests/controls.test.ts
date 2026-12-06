@@ -11,6 +11,7 @@ test('lee diagonales, ambos ataques y la zona muerta del mapeo estándar', () =>
   assert.deepEqual(readPad(raw([0.1, -0.2]), {}, true), { x: 0, y: 0, basic: false, special: false })
   assert.deepEqual(readPad(raw([0, 0], 12, 15, 0), {}, true), { x: 1, y: -1, basic: true, special: false })
   assert.deepEqual(readPad(raw([-0.8, 0.9], 2), {}, true), { x: -1, y: 1, basic: false, special: true })
+  assert.deepEqual(readPad(raw([0, 0], 1), {}, true), { x: 0, y: 0, basic: false, special: true })
   assert.deepEqual(readPad(raw([-0.8, 0.9], 0), {}, false), { x: 0, y: 0, basic: false, special: false })
 })
 

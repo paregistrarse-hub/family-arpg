@@ -1,64 +1,115 @@
-import Phaser from 'phaser'
-import { HEIGHT, WIDTH } from './game/arena.ts'
-import { ArenaScene } from './game/arena-scene.ts'
-import { Controls, PAD_SLOTS } from './input/controls.ts'
+import { ArenaRuntime } from './game/runtime.ts'
+import { Controls } from './input/controls.ts'
+import { SaveSession } from './persistence/repository.ts'
+import type { Participant } from './domain/party.ts'
+import type { DevicePreference } from './domain/roster.ts'
 import { setupDiagnostics } from './ui/diagnostics.ts'
 import { find } from './ui/dom.ts'
-import { createHud } from './ui/hud.ts'
+import { setupNavigation } from './ui/navigation.ts'
+import { setupParty } from './ui/party-menu.ts'
+import { paintHome } from './ui/portraits.ts'
+import { setupProfiles } from './ui/profiles.ts'
+import { setupSaveMenu } from './ui/save-menu.ts'
+import { setupScreenKeyboard } from './ui/screen-keyboard.ts'
 import './style.css'
+import './ui/menu.css'
 
-const host = find('#game')
-const controls = new Controls()
-const hud = createHud()
-const arena = new ArenaScene(controls, hud.show)
+const saves = await SaveSession.open()
+const controls = new Controls(saves.data.calibrations, calibrations => saves.update({ ...saves.data, calibrations }))
+const arena = new ArenaRuntime(controls, saves)
+const notice = find('#menu-notice')
+const pause = find<HTMLDialogElement>('#arena-menu')
+const home = find('#open-party')
+let returning = false
 
-new Phaser.Game({
-  type: Phaser.AUTO,
-  parent: host,
-  width: WIDTH,
-  height: HEIGHT,
-  scene: [arena],
-  banner: false,
-  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-  physics: { default: 'arcade', arcade: { gravity: { x: 0, y: 0 } } },
-  input: { keyboard: false, mouse: false, touch: false },
-  backgroundColor: '#111d27',
-})
-
-function focusGame(): void {
-  host.focus({ preventScroll: true })
+function announce(message: string): void {
+  notice.textContent = message
+  notice.hidden = !message
 }
 
-setupDiagnostics(controls, paused => {
-  controls.suspend(paused)
-  if (paused) {
-    arena.persist()
-    arena.scene.pause()
-  } else arena.scene.resume()
+const profiles = setupProfiles(saves, announce)
+const party = setupParty(controls, saves, participants => enterArena(participants))
+
+setupScreenKeyboard()
+setupSaveMenu(saves, announce, () => {
+  controls.restore(saves.data.calibrations)
+  profiles.render()
 })
 
-for (const id of ['#restart', '#play-again']) {
-  find(id).addEventListener('click', () => {
-    arena.restartRound()
-    focusGame()
-  })
+function show(screen: 'home' | 'profiles' | 'party' | 'saves' | 'arena', ids?: string[]): void {
+  for (const route of ['home', 'profiles', 'party', 'saves', 'arena']) find(`#${route}-screen`).hidden = screen !== route
+  find('#menu-hints').hidden = screen === 'arena'
+  announce('')
+  if (screen === 'home') {
+    find('#open-legacy').hidden = saves.data.legacyRound === undefined
+    find('#resume-party').hidden = saves.data.arenas.length === 0
+    home.focus()
+  } else if (screen === 'profiles') {
+    profiles.render()
+    profiles.focus()
+  } else if (screen === 'party') party.show(ids)
+  else if (screen === 'saves') find('#export-save').focus()
 }
-host.addEventListener('pointerdown', focusGame)
-window.addEventListener('pagehide', () => arena.persist())
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) arena.persist()
-})
 
+function enterArena(participants?: Participant[]): void {
+  if (returning || arena.active) return
+  if (participants) {
+    const preferences = new Map<string, DevicePreference>(participants.map(({ character, device }) => [
+      character.id, device.kind === 'keyboard' ? device : { kind: 'pad', fingerprint: device.fingerprint },
+    ]))
+    const profiles = saves.data.profiles.map(profile => ({
+      ...profile,
+      characters: profile.characters.map(character => {
+        const device = preferences.get(character.id)
+        return device ? { ...character, device } : character
+      }),
+    }))
+    void saves.update({ ...saves.data, profiles })
+  }
+  find('#play-again').hidden = true
+  show('arena')
+  arena.start(participants)
+}
+
+function openPause(): void {
+  if (!arena.active || returning || document.querySelector('dialog[open]')) return
+  arena.pause(true)
+  pause.showModal()
+  find('button', pause).focus()
+}
+
+async function stopArena(screen: 'home' | 'party'): Promise<void> {
+  if (returning) return
+  returning = true
+  await arena.stop()
+  pause.close()
+  show(screen)
+  returning = false
+}
+
+home.addEventListener('click', () => show('party'))
+find('#open-profiles').addEventListener('click', () => show('profiles'))
+find('#party-profiles').addEventListener('click', () => show('profiles'))
+find('#open-saves').addEventListener('click', () => show('saves'))
+find('#open-legacy').addEventListener('click', () => enterArena())
+find('#resume-party').addEventListener('click', () => show('party', saves.data.arenas[0]?.characters))
+for (const button of document.querySelectorAll('[data-home]')) button.addEventListener('click', () => show('home'))
+find('#pause-arena').addEventListener('click', openPause)
+find('#change-team').addEventListener('click', () => void stopArena('party'))
+find('#leave-arena').addEventListener('click', () => void stopArena('home'))
+pause.addEventListener('close', () => {
+  if (arena.active && !returning) {
+    arena.pause(false)
+    arena.focus()
+  }
+})
+setupDiagnostics(controls, paused => arena.pause(paused))
+
+setupNavigation(controls, () => arena.active && Boolean(find('#play-again').hidden),
+  () => arena.active ? openPause() : show('home'), openPause)
 window.setInterval(() => {
-  controls.poll()
-  hud.showDevices(PAD_SLOTS.map(slot => {
-    const pad = controls.pad(slot)
-    if (!pad) return false
-    const profile = controls.profile(slot, pad)
-    if (profile.attacks || profile.stick || profile.dpad) return 'custom'
-    return pad.mapping === 'standard' ? 'standard' : 'raw'
-  }))
-}, 250)
+  if (!find('#party-screen').hidden) party.refresh()
+}, 200)
 
 const fullscreen = find<HTMLButtonElement>('#fullscreen')
 const fullscreenLabel = find('#fullscreen-label')
@@ -70,8 +121,12 @@ fullscreen.addEventListener('click', async () => {
   } catch {
     fullscreenLabel.textContent = 'Pantalla completa no disponible'
   }
-  focusGame()
+  if (arena.active) arena.focus()
 })
 document.addEventListener('fullscreenchange', () => {
   fullscreenLabel.textContent = document.fullscreenElement ? 'Salir de pantalla completa' : 'Pantalla completa'
 })
+
+paintHome(find<HTMLCanvasElement>('#home-art'))
+show('home')
+announce(saves.startupNotice)

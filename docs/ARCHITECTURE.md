@@ -17,3 +17,33 @@ Conservar pipeline existente, instalación reproducible vía lockfile, compilaci
 
 ## Decisiones pendientes
 Detalles de algoritmos de selección de objetivo, sincronización de nivel, generación de mapas, fórmulas de balance y estructura concreta del código se documentarán al implementarlos. No introducir frameworks o infraestructura sin beneficio demostrado.
+
+## Implementación en v0.2
+
+| Área | Módulo | Responsabilidad |
+| --- | --- | --- |
+| Contenido | `src/content/` | IDs estables para especies y clases, paleta y retratos originales en píxeles. |
+| Dominio | `src/domain/` | Catálogo de perfiles y personajes, límite de ocho, selección y unicidad de participantes. |
+| Entrada | `src/input/` | Inventario de dispositivos, lectura por participante y calibración reutilizada en menús y arena. |
+| Presentación | `src/ui/` | Menú, perfiles, equipo, copias, diagnóstico, teclado en pantalla y HUD. |
+| Arena | `src/game/` | Montaje y pausa de Phaser, combate y colisiones v0.1, apariencia de personajes y guardado de rondas. |
+| Persistencia | `src/persistence/` | Validación, compatibilidad v0.1, repositorio IndexedDB y transacciones de guardado. |
+
+Cada personaje tiene espacios tipados para progresión, atributos, habilidades equipadas y equipo. La creación inicializa nivel 1, XP 0 y colecciones vacías. La arena usa los controles y parámetros de combate del prototipo para las 16 combinaciones.
+
+### Guardado y compatibilidad
+
+IndexedDB usa la base `wildverse` y el almacén `saves` (versión estructural 1). El documento exportable tiene `format: "wildverse.save"` y `version: 2`, que versiona el contenido de forma independiente. Contiene perfiles, calibraciones para dos canales, rondas por lista ordenada de IDs de personaje y una posible ronda heredada. El identificador de navegador del último dispositivo se conserva como preferencia del personaje; se resuelve de nuevo entre los dispositivos conectados. Los índices de mando solo son válidos durante la sesión. Las calibraciones son compartidas por dispositivo y canal para que se puedan usar antes de elegir perfil.
+
+Las transacciones rotan la copia válida anterior y archivan un registro dañado si se tiene que sustituir. Si la copia principal falla al validar, se restaura la anterior o se intentan recuperar los datos de v0.1. Si una pestaña abierta con anterioridad intenta escribir sobre cambios hechos en otra, se rechaza la escritura y se puede exportar la copia en memoria. Una versión futura del guardado se conserva y se desactiva la escritura para esa sesión.
+
+La primera apertura copia las claves válidas `family-arpg.round.v1` y `family-arpg.controls.v1` sin modificar los originales. La ronda queda asociada a la arena heredada. Los mapeos se mantienen por canal e identificador. Se guarda al crear perfiles o personajes, cambiar calibraciones, entrar o salir de la arena, terminar una ronda y cada tres segundos de juego. El evento de salida es un intento adicional; cerrar la pestaña puede interrumpir una escritura asíncrona.
+
+Importación valida estructura, versión, IDs, límites, referencias, coordenadas y recursos. Un archivo JSON se limita a 4 MB y sus datos se muestran como texto. La revisión de una copia v0.2 permite sustituir de forma explícita la partida activa. La copia inmediatamente anterior a la última importación se puede exportar aparte. Una ronda v0.1 exportada desde su clave se puede importar por separado.
+
+### Diferencias encontradas y resolución en v0.2
+
+- **Botón especial.** El GDD indica círculo y el README/código v0.1 indicaban cuadrado. Círculo es la asignación principal para el mapeo estándar. Cuadrado sigue siendo un alias para la arena y las calibraciones previas conservan su asignación.
+- **Jugadores.** La v0.1 fijaba tres personajes con asignaciones de entrada predefinidas. El GDD y el roadmap indican de uno a tres y asignación libre. La arena de un equipo nuevo sigue esta regla y la arena heredada conserva los tres puestos originales.
+- **Secuencia de pantallas.** El GDD sitúa la selección antes de la aldea. La aldea está prevista para la v0.6. En v0.2 el equipo entra directamente en la arena del prototipo.
+- **Clases, especies y HUD.** El GDD describe pasivas, clases diferenciadas y experiencia. El roadmap las sitúa a partir de v0.3 y v0.4. Esta versión incorpora identidad y datos de personajes y conserva el combate y los medidores de vida y maná.

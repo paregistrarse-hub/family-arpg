@@ -1,0 +1,90 @@
+import { CLASSES, COLORS, SPECIES, type ClassId, type SpeciesId } from '../content/characters.ts'
+import { addCharacter, addProfile, MAX_CHARACTERS } from '../domain/roster.ts'
+import type { SaveSession } from '../persistence/repository.ts'
+import { find } from './dom.ts'
+import { drawPortrait } from './portraits.ts'
+
+export function setupProfiles(saves: SaveSession, announce: (message: string) => void) {
+  const select = find<HTMLSelectElement>('#profile-select')
+  const profileName = find<HTMLInputElement>('#profile-name')
+  const form = find<HTMLFormElement>('#character-form')
+  const characterName = find<HTMLInputElement>('#character-name')
+  const species = find<HTMLSelectElement>('#species')
+  const role = find<HTMLSelectElement>('#role')
+  const color = find<HTMLSelectElement>('#color')
+  const list = find('#character-list')
+
+  species.replaceChildren(...Object.entries(SPECIES).map(([id, entry]) => new Option(entry.name, id)))
+  role.replaceChildren(...Object.entries(CLASSES).map(([id, entry]) => new Option(entry.name, id)))
+  color.replaceChildren(...COLORS.map(([name, value]) => new Option(name, value)))
+
+  function preview(): void {
+    const choice = species.value as SpeciesId
+    find('#preview-species').textContent = SPECIES[choice].name
+    find('#preview-role').textContent = CLASSES[role.value as ClassId].name
+    drawPortrait(find<HTMLCanvasElement>('#character-preview'), choice, color.value)
+  }
+  for (const control of [species, role, color]) control.addEventListener('change', preview)
+  preview()
+
+  function render(preferred = select.value): void {
+    select.replaceChildren(...saves.data.profiles.map(profile => new Option(profile.name, profile.id)))
+    if (saves.data.profiles.some(profile => profile.id === preferred)) select.value = preferred
+    const profile = saves.data.profiles.find(profile => profile.id === select.value)
+    select.disabled = !profile
+    if (!profile) select.add(new Option('Aún no hay perfiles'))
+    const characters = profile?.characters ?? []
+    list.replaceChildren(...characters.map(character => {
+      const item = document.createElement('li')
+      const canvas = document.createElement('canvas')
+      canvas.width = canvas.height = 52
+      canvas.setAttribute('aria-hidden', 'true')
+      drawPortrait(canvas, character.species, character.color)
+      const details = document.createElement('div')
+      const name = document.createElement('strong')
+      name.textContent = character.name
+      const text = document.createElement('span')
+      text.textContent = `${SPECIES[character.species].name} · ${CLASSES[character.role].name}`
+      details.append(name, text)
+      item.append(canvas, details)
+      return item
+    }))
+    find('#roster-title').textContent = `Personajes · ${characters.length}/${MAX_CHARACTERS}`
+    form.hidden = !profile || characters.length >= MAX_CHARACTERS
+  }
+
+  function store(profiles: typeof saves.data.profiles, message: string): void {
+    void saves.update({ ...saves.data, profiles }).then(saved => {
+      announce(saved ? message : `${message} Guarda una copia JSON para conservarlo.`)
+    })
+  }
+
+  select.addEventListener('change', () => render())
+  find('#profile-form').addEventListener('submit', event => {
+    event.preventDefault()
+    try {
+      const id = crypto.randomUUID()
+      store(addProfile(saves.data.profiles, profileName.value, id), 'Perfil creado.')
+      profileName.value = ''
+      render(id)
+      characterName.focus()
+    } catch (error) {
+      announce((error as Error).message)
+    }
+  })
+  form.addEventListener('submit', event => {
+    event.preventDefault()
+    try {
+      store(addCharacter(saves.data.profiles, select.value, {
+        name: characterName.value, species: species.value as SpeciesId, role: role.value as ClassId, color: color.value,
+      }, crypto.randomUUID()), 'Personaje creado.')
+      characterName.value = ''
+      render()
+      if (form.hidden) select.focus()
+      else characterName.focus()
+    } catch (error) {
+      announce((error as Error).message)
+    }
+  })
+  return { render, focus: () => (select.disabled ? profileName : select).focus() }
+}

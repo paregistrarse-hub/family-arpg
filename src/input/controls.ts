@@ -1,7 +1,7 @@
-import { isRecord, readLocal, writeLocal } from '../storage.ts'
-import { parseProfile, readPad, type Profile } from './bindings.ts'
+import { KEYBOARD, type Device } from '../domain/party.ts'
+import type { Calibrations } from '../persistence/schema.ts'
+import { isActive, readPad, type Profile } from './bindings.ts'
 
-const KEY = 'family-arpg.controls.v1'
 const KEY_CODES = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyJ', 'KeyK'])
 const EMPTY = { x: 0, y: 0, basic: false, special: false }
 export type Command = typeof EMPTY
@@ -13,22 +13,11 @@ export class Controls {
   private slots: [number | undefined, number | undefined] = [undefined, undefined]
   private connected = new Map<number, Gamepad>()
   private profiles: [Map<string, Profile>, Map<string, Profile>] = [new Map(), new Map()]
-  private suspended = false
+  private suspended = true
   gamepadsAvailable = typeof navigator.getGamepads === 'function'
 
-  constructor() {
-    const saved = readLocal(KEY)
-    if (isRecord(saved) && saved.version === 1 && Array.isArray(saved.profiles)) {
-      for (const slot of PAD_SLOTS) {
-        const entries: unknown = saved.profiles[slot]
-        if (!Array.isArray(entries)) continue
-        for (const entry of entries) {
-          if (Array.isArray(entry) && typeof entry[0] === 'string') {
-            this.profiles[slot].set(entry[0], parseProfile(entry[1]))
-          }
-        }
-      }
-    }
+  constructor(calibrations: Calibrations, private save: (calibrations: Calibrations) => Promise<boolean>) {
+    this.restore(calibrations)
 
     window.addEventListener('keydown', event => {
       if (this.suspended || !KEY_CODES.has(event.code) || event.altKey || event.ctrlKey || event.metaKey ||
@@ -38,6 +27,10 @@ export class Controls {
     })
     window.addEventListener('keyup', event => this.keys.delete(event.code))
     window.addEventListener('blur', () => this.keys.clear())
+  }
+
+  restore(calibrations: Calibrations): void {
+    this.profiles = [new Map(calibrations[0]), new Map(calibrations[1])]
   }
 
   suspend(suspended: boolean): void {
@@ -84,7 +77,7 @@ export class Controls {
     this.slots[slot] = index
   }
 
-  private fingerprint(pad: Gamepad): string {
+  fingerprint(pad: Gamepad): string {
     return JSON.stringify([pad.id, pad.mapping, pad.buttons.length, pad.axes.length])
   }
 
@@ -92,25 +85,51 @@ export class Controls {
     return this.profiles[slot].get(this.fingerprint(pad)) ?? {}
   }
 
-  setProfile(slot: PadSlot, pad: Gamepad, profile: Profile): boolean {
+  setProfile(slot: PadSlot, pad: Gamepad, profile: Profile): Promise<boolean> {
     this.profiles[slot].set(this.fingerprint(pad), profile)
-    return writeLocal(KEY, { version: 1, profiles: this.profiles.map(profiles => [...profiles]) })
+    return this.save([[...this.profiles[0]], [...this.profiles[1]]])
   }
 
-  commands(): [Command, Command, Command] {
-    if (this.suspended) return [EMPTY, EMPTY, EMPTY]
+  get devices(): Device[] {
+    return [KEYBOARD, ...this.pads.map(pad => ({
+      kind: 'pad' as const, index: pad.index, fingerprint: this.fingerprint(pad),
+    }))]
+  }
 
+  connectedPad(device: Device): Gamepad | undefined {
+    if (device.kind !== 'pad') return
+    const pad = this.connected.get(device.index)
+    return pad && this.fingerprint(pad) === device.fingerprint ? pad : undefined
+  }
+
+  deviceProfile(pad: Gamepad): Profile {
+    const key = this.fingerprint(pad)
+    const slot = PAD_SLOTS.find(slot => this.slots[slot] === pad.index)
+    if (slot !== undefined) return this.profiles[slot].get(key) ?? {}
+    return this.profiles[0].get(key) ?? this.profiles[1].get(key) ?? {}
+  }
+
+  command(device: Device | undefined): Command {
+    if (this.suspended || !device) return EMPTY
+    if (device.kind === 'pad') {
+      const pad = this.connectedPad(device)
+      return pad ? readPad(pad, this.deviceProfile(pad), pad.mapping === 'standard') : EMPTY
+    }
     const pressed = (first: string, second: string) => this.keys.has(first) || this.keys.has(second)
-    const keyboard = {
+    return {
       x: Number(pressed('KeyD', 'ArrowRight')) - Number(pressed('KeyA', 'ArrowLeft')),
       y: Number(pressed('KeyS', 'ArrowDown')) - Number(pressed('KeyW', 'ArrowUp')),
       basic: this.keys.has('KeyJ'),
       special: this.keys.has('KeyK'),
     }
-    const command = (slot: PadSlot) => {
-      const pad = this.pad(slot)
-      return pad ? readPad(pad, this.profile(slot, pad), pad.mapping === 'standard') : EMPTY
-    }
-    return [keyboard, command(0), command(1)]
+  }
+
+  menuInput(pad: Gamepad) {
+    const profile = this.deviceProfile(pad)
+    const standard = pad.mapping === 'standard'
+    const { x, y, basic, special } = readPad(pad, profile, standard)
+    const back = profile.attacks ? special : standard && isActive(pad, { kind: 'button', index: 1 })
+    const pause = profile.menu ? isActive(pad, profile.menu.pause) : standard && isActive(pad, { kind: 'button', index: 9 })
+    return { x, y, confirm: basic, back, pause }
   }
 }

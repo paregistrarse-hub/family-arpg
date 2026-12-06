@@ -4,14 +4,14 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#0c1219" />
-    <title>Family ARPG · Arena cooperativa</title>
+    <title>Wildverse · Cooperativo local</title>
   </head>
   <body>
     <main id="app">
       <header class="masthead">
         <div class="brand">
           <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-          <div><h1>Family ARPG</h1><p>Prototipo v0.1</p></div>
+          <div><h1>Wildverse</h1><p>Cooperativo local</p></div>
         </div>
         <div class="toolbar">
           <button type="button" id="open-diagnostics"><span class="button-icon pad-icon" aria-hidden="true"></span>Diagnóstico de mandos</button>
@@ -19,6 +19,82 @@
         </div>
       </header>
 
+      <section id="home-screen" class="home-screen" aria-labelledby="home-title">
+        <div class="home-intro">
+          <p class="home-kicker"><span aria-hidden="true"></span> De 1 a 3 jugadores</p>
+          <h2 id="home-title">Wildverse</h2>
+          <p>Crea personajes y juega en una arena compartida.</p>
+          <div class="home-actions">
+            <button type="button" class="primary" id="open-party">Jugar</button>
+            <button type="button" id="resume-party" hidden>Continuar partida</button>
+            <button type="button" id="open-profiles">Perfiles y personajes</button>
+            <button type="button" id="open-saves">Copias de partidas</button>
+            <button type="button" id="open-legacy" hidden>Arena del prototipo v0.1</button>
+          </div>
+        </div>
+        <canvas id="home-art" width="510" height="330" aria-hidden="true"></canvas>
+      </section>
+
+      <section id="profiles-screen" class="menu-panel" aria-labelledby="profiles-title" hidden>
+        <header class="menu-heading"><div><h2 id="profiles-title">Perfiles y personajes</h2><p>Cada perfil guarda hasta ocho personajes.</p></div><button type="button" data-home>Volver al inicio</button></header>
+        <div class="roster-layout">
+          <div class="roster-column">
+            <label class="field">Seleccionar perfil<select id="profile-select" aria-label="Seleccionar perfil"></select></label>
+            <form id="profile-form" class="name-form">
+              <label class="field" for="profile-name">Nombre del perfil</label>
+              <div class="name-row">
+                <input id="profile-name" type="text" maxlength="28" required autocomplete="off" data-keyboard="#profile-keyboard">
+                <button type="button" class="keyboard-button" id="profile-keyboard" data-type-for="profile-name" aria-label="Teclado en pantalla para el perfil">⌨</button>
+              </div>
+              <button type="submit">Crear perfil</button>
+            </form>
+            <h3 id="roster-title">Personajes</h3>
+            <ul id="character-list" class="character-list"></ul>
+          </div>
+          <form id="character-form" class="creator" hidden>
+            <h3>Crear personaje</h3>
+            <div class="creator-preview">
+              <canvas id="character-preview" width="80" height="80" aria-hidden="true"></canvas>
+              <div><strong id="preview-species"></strong><p id="preview-role"></p></div>
+            </div>
+            <label class="field" for="character-name">Nombre del personaje</label>
+            <div class="name-row">
+              <input id="character-name" type="text" maxlength="28" required autocomplete="off" data-keyboard="#character-keyboard">
+              <button type="button" class="keyboard-button" id="character-keyboard" data-type-for="character-name" aria-label="Teclado en pantalla para el personaje">⌨</button>
+            </div>
+            <div class="creator-fields">
+              <label class="field">Especie<select id="species" aria-label="Especie"></select></label>
+              <label class="field">Clase<select id="role" aria-label="Clase"></select></label>
+              <label class="field">Color<select id="color" aria-label="Color"></select></label>
+            </div>
+            <button type="submit" class="primary">Crear personaje</button>
+          </form>
+        </div>
+      </section>
+
+      <section id="party-screen" class="menu-panel" aria-labelledby="party-title" hidden>
+        <header class="menu-heading"><div><h2 id="party-title">Formar equipo</h2><p>Elige un personaje y un dispositivo para cada jugador.</p></div><button type="button" data-home>Volver al inicio</button></header>
+        <div class="party-settings">
+          <label class="field">Número de jugadores<select id="party-size" aria-label="Número de jugadores"><option value="1">1 jugador</option><option value="2">2 jugadores</option><option value="3">3 jugadores</option></select></label>
+          <button type="button" id="party-profiles">Gestionar perfiles</button>
+        </div>
+        <div id="party-selectors" class="party-selectors"></div>
+        <p id="party-status" role="status"></p>
+        <button type="button" class="primary" id="enter-arena">Entrar en la arena</button>
+      </section>
+
+      <section id="saves-screen" class="menu-panel" aria-labelledby="saves-title" hidden>
+        <header class="menu-heading"><div><h2 id="saves-title">Copias de partidas</h2><p>Conserva una copia JSON si vas a cambiar de navegador o borrar sus datos.</p></div><button type="button" data-home>Volver al inicio</button></header>
+        <div class="saves-actions">
+          <button type="button" class="primary" id="export-save">Exportar partida</button>
+          <button type="button" id="import-save">Importar partida</button>
+          <button type="button" id="export-before-import">Exportar copia anterior a la importación</button>
+        </div>
+      </section>
+      <p class="menu-notice" id="menu-notice" role="status" hidden></p>
+      <p class="menu-hints" id="menu-hints">Teclado · Tab o flechas y Enter <span aria-hidden="true">/</span> Mando · Cruceta, ✕ para aceptar y ○ para volver</p>
+
+      <div id="arena-screen" hidden>
       <section class="arena" aria-labelledby="arena-title">
         <div class="arena-header">
           <div><h2 id="arena-title">Arena cooperativa</h2><p>Derrotad a todos los enemigos.</p></div>
@@ -34,12 +110,36 @@
         </div>
         <div class="arena-footer">
           <span id="save-status"><i aria-hidden="true"></i><span id="save-label">Preparando partida</span></span>
-          <button type="button" id="restart">Reiniciar partida</button>
+          <div class="toolbar"><button type="button" id="restart">Reiniciar partida</button><button type="button" id="pause-arena">Pausar partida</button></div>
         </div>
       </section>
 
-      <section id="party" class="party" aria-label="Estado de los tres jugadores"></section>
+      <section id="party" class="party" aria-label="Estado de los jugadores"></section>
+      </div>
     </main>
+
+    <dialog id="arena-menu" aria-labelledby="pause-title">
+      <div class="diagnostics-heading"><div><h2 id="pause-title">Partida en pausa</h2><p>El equipo retomará la partida al continuar.</p></div></div>
+      <div class="saves-actions">
+        <form method="dialog"><button type="submit" class="primary">Continuar</button></form>
+        <button type="button" id="change-team">Cambiar equipo</button>
+        <button type="button" id="leave-arena">Volver al inicio</button>
+      </div>
+    </dialog>
+    <dialog id="import-dialog" aria-labelledby="import-title">
+      <div class="diagnostics-heading"><div><h2 id="import-title">Importar partida</h2><p>Selecciona un archivo JSON o pega el contenido de la copia.</p></div><form method="dialog"><button type="submit">Cancelar</button></form></div>
+      <div class="import-form">
+        <label class="field">Archivo de partida<input type="file" id="import-file" accept=".json,application/json"></label>
+        <label class="field">Contenido JSON<textarea id="import-content" rows="4" spellcheck="false"></textarea></label>
+        <button type="button" id="validate-import">Revisar copia</button>
+        <p id="import-status" role="status"></p>
+        <button type="button" class="primary" id="apply-import" hidden>Restaurar esta copia</button>
+      </div>
+    </dialog>
+    <dialog id="screen-keyboard" aria-labelledby="keyboard-title">
+      <div class="diagnostics-heading"><div><h2 id="keyboard-title">Teclado en pantalla</h2><p id="typed-name"></p></div><form method="dialog"><button type="submit">Terminar</button></form></div>
+      <div class="screen-keys" id="screen-keys"></div>
+    </dialog>
 
     <dialog id="diagnostics" aria-labelledby="diagnostics-title">
       <div class="diagnostics-heading">
@@ -52,7 +152,7 @@
 
     <template id="player-card">
       <article class="player-card">
-        <header><span class="player-token" aria-hidden="true"></span><div><h3></h3><span class="device"></span></div></header>
+        <header><span class="player-token" aria-hidden="true"></span><div><h3></h3><span class="character-details" hidden></span><span class="device"></span></div></header>
         <div class="resource"><label>Vida</label><meter min="0" max="100" value="100"></meter><output>100</output></div>
         <div class="resource mana"><label>Maná</label><meter min="0" max="100" value="100"></meter><output>100</output></div>
         <p class="player-controls"></p>
@@ -68,6 +168,7 @@
           <button type="button" data-calibrate="dpad">Configurar cruceta</button>
           <button type="button" data-calibrate="stick">Configurar joystick</button>
           <button type="button" data-calibrate="attacks">Configurar ataques</button>
+          <button type="button" data-calibrate="menu">Configurar pausa</button>
           <button type="button" data-reset>Restablecer mapeo</button>
           <button type="button" data-cancel hidden>Cancelar</button>
         </div>
