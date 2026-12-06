@@ -17,7 +17,7 @@ Abre la URL que imprime Vite. Para probar los archivos de producción, ejecuta `
 
 ## Jugar
 
-1. En **Perfiles y personajes**, crea un perfil y hasta ocho personajes con nombre, especie, clase y color. Las cuatro especies y cuatro clases se pueden combinar libremente. En esta versión la elección identifica al personaje y el combate conserva las reglas del prototipo.
+1. En **Perfiles y personajes**, crea un perfil y hasta ocho personajes con nombre, especie, clase y color. Tigre, mono, panda y dragón se pueden combinar con cualquiera de las cuatro clases. En esta versión la elección identifica al personaje y el combate conserva las reglas del prototipo.
 2. En **Jugar**, elige de uno a tres participantes. Selecciona perfil, personaje y dispositivo por separado para cada jugador. Si dos jugadores quieren usar la misma combinación de especie y clase, crea dos personajes. El teclado y cada mando se asignan a un único participante.
 3. Entra en la arena. La ronda empieza con el primer movimiento o ataque. Derrotad a todos los enemigos para ganar. Podéis pausar, volver al menú y retomar la ronda con el mismo equipo.
 
@@ -44,7 +44,7 @@ Usa un navegador actualizado y abre el juego desde HTTPS o `localhost`.
 
 ### Guardado y copias
 
-Los perfiles, personajes, calibraciones y rondas se guardan automáticamente en IndexedDB. Cada equipo ordenado tiene su propia ronda. **Continuar partida** preselecciona el último equipo registrado. Si el mismo navegador conserva la ronda v0.1, **Arena del prototipo v0.1** permite continuarla con sus personajes genéricos. Los datos originales de `localStorage` permanecen disponibles.
+Los perfiles, personajes, calibraciones y rondas se guardan automáticamente en IndexedDB. Cada equipo ordenado tiene su propia ronda. **Continuar partida** preselecciona el último equipo registrado. Si el mismo navegador conserva la ronda v0.1, **Arena del prototipo v0.1** permite continuarla con sus personajes genéricos. Los datos originales de `localStorage` permanecen disponibles. Los personajes de copias tempranas de v0.2 se convierten de lobo a tigre y de zorro a mono, conservando el resto de sus datos.
 
 En **Copias de partidas**, puedes exportar JSON y revisar una copia antes de restaurarla. Restaurar una copia v0.2 reemplaza el guardado activo. Puedes descargar el estado anterior desde **Exportar copia anterior a la importación**. Una ronda JSON de v0.1 solo actualiza la arena del prototipo. Conserva una exportación antes de borrar los datos del navegador o cambiar de origen.
 

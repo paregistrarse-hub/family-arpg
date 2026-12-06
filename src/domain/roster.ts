@@ -55,8 +55,13 @@ function dict<T extends string, V>(value: unknown, keys: readonly T[], check: (f
 }
 
 function parseCharacter(value: unknown): Character | undefined {
-  if (!isRecord(value) || !validId(value.id) || !validAppearance(value)) return
-  const { id, name, species, role, color } = value
+  if (!isRecord(value) || !validId(value.id)) return
+  // Early v0.2 saves used these IDs. Normalize only when reading a saved character.
+  const speciesId = value.species === 'wolf' ? 'tiger' : value.species === 'fox' ? 'monkey' : value.species
+  const appearance = { ...value, species: speciesId }
+  if (!validAppearance(appearance)) return
+  const { id } = value
+  const { name, species, role, color } = appearance
   const progression = value.progression
   if (!isRecord(progression) || !nonNegativeInt(progression.level) || progression.level < 1 ||
       progression.level > 50 || !nonNegativeInt(progression.xp)) return

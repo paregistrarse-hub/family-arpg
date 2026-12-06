@@ -6,7 +6,7 @@ import { addCharacter, addProfile, parseRoster, type Character, type PlayerProfi
 import { freshRound, LEGACY_ROUND_KEY } from '../src/game/save.ts'
 import { FORMAT, SAVE_VERSION, LEGACY_CONTROLS_KEY, legacySave, parseImport, parseSave, recordRound } from '../src/persistence/schema.ts'
 
-const appearance = { name: 'Bruma', role: 'mage', species: 'wolf', color: '#67edbc' } as const
+const appearance = { name: 'Bruma', role: 'mage', species: 'tiger', color: '#67edbc' } as const
 const roster = addCharacter(addProfile([], ' Alba ', 'alba'), 'alba', appearance, 'bruma')
 
 test('admite las dieciséis combinaciones y limita cada perfil a ocho personajes', () => {
@@ -82,4 +82,19 @@ test('conserva los puntos de guardado de otros equipos al actualizar o reordenar
   const next = recordRound(second, ['bruma'], freshRound(1))
   assert.deepEqual(next.arenas.map(entry => entry.characters), [['bruma'], ['luz', 'bruma']])
   assert.equal(parseSave(next)?.arenas.length, 2)
+})
+
+test('actualiza las especies de v0.2 temprana al cargar o importar sin perder los datos del equipo', () => {
+  const profiles = addCharacter(roster, 'alba', { ...appearance, species: 'monkey' }, 'rio')
+  const round = freshRound(2)
+  round.players[0]!.mana = 44
+  const data = recordRound({ ...legacySave(), profiles }, ['bruma', 'rio'], round)
+  const legacy = JSON.parse(JSON.stringify(data))
+  legacy.profiles[0].characters[0].species = 'wolf'
+  legacy.profiles[0].characters[1].species = 'fox'
+  assert.deepEqual(parseSave(legacy), parseSave(data))
+  assert.deepEqual(parseImport(JSON.stringify(legacy), data).data, parseSave(data))
+  assert.equal(legacy.profiles[0].characters[0].species, 'wolf')
+  legacy.profiles[0].characters[1].species = 'unknown'
+  assert.equal(parseSave(legacy), undefined)
 })

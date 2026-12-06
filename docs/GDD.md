@@ -16,8 +16,8 @@ Especie y clase independientes; cuatro de cada una, 16 combinaciones, duplicados
 
 | Especie | Pasiva | Efecto inicial |
 |---|---|---|
-| Lobo | Instinto salvaje | +15% daño contra enemigos por debajo del 30% de vida |
-| Zorro | Astucia | Cada quinto ataque básico recupera 10% de maná máximo |
+| Tigre | Instinto salvaje | +15% daño contra enemigos por debajo del 30% de vida |
+| Mono | Astucia | Cada quinto ataque básico recupera 10% de maná máximo |
 | Panda | Fortaleza | -10% daño recibido |
 | Dragón | Furia ancestral | +15% daño especial |
 

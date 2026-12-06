@@ -1,4 +1,4 @@
-import { COLORS, portraitPixels, type SpeciesId } from '../content/characters.ts'
+import { COLORS, SPECIES, portraitPixels, type SpeciesId } from '../content/characters.ts'
 
 export function drawPortrait(canvas: HTMLCanvasElement, species: SpeciesId, color: string): void {
   const ctx = canvas.getContext('2d')
@@ -58,7 +58,8 @@ export function paintHome(canvas: HTMLCanvasElement): void {
 
   ctx.fillStyle = '#10212b'
   ctx.fillRect(0, 277, width, height - 277)
-  ;(['wolf', 'fox', 'panda', 'dragon'] as const).forEach((species, index) => {
+  const speciesIds = Object.keys(SPECIES) as SpeciesId[]
+  speciesIds.forEach((species, index) => {
     const x = 138 + index * 64
     const y = [218, 207, 225, 214][index]!
     ctx.fillStyle = '#142938'

@@ -116,8 +116,8 @@ test('menú en español con teclado y mando, perfiles, tres dispositivos y regre
     await pressPad(page, 0, 1)
     assert.equal(await page.locator('#profile-name').inputValue(), 'A')
     await createProfile(page, 'Familia A')
-    await createCharacter(page, 'Bruma', 'wolf', 'mage', '#c4a4fd')
-    await createCharacter(page, 'Río', 'fox', 'warrior')
+    await createCharacter(page, 'Bruma', 'tiger', 'mage', '#c4a4fd')
+    await createCharacter(page, 'Río', 'monkey', 'warrior')
     await createProfile(page, 'Familia B')
     await createCharacter(page, 'Nube', 'panda', 'archer')
     await page.keyboard.press('Escape')
@@ -210,11 +210,10 @@ test('migra la arena y la calibración v0.1 y conserva el combate del prototipo'
     await page.getByText('Partida recuperada', { exact: true }).waitFor()
     assert.equal(await page.locator('#player-1-mana').evaluate(meter => meter.value), 55)
     await page.keyboard.down('j')
-    await page.waitForTimeout(150)
+    await page.waitForFunction(() => document.querySelector('#player-1-mana').value > 55)
     await page.keyboard.up('j')
     await pressPad(page, 1, 7)
     await page.getByRole('heading', { name: 'Partida en pausa' }).waitFor()
-    await page.waitForFunction(() => document.querySelector('#player-1-mana').value > 55)
     assert.equal((await saved(page)).legacyRound.enemies[0].life, 22)
     const state = await saved(page)
     assert.equal(state.calibrations[1][0][1].attacks.basic.index, 4)
@@ -246,6 +245,7 @@ test('exporta JSON, valida y restaura una copia y recupera la versión anterior 
     const exported = JSON.parse(await readFile(await download.path(), 'utf8'))
     assert.equal(exported.profiles[0].characters[0].name, 'Luz')
     assert.equal(exported.version, 2)
+    assert.equal(exported.profiles[0].characters[0].species, 'dragon')
 
     await page.locator('#import-save').click()
     const dialog = page.getByRole('dialog')
@@ -254,13 +254,16 @@ test('exporta JSON, valida y restaura una copia y recupera la versión anterior 
     await dialog.getByText('El archivo no contiene JSON válido.').waitFor()
     assert.equal((await saved(page)).profiles[0].name, 'Copia A')
     exported.profiles[0].name = 'Copia B'
+    exported.profiles[0].characters[0].species = 'wolf'
     await dialog.getByLabel('Archivo de partida').setInputFiles({
       name: 'partida.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(exported)),
     })
     await dialog.getByRole('button', { name: 'Revisar copia' }).click()
     await dialog.getByRole('button', { name: 'Restaurar esta copia' }).click()
     await page.getByText('Copia restaurada.', { exact: true }).waitFor()
-    assert.equal((await saved(page)).profiles[0].name, 'Copia B')
+    const restored = await saved(page)
+    assert.equal(restored.profiles[0].name, 'Copia B')
+    assert.equal(restored.profiles[0].characters[0].species, 'tiger')
     assert.equal((await saved(page, 'before-import')).profiles[0].name, 'Copia A')
 
     await page.evaluate(() => new Promise((resolve, reject) => {

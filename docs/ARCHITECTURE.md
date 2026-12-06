@@ -37,6 +37,8 @@ IndexedDB usa la base `wildverse` y el almacén `saves` (versión estructural 1)
 
 Las transacciones rotan la copia válida anterior y archivan un registro dañado si se tiene que sustituir. Si la copia principal falla al validar, se restaura la anterior o se intentan recuperar los datos de v0.1. Si una pestaña abierta con anterioridad intenta escribir sobre cambios hechos en otra, se rechaza la escritura y se puede exportar la copia en memoria. Una versión futura del guardado se conserva y se desactiva la escritura para esa sesión.
 
+Al cargar IndexedDB o importar JSON de una copia temprana de v0.2, los IDs de especie `wolf` y `fox` se convierten a `tiger` y `monkey`. El resto de los datos del personaje y las referencias de las rondas se conservan. El documento se escribe con los IDs nuevos en el siguiente guardado, con la misma versión de esquema.
+
 La primera apertura copia las claves válidas `family-arpg.round.v1` y `family-arpg.controls.v1` sin modificar los originales. La ronda queda asociada a la arena heredada. Los mapeos se mantienen por canal e identificador. Se guarda al crear perfiles o personajes, cambiar calibraciones, entrar o salir de la arena, terminar una ronda y cada tres segundos de juego. El evento de salida es un intento adicional; cerrar la pestaña puede interrumpir una escritura asíncrona.
 
 Importación valida estructura, versión, IDs, límites, referencias, coordenadas y recursos. Un archivo JSON se limita a 4 MB y sus datos se muestran como texto. La revisión de una copia v0.2 permite sustituir de forma explícita la partida activa. La copia inmediatamente anterior a la última importación se puede exportar aparte. Una ronda v0.1 exportada desde su clave se puede importar por separado.
