@@ -1,0 +1,71 @@
+export interface Point {
+  x: number
+  y: number
+}
+
+interface Obstacle extends Point {
+  width: number
+  height: number
+}
+
+export const WIDTH = 960
+export const HEIGHT = 480
+export const CELL = 30
+export const PLAYER_RADIUS = 15
+export const ENEMY_RADIUS = 12
+export const MAX_LIFE = 100
+export const MAX_MANA = 100
+export const ENEMY_LIFE = 44
+
+export const PARTY = [
+  { spawn: { x: 420, y: 240 }, color: 0x67edbc },
+  { spawn: { x: 480, y: 240 }, color: 0x7db8ff },
+  { spawn: { x: 540, y: 240 }, color: 0xf4ca77 },
+] as const
+
+export const OBSTACLES: readonly Obstacle[] = [
+  { x: 195, y: 135, width: 150, height: 30 },
+  { x: 765, y: 135, width: 150, height: 30 },
+  { x: 165, y: 315, width: 30, height: 90 },
+  { x: 795, y: 315, width: 30, height: 90 },
+  { x: 345, y: 375, width: 90, height: 30 },
+  { x: 615, y: 375, width: 90, height: 30 },
+  { x: 480, y: 105, width: 60, height: 60 },
+]
+
+export const ENEMY_SPAWNS: readonly Point[] = [
+  { x: 105, y: 75 }, { x: 855, y: 75 },
+  { x: 75, y: 255 }, { x: 885, y: 255 },
+  { x: 105, y: 405 }, { x: 855, y: 405 },
+  { x: 435, y: 435 }, { x: 525, y: 435 },
+]
+
+export function canOccupy(point: Point, radius: number): boolean {
+  return point.x >= radius && point.x <= WIDTH - radius &&
+    point.y >= radius && point.y <= HEIGHT - radius &&
+    OBSTACLES.every(obstacle => {
+      const x = Math.max(0, Math.abs(point.x - obstacle.x) - obstacle.width / 2)
+      const y = Math.max(0, Math.abs(point.y - obstacle.y) - obstacle.height / 2)
+      return x * x + y * y >= radius * radius
+    })
+}
+
+export function clearPath(from: Point, to: Point, radius = 0): boolean {
+  const dx = to.x - from.x
+  const dy = to.y - from.y
+
+  return OBSTACLES.every(obstacle => {
+    const left = obstacle.x - obstacle.width / 2 - radius
+    const right = obstacle.x + obstacle.width / 2 + radius
+    const top = obstacle.y - obstacle.height / 2 - radius
+    const bottom = obstacle.y + obstacle.height / 2 + radius
+    if ((!dx && (from.x < left || from.x > right)) ||
+        (!dy && (from.y < top || from.y > bottom))) return true
+
+    const x = dx ? [(left - from.x) / dx, (right - from.x) / dx] : [-Infinity, Infinity]
+    const y = dy ? [(top - from.y) / dy, (bottom - from.y) / dy] : [-Infinity, Infinity]
+    const entry = Math.max(0, Math.min(...x), Math.min(...y))
+    const exit = Math.min(1, Math.max(...x), Math.max(...y))
+    return entry > exit
+  })
+}

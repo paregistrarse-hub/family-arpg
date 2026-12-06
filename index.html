@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0c1219" />
+    <title>Family ARPG · Arena cooperativa</title>
+  </head>
+  <body>
+    <main id="app">
+      <header class="masthead">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <div><h1>Family ARPG</h1><p>Prototipo v0.1</p></div>
+        </div>
+        <div class="toolbar">
+          <button type="button" id="open-diagnostics"><span class="button-icon pad-icon" aria-hidden="true"></span>Diagnóstico de mandos</button>
+          <button type="button" id="fullscreen"><span class="button-icon screen-icon" aria-hidden="true"></span><span id="fullscreen-label">Pantalla completa</span></button>
+        </div>
+      </header>
+
+      <section class="arena" aria-labelledby="arena-title">
+        <div class="arena-header">
+          <div><h2 id="arena-title">Arena cooperativa</h2><p>Derrotad a todos los enemigos.</p></div>
+          <div class="enemy-count"><span class="enemy-symbol" aria-hidden="true"></span><span>Enemigos</span><strong id="enemies">8</strong></div>
+        </div>
+        <div class="stage">
+          <div id="game" tabindex="0" role="region" aria-label="Zona de juego. Flechas o W A S D para moverte. J para ataque básico y K para especial."></div>
+          <div class="arena-message" id="arena-message" aria-live="polite">
+            <strong id="phase-title">Listos para jugar</strong>
+            <span id="phase-text">Moved un personaje o atacad para empezar</span>
+            <button type="button" id="play-again" hidden>Volver a jugar</button>
+          </div>
+        </div>
+        <div class="arena-footer">
+          <span id="save-status"><i aria-hidden="true"></i><span id="save-label">Preparando partida</span></span>
+          <button type="button" id="restart">Reiniciar partida</button>
+        </div>
+      </section>
+
+      <section id="party" class="party" aria-label="Estado de los tres jugadores"></section>
+    </main>
+
+    <dialog id="diagnostics" aria-labelledby="diagnostics-title">
+      <div class="diagnostics-heading">
+        <div><h2 id="diagnostics-title">Diagnóstico de mandos</h2><p>Conecta los mandos y pulsa un botón en cada uno para que el navegador los detecte.</p></div>
+        <form method="dialog"><button type="submit">Cerrar</button></form>
+      </div>
+      <p id="device-status" role="status"></p>
+      <div id="diagnostic-pads"></div>
+    </dialog>
+
+    <template id="player-card">
+      <article class="player-card">
+        <header><span class="player-token" aria-hidden="true"></span><div><h3></h3><span class="device"></span></div></header>
+        <div class="resource"><label>Vida</label><meter min="0" max="100" value="100"></meter><output>100</output></div>
+        <div class="resource mana"><label>Maná</label><meter min="0" max="100" value="100"></meter><output>100</output></div>
+        <p class="player-controls"></p>
+      </article>
+    </template>
+
+    <template id="diagnostic-card">
+      <section class="diagnostic-card">
+        <label class="pad-select"></label>
+        <p class="device-info"></p>
+        <details open><summary>Botones y ejes</summary><div class="signals"></div></details>
+        <div class="calibration-buttons">
+          <button type="button" data-calibrate="dpad">Configurar cruceta</button>
+          <button type="button" data-calibrate="stick">Configurar joystick</button>
+          <button type="button" data-calibrate="attacks">Configurar ataques</button>
+          <button type="button" data-reset>Restablecer mapeo</button>
+          <button type="button" data-cancel hidden>Cancelar</button>
+        </div>
+        <p class="calibration-status" role="status"></p>
+      </section>
+    </template>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
