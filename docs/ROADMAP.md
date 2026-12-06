@@ -1,0 +1,23 @@
+# Roadmap de Wildverse
+
+| Versión | Alcance | Criterio de salida |
+|---|---|---|
+| 0.1 | Prototipo tecnológico | Validado por el usuario: publicación, mandos, teclado, arena y combate básico |
+| 0.2 | Núcleo | Perfiles, selección de dispositivos/personajes, 4 especies y 4 clases, persistencia versionada; conservar arena y controles |
+| 0.3 | Combate | Clases diferenciadas, pasivas raciales, apuntado semiautomático, enemigos, resurrección y cooperación |
+| 0.4 | Progresión | XP, niveles, atributos, desbloqueos en 1/5/20/40, asignación de puntos |
+| 0.5 | Equipamiento y botín | 9 ranuras, inventario, rarezas, atributos, conjuntos, legendarios e intercambio |
+| 0.6 | Aldea y economía | Comerciantes, mejoras, encantamientos, materiales, almacén, portales |
+| 0.7 | Bosque encantado | Primer mundo completo con 5 fases, minijefes/jefe y 3 desafíos; ARPG jugable a pequeña escala |
+| 0.8 | Audiovisual | Sprites y equipo visible, efectos, animaciones, música, sonidos y optimización |
+| 0.9 | Multiverso | Añadir agua, desierto, dulces, prehistoria y planeta de manera incremental |
+| 1.0 | Campaña completa | 6 mundos, 30 fases, 18 estrellas, nivel 50, endgame y balance |
+
+Cada versión puede dividirse en PRs pequeñas. Validar funcionalidad, regresiones, publicación y partidas antes de continuar. No es un calendario ni una estimación de esfuerzo. Las pruebas físicas las realiza la familia. Usar placeholders visuales hasta tener assets definitivos; introducir antes arte piloto si hace falta validar la dirección visual.
+
+## Próximo paso: 0.2 (división propuesta)
+- 0.2a: inspección del prototipo, catálogos tipados con 4 especies/clases, perfiles/personajes y persistencia versionada, migración de datos previos si existen.
+- 0.2b: selección de personajes y asignación libre de dispositivos para 1–3 participantes; menú navegable con mando/teclado y entrada en arena.
+- 0.2c: exportación/importación, recuperación, pruebas y validación de la versión integrada.
+
+No implementar todavía efectos raciales, árbol de habilidades, inventario, XP ni mundos completos; pertenecen a versiones posteriores. La separación propuesta es operativa, no una nueva decisión de diseño.
