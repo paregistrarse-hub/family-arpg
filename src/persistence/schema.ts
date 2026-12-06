@@ -9,7 +9,7 @@ import { isRecord, readLocal } from '../storage.ts'
 export const FORMAT = 'wildverse.save'
 export const SAVE_VERSION = 4
 export const LEGACY_CONTROLS_KEY = 'family-arpg.controls.v1'
-export const MAX_IMPORT_BYTES = 4 * 1024 * 1024
+export const MAX_PASTE_BYTES = 4 * 1024 * 1024
 
 export type Calibrations = [Array<[string, Profile]>, Array<[string, Profile]>]
 
@@ -85,7 +85,6 @@ export function parseSave(value: unknown): GameSave | undefined {
 }
 
 export function parseImport(text: string, current: GameSave): { data: GameSave; legacy: boolean } {
-  if (new Blob([text]).size > MAX_IMPORT_BYTES) throw new Error('El archivo supera el límite de 4 MB.')
   let value: unknown
   try { value = JSON.parse(text) } catch { throw new Error('El archivo no contiene JSON válido.') }
   if (isRecord(value) && value.format === FORMAT && value.version !== SAVE_VERSION && value.version !== 2 && value.version !== 3) {

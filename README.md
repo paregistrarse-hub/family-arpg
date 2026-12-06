@@ -68,6 +68,8 @@ Los perfiles, personajes, calibraciones y rondas se guardan automáticamente en 
 
 En **Copias de partidas**, puedes exportar JSON y revisar una copia antes de restaurarla. Restaurar una copia v0.2, v0.3 o v0.4 reemplaza el guardado activo. La v0.4 añade puntos disponibles y registro de recompensas por encuentro, y migra los datos anteriores al cargarlos. Puedes descargar el estado anterior desde **Exportar copia anterior a la importación**. Las rondas de v0.2 mantienen las posiciones y proporciones de vida y maná al reanudarse en la arena actual. Una ronda JSON de v0.1 se restaura en la arena del prototipo. Conserva una exportación antes de borrar los datos del navegador o cambiar de origen.
 
+Para copias de más de 4 MiB, selecciona el archivo JSON en el importador. Si otra pestaña ha escrito desde que abriste la partida, el guardado local rechaza la revisión anterior. Exporta el progreso de esa pestaña antes de recargarla si quieres conservarlo.
+
 ## Comprobar y publicar
 
 ```sh
@@ -83,3 +85,5 @@ Para usar un Chromium ya instalado, indica su ejecutable con `PLAYWRIGHT_CHROMIU
 La integración automatizada usa mandos simulados. En Windows, comprobad con los dos PS3 USB físicos y el teclado la calibración, los cambios de dispositivo, las diagonales, la pausa, la resurrección y el combate simultáneo en el monitor externo. Tras integrar la versión, comprobad la carga y un ciclo de exportación e importación en GitHub Pages.
 
 Los efectos, retratos provisionales y la ilustración del menú son geometría y pixel art originales creados para el repositorio. La [documentación técnica](docs/ARCHITECTURE.md) describe la organización y el formato de guardado. Consulta también el [catálogo completo de habilidades](docs/SKILLS.md).
+
+Consulta la [auditoría técnica](docs/TECHNICAL_AUDIT.md) y el [registro de deuda técnica](docs/TECHNICAL_DEBT.md) para ver las mediciones de v0.4 y las comprobaciones antes de avanzar en el roadmap.

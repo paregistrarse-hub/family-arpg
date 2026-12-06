@@ -62,10 +62,30 @@ export function clearPath(from: Point, to: Point, radius = 0): boolean {
     if ((!dx && (from.x < left || from.x > right)) ||
         (!dy && (from.y < top || from.y > bottom))) return true
 
-    const x = dx ? [(left - from.x) / dx, (right - from.x) / dx] : [-Infinity, Infinity]
-    const y = dy ? [(top - from.y) / dy, (bottom - from.y) / dy] : [-Infinity, Infinity]
-    const entry = Math.max(0, Math.min(...x), Math.min(...y))
-    const exit = Math.min(1, Math.max(...x), Math.max(...y))
-    return entry > exit
+    const enterX = dx ? ((dx > 0 ? left : right) - from.x) / dx : -Infinity
+    const leaveX = dx ? ((dx > 0 ? right : left) - from.x) / dx : Infinity
+    const enterY = dy ? ((dy > 0 ? top : bottom) - from.y) / dy : -Infinity
+    const leaveY = dy ? ((dy > 0 ? bottom : top) - from.y) / dy : Infinity
+    const entry = Math.max(0, enterX, enterY)
+    const exit = Math.min(1, leaveX, leaveY)
+    // At a wall boundary the actor may move outward, but may not move into or along the wall.
+    return exit <= 0 || entry > exit
   })
+}
+
+export function clipPath(from: Point, to: Point, padding = 0): Point {
+  const valid = (end: Point) => end.x >= padding && end.x <= WIDTH - padding &&
+    end.y >= padding && end.y <= HEIGHT - padding && clearPath(from, end, padding)
+  if (valid(to)) return to
+  const interpolate = (fraction: number): Point => ({
+    x: from.x + (to.x - from.x) * fraction, y: from.y + (to.y - from.y) * fraction,
+  })
+  let low = 0
+  let high = 1
+  for (let step = 0; step < 12; step++) {
+    const middle = (low + high) / 2
+    if (valid(interpolate(middle))) low = middle
+    else high = middle
+  }
+  return interpolate(low)
 }

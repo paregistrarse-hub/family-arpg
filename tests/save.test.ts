@@ -66,7 +66,6 @@ test('valida versiones, referencias, tamaños de equipo y duplicados al importar
   assert.equal(parseImport(JSON.stringify(data), data).data.arenas[0]?.characters[0], 'bruma')
   assert.throws(() => parseImport(JSON.stringify({ format: FORMAT, version: SAVE_VERSION + 1 }), data), /versión/)
   assert.throws(() => parseImport('{', data), /JSON/)
-  assert.throws(() => parseImport(' '.repeat(5_000_000), data), /límite/)
   assert.equal(parseImport(JSON.stringify(freshRound()), data).data.profiles, roster)
   assert.equal(parseSave({ ...data, arenas: [{ characters: ['desconocido'], round: freshRound(1) }] }), undefined)
   assert.equal(parseSave({ ...data, arenas: [{ characters: ['bruma'], round: freshRound(3) }] }), undefined)

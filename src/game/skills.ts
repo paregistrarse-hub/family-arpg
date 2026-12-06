@@ -1,7 +1,7 @@
 import Phaser from 'phaser'
 import { COMBAT, type AttackKind, type Skill } from '../content/combat.ts'
 import { aim, distance, effectiveCast, outgoingDamage, payForSkill, traceFraction, type Cast } from '../domain/combat.ts'
-import { HEIGHT, WIDTH, ENEMY_RADIUS, PLAYER_RADIUS, clearPath, type Point } from './arena.ts'
+import { ENEMY_RADIUS, PLAYER_RADIUS, clearPath, clipPath, type Point } from './arena.ts'
 import { Enemy, nearest } from './enemy.ts'
 import { Navigation } from './navigation.ts'
 import type { Player } from './player.ts'
@@ -30,24 +30,6 @@ interface Ally {
   summon: NonNullable<Skill['summon']>
 }
 
-export function clipPath(from: Point, to: Point, padding = 0): Point {
-  const valid = (end: Point) => end.x >= padding && end.x <= WIDTH - padding &&
-    end.y >= padding && end.y <= HEIGHT - padding && clearPath(from, end, padding)
-  if (valid(to)) return to
-  let low = 0
-  let high = 1
-  for (let step = 0; step < 12; step++) {
-    const middle = (low + high) / 2
-    if (valid(interpolate(from, to, middle))) low = middle
-    else high = middle
-  }
-  return interpolate(from, to, low)
-}
-
-const interpolate = (from: Point, to: Point, fraction: number): Point => ({
-  x: from.x + (to.x - from.x) * fraction, y: from.y + (to.y - from.y) * fraction,
-})
-
 export function floatDamage(scene: Phaser.Scene, position: Point, amount: number, critical = false, friendly = false): void {
   if (amount <= 0) return
   floatText(scene, position, String(Math.round(amount)) + (critical ? '!' : ''),
@@ -71,7 +53,6 @@ export class Skills {
     private report: (event: string) => void, private forceCritical: () => boolean,
     private canLand: (player: Player, at: Point) => boolean) {}
 
-  get active() { return this.areas.length + this.projectiles.length > 0 }
   get companions() { return this.allies.map(ally => ally.actor).filter(actor => actor.alive) }
 
   attack(player: Player, enemies: readonly Enemy[], kind: AttackKind, time: number): boolean {
@@ -108,8 +89,13 @@ export class Skills {
       const { count, spread } = skill.projectiles ?? { count: 1, spread: 0 }
       for (let index = 0; index < count; index++) {
         const heading = angle + (count > 1 ? spread * (index / (count - 1) - 0.5) : 0)
-        this.projectiles.push({ cast, position: origin, direction: { x: Math.cos(heading), y: Math.sin(heading) },
-          remaining: skill.range, hit: new Set(), art: this.scene.add.graphics().setDepth(5) })
+        const direction = { x: Math.cos(heading), y: Math.sin(heading) }
+        const fast = skill.speed! >= 550
+        const art = this.scene.add.graphics().setDepth(5).setPosition(origin.x, origin.y)
+        art.lineStyle(skill.projectileRadius ?? (fast ? 2 : 5), skill.color, 0.95)
+          .lineBetween(-direction.x * 17, -direction.y * 17, 0, 0)
+        if (!fast) art.fillStyle(skill.color).fillCircle(0, 0, skill.projectileRadius ?? 5)
+        this.projectiles.push({ cast, position: origin, direction, remaining: skill.range, hit: new Set(), art })
       }
     } else if (skill.shape === 'chain') {
       this.chain(cast, origin, target, enemies, time)
@@ -230,9 +216,9 @@ export class Skills {
     const allowance = (cast.skill.pierce ?? 0) + 1
     const hits = []
     for (const enemy of enemies) {
-      if (!enemy.alive || projectile.hit.has(enemy) || !clearPath(position, enemy.position)) continue
+      if (!enemy.alive || projectile.hit.has(enemy)) continue
       const fraction = traceFraction(position, end, enemy.position, ENEMY_RADIUS + (cast.skill.projectileRadius ?? 3))
-      if (fraction !== undefined) hits.push({ enemy, fraction })
+      if (fraction !== undefined && clearPath(position, enemy.position)) hits.push({ enemy, fraction })
     }
     hits.sort((left, right) => left.fraction - right.fraction)
     for (const { enemy } of hits) {
@@ -248,9 +234,7 @@ export class Skills {
     }
     projectile.remaining -= travel
     projectile.position = end
-    art.clear().lineStyle(cast.skill.projectileRadius ? cast.skill.projectileRadius : cast.skill.speed! >= 550 ? 2 : 5, cast.skill.color, 0.95)
-      .lineBetween(end.x - direction.x * 17, end.y - direction.y * 17, end.x, end.y)
-    if (cast.skill.speed! < 550) art.fillStyle(cast.skill.color).fillCircle(end.x, end.y, cast.skill.projectileRadius ?? 5)
+    art.setPosition(end.x, end.y)
     return true
   }
 

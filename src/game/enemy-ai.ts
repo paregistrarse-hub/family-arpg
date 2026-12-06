@@ -1,11 +1,11 @@
 import type Phaser from 'phaser'
 import { COMBAT, ENEMY_TUNING } from '../content/combat.ts'
 import { distance, traceFraction } from '../domain/combat.ts'
-import { ENEMY_RADIUS, clearPath, type Point } from './arena.ts'
+import { ENEMY_RADIUS, clearPath, clipPath, type Point } from './arena.ts'
 import { Enemy, nearest } from './enemy.ts'
 import { Navigation } from './navigation.ts'
 import type { Player } from './player.ts'
-import { clipPath, floatDamage } from './skills.ts'
+import { floatDamage } from './skills.ts'
 
 type Target = Player | Enemy
 interface Intent {

@@ -1,8 +1,8 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
-import { ENEMY_RADIUS, OBSTACLES, canOccupy, clearPath, type Point } from '../src/game/arena.ts'
+import { ENEMY_RADIUS, OBSTACLES, PLAYER_RADIUS, canOccupy, clearPath, clipPath, type Point } from '../src/game/arena.ts'
 import { Navigation } from '../src/game/navigation.ts'
-import { freshRound, parseRound } from '../src/game/save.ts'
+import { combatRound, freshRound, parseRound } from '../src/game/save.ts'
 
 test('valida posiciones y recursos antes de recuperar una partida', () => {
   const valid = freshRound()
@@ -25,6 +25,28 @@ test('las paredes bloquean el paso y los ataques en línea recta', () => {
   assert.equal(clearPath({ x: 75, y: 75 }, { x: 75, y: 195 }, ENEMY_RADIUS), true)
   assert.equal(clearPath({ x: 114, y: 75 }, { x: 114, y: 195 }), true)
   assert.equal(clearPath({ x: 114, y: 75 }, { x: 114, y: 195 }, ENEMY_RADIUS), false)
+})
+
+test('un salto puede salir del borde de una pared e impide atravesarla', () => {
+  const touching = { x: 195, y: 120 - PLAYER_RADIUS }
+  const away = { x: 195, y: 85 }
+  assert.equal(clearPath(touching, away, PLAYER_RADIUS), true)
+  assert.deepEqual(clipPath(touching, away, PLAYER_RADIUS), away)
+  assert.deepEqual(clipPath(touching, { x: 195, y: 175 }, PLAYER_RADIUS), touching)
+  assert.equal(clearPath(away, touching, PLAYER_RADIUS), false)
+})
+
+test('rechaza huecos preservados por IndexedDB en cuerpos y recompensas', () => {
+  const round = combatRound(3)
+  const players = [...round.players]
+  const enemies = [...round.enemies]
+  const foes = [0, 1]
+  delete players[0]
+  delete enemies[0]
+  delete foes[0]
+  assert.equal(parseRound({ ...round, players }), undefined)
+  assert.equal(parseRound({ ...round, enemies }), undefined)
+  assert.equal(parseRound({ ...round, rewards: { run: 'huecos', foes, objective: false } }), undefined)
 })
 
 test('la navegación encuentra un camino alrededor de una barrera', () => {

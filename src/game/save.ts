@@ -76,9 +76,9 @@ export function parseRound(value: unknown, count: number = PARTY.length): RoundS
       !Array.isArray(enemies) || (modern
         ? enemies.length < 1 || enemies.length > ENEMY_SPAWNS.length + EXTRA_SPAWNS.length
         : enemies.length !== ENEMY_SPAWNS.length)) return
-  if (!players.every(player => isActor(player, PLAYER_RADIUS, MAX_LIFE) &&
+  if (!Array.from(players).every(player => isActor(player, PLAYER_RADIUS, MAX_LIFE) &&
       bounded(player.mana, 0, MAX_MANA) && bounded(player.heading, -Math.PI, Math.PI)) ||
-      !enemies.every(enemy => isActor(enemy, ENEMY_RADIUS, ENEMY_LIFE) &&
+      !Array.from(enemies).every(enemy => isActor(enemy, ENEMY_RADIUS, ENEMY_LIFE) &&
       (!modern || typeof enemy.archetype === 'string' && Object.hasOwn(ENEMIES, enemy.archetype)))) return
   let rewards: RoundRewards | undefined
   if (value.rewards !== undefined) {
@@ -86,7 +86,7 @@ export function parseRound(value: unknown, count: number = PARTY.length): RoundS
     const { run, foes, objective } = value.rewards
     if (typeof run !== 'string' || !/^[a-z0-9-]{1,60}$/i.test(run) || !Array.isArray(foes) ||
         foes.length > enemies.length || typeof objective !== 'boolean' || new Set(foes).size !== foes.length ||
-        !foes.every(index => Number.isInteger(index) && index >= 0 && index < enemies.length) ||
+        !Array.from(foes).every(index => Number.isInteger(index) && index >= 0 && index < enemies.length) ||
         !enemies.every((enemy, index) => enemy.life > 0 || foes.includes(index)) ||
         (objective && foes.length !== enemies.length)) return
     rewards = { run, foes: [...foes], objective }

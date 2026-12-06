@@ -24,6 +24,25 @@ test('la curva monótona respeta los hitos, acumula varios niveles y descarta XP
   assert.equal(grantXp({ level: 50, xp: 0, points: 60 }, 100).points, 60)
 })
 
+test('cada nivel cruza su umbral exacto y la redistribución devuelve el presupuesto completo', () => {
+  let progress = warrior.progression
+  for (let level = PROGRESSION.firstLevel; level < PROGRESSION.maxLevel; level++) {
+    const needed = xpToNext(level)
+    const almost = grantXp(progress, needed - 1)
+    assert.deepEqual(almost, { level, xp: needed - 1, points: pointBudget(level) })
+    progress = grantXp(almost, 1)
+    assert.deepEqual(progress, { level: level + 1, xp: 0, points: pointBudget(level + 1) })
+    for (const role of Object.keys(COMBAT_CLASSES) as ClassId[]) {
+      const character = { ...warrior, role, progression: progress }
+      const assigned = allocate(character, 'luck', 1)
+      assert.equal(assigned.progression.points, progress.points - 1)
+      assert.deepEqual(resetAttributes(assigned), character)
+      assert.ok(Number.isFinite(deriveStats(assigned).critical))
+    }
+  }
+  assert.deepEqual(grantXp(progress, 100_000), progress)
+})
+
 test('todos los participantes reciben la cantidad íntegra, incluso con IDs repetidos en la petición', () => {
   const roster = shareXp(party, ['a', 'b', 'a', 'desconocido'], 109)
   assert.deepEqual(roster[0]!.characters.map(c => c.progression), [
