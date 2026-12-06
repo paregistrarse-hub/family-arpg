@@ -1,13 +1,13 @@
-import { ATTACKS, DIRECTIONS, MENU_ACTIONS, includeHatDiagonals, isActive, observeControl, type Action, type Binding, type Profile } from '../input/bindings.ts'
+import { ATTACKS, DIRECTIONS, MENU_ACTIONS, INTERACTION_ACTIONS, includeHatDiagonals, isActive, observeControl, type Action, type Binding, type Profile } from '../input/bindings.ts'
 import { PAD_SLOTS, type Controls, type PadSlot } from '../input/controls.ts'
 import { find } from './dom.ts'
 
 type Group = keyof Profile
 const ACTION_LABELS: Record<Action, string> = {
-  up: 'arriba', right: 'derecha', down: 'abajo', left: 'izquierda', basic: 'ataque básico', special: 'ataque especial', pause: 'pausa',
+  up: 'arriba', right: 'derecha', down: 'abajo', left: 'izquierda', basic: 'ataque básico', special: 'ataque especial', pause: 'pausa', interact: 'interacción',
 }
 
-const GROUP_LABELS: Record<Group, string> = { dpad: 'cruceta', stick: 'joystick', attacks: 'ataques', menu: 'pausa' }
+const GROUP_LABELS: Record<Group, string> = { dpad: 'cruceta', stick: 'joystick', attacks: 'ataques', menu: 'pausa', interaction: 'interacción' }
 
 interface Calibration {
   index: number
@@ -76,7 +76,7 @@ export function setupDiagnostics(controls: Controls, pause: (paused: boolean) =>
         }
         calibration = {
           index: pad.index, identity: deviceIdentity(pad), slot, group,
-          actions: group === 'attacks' ? ATTACKS : group === 'menu' ? MENU_ACTIONS : DIRECTIONS,
+          actions: group === 'attacks' ? ATTACKS : group === 'menu' ? MENU_ACTIONS : group === 'interaction' ? INTERACTION_ACTIONS : DIRECTIONS,
           neutral: [...pad.axes], bindings: {}, step: 0, wait: undefined, waitingNeutral: true,
         }
         prompt(calibration)
@@ -126,7 +126,7 @@ export function setupDiagnostics(controls: Controls, pause: (paused: boolean) =>
 
   function prompt(current: Calibration): void {
     const action = current.actions[current.step]!
-    const instruction = current.group === 'attacks' || current.group === 'menu'
+    const instruction = current.group === 'attacks' || current.group === 'menu' || current.group === 'interaction'
       ? `Pulsa el control para ${ACTION_LABELS[action]}.`
       : `Mueve ${current.group === 'stick' ? 'el joystick' : 'la cruceta'} hacia ${ACTION_LABELS[action]}.`
     cards[current.slot]!.status.textContent = `${current.step + 1}/${current.actions.length} · ${instruction}`
@@ -167,6 +167,7 @@ export function setupDiagnostics(controls: Controls, pause: (paused: boolean) =>
     const profile = { ...controls.profile(current.slot, pad) }
     if (current.group === 'attacks') profile.attacks = current.bindings as NonNullable<Profile['attacks']>
     else if (current.group === 'menu') profile.menu = { pause: binding }
+    else if (current.group === 'interaction') profile.interaction = { interact: binding }
     else profile[current.group] = includeHatDiagonals(current.bindings as NonNullable<Profile['dpad']>)
 
     const description = current.actions.map(action => `${ACTION_LABELS[action]} ${controlName(current.bindings[action]!)}`).join(' · ')

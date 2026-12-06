@@ -17,16 +17,16 @@ Especie y clase independientes; cuatro de cada una, 16 combinaciones, duplicados
 | Especie | Pasiva | Efecto inicial |
 |---|---|---|
 | Tigre | Instinto salvaje | +15% daño contra enemigos por debajo del 30% de vida |
-| Mono | Astucia | Cada quinto ataque básico recupera 10% de maná máximo |
+| Mono | Astucia | Cada quinto ataque básico que impacte recupera 10% de maná máximo, una vez por ejecución |
 | Panda | Fortaleza | -10% daño recibido |
-| Dragón | Furia ancestral | +15% daño especial |
+| Dragón | Furia ancestral | +15% daño especial, incluidas las invocaciones. Se aplica una vez por impacto |
 
 | Clase | Básico inicial | Especial inicial | Identidad |
 |---|---|---|---|
 | Guerrero | Espadazo en arco | Torbellino de acero | Cercano, resistente |
 | Arquero | Flecha rápida | Lluvia de flechas | Rápido, largo alcance |
 | Mago | Proyectil mágico | Explosión elemental | Daño de área |
-| Invocador | Proyectil espiritual | Invocación temporal de aliados | Daño indirecto y distracción |
+| Invocador | Conjuro espiritual | Invocación temporal de aliados | Daño indirecto y distracción |
 
 ## 4. Combate y habilidades
 - Movimiento en 8 direcciones con cruceta/joystick izquierdo o teclado. X: básico; círculo: especial; triángulo: interacción, recogida y resurrección; Start: menú/inventario. Equivalentes de teclado y calibración para mandos no estándar.

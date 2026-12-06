@@ -53,7 +53,7 @@ test('migra los dos datos del prototipo sin modificar localStorage', () => {
     const migrated = legacySave()
     assert.equal(migrated.legacyRound?.players[0]?.mana, 35)
     assert.deepEqual(migrated.calibrations[0][0]?.[1].attacks, mapping.attacks)
-    assert.equal(parseSave(migrated)?.version, 2)
+    assert.equal(parseSave(migrated)?.version, SAVE_VERSION)
     assert.equal(entries.size, 2)
   } finally {
     if (original) Object.defineProperty(globalThis, 'localStorage', original)

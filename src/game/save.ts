@@ -2,11 +2,14 @@ import {
   ENEMY_LIFE, ENEMY_RADIUS, ENEMY_SPAWNS, MAX_LIFE, MAX_MANA, PARTY, PLAYER_RADIUS,
   canOccupy, type Point,
 } from './arena.ts'
+import { ENEMIES, ENEMY_ORDER, type EnemyId } from '../content/combat.ts'
+import { cooperativeScale } from '../domain/combat.ts'
 import { isRecord, readLocal } from '../storage.ts'
 
 export const LEGACY_ROUND_KEY = 'family-arpg.round.v1'
 
 interface EnemyState extends Point {
+  archetype?: EnemyId
   life: number
 }
 
@@ -16,7 +19,7 @@ interface PlayerState extends EnemyState {
 }
 
 export interface RoundState {
-  version: 1
+  version: 1 | 2
   players: PlayerState[]
   enemies: EnemyState[]
 }
@@ -26,6 +29,26 @@ export function freshRound(count: number = PARTY.length): RoundState {
     version: 1,
     players: PARTY.slice(0, count).map(({ spawn }) => ({ ...spawn, life: MAX_LIFE, mana: MAX_MANA, heading: -Math.PI / 2 })),
     enemies: ENEMY_SPAWNS.map(position => ({ ...position, life: ENEMY_LIFE })),
+  }
+}
+
+const EXTRA_SPAWNS: readonly Point[] = [
+  { x: 345, y: 75 }, { x: 615, y: 75 }, { x: 255, y: 435 }, { x: 705, y: 435 },
+]
+
+export function combatRound(count: number, archetype?: EnemyId, previous?: RoundState): RoundState {
+  const base = freshRound(count)
+  const quantity = Math.round(base.enemies.length * cooperativeScale(count).quantity)
+  const cleared = previous?.enemies.every(enemy => enemy.life === 0)
+  const spawns = archetype ? [{ x: 420, y: 165 }] : [...ENEMY_SPAWNS, ...EXTRA_SPAWNS].slice(0, quantity)
+  return {
+    version: 2,
+    players: previous?.players ?? base.players,
+    enemies: spawns.map((position, index) => {
+      const prior = previous?.enemies[index]
+      return { ...(prior ?? position), life: prior?.life ?? (cleared ? 0 : ENEMY_LIFE),
+        archetype: archetype ?? ENEMY_ORDER[index % ENEMY_ORDER.length]! }
+    }),
   }
 }
 
@@ -39,20 +62,25 @@ function isActor(value: unknown, radius: number, maxLife: number): value is Reco
 }
 
 export function parseRound(value: unknown, count: number = PARTY.length): RoundState | undefined {
-  if (!isRecord(value) || value.version !== 1) return
+  if (!isRecord(value) || (value.version !== 1 && value.version !== 2)) return
+  const modern = value.version === 2
   const { players, enemies } = value
   if (!Array.isArray(players) || players.length !== count ||
-      !Array.isArray(enemies) || enemies.length !== ENEMY_SPAWNS.length) return
+      !Array.isArray(enemies) || (modern
+        ? enemies.length < 1 || enemies.length > ENEMY_SPAWNS.length + EXTRA_SPAWNS.length
+        : enemies.length !== ENEMY_SPAWNS.length)) return
   if (!players.every(player => isActor(player, PLAYER_RADIUS, MAX_LIFE) &&
       bounded(player.mana, 0, MAX_MANA) && bounded(player.heading, -Math.PI, Math.PI)) ||
-      !enemies.every(enemy => isActor(enemy, ENEMY_RADIUS, ENEMY_LIFE))) return
+      !enemies.every(enemy => isActor(enemy, ENEMY_RADIUS, ENEMY_LIFE) &&
+      (!modern || typeof enemy.archetype === 'string' && Object.hasOwn(ENEMIES, enemy.archetype)))) return
   return {
-    version: 1,
+    version: value.version,
     players: players.map(({ x, y, life, mana, heading }) => ({ x, y, life, mana, heading })),
-    enemies: enemies.map(({ x, y, life }) => ({ x, y, life })),
+    enemies: enemies.map(({ x, y, life, archetype }) => modern ? { x, y, life, archetype } : { x, y, life }),
   }
 }
 
 export function loadLegacyRound(): RoundState | undefined {
-  return parseRound(readLocal(LEGACY_ROUND_KEY))
+  const round = parseRound(readLocal(LEGACY_ROUND_KEY))
+  return round?.version === 1 ? round : undefined
 }

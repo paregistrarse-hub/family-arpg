@@ -1,4 +1,4 @@
-# Wildverse · v0.2
+# Wildverse · v0.3
 
 ARPG familiar para 1–3 jugadores en pantalla compartida. Crea tus perfiles y personajes, elige quién juega con cada dispositivo y entra en la arena. Wildverse usa Phaser 3, TypeScript y Vite. El sitio funciona en el navegador sin backend.
 
@@ -17,15 +17,16 @@ Abre la URL que imprime Vite. Para probar los archivos de producción, ejecuta `
 
 ## Jugar
 
-1. En **Perfiles y personajes**, crea un perfil y hasta ocho personajes con nombre, especie, clase y color. Tigre, mono, panda y dragón se pueden combinar con cualquiera de las cuatro clases. En esta versión la elección identifica al personaje y el combate conserva las reglas del prototipo.
+1. En **Perfiles y personajes**, crea un perfil y hasta ocho personajes con nombre, especie, clase y color. Tigre, mono, panda y dragón se pueden combinar con cualquiera de las cuatro clases. Cada clase tiene dos habilidades iniciales y cada especie aporta una pasiva.
 2. En **Jugar**, elige de uno a tres participantes. Selecciona perfil, personaje y dispositivo por separado para cada jugador. Si dos jugadores quieren usar la misma combinación de especie y clase, crea dos personajes. El teclado y cada mando se asignan a un único participante.
-3. Entra en la arena. La ronda empieza con el primer movimiento o ataque. Derrotad a todos los enemigos para ganar. Podéis pausar, volver al menú y retomar la ronda con el mismo equipo.
+3. Entra en la arena. La ronda empieza con el primer movimiento o ataque. Derrotad a todos los enemigos para ganar. Podéis pausar, volver al menú y retomar la ronda con el mismo equipo. Mantened la interacción durante tres segundos cerca de un aliado caído. Si todos caen, el botón de resultado vuelve al punto de control de entrada a la arena.
 
 | Acción | Teclado | Mando con mapeo estándar |
 | --- | --- | --- |
 | Moverse en arena | WASD o flechas | Cruceta o joystick izquierdo |
 | Ataque básico | J | ✕ (cruz) |
 | Ataque especial | K | ○ (círculo) o □ (cuadrado, alternativa de v0.1) |
+| Interactuar y resucitar | E, mantener 3 s | △ (triángulo), mantener 3 s |
 | Pausar en arena | Esc | Start |
 | Navegar | Tab o flechas, Enter para aceptar y Esc para volver | Cruceta o joystick, ✕ para aceptar y ○ para volver |
 | Cambiar una opción | Flechas en el selector | Izquierda y derecha sobre el selector |
@@ -36,17 +37,30 @@ Puedes usar el **teclado en pantalla** para escribir los nombres con mando. El s
 
 Conecta los mandos y pulsa un botón en cada uno para que el navegador los detecte. **Diagnóstico de mandos** muestra el nombre, índice, botones (`B`), ejes (`E`) y tipo de mapeo. Si lo abres durante una ronda, la partida queda en pausa.
 
-- Si el mapeo es no estándar, configura la cruceta o el joystick y los ataques. Debes soltar cada control antes de indicar el siguiente. Los ataques calibrados sirven para aceptar y volver en los menús. **Configurar pausa** permite asignar un botón independiente para abrir la pausa incluso si el mando carece de mapeo estándar. Puedes usar el teclado para iniciar la primera calibración.
+- Si el mapeo es no estándar, configura la cruceta o el joystick y los ataques. Debes soltar cada control antes de indicar el siguiente. Los ataques calibrados sirven para aceptar y volver en los menús. **Configurar interacción** añade la acción de resucitar sin volver a calibrar los ataques. **Configurar pausa** permite asignar un botón independiente para abrir la pausa incluso si el mando carece de mapeo estándar. Puedes usar el teclado para iniciar la primera calibración.
 - Se admiten crucetas expuestas como botones, como dos ejes o como un eje combinado con ocho valores equidistantes. Otras codificaciones pueden requerir el joystick para las diagonales.
 - Los canales del diagnóstico guardan mapeos por identificador de dispositivo. El equipo se asigna desde **Jugar**. Si dos mandos idénticos cambian de orden o índice al reconectarlos, verifica las asignaciones. Si uno se desconecta en la arena, pausa y vuelve a **Cambiar equipo** para asignarlo de nuevo.
 
 Usa un navegador actualizado y abre el juego desde HTTPS o `localhost`.
 
+### Combate y laboratorio
+
+| Clase | Básico | Especial |
+| --- | --- | --- |
+| Guerrero | Espadazo en arco | Torbellino de acero |
+| Arquero | Flecha rápida | Lluvia de flechas |
+| Mago | Proyectil mágico | Explosión elemental |
+| Invocador | Conjuro espiritual | Invocación temporal de aliados |
+
+Mira hacia el enemigo para apuntar. El juego busca el objetivo visible más cercano dentro del sector de orientación. El básico se repite al mantener el botón y el especial consume maná. Los impactos efectivos aceleran la recuperación de maná. La vida se regenera tras dejar de atacar y recibir daño. Las marcas de suelo anticipan los ataques enemigos y el HUD muestra cuándo está listo el especial.
+
+Desde **Formar equipo**, entra en **Laboratorio de combate** con cualquier combinación de clase y especie. En la pausa puedes cargar el encuentro completo o un arquetipo aislado y activar críticos garantizados. El panel registra daño, recuperación de maná por impacto, pasivas e invocaciones. También muestra el escalado del equipo y el maná actual de cada jugador. La práctica se ejecuta en una sesión separada.
+
 ### Guardado y copias
 
 Los perfiles, personajes, calibraciones y rondas se guardan automáticamente en IndexedDB. Cada equipo ordenado tiene su propia ronda. **Continuar partida** preselecciona el último equipo registrado. Si el mismo navegador conserva la ronda v0.1, **Arena del prototipo v0.1** permite continuarla con sus personajes genéricos. Los datos originales de `localStorage` permanecen disponibles. Los personajes de copias tempranas de v0.2 se convierten de lobo a tigre y de zorro a mono, conservando el resto de sus datos.
 
-En **Copias de partidas**, puedes exportar JSON y revisar una copia antes de restaurarla. Restaurar una copia v0.2 reemplaza el guardado activo. Puedes descargar el estado anterior desde **Exportar copia anterior a la importación**. Una ronda JSON de v0.1 solo actualiza la arena del prototipo. Conserva una exportación antes de borrar los datos del navegador o cambiar de origen.
+En **Copias de partidas**, puedes exportar JSON y revisar una copia antes de restaurarla. Restaurar una copia v0.2 o v0.3 reemplaza el guardado activo. Puedes descargar el estado anterior desde **Exportar copia anterior a la importación**. Las rondas de v0.2 mantienen las posiciones y proporciones de vida y maná al reanudarse en la arena v0.3. Una ronda JSON de v0.1 se restaura en la arena del prototipo. Conserva una exportación antes de borrar los datos del navegador o cambiar de origen.
 
 ## Comprobar y publicar
 
@@ -60,6 +74,6 @@ npm run test:integration
 
 Para usar un Chromium ya instalado, indica su ejecutable con `PLAYWRIGHT_CHROMIUM_EXECUTABLE`. El workflow ejecuta las comprobaciones en los Pull Requests a `main` y publica `dist/` tras integrar cambios en `main`. El origen de GitHub Pages debe estar configurado como **GitHub Actions**. Vite mantiene rutas relativas para `/family-arpg/`.
 
-La integración automatizada usa mandos simulados. En Windows, comprobad con los dos PS3 USB físicos y el teclado la calibración, los cambios de dispositivo, las diagonales, la pausa y el combate simultáneo en el monitor externo. Tras integrar la versión, comprobad la carga y un ciclo de exportación e importación en GitHub Pages.
+La integración automatizada usa mandos simulados. En Windows, comprobad con los dos PS3 USB físicos y el teclado la calibración, los cambios de dispositivo, las diagonales, la pausa, la resurrección y el combate simultáneo en el monitor externo. Tras integrar la versión, comprobad la carga y un ciclo de exportación e importación en GitHub Pages.
 
-Los retratos provisionales y la ilustración del menú son geometría y pixel art originales creados para el repositorio. La [documentación técnica](docs/ARCHITECTURE.md) describe la organización y el formato de guardado.
+Los efectos, retratos provisionales y la ilustración del menú son geometría y pixel art originales creados para el repositorio. La [documentación técnica](docs/ARCHITECTURE.md) describe la organización y el formato de guardado.

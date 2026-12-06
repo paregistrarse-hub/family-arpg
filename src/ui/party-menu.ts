@@ -19,11 +19,12 @@ function field(title: string, control: HTMLSelectElement): HTMLLabelElement {
   return label
 }
 
-export function setupParty(controls: Controls, saves: SaveSession, start: (participants: Participant[]) => void) {
+export function setupParty(controls: Controls, saves: SaveSession, start: (participants: Participant[], laboratory: boolean) => void) {
   const size = find<HTMLSelectElement>('#party-size')
   const container = find('#party-selectors')
   const status = find('#party-status')
   const launch = find<HTMLButtonElement>('#enter-arena')
+  const laboratory = find<HTMLButtonElement>('#enter-laboratory')
   let deviceSignature = ''
   let cards: ReturnType<typeof card>[] = []
 
@@ -89,7 +90,7 @@ export function setupParty(controls: Controls, saves: SaveSession, start: (parti
       party.length !== cards.length ? 'Selecciona un personaje y un dispositivo para cada jugador.' :
       !validParty(party) ? 'Cada jugador necesita un personaje y un dispositivo distintos.' : ''
     if (status.textContent !== message) status.textContent = message
-    launch.disabled = !!message
+    launch.disabled = laboratory.disabled = !!message
     for (const card of cards) {
       const { character } = selected(card)
       const name = character?.id ?? ''
@@ -119,12 +120,15 @@ export function setupParty(controls: Controls, saves: SaveSession, start: (parti
   }
 
   size.addEventListener('change', () => render())
-  launch.addEventListener('click', () => {
-    controls.poll()
-    const party = participants()
-    if (party.length === cards.length && validParty(party)) start(party)
-    else validate()
-  })
+  for (const button of [launch, laboratory]) {
+    button.addEventListener('click', () => {
+      controls.poll()
+      const party = participants()
+      if (party.length === cards.length && validParty(party)) start(party, button === laboratory)
+      else validate()
+    })
+  }
+
 
   return {
     show(ids?: string[]) {

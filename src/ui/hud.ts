@@ -1,10 +1,12 @@
 import { MAX_LIFE, MAX_MANA } from '../game/arena.ts'
 import type { ArenaView, SaveStatus } from '../game/arena-scene.ts'
+import { COMBAT_CLASSES } from '../content/combat.ts'
 import { CLASSES, SPECIES } from '../content/characters.ts'
 import type { Character } from '../domain/roster.ts'
 import { find } from './dom.ts'
 
 const LABELS: Record<SaveStatus, string> = {
+  laboratory: 'Práctica sin guardado',
   pending: 'Preparando partida',
   recovered: 'Partida recuperada',
   saved: 'Guardado local activo',
@@ -31,17 +33,20 @@ export function createHud(characters: readonly (Character | undefined)[]) {
       details.hidden = false
       details.textContent = `${SPECIES[character.species].name} · ${CLASSES[character.role].name}`
     }
+    const skills = character && COMBAT_CLASSES[character.role]
+    const skillStatus = find('.skill-status', card)
+    skillStatus.hidden = !skills
     const meters = [...card.querySelectorAll('meter')].map((meter, meterIndex) => {
       const row = meter.parentElement!
       const label = find<HTMLLabelElement>('label', row)
       meter.id = `player-${index + 1}-${meterIndex === 0 ? 'life' : 'mana'}`
       label.htmlFor = meter.id
       meter.setAttribute('aria-label', `${label.textContent} de ${name}`)
-      meter.max = meterIndex === 0 ? MAX_LIFE : MAX_MANA
+      meter.max = meterIndex === 0 ? (skills?.life ?? MAX_LIFE) : (skills?.mana ?? MAX_MANA)
       return { meter, output: find('output', row) }
     })
     party.append(card)
-    return { meters, device: find('.device', card), controls: find('.player-controls', card) }
+    return { meters, skills, skillStatus, device: find('.device', card), controls: find('.player-controls', card) }
   })
 
   const enemies = find('#enemies')
@@ -59,6 +64,16 @@ export function createHud(characters: readonly (Character | undefined)[]) {
       save.dataset.status = view.save
 
       for (const [index, card] of cards.entries()) {
+        if (card.skills) {
+          const revive = view.reviving[index] ?? 0
+          const ready = view.special[index]
+          const availability = ready ? 'Disponible' : !view.life[index] ? 'Caído' :
+            (view.mana[index] ?? 0) < card.skills.special.cost ? 'Falta maná' : 'En recarga'
+          const label = revive > 0 ? `Resurrección · ${Math.floor(revive * 100)} %` :
+            `${card.skills.basic.name} · ${card.skills.special.name} (${card.skills.special.cost} PM) · ${availability}`
+          setText(card.skillStatus, label)
+          card.skillStatus.classList.toggle('ready', !!ready)
+        }
         const values = [Math.ceil(view.life[index] ?? 0), Math.floor(view.mana[index] ?? 0)]
         for (const [meterIndex, { meter, output }] of card.meters.entries()) {
           const value = values[meterIndex]!
@@ -73,6 +88,7 @@ export function createHud(characters: readonly (Character | undefined)[]) {
       const justFinished = finished && playAgain.hidden
       playAgain.hidden = !finished
       if (justFinished && !document.querySelector('dialog[open]')) playAgain.focus({ preventScroll: true })
+      setText(playAgain, view.phase === 'defeat' && characters.some(Boolean) ? 'Volver al punto de control' : 'Volver a jugar')
       if (view.phase === 'ready') {
         setText(phaseTitle, 'Listos para jugar')
         setText(phaseText, 'Moved un personaje o atacad para empezar')
@@ -89,9 +105,9 @@ export function createHud(characters: readonly (Character | undefined)[]) {
         const card = cards[index]!
         setText(card.device, mode === 'keyboard' ? 'Teclado' : mode === 'offline' ? 'Mando desconectado' : 'Mando conectado')
         const description = {
-          keyboard: 'WASD / ↑↓←→ · J básico · K especial',
+          keyboard: 'WASD / ↑↓←→ · J básico · K especial · E interacción',
           offline: 'Vuelve a conectar el mando o cambia el dispositivo desde el menú.',
-          standard: 'Cruceta o joystick · ✕ básico · ○ especial',
+          standard: 'Cruceta o joystick · ✕ básico · ○ especial · △ interacción',
           custom: 'Controles personalizados',
           raw: 'Configura los controles en Diagnóstico de mandos',
         }

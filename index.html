@@ -80,7 +80,7 @@
         </div>
         <div id="party-selectors" class="party-selectors"></div>
         <p id="party-status" role="status"></p>
-        <button type="button" class="primary" id="enter-arena">Entrar en la arena</button>
+        <div class="toolbar"><button type="button" class="primary" id="enter-arena">Entrar en la arena</button><button type="button" id="enter-laboratory">Laboratorio de combate</button></div>
       </section>
 
       <section id="saves-screen" class="menu-panel" aria-labelledby="saves-title" hidden>
@@ -101,7 +101,7 @@
           <div class="enemy-count"><span class="enemy-symbol" aria-hidden="true"></span><span>Enemigos</span><strong id="enemies">8</strong></div>
         </div>
         <div class="stage">
-          <div id="game" tabindex="0" role="region" aria-label="Zona de juego. Flechas o W A S D para moverte. J para ataque básico y K para especial."></div>
+          <div id="game" tabindex="0" role="region" aria-label="Zona de juego. Flechas o W A S D para moverte. J para ataque básico y K para especial. Mantén E cerca de un aliado caído para resucitarlo."></div>
           <div class="arena-message" id="arena-message" aria-live="polite">
             <strong id="phase-title">Listos para jugar</strong>
             <span id="phase-text">Moved un personaje o atacad para empezar</span>
@@ -115,11 +115,25 @@
       </section>
 
       <section id="party" class="party" aria-label="Estado de los jugadores"></section>
+      <section id="laboratory-panel" class="menu-panel laboratory" aria-labelledby="laboratory-title" hidden>
+        <h2 id="laboratory-title">Laboratorio de combate</h2>
+        <p id="laboratory-scale"></p>
+        <p id="laboratory-state"></p>
+        <ol id="combat-log" aria-label="Eventos recientes de combate"></ol>
+      </section>
       </div>
     </main>
 
     <dialog id="arena-menu" aria-labelledby="pause-title">
       <div class="diagnostics-heading"><div><h2 id="pause-title">Partida en pausa</h2><p>El equipo retomará la partida al continuar.</p></div></div>
+      <div id="laboratory-options" class="laboratory" hidden>
+        <label class="field" for="laboratory-enemy">Escenario de prueba</label>
+        <select id="laboratory-enemy" aria-label="Escenario de prueba"></select>
+        <div class="toolbar">
+          <button type="button" id="laboratory-critical" aria-pressed="false">Forzar críticos: no</button>
+          <button type="button" id="laboratory-apply">Aplicar escenario</button>
+        </div>
+      </div>
       <div class="saves-actions">
         <form method="dialog"><button type="submit" class="primary">Continuar</button></form>
         <button type="button" id="change-team">Cambiar equipo</button>
@@ -155,6 +169,7 @@
         <header><span class="player-token" aria-hidden="true"></span><div><h3></h3><span class="character-details" hidden></span><span class="device"></span></div></header>
         <div class="resource"><label>Vida</label><meter min="0" max="100" value="100"></meter><output>100</output></div>
         <div class="resource mana"><label>Maná</label><meter min="0" max="100" value="100"></meter><output>100</output></div>
+        <p class="skill-status" hidden></p>
         <p class="player-controls"></p>
       </article>
     </template>
@@ -168,6 +183,7 @@
           <button type="button" data-calibrate="dpad">Configurar cruceta</button>
           <button type="button" data-calibrate="stick">Configurar joystick</button>
           <button type="button" data-calibrate="attacks">Configurar ataques</button>
+          <button type="button" data-calibrate="interaction">Configurar interacción</button>
           <button type="button" data-calibrate="menu">Configurar pausa</button>
           <button type="button" data-reset>Restablecer mapeo</button>
           <button type="button" data-cancel hidden>Cancelar</button>

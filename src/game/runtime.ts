@@ -1,4 +1,6 @@
 import Phaser from 'phaser'
+import { ENEMIES, ENEMY_ORDER, type EnemyId } from '../content/combat.ts'
+import { cooperativeScale } from '../domain/combat.ts'
 import { HEIGHT, WIDTH } from './arena.ts'
 import { ArenaScene } from './arena-scene.ts'
 import { partyKey, type Device, type Participant } from '../domain/party.ts'
@@ -13,9 +15,28 @@ export class ArenaRuntime {
   private game?: Phaser.Game
   private arena?: ArenaScene
   private timer?: number
+  private laboratory?: { archetype?: EnemyId; critical: boolean; report: (event: string) => void }
+  private messages: string[] = []
   private host = find('#game')
 
   constructor(private controls: Controls, private saves: SaveSession) {
+    const enemy = find<HTMLSelectElement>('#laboratory-enemy')
+    enemy.replaceChildren(new Option('Encuentro completo', ''), ...ENEMY_ORDER.map(id => new Option(ENEMIES[id].name, id)))
+    const critical = find('#laboratory-critical')
+    critical.addEventListener('click', () => {
+      if (!this.laboratory) return
+      this.laboratory.critical = !this.laboratory.critical
+      critical.setAttribute('aria-pressed', String(this.laboratory.critical))
+      critical.textContent = `Forzar críticos: ${this.laboratory.critical ? 'sí' : 'no'}`
+    })
+    find('#laboratory-apply').addEventListener('click', () => {
+      if (!this.laboratory) return
+      this.laboratory.archetype = enemy.value ? enemy.value as EnemyId : undefined
+      this.messages = []
+      find('#combat-log').replaceChildren()
+      this.arena?.restartRound()
+      find<HTMLDialogElement>('#arena-menu').close()
+    })
     window.addEventListener('pagehide', () => { void this.arena?.persist() })
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) void this.arena?.persist()
@@ -33,12 +54,26 @@ export class ArenaRuntime {
     return this.arena !== undefined
   }
 
-  start(participants?: readonly Participant[]): void {
+  start(participants?: readonly Participant[], laboratory = false): void {
     if (this.active) return
     const characters = participants ? participants.map(({ character }) => character) : [undefined, undefined, undefined]
     const ids = participants?.map(({ character }) => character.id) ?? []
     const checkpoint = this.saves.data.arenas.find(entry => partyKey(entry.characters) === partyKey(ids))
-    const round = participants ? checkpoint?.round : this.saves.data.legacyRound
+    const round = laboratory ? undefined : participants ? checkpoint?.round : this.saves.data.legacyRound
+    find('#laboratory-panel').hidden = !laboratory
+    find('#laboratory-options').hidden = !laboratory
+    find('#arena-title').textContent = laboratory ? 'Arena de diagnóstico' : 'Arena cooperativa'
+    this.messages = []
+    this.laboratory = laboratory ? { critical: false, report: event => this.report(event) } : undefined
+    if (laboratory) {
+      find<HTMLSelectElement>('#laboratory-enemy').value = ''
+      const critical = find('#laboratory-critical')
+      critical.setAttribute('aria-pressed', 'false')
+      critical.textContent = 'Forzar críticos: no'
+      find('#combat-log').replaceChildren()
+      const scale = cooperativeScale(characters.length)
+      find('#laboratory-scale').textContent = `${characters.length} participantes · Vida enemiga ${Math.round(scale.life * 100)} % · Daño ${Math.round(scale.damage * 100)} % · Cantidad ${Math.round(scale.quantity * 100)} %`
+    }
     const save = (next: RoundState) => this.saves.update(recordRound(this.saves.data, ids, next))
 
     const devices = (): (Device | undefined)[] => participants ? participants.map(({ device }) => device) : [
@@ -51,8 +86,15 @@ export class ArenaRuntime {
     const hud = createHud(characters)
     this.controls.suspend(false)
     this.arena = new ArenaScene({
-      characters, round, save, commands: () => devices().map(device => this.controls.command(device)),
-    }, hud.show)
+      characters, round, save, laboratory: this.laboratory, commands: () => devices().map(device => this.controls.command(device)),
+    }, view => {
+      hud.show(view)
+      if (laboratory) {
+        const description = `Maná por jugador: ${view.mana.map(mana => Math.floor(mana)).join(' / ')} · Aliados invocados: ${view.summons}`
+        const state = find('#laboratory-state')
+        if (state.textContent !== description) state.textContent = description
+      }
+    })
     this.game = new Phaser.Game({
       type: Phaser.AUTO,
       parent: this.host,
@@ -76,6 +118,16 @@ export class ArenaRuntime {
     refresh()
     this.timer = window.setInterval(refresh, 200)
     this.focus()
+  }
+
+  private report(event: string): void {
+    this.messages.unshift(event)
+    this.messages.splice(8)
+    find('#combat-log').replaceChildren(...this.messages.map(message => {
+      const row = document.createElement('li')
+      row.textContent = message
+      return row
+    }))
   }
 
   focus(): void {
