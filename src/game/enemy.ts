@@ -1,73 +1,86 @@
 import Phaser from 'phaser'
+import { ENEMIES, type EnemyId } from '../content/combat.ts'
+import { distance } from '../domain/combat.ts'
 import { ENEMY_LIFE, ENEMY_RADIUS, clearPath, type Point } from './arena.ts'
 import type { Navigation } from './navigation.ts'
-import type { Player } from './player.ts'
 import type { RoundState } from './save.ts'
+
+export interface BodyTarget {
+  readonly position: Point
+  readonly alive: boolean
+}
+
+export function nearest<T extends BodyTarget>(origin: Point, actors: readonly T[], visible = false): T | undefined {
+  let target: T | undefined
+  let best = Infinity
+  for (const actor of actors) {
+    if (!actor.alive) continue
+    const range = distance(origin, actor.position)
+    if (range < best && (!visible || clearPath(origin, actor.position))) {
+      best = range
+      target = actor
+    }
+  }
+  return target
+}
 
 export class Enemy {
   readonly body: Phaser.Physics.Arcade.Body
   readonly sprite: Phaser.GameObjects.Arc
   readonly visual: Phaser.GameObjects.Graphics
   life: number
+  readonly maxLife: number
+  readonly archetype?: EnemyId
   private flashUntil = 0
+  expiresAt = Infinity
+  collider?: Phaser.Physics.Arcade.Collider
 
-  constructor(scene: Phaser.Scene, initial: RoundState['enemies'][number]) {
+  constructor(scene: Phaser.Scene, initial: RoundState['enemies'][number], scale = 1, readonly ally = false) {
+    this.archetype = initial.archetype
+    this.maxLife = (this.definition?.life ?? ENEMY_LIFE) * scale
     this.sprite = scene.add.circle(initial.x, initial.y, ENEMY_RADIUS).setVisible(false)
     scene.physics.add.existing(this.sprite)
     this.body = this.sprite.body as Phaser.Physics.Arcade.Body
     this.body.setCircle(ENEMY_RADIUS).setCollideWorldBounds()
     this.visual = scene.add.graphics().setDepth(3)
-    this.life = initial.life
+    this.life = initial.life / ENEMY_LIFE * this.maxLife
     if (!this.alive) this.body.enable = false
   }
 
-  get alive(): boolean {
-    return this.life > 0
-  }
+  get definition() { return this.archetype ? ENEMIES[this.archetype] : undefined }
+  get alive(): boolean { return this.life > 0 }
+  get position(): Point { return this.body.center }
 
-  get position(): Point {
-    return this.body.center
-  }
-
-  chase(players: readonly Player[], navigation: Navigation, delta: number): void {
-    if (!this.alive) return
-
-    let closest: Point | undefined
-    let range = Infinity
-    for (const player of players) {
-      const target = player.position
-      const distance = Phaser.Math.Distance.BetweenPoints(this.position, target)
-      if (distance < range) {
-        range = distance
-        closest = target
-      }
-    }
-    const target = closest && clearPath(this.position, closest, ENEMY_RADIUS)
-      ? closest
+  chase(targets: readonly BodyTarget[], navigation: Navigation, delta: number, speed = this.definition?.speed ?? 68): void {
+    const closest = nearest(this.position, targets)
+    const target = closest && clearPath(this.position, closest.position, ENEMY_RADIUS)
+      ? closest.position
       : navigation.waypoint(this.position)
-    if (!target) {
-      this.body.stop()
-      return
-    }
+    if (target) this.moveToward(target, speed, delta)
+    else this.body.stop()
+  }
+
+  moveToward(target: Point, speed: number, delta: number): void {
     const dx = target.x - this.position.x
     const dy = target.y - this.position.y
-    const distance = Math.hypot(dx, dy)
-    if (distance < 1) {
+    const length = Math.hypot(dx, dy)
+    if (length < 1) {
       this.body.stop()
       return
     }
-
-    const speed = Math.min(68, distance / (Math.max(1, delta) / 1000))
-    this.body.setVelocity(dx * speed / distance, dy * speed / distance)
+    const velocity = Math.min(speed, length / (Math.max(1, delta) / 1000))
+    this.body.setVelocity(dx * velocity / length, dy * velocity / length)
   }
 
-  hit(damage: number, time: number): void {
-    this.life = Math.max(0, this.life - damage)
+  hit(damage: number, time: number): number {
+    const dealt = Math.min(this.life, damage)
+    this.life -= dealt
     this.flashUntil = time + 130
     if (!this.alive) {
       this.body.stop()
       this.body.enable = false
     }
+    return dealt
   }
 
   render(time: number): void {
@@ -80,19 +93,31 @@ export class Enemy {
       return
     }
 
-    const color = time < this.flashUntil ? 0xffffff : 0xff8a82
+    const color = time < this.flashUntil ? 0xffffff : this.ally ? 0x64f3dc : this.definition?.color ?? 0xff8a82
     g.fillStyle(0x050b10, 0.68).fillEllipse(0, 11, 30, 13)
-    const outline = [{ x: 0, y: -15 }, { x: 15, y: 0 }, { x: 0, y: 15 }, { x: -15, y: 0 }]
-    g.fillStyle(0x532c36).fillPoints(outline, true)
-    g.lineStyle(2, color).strokePoints(outline, true)
+    if (this.ally) {
+      g.fillStyle(0x123c44).fillCircle(0, 0, 12)
+      g.lineStyle(2, color).strokeCircle(0, 0, 12)
+    } else {
+      const outline = [{ x: 0, y: -15 }, { x: 15, y: 0 }, { x: 0, y: 15 }, { x: -15, y: 0 }]
+      g.fillStyle(0x532c36).fillPoints(outline, true)
+      g.lineStyle(this.archetype === 'tank' ? 4 : 2, color).strokePoints(outline, true)
+    }
     g.fillStyle(color).fillRect(-5, -2, 3, 4).fillRect(2, -2, 3, 4)
-    if (this.life < ENEMY_LIFE) {
+    if (this.life < this.maxLife) {
       g.fillStyle(0x192125).fillRect(-12, -23, 24, 3)
-      g.fillStyle(color).fillRect(-12, -23, 24 * this.life / ENEMY_LIFE, 3)
+      g.fillStyle(color).fillRect(-12, -23, 24 * this.life / this.maxLife, 3)
     }
   }
 
   snapshot(): RoundState['enemies'][number] {
-    return { x: this.position.x, y: this.position.y, life: this.life }
+    return { x: this.position.x, y: this.position.y, life: Math.min(ENEMY_LIFE, this.life / this.maxLife * ENEMY_LIFE),
+      ...(this.archetype ? { archetype: this.archetype } : {}) }
+  }
+
+  destroy(): void {
+    this.collider?.destroy()
+    this.sprite.destroy()
+    this.visual.destroy()
   }
 }

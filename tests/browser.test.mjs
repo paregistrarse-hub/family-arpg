@@ -85,6 +85,19 @@ async function saved(page, key = 'current') {
   }), key)
 }
 
+async function overwriteSave(page, data) {
+  await page.evaluate(data => new Promise((resolve, reject) => {
+    const open = indexedDB.open('wildverse', 1)
+    open.onsuccess = () => {
+      const db = open.result
+      const tx = db.transaction('saves', 'readwrite')
+      tx.objectStore('saves').put({ revision: 'browser-combat-fixture', data }, 'current')
+      tx.oncomplete = () => { db.close(); resolve() }
+      tx.onabort = () => { db.close(); reject(tx.error) }
+    }
+  }), data)
+}
+
 async function createProfile(page, name) {
   await page.getByLabel('Nombre del perfil', { exact: true }).fill(name)
   await page.getByRole('button', { name: 'Crear perfil', exact: true }).click()
@@ -244,7 +257,7 @@ test('exporta JSON, valida y restaura una copia y recupera la versión anterior 
     const { readFile } = await import('node:fs/promises')
     const exported = JSON.parse(await readFile(await download.path(), 'utf8'))
     assert.equal(exported.profiles[0].characters[0].name, 'Luz')
-    assert.equal(exported.version, 2)
+    assert.equal(exported.version, 3)
     assert.equal(exported.profiles[0].characters[0].species, 'dragon')
 
     await page.locator('#import-save').click()
@@ -279,5 +292,85 @@ test('exporta JSON, valida y restaura una copia y recupera la versión anterior 
     await page.reload()
     await page.getByText('Se recuperó el último guardado válido.').waitFor()
     assert.equal((await saved(page)).profiles[0].name, 'Copia A')
+  })
+})
+
+test('el laboratorio ejecuta Conjuro espiritual y una invocación crítica sin guardar la ronda', async () => {
+  await scenario(async page => {
+    await page.locator('#open-profiles').click()
+    await createProfile(page, 'Pruebas de combate')
+    await createCharacter(page, 'Ascua', 'dragon', 'summoner')
+    await page.keyboard.press('Escape')
+    await page.locator('#open-party').click()
+    await page.locator('#enter-laboratory').click()
+    await ready(page)
+    await page.getByText('Práctica sin guardado').waitFor()
+    await page.locator('.skill-status').getByText(/Conjuro espiritual/).waitFor()
+    await page.keyboard.press('Escape')
+    await page.getByLabel('Escenario de prueba').selectOption('tank')
+    await page.locator('#laboratory-critical').click()
+    await page.locator('#laboratory-apply').click()
+    await ready(page)
+    await page.waitForFunction(() => document.querySelector('#enemies').textContent === '1')
+    await page.keyboard.down('j')
+    await page.locator('#combat-log').getByText(/Conjuro espiritual: .* daño crítico/).first().waitFor()
+    await page.keyboard.up('j')
+    await page.keyboard.down('k')
+    await page.locator('#combat-log').getByText(/Invocación temporal de aliados: .* daño crítico.*Furia ancestral/).first().waitFor()
+    await page.keyboard.up('k')
+    assert.match(await page.locator('#laboratory-state').textContent(), /Aliados invocados: 2/)
+    assert.equal((await saved(page)).arenas.length, 0)
+  })
+})
+
+test('migra una ronda cooperativa v0.2 y revive con interacción continua', async () => {
+  await scenario(async page => {
+    await page.locator('#open-profiles').click()
+    await createProfile(page, 'Equipo')
+    await createCharacter(page, 'Guardia', 'panda', 'warrior')
+    await createCharacter(page, 'Brisa', 'tiger', 'archer')
+    const data = await saved(page)
+    data.version = 2
+    const characters = data.profiles[0].characters.map(character => character.id)
+    const round = freshRound(2)
+    round.players[0].y = 420
+    round.players[1] = { ...round.players[1], x: 450, y: 420, life: 0 }
+    // Keep the first attacks away from the rescue point so timing is deterministic.
+    round.enemies.forEach((enemy, index) => {
+      if (index !== 0) enemy.life = 0
+    })
+    data.arenas = [{ characters, round }]
+    await overwriteSave(page, data)
+    await page.reload()
+    await page.locator('#resume-party').click()
+    await page.locator('#enter-arena').click()
+    await page.getByText('Partida recuperada', { exact: true }).waitFor()
+    assert.equal(await page.locator('#player-2-life').evaluate(meter => meter.value), 0)
+    await page.keyboard.down('e')
+    await page.locator('#party article').nth(1).getByText(/Resurrección/).waitFor()
+    await page.keyboard.up('e')
+    await page.locator('#party article').nth(1).getByText(/Resurrección/).waitFor({ state: 'hidden' })
+    assert.equal(await page.locator('#player-2-life').evaluate(meter => meter.value), 0)
+
+    await page.keyboard.down('e')
+    await page.waitForFunction(() => document.querySelector('#player-2-life').value > 0)
+    await page.keyboard.up('e')
+    await page.keyboard.press('Escape')
+    await page.getByRole('heading', { name: 'Partida en pausa' }).waitFor()
+    const migrated = await saved(page)
+    const checkpoint = migrated.arenas[0]
+    assert.equal(checkpoint.round.version, 2)
+    assert.equal(checkpoint.round.enemies.length, 10)
+    assert.ok(checkpoint.round.players[1].life > 0)
+
+    checkpoint.round.players.forEach(player => { player.life = 0 })
+    await overwriteSave(page, migrated)
+    await page.reload()
+    await page.locator('#resume-party').click()
+    await page.locator('#enter-arena').click()
+    await page.getByRole('button', { name: 'Volver al punto de control' }).click()
+    await ready(page)
+    assert.equal(await page.locator('#player-1-life').evaluate(meter => meter.value), 145)
+    assert.equal(await page.locator('#enemies').textContent(), '10')
   })
 })

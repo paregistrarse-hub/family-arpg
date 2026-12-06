@@ -131,3 +131,11 @@ button.primary:hover:enabled { border-color: #cbf8dd; background: #c4f4d8; }
   .creator-fields { grid-template-columns: 1fr; }
   #arena-screen .party { grid-template-columns: 1fr; }
 }
+
+.laboratory { margin-top: 12px; }
+.laboratory p, .laboratory li { color: #c3d6df; font-size: 0.83rem; }
+.laboratory ol { margin-bottom: 0; padding-left: 1.5rem; }
+.laboratory .toolbar { margin-top: 8px; }
+.laboratory select { min-width: 13rem; padding: 5px 8px; margin-top: 4px; background: #101b26; color: #eef6fa; }
+.skill-status { margin-top: 7px; color: #bdc9d6; font-size: 0.73rem; }
+.skill-status.ready { color: #a5eac4; }

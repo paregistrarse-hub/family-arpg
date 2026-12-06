@@ -3,7 +3,8 @@ import { isRecord } from '../storage.ts'
 export const DIRECTIONS = ['up', 'right', 'down', 'left'] as const
 export const ATTACKS = ['basic', 'special'] as const
 export const MENU_ACTIONS = ['pause'] as const
-export const ACTIONS = [...DIRECTIONS, ...ATTACKS, ...MENU_ACTIONS] as const
+export const INTERACTION_ACTIONS = ['interact'] as const
+export const ACTIONS = [...DIRECTIONS, ...ATTACKS, ...MENU_ACTIONS, ...INTERACTION_ACTIONS] as const
 
 export type Direction = typeof DIRECTIONS[number]
 export type Action = typeof ACTIONS[number]
@@ -25,6 +26,7 @@ export interface Profile {
   dpad?: DirectionBindings
   stick?: DirectionBindings
   attacks?: AttackBindings
+  interaction?: Record<typeof INTERACTION_ACTIONS[number], Binding>
   menu?: Record<typeof MENU_ACTIONS[number], Binding>
 }
 
@@ -103,6 +105,7 @@ export function parseProfile(value: unknown): Profile {
     dpad: hasBindings(value.dpad, DIRECTIONS) ? value.dpad : undefined,
     stick: hasBindings(value.stick, DIRECTIONS) ? value.stick : undefined,
     attacks: hasBindings(value.attacks, ATTACKS) ? value.attacks : undefined,
+    interaction: hasBindings(value.interaction, INTERACTION_ACTIONS) ? value.interaction : undefined,
     menu: hasBindings(value.menu, MENU_ACTIONS) ? value.menu : undefined,
   }
 }
@@ -129,4 +132,9 @@ export function readPad(pad: RawPad, profile: Profile, standard: boolean) {
     special: (!!attacks && isActive(pad, attacks.special)) ||
       (standard && !profile.attacks && isActive(pad, button(2))),
   }
+}
+
+
+export function readInteraction(pad: RawPad, profile: Profile, standard: boolean): boolean {
+  return profile.interaction ? isActive(pad, profile.interaction.interact) : standard && isActive(pad, button(3))
 }

@@ -1,28 +1,36 @@
 import Phaser from 'phaser'
-import { HEIGHT, PARTY, WIDTH } from './arena.ts'
+import { COMBAT, ENEMIES, type EnemyId } from '../content/combat.ts'
+import { cooperativeScale, distance, limitSeparation, reviveProgress } from '../domain/combat.ts'
+import { ENEMY_LIFE, ENEMY_RADIUS, HEIGHT, PARTY, WIDTH, canOccupy, clearPath, type Point } from './arena.ts'
 import { drawArena } from './arena-art.ts'
 import { attack } from './combat.ts'
+import { EnemyAI } from './enemy-ai.ts'
+import { Skills } from './skills.ts'
 import { Enemy } from './enemy.ts'
 import { Navigation } from './navigation.ts'
 import { Player } from './player.ts'
-import { freshRound, type RoundState } from './save.ts'
+import { combatRound, freshRound, type RoundState } from './save.ts'
 import type { Command } from '../input/controls.ts'
 import type { Character } from '../domain/roster.ts'
 
 export type Phase = 'ready' | 'playing' | 'victory' | 'defeat'
-export type SaveStatus = 'pending' | 'saved' | 'recovered' | 'unavailable'
+export type SaveStatus = 'pending' | 'saved' | 'recovered' | 'unavailable' | 'laboratory'
 
 export interface ArenaView {
   phase: Phase
   life: number[]
   mana: number[]
   enemies: number
+  special: boolean[]
+  reviving: number[]
+  summons: number
   save: SaveStatus
 }
 
 interface ArenaOptions {
   characters: readonly (Character | undefined)[]
   round?: RoundState
+  laboratory?: { archetype?: EnemyId; critical: boolean; report: (event: string) => void }
   commands: () => readonly Command[]
   save: (round: RoundState) => Promise<boolean>
 }
@@ -45,27 +53,44 @@ export class ArenaScene extends Phaser.Scene {
   private nextSnapshot?: Promise<boolean>
   private generation = 0
   private blocked = new Set<number>()
+  private skills?: Skills
+  private enemyAI?: EnemyAI
+  private revives = new Map<Player, { rescuer: Player; started: number; progress: number }>()
+  private modern: boolean
+  private readonly report: (event: string) => void
+  private walls?: Phaser.Physics.Arcade.StaticGroup
 
   constructor(private options: ArenaOptions, private show: (view: ArenaView) => void) {
     super('arena')
-    this.nextRound = options.round
+    this.modern = options.characters.some(Boolean)
+    this.report = options.laboratory?.report ?? (() => {})
+    this.nextRound = options.round && this.modern && options.round.version === 1
+      ? combatRound(options.characters.length, undefined, options.round) : options.round
   }
 
   create(): void {
     this.physics.world.setBounds(0, 0, WIDTH, HEIGHT)
-    const walls = drawArena(this)
+    this.walls = drawArena(this)
     const recovered = this.generation === 0 && this.nextRound !== undefined
-    const round = this.nextRound ?? freshRound(this.options.characters.length)
+    const round = this.nextRound ?? this.checkpoint()
     this.generation++
     this.nextRound = undefined
 
     this.players = round.players.map((state, index) => {
       const character = this.options.characters[index]
       const color = character ? Number.parseInt(character.color.slice(1), 16) : PARTY[index]!.color
-      return new Player(this, state, color, index + 1, character)
+      const player = new Player(this, state, color, index + 1, character)
+      if (character && recovered) player.recoveryAt = COMBAT.recoveryDelay
+      return player
     })
-    this.enemies = round.enemies.map(state => new Enemy(this, state))
-    for (const actor of [...this.players, ...this.enemies]) this.physics.add.collider(actor.sprite, walls)
+    const scale = cooperativeScale(this.options.characters.length)
+    this.enemies = round.enemies.map(state => new Enemy(this, state, this.modern ? scale.life : 1))
+    for (const actor of [...this.players, ...this.enemies]) this.physics.add.collider(actor.sprite, this.walls)
+    this.revives.clear()
+    if (this.modern) {
+      this.skills = new Skills(this, this.spawn.bind(this), this.report, () => !!this.options.laboratory?.critical)
+      this.enemyAI = new EnemyAI(this, this.spawn.bind(this), scale.damage, this.report)
+    }
 
     this.navigation = new Navigation()
     this.phase = this.result() ?? 'ready'
@@ -75,7 +100,7 @@ export class ArenaScene extends Phaser.Scene {
     this.lastSave = undefined
     this.nextSnapshot = undefined
     this.blockHeldInputs()
-    this.saveStatus = recovered ? 'recovered' : 'pending'
+    this.saveStatus = this.options.laboratory ? 'laboratory' : recovered ? 'recovered' : 'pending'
     this.drawActors()
     if (!recovered) this.persist()
     this.updateView()
@@ -96,20 +121,33 @@ export class ArenaScene extends Phaser.Scene {
     this.elapsed += delta
     for (const [index, player] of this.players.entries()) {
       const command = commands[index]
-      player.move(command ?? { x: 0, y: 0, basic: false, special: false }, delta)
-      if (!command) continue
-      if (command.special && attack(this, player, this.enemies, 'special', this.elapsed)) continue
-      if (command.basic) attack(this, player, this.enemies, 'basic', this.elapsed)
+      player.move(command ?? { x: 0, y: 0, basic: false, special: false, interact: false }, delta, this.elapsed)
+      if (!command || (command.interact && this.modern)) continue
+      const strike = (kind: 'basic' | 'special') => this.skills
+        ? this.skills.attack(player, [...this.enemies, ...this.enemyAI!.reinforcements], kind, this.elapsed)
+        : attack(this, player, this.enemies, kind, this.elapsed)
+      if (command.special && strike('special')) continue
+      if (command.basic) strike('basic')
     }
 
     const activePlayers = this.players.filter(player => player.alive)
-    this.navigation.update(activePlayers.map(player => player.position))
-    for (const enemy of this.enemies) {
-      if (!enemy.alive) continue
-      enemy.chase(activePlayers, this.navigation, delta)
-      for (const player of activePlayers) {
-        if (Phaser.Math.Distance.BetweenPoints(enemy.position, player.position) <= CONTACT_RANGE) {
-          player.hurt(CONTACT_DAMAGE, this.elapsed)
+    if (this.skills && this.enemyAI) {
+      const positions = activePlayers.map(player => player.position)
+      const velocities = activePlayers.map(player => player.body.velocity)
+      const seconds = Math.max(1, Math.ceil(delta * 60 / 1000)) / 60
+      for (const [index, velocity] of limitSeparation(positions, velocities, seconds).entries()) {
+        activePlayers[index]!.body.setVelocity(velocity.x, velocity.y)
+      }
+      this.skills.update([...this.enemies, ...this.enemyAI.reinforcements], this.elapsed, delta)
+      this.enemyAI.update(this.enemies, activePlayers, this.skills.companions, this.elapsed, delta)
+      this.updateRevives(commands, delta)
+    } else {
+      this.navigation.update(activePlayers.map(player => player.position))
+      for (const enemy of this.enemies) {
+        if (!enemy.alive) continue
+        enemy.chase(activePlayers, this.navigation, delta)
+        for (const player of activePlayers) {
+          if (distance(enemy.position, player.position) <= CONTACT_RANGE) player.hurt(CONTACT_DAMAGE, this.elapsed)
         }
       }
     }
@@ -117,7 +155,8 @@ export class ArenaScene extends Phaser.Scene {
     const result = this.result()
     if (result) {
       this.phase = result
-      for (const actor of [...this.players, ...this.enemies]) actor.body.stop()
+      for (const actor of [...this.players, ...this.enemies, ...(this.skills?.companions ?? []),
+        ...(this.enemyAI?.reinforcements ?? [])]) actor.body.stop()
       this.persist()
       this.updateView()
     } else {
@@ -135,7 +174,7 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   private hasInput(command: Command): boolean {
-    return Boolean(command.x || command.y || command.basic || command.special)
+    return Boolean(command.x || command.y || command.basic || command.special || (this.modern && command.interact))
   }
 
   private result(): 'victory' | 'defeat' | undefined {
@@ -154,13 +193,18 @@ export class ArenaScene extends Phaser.Scene {
       mana: this.players.map(player => player.mana),
       enemies: this.enemies.filter(enemy => enemy.alive).length,
       save: this.saveStatus,
+      special: this.players.map(player => player.alive && player.mana >= (player.stats?.special.cost ?? 30) &&
+        this.elapsed >= player.nextAttack),
+      reviving: this.players.map(player => player.reviveRatio),
+      summons: this.skills?.companions.length ?? 0,
     })
   }
 
   persist(): Promise<boolean> {
+    if (this.options.laboratory) return Promise.resolve(true)
     if (this.players.length !== this.options.characters.length) return Promise.resolve(false)
     const round: RoundState = {
-      version: 1,
+      version: this.modern ? 2 : 1,
       players: this.players.map(player => player.snapshot()),
       enemies: this.enemies.map(enemy => enemy.snapshot()),
     }
@@ -186,8 +230,54 @@ export class ArenaScene extends Phaser.Scene {
     })
   }
 
+  private checkpoint(): RoundState {
+    return this.modern ? combatRound(this.options.characters.length, this.options.laboratory?.archetype)
+      : freshRound(this.options.characters.length)
+  }
+
+  private spawn(position: Point, ally: boolean): Enemy | undefined {
+    const offsets = [[0, 0], [30, 0], [-30, 0], [0, 30], [0, -30]] as const
+    const point = offsets.map(([x, y]) => ({ x: position.x + x, y: position.y + y }))
+      .find(point => canOccupy(point, ENEMY_RADIUS) && clearPath(position, point))
+    if (!point) return
+    const actor = new Enemy(this, { ...point, life: ENEMY_LIFE, archetype: 'basic' },
+      ally ? COMBAT.ally.life / ENEMIES.basic.life : cooperativeScale(this.players.length).life, ally)
+    actor.collider = this.physics.add.collider(actor.sprite, this.walls!)
+    return actor
+  }
+
+  private updateRevives(commands: readonly (Command | undefined)[], delta: number): void {
+    const used = new Set<Player>()
+    const time = this.elapsed
+    for (const fallen of this.players) {
+      if (fallen.alive) continue
+      const previous = this.revives.get(fallen)
+      const eligible = (rescuer: Player, index: number) => !used.has(rescuer) && rescuer.alive &&
+        commands[index]?.interact && !commands[index]?.x && !commands[index]?.y &&
+        distance(fallen.position, rescuer.position) <= COMBAT.reviveRange && clearPath(fallen.position, rescuer.position)
+      const rescuer = previous && eligible(previous.rescuer, this.players.indexOf(previous.rescuer))
+        ? previous.rescuer : this.players.find(eligible)
+      if (!rescuer || previous?.rescuer === rescuer && rescuer.hurtAt >= previous.started) {
+        this.revives.delete(fallen)
+        fallen.reviveRatio = 0
+        continue
+      }
+      used.add(rescuer)
+      const current = previous?.rescuer === rescuer ? previous : { rescuer, started: time, progress: 0 }
+      if (current === previous) current.progress = reviveProgress(current.progress, delta, true)
+      fallen.reviveRatio = current.progress / COMBAT.reviveMs
+      this.revives.set(fallen, current)
+      if (current.progress >= COMBAT.reviveMs) {
+        fallen.revive(time)
+        this.revives.delete(fallen)
+        this.report(`Jugador ${fallen.number} resucitado`)
+        void this.persist()
+      }
+    }
+  }
+
   restartRound(): void {
-    this.nextRound = freshRound(this.options.characters.length)
+    this.nextRound = this.checkpoint()
     this.scene.restart()
   }
 }

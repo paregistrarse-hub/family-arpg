@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3] — combate y habilidades
+
+- Atributos, ocho habilidades iniciales y cuatro pasivas raciales combinables. El básico del invocador se llama Conjuro espiritual.
+- Apuntado por sector, proyectiles con colisiones, críticos, regeneración y avisos de ataques. Ocho arquetipos enemigos y aliados invocados autónomos.
+- Escalado de uno a tres participantes, resurrección con interacción calibrable, cámara compartida con distancia limitada y retorno al punto de control de entrada.
+- Laboratorio de combate separado con escenarios aislados, críticos configurables y registro de eventos.
+- Guardado de combate compatible con partidas v0.2 y con la arena heredada v0.1.
+
 ## [0.2] — núcleo de Wildverse
 
 - Especies definitivas: tigre, mono, panda y dragón. Las partidas tempranas de v0.2 convierten los lobos en tigres y los zorros en monos. El GDD conserva Instinto salvaje y Astucia para la v0.3.

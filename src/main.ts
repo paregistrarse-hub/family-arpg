@@ -28,7 +28,7 @@ function announce(message: string): void {
 }
 
 const profiles = setupProfiles(saves, announce)
-const party = setupParty(controls, saves, participants => enterArena(participants))
+const party = setupParty(controls, saves, (participants, laboratory) => enterArena(participants, laboratory))
 
 setupScreenKeyboard()
 setupSaveMenu(saves, announce, () => {
@@ -51,9 +51,9 @@ function show(screen: 'home' | 'profiles' | 'party' | 'saves' | 'arena', ids?: s
   else if (screen === 'saves') find('#export-save').focus()
 }
 
-function enterArena(participants?: Participant[]): void {
+function enterArena(participants?: Participant[], laboratory = false): void {
   if (returning || arena.active) return
-  if (participants) {
+  if (participants && !laboratory) {
     const preferences = new Map<string, DevicePreference>(participants.map(({ character, device }) => [
       character.id, device.kind === 'keyboard' ? device : { kind: 'pad', fingerprint: device.fingerprint },
     ]))
@@ -68,7 +68,7 @@ function enterArena(participants?: Participant[]): void {
   }
   find('#play-again').hidden = true
   show('arena')
-  arena.start(participants)
+  arena.start(participants, laboratory)
 }
 
 function openPause(): void {

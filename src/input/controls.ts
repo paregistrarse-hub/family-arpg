@@ -1,9 +1,9 @@
 import { KEYBOARD, type Device } from '../domain/party.ts'
 import type { Calibrations } from '../persistence/schema.ts'
-import { isActive, readPad, type Profile } from './bindings.ts'
+import { isActive, readInteraction, readPad, type Profile } from './bindings.ts'
 
-const KEY_CODES = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyJ', 'KeyK'])
-const EMPTY = { x: 0, y: 0, basic: false, special: false }
+const KEY_CODES = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyJ', 'KeyK', 'KeyE'])
+const EMPTY = { x: 0, y: 0, basic: false, special: false, interact: false }
 export type Command = typeof EMPTY
 export type PadSlot = 0 | 1
 export const PAD_SLOTS = [0, 1] as const
@@ -113,7 +113,10 @@ export class Controls {
     if (this.suspended || !device) return EMPTY
     if (device.kind === 'pad') {
       const pad = this.connectedPad(device)
-      return pad ? readPad(pad, this.deviceProfile(pad), pad.mapping === 'standard') : EMPTY
+      if (!pad) return EMPTY
+      const profile = this.deviceProfile(pad)
+      const standard = pad.mapping === 'standard'
+      return { ...readPad(pad, profile, standard), interact: readInteraction(pad, profile, standard) }
     }
     const pressed = (first: string, second: string) => this.keys.has(first) || this.keys.has(second)
     return {
@@ -121,6 +124,7 @@ export class Controls {
       y: Number(pressed('KeyS', 'ArrowDown')) - Number(pressed('KeyW', 'ArrowUp')),
       basic: this.keys.has('KeyJ'),
       special: this.keys.has('KeyK'),
+      interact: this.keys.has('KeyE'),
     }
   }
 

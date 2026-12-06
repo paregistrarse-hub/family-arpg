@@ -1,0 +1,108 @@
+import { COMBAT, COOP, type AttackKind } from '../content/combat.ts'
+import type { SpeciesId } from '../content/characters.ts'
+import { clearPath, type Point } from '../game/arena.ts'
+
+export function distance(a: Point, b: Point): number {
+  return Math.hypot(a.x - b.x, a.y - b.y)
+}
+
+export function aim<T extends { position: Point; alive: boolean }>(
+  origin: Point, heading: number, range: number, targets: readonly T[], halfAngle = COMBAT.targetHalfAngle,
+): T | undefined {
+  let nearest: T | undefined
+  let limit = range
+  for (const target of targets) {
+    if (!target.alive) continue
+    const radius = distance(origin, target.position)
+    const angle = Math.atan2(target.position.y - origin.y, target.position.x - origin.x) - heading
+    if (radius > limit || (radius > 0 && Math.cos(angle) < Math.cos(halfAngle)) ||
+        !clearPath(origin, target.position)) continue
+    if (!nearest || radius < limit) {
+      nearest = target
+      limit = radius
+    }
+  }
+  return nearest
+}
+
+export function outgoingDamage(base: number, species: SpeciesId | undefined, kind: AttackKind,
+  targetRatio: number, critical: boolean): number {
+  const racial = species === 'tiger' && targetRatio < COMBAT.tigerThreshold ? 1 + COMBAT.tigerBonus :
+    species === 'dragon' && kind === 'special' ? 1 + COMBAT.dragonBonus : 1
+  return Math.round(base * racial * (critical ? COMBAT.criticalMultiplier : 1))
+}
+
+export function incomingDamage(base: number, defense: number, species: SpeciesId | undefined): number {
+  return base * (1 - defense) * (species === 'panda' ? 1 - COMBAT.pandaReduction : 1)
+}
+
+export interface Cast {
+  kind: AttackKind
+  effective: boolean
+}
+
+export function effectiveCast(cast: Cast, species: SpeciesId | undefined, hits: number, maxMana: number) {
+  if (cast.effective) return { hits, mana: 0 }
+  cast.effective = true
+  const next = species === 'monkey' && cast.kind === 'basic' ? (hits + 1) % COMBAT.monkeyHits : hits
+  const passive = species === 'monkey' && cast.kind === 'basic' && next === 0 ? maxMana * COMBAT.monkeyMana : 0
+  return { hits: next, mana: COMBAT.manaPerEffectiveCast + passive }
+}
+
+export function payForSkill(mana: number, cost: number, time: number, readyAt: number): number | undefined {
+  return time >= readyAt && mana >= cost ? mana - cost : undefined
+}
+
+export function cooperativeScale(size: number) {
+  return COOP[Math.max(0, Math.min(COOP.length - 1, size - 1))]!
+}
+
+export function reviveProgress(previous: number, delta: number, eligible: boolean): number {
+  return eligible ? Math.min(COMBAT.reviveMs, previous + delta) : 0
+}
+
+export function limitSeparation(positions: readonly Point[], velocity: readonly Point[], seconds: number): Point[] {
+  const result = velocity.map(vector => ({ ...vector }))
+  const stop = (index: number) => { result[index] = { x: 0, y: 0 } }
+  const predict = (index: number): Point => ({
+    x: positions[index]!.x + result[index]!.x * seconds,
+    y: positions[index]!.y + result[index]!.y * seconds,
+  })
+
+  // Stopping one participant can remove counter-movement for another pair.
+  for (let pass = 0; pass < positions.length; pass++) {
+    for (let first = 0; first < positions.length; first++) {
+      for (let second = first + 1; second < positions.length; second++) {
+        const a = positions[first]!
+        const b = positions[second]!
+        const limit = Math.max(COMBAT.separation, distance(a, b))
+        const nextA = predict(first)
+        const nextB = predict(second)
+        if (distance(nextA, nextB) <= limit) continue
+        if (distance(nextA, b) > distance(a, b)) stop(first)
+        if (distance(a, nextB) > distance(a, b)) stop(second)
+        if (distance(predict(first), predict(second)) > limit) {
+          stop(first)
+          stop(second)
+        }
+      }
+    }
+  }
+  return result
+}
+
+export function traceFraction(from: Point, to: Point, target: Point, radius: number): number | undefined {
+  const dx = to.x - from.x
+  const dy = to.y - from.y
+  const ox = from.x - target.x
+  const oy = from.y - target.y
+  const a = dx * dx + dy * dy
+  const c = ox * ox + oy * oy - radius * radius
+  if (c <= 0) return 0
+  if (a === 0) return
+  const b = ox * dx + oy * dy
+  const discriminant = b * b - a * c
+  if (discriminant < 0) return
+  const fraction = (-b - Math.sqrt(discriminant)) / a
+  if (fraction >= 0 && fraction <= 1) return fraction
+}

@@ -5,7 +5,7 @@ import { parseProfile, type Profile } from '../input/bindings.ts'
 import { isRecord, readLocal } from '../storage.ts'
 
 export const FORMAT = 'wildverse.save'
-export const SAVE_VERSION = 2
+export const SAVE_VERSION = 3
 export const LEGACY_CONTROLS_KEY = 'family-arpg.controls.v1'
 export const MAX_IMPORT_BYTES = 4 * 1024 * 1024
 
@@ -40,7 +40,7 @@ function parseCalibrations(value: unknown, strict = true): Calibrations | undefi
       }
       const profile = parseProfile(entry[1])
       if (strict && Object.keys(entry[1]).some(key =>
-        (key !== 'attacks' && key !== 'dpad' && key !== 'stick' && key !== 'menu') ||
+        (key !== 'attacks' && key !== 'dpad' && key !== 'stick' && key !== 'menu' && key !== 'interaction') ||
         (entry[1][key] !== undefined && profile[key] === undefined))) return
       known.add(entry[0])
       result[slot].push([entry[0], profile])
@@ -59,11 +59,11 @@ export function legacySave(): GameSave {
 }
 
 export function parseSave(value: unknown): GameSave | undefined {
-  if (!isRecord(value) || value.format !== FORMAT || value.version !== SAVE_VERSION || !Array.isArray(value.arenas)) return
+  if (!isRecord(value) || value.format !== FORMAT || (value.version !== SAVE_VERSION && value.version !== 2) || !Array.isArray(value.arenas)) return
   const profiles = parseRoster(value.profiles)
   const calibrations = parseCalibrations(value.calibrations)
   const legacyRound = value.legacyRound === undefined ? undefined : parseRound(value.legacyRound)
-  if (!profiles || !calibrations || (value.legacyRound !== undefined && !legacyRound)) return
+  if (!profiles || !calibrations || (value.legacyRound !== undefined && legacyRound?.version !== 1)) return
 
   const ids = new Set(profiles.flatMap(profile => profile.characters.map(character => character.id)))
   const keys = new Set<string>()
@@ -86,13 +86,13 @@ export function parseImport(text: string, current: GameSave): { data: GameSave; 
   if (new Blob([text]).size > MAX_IMPORT_BYTES) throw new Error('El archivo supera el límite de 4 MB.')
   let value: unknown
   try { value = JSON.parse(text) } catch { throw new Error('El archivo no contiene JSON válido.') }
-  if (isRecord(value) && value.format === FORMAT && value.version !== SAVE_VERSION) {
+  if (isRecord(value) && value.format === FORMAT && value.version !== SAVE_VERSION && value.version !== 2) {
     throw new Error('Esta versión del guardado no es compatible.')
   }
   const save = parseSave(value)
   if (save) return { data: save, legacy: false }
   const legacyRound = parseRound(value)
-  if (legacyRound) return { data: { ...current, legacyRound }, legacy: true }
+  if (legacyRound?.version === 1) return { data: { ...current, legacyRound }, legacy: true }
   throw new Error('La copia contiene datos de partida inválidos.')
 }
 

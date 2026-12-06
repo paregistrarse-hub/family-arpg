@@ -1,4 +1,4 @@
-import { CELL, ENEMY_RADIUS, HEIGHT, WIDTH, canOccupy, type Point } from './arena.ts'
+import { CELL, ENEMY_RADIUS, HEIGHT, WIDTH, canOccupy, clearPath, type Point } from './arena.ts'
 
 const columns = WIDTH / CELL
 const rows = HEIGHT / CELL
@@ -17,12 +17,33 @@ function centerOf(cell: number): Point {
 
 const open = Array.from({ length: size }, (_, cell) => canOccupy(centerOf(cell), ENEMY_RADIUS + 1))
 
+function reachableCell(point: Point): number {
+  const cell = cellOf(point)
+  if (open[cell]) return cell
+  const x = cell % columns
+  const y = Math.floor(cell / columns)
+  let nearest = -1
+  let best = Infinity
+  for (let row = Math.max(0, y - 1); row <= Math.min(rows - 1, y + 1); row++) {
+    for (let col = Math.max(0, x - 1); col <= Math.min(columns - 1, x + 1); col++) {
+      const next = row * columns + col
+      const center = centerOf(next)
+      const distance = Math.hypot(center.x - point.x, center.y - point.y)
+      if (open[next] && distance < best && clearPath(point, center)) {
+        nearest = next
+        best = distance
+      }
+    }
+  }
+  return nearest
+}
+
 export class Navigation {
   private next = new Int16Array(size).fill(-1)
   private lastTargets = ''
 
   update(targets: readonly Point[]): void {
-    const cells = [...new Set(targets.map(cellOf).filter(cell => open[cell]))]
+    const cells = [...new Set(targets.map(reachableCell).filter(cell => cell >= 0))]
     const signature = cells.join(',')
     if (signature === this.lastTargets) return
     this.lastTargets = signature
@@ -47,7 +68,9 @@ export class Navigation {
   }
 
   waypoint(position: Point): Point | undefined {
-    const cell = cellOf(position)
+    const cell = reachableCell(position)
+    if (cell < 0) return
+    if (cell !== cellOf(position)) return centerOf(cell)
     const next = this.next[cell]!
     if (next < 0 || next === cell) return
     const currentCenter = centerOf(cell)
