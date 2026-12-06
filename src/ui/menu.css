@@ -139,3 +139,20 @@ button.primary:hover:enabled { border-color: #cbf8dd; background: #c4f4d8; }
 .laboratory select { min-width: 13rem; padding: 5px 8px; margin-top: 4px; background: #101b26; color: #eef6fa; }
 .skill-status { margin-top: 7px; color: #bdc9d6; font-size: 0.73rem; }
 .skill-status.ready { color: #a5eac4; }
+.character-list li > button { margin-left: auto; }
+.progression-panel { display: grid; gap: 12px; margin-block: 12px; }
+.progression-panel p { color: #bfd0db; font-size: 0.85rem; }
+.progression-panel details { padding: 8px; border: 1px solid #354d5e; border-radius: 6px; }
+.progression-panel ul { list-style: none; padding: 0; margin-bottom: 0; }
+.progression-panel li { border-top: 1px solid #354d5e; padding: 7px 0; }
+.progression-panel li span { display: block; color: #a5eac4; font-size: 0.78rem; }
+.attribute-controls { display: grid; gap: 5px; }
+.attribute-controls > div { display: grid; grid-template-columns: minmax(4rem, 0.75fr) minmax(6rem, 1fr) repeat(2, 2.4rem); align-items: center; gap: 6px; }
+.attribute-controls output { font-size: 0.8rem; }
+.attribute-controls > button { justify-self: start; }
+.loadout-controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.loadout-controls > label { flex: 1 1 11rem; }
+.laboratory .progression-panel select { min-width: 0; }
+.practice-editor { margin-bottom: 12px; }
+.xp-resource { grid-template-columns: 2rem minmax(2rem, 1fr) auto; }
+.xp-resource meter { --fill: #f0c97a; }

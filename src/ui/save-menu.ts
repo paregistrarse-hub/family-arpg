@@ -1,9 +1,9 @@
 import type { SaveSession } from '../persistence/repository.ts'
-import { MAX_IMPORT_BYTES, parseImport, type GameSave } from '../persistence/schema.ts'
+import { MAX_PASTE_BYTES, parseImport, type GameSave } from '../persistence/schema.ts'
 import { find } from './dom.ts'
 
 function download(data: GameSave, label: string): void {
-  const file = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+  const file = new Blob([JSON.stringify(data)], { type: 'application/json' })
   const url = URL.createObjectURL(file)
   const link = document.createElement('a')
   link.href = url
@@ -21,6 +21,7 @@ export function setupSaveMenu(saves: SaveSession, announce: (message: string) =>
   const status = find('#import-status')
   const confirm = find<HTMLButtonElement>('#apply-import')
   const review = find<HTMLButtonElement>('#validate-import')
+  const cancel = find<HTMLButtonElement>('form[method="dialog"] button', dialog)
   let staged: ReturnType<typeof parseImport> | undefined
 
   find('#export-save').addEventListener('click', () => download(saves.data, 'partida'))
@@ -49,7 +50,9 @@ export function setupSaveMenu(saves: SaveSession, announce: (message: string) =>
     review.disabled = true
     reset()
     try {
-      if (chosen && chosen.size > MAX_IMPORT_BYTES) throw new Error('El archivo supera el límite de 4 MB.')
+      if (!chosen && new Blob([content.value]).size > MAX_PASTE_BYTES) {
+        throw new Error('Para copias de más de 4 MiB, selecciona el archivo JSON.')
+      }
       const text = chosen ? await chosen.text() : content.value
       if (!dialog.open || (chosen ? file.files?.[0] !== chosen : content.value !== text)) return
       staged = parseImport(text, saves.data)
@@ -64,9 +67,13 @@ export function setupSaveMenu(saves: SaveSession, announce: (message: string) =>
       review.disabled = false
     }
   })
+  dialog.addEventListener('cancel', event => {
+    if (confirm.disabled) event.preventDefault()
+  })
   confirm.addEventListener('click', async () => {
     if (!staged || confirm.disabled) return
-    confirm.disabled = review.disabled = file.disabled = content.disabled = true
+    dialog.dataset.capturing = 'true'
+    confirm.disabled = review.disabled = file.disabled = content.disabled = cancel.disabled = true
     try {
       const done = await saves.import(staged.data)
       if (!done) {
@@ -77,7 +84,8 @@ export function setupSaveMenu(saves: SaveSession, announce: (message: string) =>
       dialog.close()
       announce(saves.durable ? 'Copia restaurada.' : 'Copia restaurada para esta sesión. IndexedDB no está disponible.')
     } finally {
-      confirm.disabled = review.disabled = file.disabled = content.disabled = false
+      delete dialog.dataset.capturing
+      confirm.disabled = review.disabled = file.disabled = content.disabled = cancel.disabled = false
     }
   })
   dialog.addEventListener('close', () => open.focus())

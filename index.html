@@ -109,6 +109,7 @@
           </div>
         </div>
         <div class="arena-footer">
+          <span id="laboratory-performance" hidden></span>
           <span id="save-status"><i aria-hidden="true"></i><span id="save-label">Preparando partida</span></span>
           <div class="toolbar"><button type="button" id="restart">Reiniciar partida</button><button type="button" id="pause-arena">Pausar partida</button></div>
         </div>
@@ -127,10 +128,16 @@
     <dialog id="arena-menu" aria-labelledby="pause-title">
       <div class="diagnostics-heading"><div><h2 id="pause-title">Partida en pausa</h2><p>El equipo retomará la partida al continuar.</p></div></div>
       <div id="laboratory-options" class="laboratory" hidden>
+        <details class="practice-editor">
+          <summary>Progresión de prueba</summary>
+          <label class="field">Personaje de prueba<select id="laboratory-character" aria-label="Personaje de prueba"></select></label>
+          <div id="laboratory-characters" class="progression-panel"></div>
+        </details>
         <label class="field" for="laboratory-enemy">Escenario de prueba</label>
         <select id="laboratory-enemy" aria-label="Escenario de prueba"></select>
         <div class="toolbar">
           <button type="button" id="laboratory-critical" aria-pressed="false">Forzar críticos: no</button>
+          <button type="button" id="laboratory-monitor" aria-pressed="false">Monitor de rendimiento</button>
           <button type="button" id="laboratory-apply">Aplicar escenario</button>
         </div>
       </div>
@@ -139,6 +146,13 @@
         <button type="button" id="change-team">Cambiar equipo</button>
         <button type="button" id="leave-arena">Volver al inicio</button>
       </div>
+    </dialog>
+    <dialog id="character-progression" aria-labelledby="character-progression-title">
+      <div class="diagnostics-heading">
+        <h2 id="character-progression-title">Progresión</h2>
+        <form method="dialog"><button type="submit">Cerrar progresión</button></form>
+      </div>
+      <div id="character-progression-panel" class="progression-panel"></div>
     </dialog>
     <dialog id="import-dialog" aria-labelledby="import-title">
       <div class="diagnostics-heading"><div><h2 id="import-title">Importar partida</h2><p>Selecciona un archivo JSON o pega el contenido de la copia.</p></div><form method="dialog"><button type="submit">Cancelar</button></form></div>
@@ -169,6 +183,7 @@
         <header><span class="player-token" aria-hidden="true"></span><div><h3></h3><span class="character-details" hidden></span><span class="device"></span></div></header>
         <div class="resource"><label>Vida</label><meter min="0" max="100" value="100"></meter><output>100</output></div>
         <div class="resource mana"><label>Maná</label><meter min="0" max="100" value="100"></meter><output>100</output></div>
+        <div class="resource xp-resource" hidden><span>XP</span><meter class="xp-meter" min="0" max="100" value="0"></meter><output></output></div>
         <p class="skill-status" hidden></p>
         <p class="player-controls"></p>
       </article>

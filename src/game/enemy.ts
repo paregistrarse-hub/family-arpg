@@ -10,6 +10,9 @@ export interface BodyTarget {
   readonly alive: boolean
 }
 
+const outline = [{ x: 0, y: -15 }, { x: 15, y: 0 }, { x: 0, y: 15 }, { x: -15, y: 0 }]
+const fallenOutline = [{ x: 0, y: -7 }, { x: 7, y: 0 }, { x: 0, y: 7 }, { x: -7, y: 0 }]
+
 export function nearest<T extends BodyTarget>(origin: Point, actors: readonly T[], visible = false): T | undefined {
   let target: T | undefined
   let best = Infinity
@@ -32,10 +35,27 @@ export class Enemy {
   readonly maxLife: number
   readonly archetype?: EnemyId
   private flashUntil = 0
+  private drawnLife = -1
+  private drawnColor?: number
+  private drawnSlowed = false
   expiresAt = Infinity
+  private slows: { until: number; factor: number }[] = []
+  movementFactor = 1
+
+  applySlow(factor: number, until: number, time: number): void {
+    this.slows = this.slows.filter(slow => slow.until > time && (slow.factor < factor || slow.until > until))
+    this.slows.push({ factor, until })
+    this.updateSlow(time)
+  }
+
+  updateSlow(time: number): void {
+    if (!this.slows.length) return
+    this.slows = this.slows.filter(slow => slow.until > time)
+    this.movementFactor = this.slows.reduce((factor, slow) => Math.min(factor, slow.factor), 1)
+  }
   collider?: Phaser.Physics.Arcade.Collider
 
-  constructor(scene: Phaser.Scene, initial: RoundState['enemies'][number], scale = 1, readonly ally = false) {
+  constructor(scene: Phaser.Scene, initial: RoundState['enemies'][number], scale = 1, readonly ally = false, private tint?: number) {
     this.archetype = initial.archetype
     this.maxLife = (this.definition?.life ?? ENEMY_LIFE) * scale
     this.sprite = scene.add.circle(initial.x, initial.y, ENEMY_RADIUS).setVisible(false)
@@ -68,7 +88,7 @@ export class Enemy {
       this.body.stop()
       return
     }
-    const velocity = Math.min(speed, length / (Math.max(1, delta) / 1000))
+    const velocity = Math.min(speed * this.movementFactor, length / (Math.max(1, delta) / 1000))
     this.body.setVelocity(dx * velocity / length, dy * velocity / length)
   }
 
@@ -85,25 +105,30 @@ export class Enemy {
 
   render(time: number): void {
     const { x, y } = this.position
-    const g = this.visual.clear().setPosition(x, y)
-    if (!this.alive) {
-      g.lineStyle(1, 0xa6575b, 0.42).strokePoints([
-        { x: 0, y: -7 }, { x: 7, y: 0 }, { x: 0, y: 7 }, { x: -7, y: 0 },
-      ], true)
+    const color = this.alive ? (time < this.flashUntil ? 0xffffff :
+      this.ally ? (this.tint ?? 0x64f3dc) : this.definition?.color ?? 0xff8a82) : undefined
+    const slowed = this.alive && this.movementFactor < 1
+    this.visual.setPosition(x, y)
+    if (this.drawnLife === this.life && this.drawnColor === color && this.drawnSlowed === slowed) return
+    this.drawnLife = this.life
+    this.drawnColor = color
+    this.drawnSlowed = slowed
+    const g = this.visual.clear()
+    if (color === undefined) {
+      g.lineStyle(1, 0xa6575b, 0.42).strokePoints(fallenOutline, true)
       return
     }
 
-    const color = time < this.flashUntil ? 0xffffff : this.ally ? 0x64f3dc : this.definition?.color ?? 0xff8a82
     g.fillStyle(0x050b10, 0.68).fillEllipse(0, 11, 30, 13)
     if (this.ally) {
       g.fillStyle(0x123c44).fillCircle(0, 0, 12)
       g.lineStyle(2, color).strokeCircle(0, 0, 12)
     } else {
-      const outline = [{ x: 0, y: -15 }, { x: 15, y: 0 }, { x: 0, y: 15 }, { x: -15, y: 0 }]
       g.fillStyle(0x532c36).fillPoints(outline, true)
       g.lineStyle(this.archetype === 'tank' ? 4 : 2, color).strokePoints(outline, true)
     }
     g.fillStyle(color).fillRect(-5, -2, 3, 4).fillRect(2, -2, 3, 4)
+    if (slowed) g.lineStyle(1, 0xa2e9ff, 0.9).strokeCircle(0, 0, 19)
     if (this.life < this.maxLife) {
       g.fillStyle(0x192125).fillRect(-12, -23, 24, 3)
       g.fillStyle(color).fillRect(-12, -23, 24 * this.life / this.maxLife, 3)

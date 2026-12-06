@@ -2,7 +2,7 @@ import { strict as assert } from 'node:assert'
 import { after, before, test } from 'node:test'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
-import { freshRound } from '../src/game/save.ts'
+import { combatRound, freshRound } from '../src/game/save.ts'
 
 let server
 let browser
@@ -23,7 +23,8 @@ after(async () => {
 })
 
 async function scenario(callback, legacy) {
-  const page = await browser.newPage({ viewport: { width: 1366, height: 768 } })
+  const context = await browser.newContext({ viewport: { width: 1366, height: 768 } })
+  const page = await context.newPage()
   page.setDefaultTimeout(12000)
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
@@ -54,7 +55,7 @@ async function scenario(callback, legacy) {
     await callback(page)
     assert.deepEqual(errors, [])
   } finally {
-    await page.context().close()
+    await context.close()
   }
 }
 
@@ -257,7 +258,7 @@ test('exporta JSON, valida y restaura una copia y recupera la versión anterior 
     const { readFile } = await import('node:fs/promises')
     const exported = JSON.parse(await readFile(await download.path(), 'utf8'))
     assert.equal(exported.profiles[0].characters[0].name, 'Luz')
-    assert.equal(exported.version, 3)
+    assert.equal(exported.version, 4)
     assert.equal(exported.profiles[0].characters[0].species, 'dragon')
 
     await page.locator('#import-save').click()
@@ -292,6 +293,20 @@ test('exporta JSON, valida y restaura una copia y recupera la versión anterior 
     await page.reload()
     await page.getByText('Se recuperó el último guardado válido.').waitFor()
     assert.equal((await saved(page)).profiles[0].name, 'Copia A')
+
+    await page.evaluate(() => new Promise((resolve, reject) => {
+      const open = indexedDB.open('wildverse', 1)
+      open.onsuccess = () => {
+        const db = open.result
+        const tx = db.transaction('saves', 'readwrite')
+        for (const key of ['current', 'previous']) tx.objectStore('saves').put({ revision: key, data: null }, key)
+        tx.oncomplete = () => { db.close(); resolve() }
+        tx.onabort = () => { db.close(); reject(tx.error) }
+      }
+    }))
+    await page.reload()
+    await page.getByText('Se recuperó el último guardado válido.').waitFor()
+    assert.equal((await saved(page)).profiles[0].name, 'Copia A')
   })
 })
 
@@ -316,7 +331,7 @@ test('el laboratorio ejecuta Conjuro espiritual y una invocación crítica sin g
     await page.locator('#combat-log').getByText(/Conjuro espiritual: .* daño crítico/).first().waitFor()
     await page.keyboard.up('j')
     await page.keyboard.down('k')
-    await page.locator('#combat-log').getByText(/Invocación temporal de aliados: .* daño crítico.*Furia ancestral/).first().waitFor()
+    await page.locator('#combat-log').getByText(/Invocación de criaturas aliadas: .* daño crítico.*Furia ancestral/).first().waitFor()
     await page.keyboard.up('k')
     assert.match(await page.locator('#laboratory-state').textContent(), /Aliados invocados: 2/)
     assert.equal((await saved(page)).arenas.length, 0)
@@ -372,5 +387,355 @@ test('migra una ronda cooperativa v0.2 y revive con interacción continua', asyn
     await ready(page)
     assert.equal(await page.locator('#player-1-life').evaluate(meter => meter.value), 145)
     assert.equal(await page.locator('#enemies').textContent(), '10')
+  })
+})
+
+test('reparte la XP íntegra al caer un enemigo y al completar la arena, reanuda y equipa un desbloqueo', async () => {
+  await scenario(async page => {
+    await page.locator('#open-profiles').click()
+    await createProfile(page, 'Progreso')
+    await createCharacter(page, 'Forja', 'panda', 'warrior')
+    await createCharacter(page, 'Pista', 'tiger', 'archer')
+    const data = await saved(page)
+    data.version = 3
+    const [forja, pista] = data.profiles[0].characters
+    forja.progression = { level: 4, xp: 280 }
+    pista.progression = { level: 1, xp: 0 }
+    const round = combatRound(2)
+    round.players[1].life = 0
+    round.enemies.forEach((enemy, index) => { if (index !== 0) enemy.life = 0 })
+    Object.assign(round.enemies[0], { x: 420, y: 180, life: 3 })
+    data.arenas = [{ characters: [forja.id, pista.id], round }]
+    await overwriteSave(page, data)
+    await page.reload()
+    await page.locator('#resume-party').click()
+    await page.locator('#enter-arena').click()
+    await ready(page)
+    await page.keyboard.down('j')
+    await page.getByText('¡Arena despejada!').waitFor()
+    await page.keyboard.up('j')
+    await page.locator('#save-label').getByText('Guardado local activo').waitFor()
+    const progress = (await saved(page)).profiles[0].characters.map(character => character.progression)
+    assert.deepEqual(progress, [{ level: 5, xp: 62, points: 8 }, { level: 2, xp: 7, points: 2 }])
+    await page.reload()
+    await page.locator('#resume-party').click()
+    await page.locator('#enter-arena').click()
+    await page.getByText('¡Arena despejada!').waitFor()
+    await page.locator('#pause-arena').click()
+    await page.locator('#leave-arena').click()
+    await page.locator('#open-profiles').click()
+    await page.getByRole('button', { name: 'Progresión de Forja' }).click()
+    const editor = page.getByRole('dialog')
+    await editor.getByText(/Nivel 5 · 62\/400 XP · 8 puntos/).waitFor()
+    assert.equal(await editor.getByRole('option', { name: 'Estocada perforante · Nivel 20' }).isDisabled(), true)
+    await editor.getByRole('button', { name: 'Asignar punto a Vitalidad' }).click()
+    await editor.getByText(/7 puntos disponibles/).waitFor()
+    await editor.getByRole('button', { name: 'Redistribuir puntos' }).click()
+    await editor.getByText(/8 puntos disponibles/).waitFor()
+    const basic = editor.getByLabel('Ataque básico activo')
+    await basic.focus()
+    await pressPad(page, 0, 15)
+    assert.equal(await basic.inputValue(), 'double-strike')
+    await editor.getByRole('button', { name: 'Cerrar progresión' }).click()
+    await page.getByRole('button', { name: 'Volver al inicio' }).first().click()
+    await page.locator('#resume-party').click()
+    await page.locator('#enter-arena').click()
+    await page.getByRole('button', { name: 'Volver a jugar' }).click()
+    await ready(page)
+    await page.locator('.skill-status').first().getByText(/Golpe doble/).waitFor()
+    assert.deepEqual((await saved(page)).profiles[0].characters.map(character => character.progression), progress)
+  })
+})
+
+test('el laboratorio prueba un desbloqueo de nivel 40 con atributos y especie simulados', async () => {
+  await scenario(async page => {
+    await page.locator('#open-profiles').click()
+    await createProfile(page, 'Pruebas avanzadas')
+    await createCharacter(page, 'Nube', 'monkey', 'summoner')
+    await page.keyboard.press('Escape')
+    await page.locator('#open-party').click()
+    await page.locator('#enter-laboratory').click()
+    await ready(page)
+    await page.keyboard.press('Escape')
+    await page.getByText('Progresión de prueba', { exact: true }).click()
+    await page.getByLabel('Clase simulada').selectOption('mage')
+    await page.getByLabel('Especie simulada').selectOption('dragon')
+    await page.getByLabel('Nivel simulado').selectOption('40')
+    await page.getByRole('button', { name: 'Asignar punto a Poder' }).click()
+    await page.getByLabel('Ataque especial activo').selectOption('meteor-shower')
+    await page.getByLabel('Escenario de prueba').selectOption('tank')
+    await page.locator('#laboratory-apply').click()
+    await ready(page)
+    await page.locator('.xp-resource output').first().getByText(/Nv. 40/).waitFor()
+    await page.keyboard.down('k')
+    await page.locator('#combat-log').getByText(/Lluvia de meteoritos: .* daño.*Furia ancestral/).first().waitFor()
+    await page.keyboard.up('k')
+    await page.keyboard.press('Escape')
+    await page.getByLabel('Clase simulada').selectOption('summoner')
+    await page.getByLabel('Ataque especial activo').selectOption('summon-wolves')
+    await page.locator('#laboratory-apply').click()
+    await ready(page)
+    await page.keyboard.down('k')
+    await page.locator('#combat-log').getByText(/Invocación de lobos: .* daño.*Furia ancestral/).first().waitFor()
+    await page.keyboard.up('k')
+    const save = await saved(page)
+    assert.equal(save.arenas.length, 0)
+    const real = save.profiles[0].characters[0]
+    assert.equal(real.role, 'summoner')
+    assert.equal(real.species, 'monkey')
+    assert.deepEqual(real.progression, { level: 1, xp: 0, points: 0 })
+    assert.deepEqual(real.attributes, {})
+    assert.deepEqual(real.skills, {})
+  })
+})
+
+test('dos pestañas conservan la revisión ganadora y permiten exportar el trabajo de la pestaña obsoleta', async () => {
+  await scenario(async page => {
+    await page.locator('#open-profiles').click()
+    await createProfile(page, 'Compartido')
+    const other = await page.context().newPage()
+    await other.goto(url)
+    await other.waitForFunction(() => document.activeElement?.id === 'open-party')
+    await other.locator('#open-profiles').click()
+
+    await createProfile(page, 'Primera pestaña')
+    await other.getByLabel('Nombre del perfil', { exact: true }).fill('Segunda pestaña')
+    await other.getByRole('button', { name: 'Crear perfil', exact: true }).click()
+    await other.locator('#menu-notice').filter({ hasText: 'Guarda una copia JSON' }).waitFor()
+    assert.deepEqual((await saved(page)).profiles.map(profile => profile.name), ['Compartido', 'Primera pestaña'])
+
+    await other.keyboard.press('Escape')
+    await other.locator('#open-saves').click()
+    const download = other.waitForEvent('download')
+    await other.locator('#export-save').click()
+    const stream = await (await download).createReadStream()
+    const chunks = []
+    for await (const chunk of stream) chunks.push(chunk)
+    assert.deepEqual(JSON.parse(Buffer.concat(chunks).toString()).profiles.map(profile => profile.name),
+      ['Compartido', 'Segunda pestaña'])
+    await other.close()
+  })
+})
+
+test('un fallo de escritura no rota copias ni altera el documento existente', async () => {
+  await scenario(async page => {
+    await page.locator('#open-profiles').click()
+    await createProfile(page, 'Original')
+    const before = await Promise.all(['current', 'previous', 'before-import'].map(key => saved(page, key)))
+    await page.evaluate(() => {
+      const put = IDBObjectStore.prototype.put
+      IDBObjectStore.prototype.put = function (value, key) {
+        if (key === 'current') throw new DOMException('Cuota simulada', 'QuotaExceededError')
+        return put.call(this, value, key)
+      }
+    })
+    await page.getByLabel('Nombre del perfil', { exact: true }).fill('Trabajo en memoria')
+    await page.getByRole('button', { name: 'Crear perfil', exact: true }).click()
+    await page.locator('#menu-notice').filter({ hasText: 'Guarda una copia JSON' }).waitFor()
+    assert.deepEqual(await Promise.all(['current', 'previous', 'before-import'].map(key => saved(page, key))), before)
+    await page.reload()
+    await page.waitForFunction(() => document.activeElement?.id === 'open-party')
+    assert.deepEqual(await saved(page), before[0])
+  })
+})
+
+test('una copia propia superior a 4 MiB se revisa y restaura por archivo', async () => {
+  await scenario(async page => {
+    await page.locator('#open-profiles').click()
+    await createProfile(page, 'Copia grande')
+    const fixture = await saved(page)
+    const ids = Array.from({ length: 18 }, (_, index) => 'personaje-' + index)
+    fixture.profiles = Array.from({ length: 3 }, (_, index) => ({
+      id: 'perfil-' + index, name: 'Perfil ' + index,
+      characters: ids.slice(index * 6, index * 6 + 6).map(id => ({
+        id, name: id, species: 'panda', role: 'mage', color: '#67edbc',
+        progression: { level: 1, xp: 0, points: 0 }, equipment: {}, skills: {}, attributes: {},
+      })),
+    }))
+    const round = combatRound(3)
+    fixture.arenas = ids.flatMap(first => ids.filter(second => second !== first).flatMap(second =>
+      ids.filter(third => third !== first && third !== second).map(third => ({ characters: [first, second, third], round }))))
+    await overwriteSave(page, fixture)
+    await page.reload()
+    await page.waitForFunction(() => document.activeElement?.id === 'open-party')
+    await page.locator('#open-saves').click()
+    const download = page.waitForEvent('download')
+    await page.locator('#export-save').click()
+    const stream = await (await download).createReadStream()
+    const chunks = []
+    for await (const chunk of stream) chunks.push(chunk)
+    const file = Buffer.concat(chunks)
+    assert.ok(file.byteLength > 4 * 1024 * 1024)
+    await page.locator('#import-save').click()
+    await page.locator('#import-file').setInputFiles({ name: 'copia-propia.json', mimeType: 'application/json', buffer: file })
+    await page.locator('#validate-import').click()
+    await page.locator('#import-status').filter({ hasText: 'Copia válida · 3 perfiles' }).waitFor()
+
+    // Keep the write transaction open while exercising keyboard cancellation.
+    await page.evaluate(() => {
+      const open = indexedDB.open('wildverse', 1)
+      open.onsuccess = () => {
+        const db = open.result
+        const tx = db.transaction('saves', 'readwrite')
+        const store = tx.objectStore('saves')
+        const keepOpen = () => {
+          if (!window.releaseWrite) store.count().onsuccess = keepOpen
+        }
+        tx.oncomplete = () => db.close()
+        keepOpen()
+      }
+    })
+    try {
+      await page.locator('#apply-import').click()
+      await page.locator('#import-dialog[data-capturing="true"]').waitFor()
+      await page.keyboard.press('Escape')
+      assert.equal(await page.locator('#import-dialog').evaluate(dialog => dialog.open), true)
+      assert.ok(await page.getByRole('button', { name: 'Cancelar', exact: true }).isDisabled())
+    } finally {
+      await page.evaluate(() => { window.releaseWrite = true })
+    }
+    await page.locator('#menu-notice').filter({ hasText: 'Copia restaurada.' }).waitFor()
+    assert.equal(await page.evaluate(() => new Promise(resolve => {
+      const open = indexedDB.open('wildverse', 1)
+      open.onsuccess = () => {
+        const db = open.result
+        const tx = db.transaction('saves', 'readonly')
+        const request = tx.objectStore('saves').get('current')
+        tx.oncomplete = () => { db.close(); resolve(request.result.data.arenas.length) }
+      }
+    })), 18 * 17 * 16)
+  })
+})
+
+test('las 32 habilidades ejecutan su efecto con Phaser y respetan recursos y recarga', async () => {
+  const { createServer } = await import('vite')
+  const { SKILLS } = await import('../src/content/skills.ts')
+  const { COMBAT } = await import('../src/content/combat.ts')
+  const fixture = await createServer({ server: { host: '127.0.0.1', port: 0 } })
+  let page
+  try {
+    await fixture.listen()
+    const blank = fixture.resolvedUrls.local[0] + 'skill-probe.html'
+    page = await browser.newPage()
+    await page.route(blank, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
+    await page.goto(blank)
+    const actual = await page.evaluate(async () => (await import('/tests/fixtures/skills-probe.mjs')).exerciseSkills())
+    assert.equal(actual.length, 32)
+    const expected = Object.values(SKILLS).flat()
+    for (const result of actual) {
+      const skill = expected.find(skill => skill.id === result.id)
+      assert.ok(skill && result.cast, result.id)
+      const delayed = ['rain', 'burst', 'leap', 'bolt', 'summon'].includes(skill.shape)
+      assert.equal(result.cooldown, false, result.id)
+      assert.equal(result.cost, delayed ? skill.cost : Math.max(0, skill.cost - 4), result.id)
+      assert.equal(result.immediate > 0, !delayed, result.id)
+      assert.ok(result.firstDamage > 0, result.id)
+      assert.equal(result.companionCount, skill.shape === 'summon' ? (skill.summon ?? COMBAT.ally).count : 0, result.id)
+      assert.equal(result.remainingCompanions, 0, result.id)
+      assert.equal(result.moved, skill.shape === 'leap', result.id)
+      assert.equal(result.buff, skill.shape === 'buff', result.id)
+      if (skill.slow) assert.ok(result.slowed, result.id)
+      if (skill.shape === 'chain' || skill.pierce) assert.ok(result.hitTargets > 1, result.id)
+      const impacts = skill.repeats?.count ?? 1
+      if (impacts > 1) assert.ok(result.distinctLifeValues >= impacts, result.id)
+    }
+  } finally {
+    await page?.close()
+    await fixture.close()
+  }
+})
+
+test('un cierre abrupto del renderizador conserva el último guardado confirmado', async () => {
+  await scenario(async page => {
+    await page.locator('#open-profiles').click()
+    await createProfile(page, 'Confirmado')
+    await page.evaluate(() => new Promise((resolve, reject) => {
+      const open = indexedDB.open('wildverse', 1)
+      open.onerror = () => reject(open.error)
+      open.onsuccess = () => {
+        const db = open.result
+        const tx = db.transaction('saves', 'readwrite')
+        const store = tx.objectStore('saves')
+        const request = store.get('current')
+        request.onsuccess = () => {
+          const entry = request.result
+          entry.data.profiles[0].name = 'Sin confirmar'
+          const write = store.put(entry, 'current')
+          write.onsuccess = () => {
+            const keepOpen = () => { store.count().onsuccess = keepOpen }
+            keepOpen()
+            resolve()
+          }
+        }
+        tx.onabort = () => { db.close(); reject(tx.error) }
+      }
+    }))
+    const context = page.context()
+    const cdp = await context.newCDPSession(page)
+    const crashed = page.waitForEvent('crash')
+    void cdp.send('Page.crash').catch(() => undefined)
+    await crashed
+    const replacement = await context.newPage()
+    await replacement.goto(url)
+    await replacement.waitForFunction(() => document.activeElement?.id === 'open-party')
+    assert.equal((await saved(replacement)).profiles[0].name, 'Confirmado')
+    await replacement.close()
+  })
+})
+
+test('el monitor y las cuatro cargas de estrés se limitan al laboratorio', async () => {
+  await scenario(async page => {
+    await page.locator('#open-profiles').click()
+    await createProfile(page, 'Pruebas de rendimiento')
+    await createCharacter(page, 'Bruma', 'tiger', 'mage')
+    await createCharacter(page, 'Río', 'monkey', 'archer')
+    await createCharacter(page, 'Ascua', 'dragon', 'summoner')
+    const before = await saved(page)
+    await page.keyboard.press('Escape')
+    await page.locator('#open-party').click()
+    await page.locator('#party-size').selectOption('3')
+    await page.locator('#enter-laboratory').click()
+    await ready(page)
+    const monitor = page.locator('#laboratory-monitor')
+    const output = page.locator('#laboratory-performance')
+    assert.ok(await output.isHidden())
+    for (const count of [12, 30, 60, 100]) {
+      await page.keyboard.press('Escape')
+      await page.getByLabel('Escenario de prueba').selectOption('stress-' + count)
+      if (count === 100) {
+        assert.equal(await monitor.getAttribute('aria-pressed'), 'false')
+        await monitor.click()
+        assert.equal(await monitor.getAttribute('aria-pressed'), 'true')
+      }
+      await page.locator('#laboratory-apply').click()
+      await page.waitForFunction(count => document.querySelector('#enemies').textContent === String(count), count)
+      await page.locator('#laboratory-scale').filter({ hasText: count + ' enemigos iniciales' }).waitFor()
+    }
+    await output.filter({ hasText: /[\d,]+ FPS medios · [\d,]+ ms\/fotograma · 103 entidades activas/ }).waitFor()
+    const sample = await output.textContent()
+    for (const value of sample.matchAll(/([\d,]+) (?:FPS|ms)/g)) assert.ok(Number(value[1].replace(',', '.')) > 0)
+    await page.keyboard.down('j')
+    try {
+      await page.locator('#arena-message').waitFor({ state: 'hidden' })
+    } finally {
+      await page.keyboard.up('j')
+    }
+
+    await page.keyboard.press('Escape')
+    await monitor.click()
+    assert.ok(await output.isHidden())
+    await monitor.click()
+    await page.locator('#leave-arena').click()
+    await page.locator('#open-party').waitFor()
+    assert.deepEqual(await saved(page), before)
+
+    await page.locator('#open-party').click()
+    await page.locator('#enter-arena').click()
+    await ready(page)
+    await page.waitForFunction(() => document.querySelector('#enemies').textContent === '12')
+    await page.keyboard.press('Escape')
+    assert.ok(await monitor.isHidden())
+    assert.ok(await output.isHidden())
+    assert.equal(await monitor.getAttribute('aria-pressed'), 'false')
   })
 })

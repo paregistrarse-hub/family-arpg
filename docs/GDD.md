@@ -26,19 +26,19 @@ Especie y clase independientes; cuatro de cada una, 16 combinaciones, duplicados
 | Guerrero | Espadazo en arco | Torbellino de acero | Cercano, resistente |
 | Arquero | Flecha rápida | Lluvia de flechas | Rápido, largo alcance |
 | Mago | Proyectil mágico | Explosión elemental | Daño de área |
-| Invocador | Conjuro espiritual | Invocación temporal de aliados | Daño indirecto y distracción |
+| Invocador | Conjuro espiritual | Invocación de criaturas aliadas | Daño indirecto y distracción |
 
 ## 4. Combate y habilidades
 - Movimiento en 8 direcciones con cruceta/joystick izquierdo o teclado. X: básico; círculo: especial; triángulo: interacción, recogida y resurrección; Start: menú/inventario. Equivalentes de teclado y calibración para mandos no estándar.
 - Básico ilimitado, repetición al mantener pulsado; especial consume maná; maná se regenera pasivamente y más rápido atacando. Vida se regenera lentamente fuera de combate. Críticos según atributos; sin fuego amigo.
 - Apuntado semiautomático: selecciona un enemigo válido dentro de un sector hacia el que mira el personaje; sin necesidad de segundo joystick. Ataques de área e invocaciones se adaptan a su mecánica.
-- Cada clase dispone de cuatro básicos y cuatro especiales (32 en total); uno de cada tipo equipado simultáneamente, selección antes de aventura. Desbloqueos en niveles **1, 5, 20 y 40**. Nuevas habilidades son alternativas, no mejoras obligatorias. Ejemplos: guerrero golpe doble, estocada, golpe aplastante; onda expansiva, salto devastador, furia de acero. Mago: fuego, hielo, rayos, meteoritos como ideas de especiales. Catálogo definitivo pendiente.
+- Cada clase dispone de cuatro básicos y cuatro especiales (32 en total); uno de cada tipo equipado simultáneamente, selección antes de aventura. Desbloqueos en niveles **1, 5, 20 y 40**. Nuevas habilidades son alternativas, no mejoras obligatorias. El [catálogo de v0.4](SKILLS.md) recoge los cuatro pares por clase y sus valores provisionales.
 
 ## 5. Experiencia y progresión
-Nivel máximo inicial **50**. XP íntegra para todos los participantes elegibles por enemigos, jefes, misiones y objetivos secundarios; sin pérdida por muerte. Curva creciente. Atributos: vitalidad (vida), fuerza (daño básico), poder (especial), defensa (mitigación), energía (maná), agilidad (velocidad de ataque), suerte (probabilidad crítica). Equipo puede modificar también movimiento, regeneración y daño crítico. Sistema híbrido: crecimiento automático según clase y 2 puntos libres por nivel, redistribución gratuita en aldea. No imponer valores de balance definitivos hasta medir partidas.
+Nivel máximo inicial **50**. XP íntegra para todos los participantes elegibles por enemigos, jefes, misiones y objetivos secundarios; sin pérdida por muerte. Curva creciente. Atributos: vitalidad (vida), fuerza (daño básico), poder (especial), defensa (mitigación), energía (maná), agilidad (velocidad de ataque), suerte (probabilidad crítica). Equipo puede modificar también movimiento, regeneración y daño crítico. Sistema híbrido: crecimiento automático según clase y 2 puntos libres por nivel, redistribución gratuita en aldea. En v0.4 se hace provisionalmente desde el menú de personaje. No imponer valores de balance definitivos hasta medir partidas.
 
 ## 6. Equipamiento y botín
-Nueve ranuras: casco, amuleto, armadura, arma, guantes, secundario, anillo, botas y cinturón. Arma y secundario específicos de clase (escudo, carcaj, libro, tótem); resto compartido. Equipo visible donde sea viable. Nivel requerido; atributos aleatorios en rangos; botín individual intercambiable. Nivel del objeto determinado por enemigo y dificultad (híbrido). Conjuntos con bonificaciones por piezas; objetos exclusivos por mundo/jefe; comparación automática; venta, desmontaje y mejora.
+Nueve ranuras: casco, amuleto, armadura, arma, guantes, secundario, anillo, botas y cinturón. El arma y el secundario son específicos de clase. El arma principal del mago es el libro mágico y la del invocador es el cetro mágico. El escudo, el carcaj y el tótem son secundarios del guerrero, arquero e invocador, respectivamente. El secundario del mago queda por definir. Las demás ranuras son compartidas. Equipo visible donde sea viable. Nivel requerido; atributos aleatorios en rangos; botín individual intercambiable. Nivel del objeto determinado por enemigo y dificultad (híbrido). Conjuntos con bonificaciones por piezas; objetos exclusivos por mundo/jefe; comparación automática; venta, desmontaje y mejora.
 
 | Rareza | Color | Probabilidad base provisional | Propiedades |
 |---|---|---:|---|
@@ -48,7 +48,7 @@ Nueve ranuras: casco, amuleto, armadura, arma, guantes, secundario, anillo, bota
 | Épico | Morado | 6% | 3 adicionales |
 | Legendario | Naranja | 1% | 3 adicionales + efecto exclusivo |
 
-Ejemplos legendarios: Colmillo del volcán (fuego básico), Arco del invierno eterno (ralentiza), Bastón de la tormenta (salto de proyectil), Tótem de los ancestros (+1 criatura). Jefes/dificultades mejoran probabilidades. No asumir tasas definitivas ni confundir probabilidad condicionada a que caiga un objeto con tasa de caída.
+Ejemplos legendarios: Colmillo del volcán (fuego básico), Arco del invierno eterno (ralentiza), Libro de la tormenta (salto de proyectil), Tótem de los ancestros (+1 criatura). Jefes/dificultades mejoran probabilidades. No asumir tasas definitivas ni confundir probabilidad condicionada a que caiga un objeto con tasa de caída.
 
 ## 7. Economía y comerciantes
 Oro individual (enemigos, misiones, ventas; compras/mejoras); cristales individuales (jefes/objetivos especiales; mejoras avanzadas); materiales compartidos por familia (desmontaje/fabricación/mejora). Recompensas grupales no competitivas; recogida automática de oro/materiales; contabilizar una sola vez cada material compartido. Herrero: fabricación, mejora y desmontaje; mercader: compra/venta, renueva tras aventuras; encantador: modifica secundarios y redistribuye puntos (gratis para puntos del personaje). Objetos mejorables hasta +5, costes crecientes, éxito garantizado, nunca destrucción. Inventario 30 objetos no equipados por personaje; almacén personal, ordenación, venta/desmontaje múltiple, favoritos protegidos, comparativa visual.

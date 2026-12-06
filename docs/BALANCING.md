@@ -17,7 +17,7 @@ Todos los valores numéricos de balance son hipótesis ajustables salvo límites
 |45|24000|
 |49|30000|
 
-Interpolación/fórmula pendiente; medir XP por minuto y tiempo hasta hitos antes de fijar. No exigir repetición excesiva ni que el jugador con menos bajas se quede atrás.
+La v0.4 interpola linealmente entre estos hitos y redondea a la unidad. Medir XP por minuto y tiempo hasta hitos antes de fijar. No exigir repetición excesiva ni que el jugador con menos bajas se quede atrás.
 
 ## Perfil relativo inicial (1–5, no son estadísticas reales)
 | Clase | Vida | Daño | Defensa | Velocidad | Alcance |
@@ -69,3 +69,28 @@ El crítico multiplica por 1,65. Se recuperan 14 puntos de maná por segundo y 4
 | 3 | 220 % | 120 % | 150 % | 12 | 1370,6 | 456,9 |
 
 El cálculo suma la vida de los arquetipos que ocupan las posiciones iniciales y aplica el multiplicador cooperativo. Dos jugadores afrontan un 4 % menos de vida por persona, mientras que tres afrontan alrededor de un 14 % más y reciben más daño por impacto. Las cifras excluyen curación, refuerzos temporales, críticos y resurrecciones. El cálculo y las partidas automatizadas verifican los parámetros. El equilibrio requiere medir tiempos de limpieza y caídas con equipos familiares de distintas composiciones.
+
+## Progresión y atributos v0.4
+
+`src/content/progression.ts` centraliza la curva, las recompensas, el crecimiento, los coeficientes y los límites. Cada baja inicial otorga entre 20 y 44 XP y la victoria otorga 85 XP adicionales. Un encuentro de ocho enemigos otorga 315 XP por participante. No se reparten fracciones ni se pierde XP por caer. Los refuerzos temporales no conceden XP. Los reinicios conservan el registro de lo premiado en el encuentro. A nivel 50, el progreso de XP queda en cero.
+
+Los atributos se muestran con base 10. Los bonos efectivos son `floor((nivel − 1) × crecimiento de clase) + puntos asignados + modificadores`. Los modificadores son una entrada reservada en el cálculo. Cada nivel ganado concede dos puntos libres y cada atributo acepta hasta 30 puntos libres. Redistribuir devuelve los puntos asignados.
+
+| Clase | Vitalidad | Fuerza | Poder | Defensa | Energía | Agilidad | Suerte |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Guerrero | 1,25 | 1,05 | 0,65 | 0,85 | 0,45 | 0,55 | 0,40 |
+| Arquero | 0,70 | 1,15 | 0,80 | 0,40 | 0,60 | 0,85 | 0,65 |
+| Mago | 0,50 | 0,80 | 1,20 | 0,30 | 1,00 | 0,55 | 0,55 |
+| Invocador | 0,85 | 0,65 | 1,00 | 0,55 | 0,85 | 0,55 | 0,55 |
+
+| Estadística | Efecto por punto de bono | Límite |
+| --- | --- | --- |
+| Vida | +1,8 PV | 360 PV |
+| Daño básico | +1,6 % del daño base de habilidad | ×2,45 |
+| Daño especial, incluidas invocaciones | +1,8 % del daño base de habilidad | ×2,45 |
+| Mitigación | +0,5 puntos porcentuales | 60 % permanente |
+| Maná | +1,4 PM | 300 PM |
+| Reducción de recarga | +0,7 puntos porcentuales | 35 % |
+| Probabilidad de crítico | +0,4 puntos porcentuales | 48 % |
+
+Vida y maná se redondean. Furia de acero suma 12 puntos porcentuales de mitigación mientras dura. Fortaleza reduce otro 10 % del daño resultante. La recarga efectiva es la recarga base multiplicada por uno menos la reducción de Agilidad. Los elementos con varios impactos comparten una ejecución a efectos de maná y Astucia. Consulta el [catálogo de habilidades](SKILLS.md) para el detalle de costes, daño, velocidades, duraciones y efectos secundarios.

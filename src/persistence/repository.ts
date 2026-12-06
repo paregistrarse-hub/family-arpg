@@ -49,34 +49,40 @@ function readAll(db: IDBDatabase): Promise<[unknown, unknown, unknown]> {
   })
 }
 
-function commit(db: IDBDatabase, expected: string | undefined, entry: StoredSave, importing: boolean): Promise<void> {
+function commit(db: IDBDatabase, expected: string | undefined, validCurrent: boolean, entry: StoredSave, importing: boolean): Promise<void> {
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE, 'readwrite')
     const store = tx.objectStore(STORE)
     const current = store.get(CURRENT)
-    let conflict: Error | undefined
+    let failure: unknown
     current.onsuccess = () => {
       const existing: unknown = current.result
       if (isFuture(existing) || versionOf(existing) !== expected) {
-        conflict = new Error('El guardado ha cambiado en otra pestaña o pertenece a una versión posterior.')
+        failure = new Error('El guardado ha cambiado en otra pestaña o pertenece a una versión posterior.')
         tx.abort()
         return
       }
-      if (existing !== undefined) {
-        if (savedData(existing)) {
-          store.put(existing, PREVIOUS)
-          if (importing) store.put(existing, BEFORE_IMPORT)
-        } else store.put(existing, `archive-${entry.revision}`)
+      try {
+        if (existing !== undefined) {
+          if (validCurrent) {
+            store.put(existing, PREVIOUS)
+            if (importing) store.put(existing, BEFORE_IMPORT)
+          } else store.put(existing, `archive-${entry.revision}`)
+        }
+        store.put(entry, CURRENT)
+      } catch (error) {
+        failure = error
+        tx.abort()
       }
-      store.put(entry, CURRENT)
     }
     tx.oncomplete = () => resolve()
-    tx.onabort = () => reject(conflict ?? tx.error ?? new Error('No se pudo completar el guardado.'))
+    tx.onabort = () => reject(failure ?? tx.error ?? new Error('No se pudo completar el guardado.'))
   })
 }
 
 export class SaveSession {
   private queue = Promise.resolve(true)
+  private importing = false
 
   private constructor(
     public data: GameSave,
@@ -84,29 +90,33 @@ export class SaveSession {
     private db?: IDBDatabase,
     private revision?: string,
     private importBackup?: GameSave,
+    private validCurrent = false,
   ) {}
 
   static async open(): Promise<SaveSession> {
+    let db: IDBDatabase | undefined
     try {
-      const db = await openDatabase()
+      db = await openDatabase()
       const [current, previous, beforeImport] = await readAll(db)
       if (isFuture(current)) {
         db.close()
         return new SaveSession(legacySave(), 'Hay una partida de una versión posterior. No se sobrescribirá.')
       }
       const active = savedData(current)
-      const fallback = savedData(previous)
+      const backup = savedData(beforeImport)
+      const fallback = savedData(previous) ?? backup
       const session = new SaveSession(
         active ?? fallback ?? legacySave(),
         !active && fallback ? 'Se recuperó el último guardado válido.' :
           !active && current !== undefined ? 'El guardado dañado se conservó para su recuperación.' : '',
-        db, versionOf(current), savedData(beforeImport),
+        db, versionOf(current), backup, active !== undefined,
       )
       if (!active && !await session.update(session.data)) {
         session.startupNotice = 'No se pudo guardar en IndexedDB. Puedes exportar una copia.'
       }
       return session
     } catch {
+      db?.close()
       return new SaveSession(legacySave(), 'IndexedDB no está disponible. Puedes exportar una copia de esta sesión.')
     }
   }
@@ -116,19 +126,25 @@ export class SaveSession {
   }
 
   update(data: GameSave): Promise<boolean> {
+    if (this.importing || !parseSave(data)) return Promise.resolve(false)
     this.data = data
     return this.enqueue(data, false)
   }
 
   async import(data: GameSave): Promise<boolean> {
+    if (this.importing || !parseSave(data)) return false
+    this.importing = true
     const before = this.data
-    // Keep the working copy available when storage is disabled from the start.
-    const committed = this.db ? await this.enqueue(data, true) : true
-    if (committed) {
-      this.importBackup = before
-      this.data = data
+    try {
+      const committed = this.db ? await this.enqueue(data, true) : true
+      if (committed) {
+        this.importBackup = before
+        this.data = data
+      }
+      return committed
+    } finally {
+      this.importing = false
     }
-    return committed
   }
 
   beforeImport(): GameSave | undefined {
@@ -140,8 +156,9 @@ export class SaveSession {
       if (!this.db) return false
       try {
         const revision = crypto.randomUUID()
-        await commit(this.db, this.revision, { revision, data }, importing)
+        await commit(this.db, this.revision, this.validCurrent, { revision, data }, importing)
         this.revision = revision
+        this.validCurrent = true
         return true
       } catch {
         return false

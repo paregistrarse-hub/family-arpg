@@ -1,11 +1,11 @@
 import type Phaser from 'phaser'
 import { COMBAT, ENEMY_TUNING } from '../content/combat.ts'
 import { distance, traceFraction } from '../domain/combat.ts'
-import { ENEMY_RADIUS, clearPath, type Point } from './arena.ts'
+import { ENEMY_RADIUS, clearPath, clipPath, type Point } from './arena.ts'
 import { Enemy, nearest } from './enemy.ts'
 import { Navigation } from './navigation.ts'
 import type { Player } from './player.ts'
-import { clipPath, floatDamage } from './skills.ts'
+import { floatDamage } from './skills.ts'
 
 type Target = Player | Enemy
 interface Intent {
@@ -47,6 +47,7 @@ export class EnemyAI {
 
     for (const enemy of [...enemies, ...this.temporary]) {
       if (!enemy.alive || !enemy.definition) continue
+      enemy.updateSlow(time)
       const state = this.states.get(enemy) ?? { ready: 0 }
       this.states.set(enemy, state)
       if (state.dash) {

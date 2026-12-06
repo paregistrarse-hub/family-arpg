@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.4] — progresión
+
+- Experiencia íntegra para el equipo por bajas y victoria, niveles 1–50 y registro de recompensas que evita duplicados al reanudar o reintentar un encuentro.
+- Siete atributos con crecimiento por clase, dos puntos libres por nivel y redistribución gratuita desde el menú.
+- 32 habilidades, equipamiento de un básico y un especial, hitos de nivel e indicador de experiencia.
+- Laboratorio con nivel, especie, clase, atributos y habilidades simulados. Guardado v4 con migración de las versiones anteriores.
+- Auditoría técnica con correcciones de restauración y transacciones de guardado, colisiones en bordes y optimización de la arena. Pruebas de regresión, medición reproducible y controles de CI documentados.
+- Monitor opcional de rendimiento en el laboratorio y escenarios de estrés de 12, 30, 60 y 100 enemigos para uno a tres participantes.
+
 ## [0.3] — combate y habilidades
 
 - Atributos, ocho habilidades iniciales y cuatro pasivas raciales combinables. El básico del invocador se llama Conjuro espiritual.
