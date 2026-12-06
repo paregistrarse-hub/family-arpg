@@ -1,10 +1,12 @@
 import { CLASSES, SPECIES, type ClassId, type SpeciesId } from '../content/characters.ts'
+import { ATTRIBUTES, PROGRESSION, type Attributes } from '../content/progression.ts'
+import { SKILLS } from '../content/skills.ts'
+import { grantXp, pointBudget, spentPoints, xpToNext, type Progression } from './progression.ts'
 import { isRecord } from '../storage.ts'
 
 export const MAX_CHARACTERS = 8
 export const MAX_NAME = 28
 
-const ATTRIBUTES = ['vitality', 'strength', 'power', 'defense', 'energy', 'agility', 'luck'] as const
 const SLOTS = ['helmet', 'amulet', 'armor', 'weapon', 'gloves', 'offhand', 'ring', 'boots', 'belt'] as const
 
 export type DevicePreference = { kind: 'keyboard' } | { kind: 'pad'; fingerprint: string }
@@ -16,8 +18,8 @@ export interface Character {
   role: ClassId
   color: string
   device?: DevicePreference
-  progression: { level: number; xp: number }
-  attributes: Partial<Record<typeof ATTRIBUTES[number], number>>
+  progression: Progression
+  attributes: Attributes
   skills: { basic?: string; special?: string }
   equipment: Partial<Record<typeof SLOTS[number], string>>
 }
@@ -54,7 +56,7 @@ function dict<T extends string, V>(value: unknown, keys: readonly T[], check: (f
   return value as Partial<Record<T, V>>
 }
 
-function parseCharacter(value: unknown): Character | undefined {
+function parseCharacter(value: unknown, legacy: boolean): Character | undefined {
   if (!isRecord(value) || !validId(value.id)) return
   // Early v0.2 saves used these IDs. Normalize only when reading a saved character.
   const speciesId = value.species === 'wolf' ? 'tiger' : value.species === 'fox' ? 'monkey' : value.species
@@ -64,11 +66,25 @@ function parseCharacter(value: unknown): Character | undefined {
   const { name, species, role, color } = appearance
   const progression = value.progression
   if (!isRecord(progression) || !nonNegativeInt(progression.level) || progression.level < 1 ||
-      progression.level > 50 || !nonNegativeInt(progression.xp)) return
-  const attributes = dict(value.attributes, ATTRIBUTES, nonNegativeInt)
-  const skills = dict(value.skills, ['basic', 'special'] as const, validId)
+      progression.level > PROGRESSION.maxLevel || !nonNegativeInt(progression.xp)) return
+  let attributes = dict(value.attributes, ATTRIBUTES, nonNegativeInt)
+  const savedSkills = dict(value.skills, ['basic', 'special'] as const, validId)
   const equipment = dict(value.equipment, SLOTS, validId)
-  if (!attributes || !skills || !equipment) return
+  if (!attributes || !savedSkills || !equipment) return
+  const skills = { ...savedSkills }
+  const level = progression.level
+  const xp = progression.xp
+  if (legacy && (spentPoints(attributes) > pointBudget(level) ||
+      Object.values(attributes).some(value => value > PROGRESSION.maxAllocation))) attributes = {}
+  const points = pointBudget(level) - spentPoints(attributes)
+  if (points < 0 || Object.values(attributes).some(value => value > PROGRESSION.maxAllocation) ||
+      (!legacy && (progression.points !== points || (level === PROGRESSION.maxLevel ? xp !== 0 : xp >= xpToNext(level))))) return
+  const progress = legacy ? grantXp({ level, xp, points }, 0) : { level, xp, points }
+  for (const kind of ['basic', 'special'] as const) {
+    if (!skills[kind] || SKILLS[role].some(skill => skill.id === skills[kind] && skill.kind === kind && skill.level <= progress.level)) continue
+    if (!legacy) return
+    delete skills[kind]
+  }
 
   let device: DevicePreference | undefined
   if (value.device !== undefined) {
@@ -78,11 +94,11 @@ function parseCharacter(value: unknown): Character | undefined {
         value.device.fingerprint.length <= 2048) device = { kind: 'pad', fingerprint: value.device.fingerprint }
     else return
   }
-  return { id, name, species, role, color, device, progression: { level: progression.level, xp: progression.xp },
+  return { id, name, species, role, color, device, progression: progress,
     attributes, skills, equipment }
 }
 
-export function parseRoster(value: unknown): PlayerProfile[] | undefined {
+export function parseRoster(value: unknown, legacy = false): PlayerProfile[] | undefined {
   if (!Array.isArray(value)) return
   const profiles: PlayerProfile[] = []
   const ids = new Set<string>()
@@ -92,7 +108,7 @@ export function parseRoster(value: unknown): PlayerProfile[] | undefined {
         !Array.isArray(profile.characters) || profile.characters.length > MAX_CHARACTERS) return
     const characters: Character[] = []
     for (const entry of profile.characters) {
-      const character = parseCharacter(entry)
+      const character = parseCharacter(entry, legacy)
       if (!character || characterIds.has(character.id)) return
       characterIds.add(character.id)
       characters.push(character)
@@ -124,7 +140,7 @@ export function addCharacter(
   return profiles.map(other => other !== profile ? other : {
     ...profile,
     characters: [...profile.characters, {
-      ...character, id, progression: { level: 1, xp: 0 }, attributes: {}, skills: {}, equipment: {},
+      ...character, id, progression: { level: PROGRESSION.firstLevel, xp: 0, points: 0 }, attributes: {}, skills: {}, equipment: {},
     }],
   })
 }

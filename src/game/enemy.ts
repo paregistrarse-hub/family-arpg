@@ -33,9 +33,22 @@ export class Enemy {
   readonly archetype?: EnemyId
   private flashUntil = 0
   expiresAt = Infinity
+  private slows: { until: number; factor: number }[] = []
+  movementFactor = 1
+
+  applySlow(factor: number, until: number, time: number): void {
+    this.slows = this.slows.filter(slow => slow.until > time && (slow.factor < factor || slow.until > until))
+    this.slows.push({ factor, until })
+    this.updateSlow(time)
+  }
+
+  updateSlow(time: number): void {
+    this.slows = this.slows.filter(slow => slow.until > time)
+    this.movementFactor = this.slows.reduce((factor, slow) => Math.min(factor, slow.factor), 1)
+  }
   collider?: Phaser.Physics.Arcade.Collider
 
-  constructor(scene: Phaser.Scene, initial: RoundState['enemies'][number], scale = 1, readonly ally = false) {
+  constructor(scene: Phaser.Scene, initial: RoundState['enemies'][number], scale = 1, readonly ally = false, private tint?: number) {
     this.archetype = initial.archetype
     this.maxLife = (this.definition?.life ?? ENEMY_LIFE) * scale
     this.sprite = scene.add.circle(initial.x, initial.y, ENEMY_RADIUS).setVisible(false)
@@ -68,7 +81,7 @@ export class Enemy {
       this.body.stop()
       return
     }
-    const velocity = Math.min(speed, length / (Math.max(1, delta) / 1000))
+    const velocity = Math.min(speed * this.movementFactor, length / (Math.max(1, delta) / 1000))
     this.body.setVelocity(dx * velocity / length, dy * velocity / length)
   }
 
@@ -93,7 +106,7 @@ export class Enemy {
       return
     }
 
-    const color = time < this.flashUntil ? 0xffffff : this.ally ? 0x64f3dc : this.definition?.color ?? 0xff8a82
+    const color = time < this.flashUntil ? 0xffffff : this.ally ? (this.tint ?? 0x64f3dc) : this.definition?.color ?? 0xff8a82
     g.fillStyle(0x050b10, 0.68).fillEllipse(0, 11, 30, 13)
     if (this.ally) {
       g.fillStyle(0x123c44).fillCircle(0, 0, 12)
@@ -104,6 +117,7 @@ export class Enemy {
       g.lineStyle(this.archetype === 'tank' ? 4 : 2, color).strokePoints(outline, true)
     }
     g.fillStyle(color).fillRect(-5, -2, 3, 4).fillRect(2, -2, 3, 4)
+    if (this.movementFactor < 1) g.lineStyle(1, 0xa2e9ff, 0.9).strokeCircle(0, 0, 19)
     if (this.life < this.maxLife) {
       g.fillStyle(0x192125).fillRect(-12, -23, 24, 3)
       g.fillStyle(color).fillRect(-12, -23, 24 * this.life / this.maxLife, 3)

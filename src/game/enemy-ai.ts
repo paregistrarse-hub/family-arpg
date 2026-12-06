@@ -47,6 +47,7 @@ export class EnemyAI {
 
     for (const enemy of [...enemies, ...this.temporary]) {
       if (!enemy.alive || !enemy.definition) continue
+      enemy.updateSlow(time)
       const state = this.states.get(enemy) ?? { ready: 0 }
       this.states.set(enemy, state)
       if (state.dash) {

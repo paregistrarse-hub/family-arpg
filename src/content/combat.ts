@@ -3,12 +3,22 @@ import type { ClassId } from './characters.ts'
 export const SKILL_LEVELS = [1, 5, 20, 40] as const
 export type AttackKind = 'basic' | 'special'
 
-interface Skill {
+export interface Skill {
   id: string
   name: string
   level: typeof SKILL_LEVELS[number]
   kind: AttackKind
-  shape: 'arc' | 'ring' | 'bolt' | 'rain' | 'burst' | 'summon'
+  shape: 'arc' | 'ring' | 'bolt' | 'rain' | 'burst' | 'summon' | 'leap' | 'chain' | 'buff'
+  description?: string
+  repeats?: { count: number; interval: number }
+  projectiles?: { count: number; spread: number }
+  pierce?: number
+  slow?: { factor: number; duration: number }
+  jumps?: { count: number; radius: number; falloff: number }
+  summon?: { count: number; life: number; speed: number; duration: number; interval: number; range: number }
+  buff?: { duration: number; damage: number; defense: number }
+  halfAngle?: number
+  projectileRadius?: number
   damage: number
   range: number
   cooldown: number
@@ -32,30 +42,30 @@ export interface CombatClass {
 export const COMBAT_CLASSES: Record<ClassId, CombatClass> = {
   warrior: {
     life: 145, mana: 90, speed: 184, defense: 0.18, critical: 0.1,
-    basic: { id: 'sword-arc', name: 'Espadazo en arco', level: 1, kind: 'basic', shape: 'arc',
+    basic: { id: 'sword-arc', name: 'Espadazo en arco', description: 'Corte cercano que alcanza a varios enemigos frente al personaje.', level: 1, kind: 'basic', shape: 'arc',
       damage: 29, range: 74, cooldown: 360, cost: 0, color: 0xffe6a2 },
-    special: { id: 'steel-whirlwind', name: 'Torbellino de acero', level: 1, kind: 'special', shape: 'ring',
+    special: { id: 'steel-whirlwind', name: 'Torbellino de acero', description: 'Giro que golpea a los enemigos cercanos en todas direcciones.', level: 1, kind: 'special', shape: 'ring',
       damage: 55, range: 108, cooldown: 660, cost: 32, color: 0xffc971 },
   },
   archer: {
     life: 103, mana: 100, speed: 230, defense: 0.05, critical: 0.16,
-    basic: { id: 'quick-arrow', name: 'Flecha rápida', level: 1, kind: 'basic', shape: 'bolt',
+    basic: { id: 'quick-arrow', name: 'Flecha rápida', description: 'Flecha de largo alcance y cadencia alta. Se detiene en el primer enemigo.', level: 1, kind: 'basic', shape: 'bolt',
       damage: 22, range: 255, cooldown: 300, cost: 0, speed: 680, color: 0xb9f488 },
-    special: { id: 'arrow-rain', name: 'Lluvia de flechas', level: 1, kind: 'special', shape: 'rain',
+    special: { id: 'arrow-rain', name: 'Lluvia de flechas', description: 'Una descarga rápida cubre el área marcada a distancia.', level: 1, kind: 'special', shape: 'rain',
       damage: 52, range: 245, radius: 83, delay: 430, cooldown: 680, cost: 34, color: 0x6afeaf },
   },
   mage: {
     life: 85, mana: 125, speed: 197, defense: 0.02, critical: 0.12,
-    basic: { id: 'magic-bolt', name: 'Proyectil mágico', level: 1, kind: 'basic', shape: 'bolt',
+    basic: { id: 'magic-bolt', name: 'Proyectil mágico', description: 'Proyectil que causa una explosión pequeña al impactar.', level: 1, kind: 'basic', shape: 'bolt',
       damage: 28, range: 216, radius: 30, cooldown: 440, cost: 0, speed: 430, color: 0x8bc4ff },
-    special: { id: 'elemental-blast', name: 'Explosión elemental', level: 1, kind: 'special', shape: 'burst',
+    special: { id: 'elemental-blast', name: 'Explosión elemental', description: 'Explosión de área de alto daño con un retardo breve.', level: 1, kind: 'special', shape: 'burst',
       damage: 72, range: 196, radius: 114, delay: 260, cooldown: 810, cost: 42, color: 0xbda2ff },
   },
   summoner: {
     life: 108, mana: 112, speed: 195, defense: 0.08, critical: 0.09,
-    basic: { id: 'spirit-spell', name: 'Conjuro espiritual', level: 1, kind: 'basic', shape: 'bolt',
+    basic: { id: 'spirit-spell', name: 'Conjuro espiritual', description: 'Proyectil espiritual de cadencia media y alcance intermedio.', level: 1, kind: 'basic', shape: 'bolt',
       damage: 21, range: 208, cooldown: 380, cost: 0, speed: 470, color: 0xf1a9ee },
-    special: { id: 'summon-allies', name: 'Invocación temporal de aliados', level: 1, kind: 'special', shape: 'summon',
+    special: { id: 'summon-allies', name: 'Invocación de criaturas aliadas', description: 'Dos criaturas equilibradas persiguen y distraen a los enemigos durante un tiempo limitado.', level: 1, kind: 'special', shape: 'summon',
       damage: 15, range: 420, cooldown: 850, cost: 44, color: 0x64f3dc },
   },
 }
@@ -78,6 +88,7 @@ export const COMBAT = {
   reviveRange: 46,
   reviveLife: 0.35,
   separation: 590,
+  allySpacing: 24,
   ally: { duration: 7200, speed: 137, count: 2, life: 45, range: 34, interval: 850, notice: 125 },
   enemySummon: { duration: 9500, limit: 3 },
 } as const

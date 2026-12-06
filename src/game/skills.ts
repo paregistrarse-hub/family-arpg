@@ -1,30 +1,33 @@
 import Phaser from 'phaser'
-import { COMBAT, type AttackKind, type CombatClass } from '../content/combat.ts'
+import { COMBAT, type AttackKind, type Skill } from '../content/combat.ts'
 import { aim, distance, effectiveCast, outgoingDamage, payForSkill, traceFraction, type Cast } from '../domain/combat.ts'
-import { HEIGHT, WIDTH, ENEMY_RADIUS, clearPath, type Point } from './arena.ts'
+import { HEIGHT, WIDTH, ENEMY_RADIUS, PLAYER_RADIUS, clearPath, type Point } from './arena.ts'
 import { Enemy, nearest } from './enemy.ts'
 import { Navigation } from './navigation.ts'
 import type { Player } from './player.ts'
 
-type Skill = CombatClass[AttackKind]
-type Execution = Cast & { player: Player; skill: Skill }
+type Execution = Cast & { player: Player; skill: Skill; damage: number }
 interface Projectile {
   cast: Execution
   position: Point
   direction: Point
   remaining: number
+  hit: Set<Enemy>
   art: Phaser.GameObjects.Graphics
 }
 interface Area {
   cast: Execution
   position: Point
   at: number
-  art: Phaser.GameObjects.Graphics
+  angle: number
+  remaining: number
+  art?: Phaser.GameObjects.Graphics
 }
 interface Ally {
   actor: Enemy
   cast: Execution
   readyAt: number
+  summon: NonNullable<Skill['summon']>
 }
 
 export function clipPath(from: Point, to: Point, padding = 0): Point {
@@ -47,9 +50,13 @@ const interpolate = (from: Point, to: Point, fraction: number): Point => ({
 
 export function floatDamage(scene: Phaser.Scene, position: Point, amount: number, critical = false, friendly = false): void {
   if (amount <= 0) return
-  const label = scene.add.text(position.x, position.y - 20, String(Math.round(amount)) + (critical ? '!' : ''), {
-    fontFamily: 'monospace', fontStyle: 'bold', fontSize: critical ? '21px' : '15px',
-    color: critical ? '#ffe19a' : friendly ? '#ffaaa3' : '#f6f7ff', stroke: '#162331', strokeThickness: 3,
+  floatText(scene, position, String(Math.round(amount)) + (critical ? '!' : ''),
+    critical ? '#ffe19a' : friendly ? '#ffaaa3' : '#f6f7ff', critical ? '21px' : '15px')
+}
+
+export function floatText(scene: Phaser.Scene, position: Point, text: string, color: string, fontSize = '16px'): void {
+  const label = scene.add.text(position.x, position.y - 20, text, {
+    fontFamily: 'monospace', fontStyle: 'bold', fontSize, color, stroke: '#162331', strokeThickness: 3,
   }).setOrigin(0.5).setDepth(8)
   scene.tweens.add({ targets: label, y: label.y - 29, alpha: 0, duration: 620, onComplete: () => label.destroy() })
 }
@@ -60,8 +67,9 @@ export class Skills {
   private allies: Ally[] = []
   private navigation = new Navigation()
 
-  constructor(private scene: Phaser.Scene, private spawn: (near: Point, ally: boolean) => Enemy | undefined,
-    private report: (event: string) => void, private forceCritical: () => boolean) {}
+  constructor(private scene: Phaser.Scene, private spawn: (near: Point, ally: boolean, life?: number, color?: number) => Enemy | undefined,
+    private report: (event: string) => void, private forceCritical: () => boolean,
+    private canLand: (player: Player, at: Point) => boolean) {}
 
   get active() { return this.areas.length + this.projectiles.length > 0 }
   get companions() { return this.allies.map(ally => ally.actor).filter(actor => actor.alive) }
@@ -72,9 +80,10 @@ export class Skills {
     const balance = payForSkill(player.mana, skill.cost, time, player.nextAttack)
     if (balance === undefined) return false
     player.mana = balance
-    player.nextAttack = time + skill.cooldown
+    player.nextAttack = time + Math.round(skill.cooldown * (1 - player.stats!.haste))
     player.recoveryAt = time + COMBAT.recoveryDelay
-    const cast: Execution = { player, skill, kind, effective: false }
+    const buff = kind === 'basic' && player.buff && player.buff.until > time ? player.buff.damage : 1
+    const cast: Execution = { player, skill, kind, effective: false, damage: skill.damage * player.stats!.damage[kind] * buff }
     const origin = { ...player.position }
     const target = aim(origin, player.heading, skill.range, enemies)
     const angle = target ? Phaser.Math.Angle.BetweenPoints(origin, target.position) : player.heading
@@ -86,36 +95,39 @@ export class Skills {
         ally.actor.destroy()
         return false
       })
-      for (let i = 0; i < COMBAT.ally.count; i++) {
-        const actor = this.spawn({ x: origin.x + (i ? 24 : -24), y: origin.y + 24 }, true)
+      const summon = skill.summon ?? COMBAT.ally
+      for (let index = 0; index < summon.count; index++) {
+        const offset = (index - (summon.count - 1) / 2) * COMBAT.allySpacing
+        const actor = this.spawn({ x: origin.x + offset, y: origin.y + COMBAT.allySpacing }, true, summon.life, skill.color)
         if (!actor) continue
-        actor.expiresAt = time + COMBAT.ally.duration
-        this.allies.push({ actor, cast, readyAt: time })
+        actor.expiresAt = time + summon.duration
+        this.allies.push({ actor, cast, readyAt: time, summon })
       }
       this.report(`Aliados activos: ${this.companions.length}`)
     } else if (skill.shape === 'bolt') {
-      this.projectiles.push({ cast, position: origin, direction: { x: Math.cos(angle), y: Math.sin(angle) },
-        remaining: skill.range, art: this.scene.add.graphics().setDepth(5) })
-    } else if (skill.shape === 'rain' || skill.shape === 'burst') {
+      const { count, spread } = skill.projectiles ?? { count: 1, spread: 0 }
+      for (let index = 0; index < count; index++) {
+        const heading = angle + (count > 1 ? spread * (index / (count - 1) - 0.5) : 0)
+        this.projectiles.push({ cast, position: origin, direction: { x: Math.cos(heading), y: Math.sin(heading) },
+          remaining: skill.range, hit: new Set(), art: this.scene.add.graphics().setDepth(5) })
+      }
+    } else if (skill.shape === 'chain') {
+      this.chain(cast, origin, target, enemies, time)
+    } else if (skill.shape === 'rain' || skill.shape === 'burst' || skill.shape === 'leap') {
       const fallback = { x: origin.x + Math.cos(angle) * skill.range * 0.65,
         y: origin.y + Math.sin(angle) * skill.range * 0.65 }
-      const position = target ? { ...target.position } : clipPath(origin, fallback)
+      const center = target ? { ...target.position } : fallback
+      const position = clipPath(origin, center, skill.shape === 'leap' ? PLAYER_RADIUS : 0)
       const art = this.scene.add.graphics().setDepth(2)
       art.fillStyle(skill.color, 0.12).fillCircle(position.x, position.y, skill.radius!)
       art.lineStyle(2, skill.color, 0.75).strokeCircle(position.x, position.y, skill.radius!)
-      this.areas.push({ cast, position, art, at: time + skill.delay! })
+      this.areas.push({ cast, position, art, angle, at: time + skill.delay!, remaining: skill.repeats?.count ?? 1 })
     } else {
-      const arc = skill.shape === 'arc'
-      const halfAngle = COMBAT.targetHalfAngle
-      for (const enemy of enemies) {
-        if (!enemy.alive || distance(origin, enemy.position) > skill.range || !clearPath(origin, enemy.position)) continue
-        if (!arc || aim(origin, angle, skill.range, [enemy], halfAngle)) this.hit(cast, enemy, time)
-      }
-      const effect = this.scene.add.graphics().setPosition(origin.x, origin.y).setDepth(5)
-      effect.lineStyle(4, skill.color, 0.9)
-      if (arc) effect.beginPath().arc(0, 0, skill.range, angle - halfAngle, angle + halfAngle).strokePath()
-      else effect.strokeCircle(0, 0, skill.range).strokeCircle(0, 0, skill.range - 11)
-      this.fade(effect, 245)
+      if (skill.buff) player.buff = { ...skill.buff, until: time + skill.buff.duration }
+      this.sweep(cast, angle, enemies, time)
+      if (skill.repeats) this.areas.push({
+        cast, position: origin, angle, at: time + skill.repeats.interval, remaining: skill.repeats.count - 1,
+      })
     }
     return true
   }
@@ -124,11 +136,31 @@ export class Skills {
     this.projectiles = this.projectiles.filter(projectile => this.moveProjectile(projectile, enemies, time, delta))
     this.areas = this.areas.filter(area => {
       if (time < area.at) return true
-      area.art.destroy()
-      this.impact(area.cast, area.position, enemies, time)
+      const { cast } = area
+      const shape = cast.skill.shape
+      if (shape === 'arc') {
+        if (cast.player.alive) this.sweep(cast, area.angle, enemies, time)
+      } else {
+        let center = area.position
+        if (shape === 'leap') {
+          if (!cast.player.alive) {
+            area.art?.destroy()
+            return false
+          }
+          const landing = clipPath(cast.player.position, center, PLAYER_RADIUS)
+          if (this.canLand(cast.player, landing)) cast.player.body.reset(landing.x, landing.y)
+          center = { ...cast.player.position }
+        }
+        this.impact(cast, center, enemies, time)
+      }
+      area.remaining--
+      if (area.remaining > 0) {
+        area.at += cast.skill.repeats!.interval
+        return true
+      }
+      area.art?.destroy()
       return false
     })
-    this.navigation.update(enemies.filter(enemy => enemy.alive).map(enemy => enemy.position))
     this.allies = this.allies.filter(ally => {
       const { actor, cast } = ally
       if (!actor.alive || time >= actor.expiresAt) {
@@ -136,17 +168,58 @@ export class Skills {
         this.report(actor.alive ? 'Invocación aliada expirada' : 'Invocación aliada derrotada')
         return false
       }
-      const target = nearest(actor.position, enemies, true)
-      if (target && distance(actor.position, target.position) <= COMBAT.ally.range) {
+      const inReach = enemies.filter(enemy => enemy.alive && distance(cast.player.position, enemy.position) <= cast.skill.range)
+      const target = nearest(actor.position, inReach, true)
+      if (target && distance(actor.position, target.position) <= ally.summon.range) {
         actor.body.stop()
         if (time >= ally.readyAt) {
           this.hit(cast, target, time)
-          ally.readyAt = time + COMBAT.ally.interval
+          ally.readyAt = time + ally.summon.interval
         }
-      } else actor.chase(enemies, this.navigation, delta, COMBAT.ally.speed)
+      } else if (inReach.length) {
+        this.navigation.update(inReach.map(enemy => enemy.position))
+        actor.chase(inReach, this.navigation, delta, ally.summon.speed)
+      } else if (distance(actor.position, cast.player.position) > COMBAT.allySpacing * 2) {
+        this.navigation.update([cast.player.position])
+        actor.chase([cast.player], this.navigation, delta, ally.summon.speed)
+      } else actor.body.stop()
       actor.render(time)
       return true
     })
+  }
+
+  private sweep(cast: Execution, angle: number, enemies: readonly Enemy[], time: number): void {
+    const { skill, player } = cast
+    const origin = player.position
+    const arc = skill.shape === 'arc'
+    const halfAngle = skill.halfAngle ?? COMBAT.targetHalfAngle
+    for (const enemy of enemies) {
+      if (!enemy.alive || distance(origin, enemy.position) > skill.range || !clearPath(origin, enemy.position)) continue
+      if (!arc || aim(origin, angle, skill.range, [enemy], halfAngle)) this.hit(cast, enemy, time)
+    }
+    const effect = this.scene.add.graphics().setPosition(origin.x, origin.y).setDepth(5)
+    effect.lineStyle(4, skill.color, 0.9)
+    if (arc) effect.beginPath().arc(0, 0, skill.range, angle - halfAngle, angle + halfAngle).strokePath()
+    else effect.strokeCircle(0, 0, skill.range).strokeCircle(0, 0, skill.range - 11)
+    this.fade(effect, 245)
+  }
+
+  private chain(cast: Execution, origin: Point, first: Enemy | undefined, enemies: readonly Enemy[], time: number): void {
+    if (!first) return
+    const jumps = cast.skill.jumps!
+    const struck = new Set<Enemy>()
+    const art = this.scene.add.graphics().setDepth(5).lineStyle(4, cast.skill.color, 0.9)
+    let target: Enemy | undefined = first
+    let from = origin
+    for (let index = 0; index < jumps.count && target; index++) {
+      const end: Point = { ...target.position }
+      art.lineBetween(from.x, from.y, end.x, end.y)
+      this.hit(cast, target, time, jumps.falloff ** index)
+      struck.add(target)
+      from = end
+      target = nearest(end, enemies.filter(enemy => !struck.has(enemy) && distance(end, enemy.position) <= jumps.radius), true)
+    }
+    this.fade(art, 260)
   }
 
   private moveProjectile(projectile: Projectile, enemies: readonly Enemy[], time: number, delta: number): boolean {
@@ -154,29 +227,30 @@ export class Skills {
     const travel = Math.min(projectile.remaining, cast.skill.speed! * delta / 1000)
     const wanted = { x: position.x + direction.x * travel, y: position.y + direction.y * travel }
     const end = clipPath(position, wanted)
-    let target: Enemy | undefined
-    let fraction = Infinity
+    const allowance = (cast.skill.pierce ?? 0) + 1
+    const hits = []
     for (const enemy of enemies) {
-      if (!enemy.alive || !clearPath(position, enemy.position)) continue
-      const hit = traceFraction(position, end, enemy.position, ENEMY_RADIUS + 3)
-      if (hit !== undefined && hit < fraction) {
-        target = enemy
-        fraction = hit
-      }
+      if (!enemy.alive || projectile.hit.has(enemy) || !clearPath(position, enemy.position)) continue
+      const fraction = traceFraction(position, end, enemy.position, ENEMY_RADIUS + (cast.skill.projectileRadius ?? 3))
+      if (fraction !== undefined) hits.push({ enemy, fraction })
     }
-    if (target || distance(end, wanted) > 0.1 || travel >= projectile.remaining) {
+    hits.sort((left, right) => left.fraction - right.fraction)
+    for (const { enemy } of hits) {
+      if (!enemy.alive) continue
+      projectile.hit.add(enemy)
+      this.hit(cast, enemy, time)
+      if (cast.skill.radius) this.impact(cast, enemy.position, enemies, time, enemy)
+      if (projectile.hit.size >= allowance) break
+    }
+    if (projectile.hit.size >= allowance || distance(end, wanted) > 0.1 || travel >= projectile.remaining) {
       art.destroy()
-      if (target) {
-        this.hit(cast, target, time)
-        if (cast.skill.radius) this.impact(cast, target.position, enemies, time, target)
-      }
       return false
     }
     projectile.remaining -= travel
     projectile.position = end
-    art.clear().lineStyle(cast.skill.id === 'quick-arrow' ? 2 : 5, cast.skill.color, 0.95)
+    art.clear().lineStyle(cast.skill.projectileRadius ? cast.skill.projectileRadius : cast.skill.speed! >= 550 ? 2 : 5, cast.skill.color, 0.95)
       .lineBetween(end.x - direction.x * 17, end.y - direction.y * 17, end.x, end.y)
-    if (cast.skill.id !== 'quick-arrow') art.fillStyle(cast.skill.color).fillCircle(end.x, end.y, 5)
+    if (cast.skill.speed! < 550) art.fillStyle(cast.skill.color).fillCircle(end.x, end.y, cast.skill.projectileRadius ?? 5)
     return true
   }
 
@@ -200,12 +274,13 @@ export class Skills {
     this.fade(art, 355)
   }
 
-  private hit(cast: Execution, enemy: Enemy, time: number): void {
+  private hit(cast: Execution, enemy: Enemy, time: number, factor = 1): void {
     const { player, skill } = cast
     const critical = this.forceCritical() || Math.random() < player.stats!.critical
     const ratio = enemy.life / enemy.maxLife
-    const damage = outgoingDamage(skill.damage, player.species, cast.kind, ratio, critical)
+    const damage = outgoingDamage(cast.damage * factor, player.species, cast.kind, ratio, critical)
     const dealt = enemy.hit(damage, time)
+    if (enemy.alive && skill.slow) enemy.applySlow(skill.slow.factor, time + skill.slow.duration, time)
     floatDamage(this.scene, enemy.position, dealt, critical)
     player.recoveryAt = time + COMBAT.recoveryDelay
     const bonus = effectiveCast(cast, player.species, player.effectiveBasics, player.maxMana)

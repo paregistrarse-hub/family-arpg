@@ -1,6 +1,7 @@
 import { MAX_LIFE, MAX_MANA } from '../game/arena.ts'
 import type { ArenaView, SaveStatus } from '../game/arena-scene.ts'
-import { COMBAT_CLASSES } from '../content/combat.ts'
+import { PROGRESSION } from '../content/progression.ts'
+import { xpToNext } from '../domain/progression.ts'
 import { CLASSES, SPECIES } from '../content/characters.ts'
 import type { Character } from '../domain/roster.ts'
 import { find } from './dom.ts'
@@ -33,20 +34,23 @@ export function createHud(characters: readonly (Character | undefined)[]) {
       details.hidden = false
       details.textContent = `${SPECIES[character.species].name} · ${CLASSES[character.role].name}`
     }
-    const skills = character && COMBAT_CLASSES[character.role]
+    const xp = find<HTMLMeterElement>('.xp-meter', card)
+    const xpRow = find('.xp-resource', card)
+    xpRow.hidden = !character
+    xp.setAttribute('aria-label', `Experiencia de ${name}`)
     const skillStatus = find('.skill-status', card)
-    skillStatus.hidden = !skills
-    const meters = [...card.querySelectorAll('meter')].map((meter, meterIndex) => {
+    skillStatus.hidden = !character
+    const meters = [...card.querySelectorAll<HTMLMeterElement>('.resource:not(.xp-resource) meter')].map((meter, meterIndex) => {
       const row = meter.parentElement!
       const label = find<HTMLLabelElement>('label', row)
       meter.id = `player-${index + 1}-${meterIndex === 0 ? 'life' : 'mana'}`
       label.htmlFor = meter.id
       meter.setAttribute('aria-label', `${label.textContent} de ${name}`)
-      meter.max = meterIndex === 0 ? (skills?.life ?? MAX_LIFE) : (skills?.mana ?? MAX_MANA)
+      meter.max = meterIndex === 0 ? MAX_LIFE : MAX_MANA
       return { meter, output: find('output', row) }
     })
     party.append(card)
-    return { meters, skills, skillStatus, device: find('.device', card), controls: find('.player-controls', card) }
+    return { meters, xp, xpLabel: find('output', xpRow), skillStatus, device: find('.device', card), controls: find('.player-controls', card) }
   })
 
   const enemies = find('#enemies')
@@ -64,19 +68,31 @@ export function createHud(characters: readonly (Character | undefined)[]) {
       save.dataset.status = view.save
 
       for (const [index, card] of cards.entries()) {
-        if (card.skills) {
+        const skills = view.skillNames[index]
+        const progression = view.progression[index]
+        if (progression) {
+          const needed = xpToNext(progression.level)
+          const xpMax = needed || 1
+          if (card.xp.max !== xpMax) card.xp.max = xpMax
+          const amount = needed ? progression.xp : 1
+          if (card.xp.value !== amount) card.xp.value = amount
+          setText(card.xpLabel, `Nv. ${progression.level} · ${progression.level === PROGRESSION.maxLevel ? 'Máximo' : `${progression.xp}/${needed}`}`)
+        }
+        if (skills) {
           const revive = view.reviving[index] ?? 0
           const ready = view.special[index]
           const availability = ready ? 'Disponible' : !view.life[index] ? 'Caído' :
-            (view.mana[index] ?? 0) < card.skills.special.cost ? 'Falta maná' : 'En recarga'
+            (view.mana[index] ?? 0) < skills.cost ? 'Falta maná' : 'En recarga'
           const label = revive > 0 ? `Resurrección · ${Math.floor(revive * 100)} %` :
-            `${card.skills.basic.name} · ${card.skills.special.name} (${card.skills.special.cost} PM) · ${availability}`
+            `${skills.basic} · ${skills.special} (${skills.cost} PM) · ${availability}`
           setText(card.skillStatus, label)
           card.skillStatus.classList.toggle('ready', !!ready)
         }
         const values = [Math.ceil(view.life[index] ?? 0), Math.floor(view.mana[index] ?? 0)]
         for (const [meterIndex, { meter, output }] of card.meters.entries()) {
           const value = values[meterIndex]!
+          const max = meterIndex === 0 ? (view.maxLife[index] ?? MAX_LIFE) : (view.maxMana[index] ?? MAX_MANA)
+          if (meter.max !== max) meter.max = max
           if (meter.value !== value) meter.value = value
           setText(output, String(value))
         }

@@ -1,4 +1,4 @@
-# Wildverse · v0.3
+# Wildverse · v0.4
 
 ARPG familiar para 1–3 jugadores en pantalla compartida. Crea tus perfiles y personajes, elige quién juega con cada dispositivo y entra en la arena. Wildverse usa Phaser 3, TypeScript y Vite. El sitio funciona en el navegador sin backend.
 
@@ -17,7 +17,7 @@ Abre la URL que imprime Vite. Para probar los archivos de producción, ejecuta `
 
 ## Jugar
 
-1. En **Perfiles y personajes**, crea un perfil y hasta ocho personajes con nombre, especie, clase y color. Tigre, mono, panda y dragón se pueden combinar con cualquiera de las cuatro clases. Cada clase tiene dos habilidades iniciales y cada especie aporta una pasiva.
+1. En **Perfiles y personajes**, crea un perfil y hasta ocho personajes con nombre, especie, clase y color. Tigre, mono, panda y dragón se pueden combinar con cualquiera de las cuatro clases. Cada clase tiene cuatro básicos y cuatro especiales que se desbloquean en los niveles 1, 5, 20 y 40. Cada especie aporta una pasiva.
 2. En **Jugar**, elige de uno a tres participantes. Selecciona perfil, personaje y dispositivo por separado para cada jugador. Si dos jugadores quieren usar la misma combinación de especie y clase, crea dos personajes. El teclado y cada mando se asignan a un único participante.
 3. Entra en la arena. La ronda empieza con el primer movimiento o ataque. Derrotad a todos los enemigos para ganar. Podéis pausar, volver al menú y retomar la ronda con el mismo equipo. Mantened la interacción durante tres segundos cerca de un aliado caído. Si todos caen, el botón de resultado vuelve al punto de control de entrada a la arena.
 
@@ -43,6 +43,12 @@ Conecta los mandos y pulsa un botón en cada uno para que el navegador los detec
 
 Usa un navegador actualizado y abre el juego desde HTTPS o `localhost`.
 
+### Progresión
+
+Las bajas de enemigos iniciales y la victoria en la arena dan XP íntegra a cada integrante del equipo, incluso si ha caído. El nivel va del 1 al 50. Al ganar un nivel aumentan los atributos según la clase y se obtienen dos puntos libres. En **Perfiles y personajes → Progresión** puedes gastar o devolver puntos y equipar un básico y un especial desbloqueados. Puedes usar el teclado o el mando.
+
+Volver al punto de control conserva la XP. Repetir una baja del mismo encuentro no concede XP adicional. Después de la victoria, **Volver a jugar** comienza otro encuentro con sus propias recompensas.
+
 ### Combate y laboratorio
 
 | Clase | Básico | Especial |
@@ -50,17 +56,17 @@ Usa un navegador actualizado y abre el juego desde HTTPS o `localhost`.
 | Guerrero | Espadazo en arco | Torbellino de acero |
 | Arquero | Flecha rápida | Lluvia de flechas |
 | Mago | Proyectil mágico | Explosión elemental |
-| Invocador | Conjuro espiritual | Invocación temporal de aliados |
+| Invocador | Conjuro espiritual | Invocación de criaturas aliadas |
 
 Mira hacia el enemigo para apuntar. El juego busca el objetivo visible más cercano dentro del sector de orientación. El básico se repite al mantener el botón y el especial consume maná. Los impactos efectivos aceleran la recuperación de maná. La vida se regenera tras dejar de atacar y recibir daño. Las marcas de suelo anticipan los ataques enemigos y el HUD muestra cuándo está listo el especial.
 
-Desde **Formar equipo**, entra en **Laboratorio de combate** con cualquier combinación de clase y especie. En la pausa puedes cargar el encuentro completo o un arquetipo aislado y activar críticos garantizados. El panel registra daño, recuperación de maná por impacto, pasivas e invocaciones. También muestra el escalado del equipo y el maná actual de cada jugador. La práctica se ejecuta en una sesión separada.
+Desde **Formar equipo**, entra en **Laboratorio de combate** con cualquier combinación de clase y especie. En la pausa puedes cargar el encuentro completo o un arquetipo aislado y activar críticos garantizados. Abre **Progresión de prueba** para elegir nivel, especie, clase, atributos y habilidades simulados de cada participante. Pulsa **Aplicar escenario** para probarlos. El panel registra daño, recuperación de maná por impacto, pasivas e invocaciones. También muestra el escalado del equipo y el maná actual de cada jugador. La práctica se ejecuta en una sesión separada.
 
 ### Guardado y copias
 
 Los perfiles, personajes, calibraciones y rondas se guardan automáticamente en IndexedDB. Cada equipo ordenado tiene su propia ronda. **Continuar partida** preselecciona el último equipo registrado. Si el mismo navegador conserva la ronda v0.1, **Arena del prototipo v0.1** permite continuarla con sus personajes genéricos. Los datos originales de `localStorage` permanecen disponibles. Los personajes de copias tempranas de v0.2 se convierten de lobo a tigre y de zorro a mono, conservando el resto de sus datos.
 
-En **Copias de partidas**, puedes exportar JSON y revisar una copia antes de restaurarla. Restaurar una copia v0.2 o v0.3 reemplaza el guardado activo. Puedes descargar el estado anterior desde **Exportar copia anterior a la importación**. Las rondas de v0.2 mantienen las posiciones y proporciones de vida y maná al reanudarse en la arena v0.3. Una ronda JSON de v0.1 se restaura en la arena del prototipo. Conserva una exportación antes de borrar los datos del navegador o cambiar de origen.
+En **Copias de partidas**, puedes exportar JSON y revisar una copia antes de restaurarla. Restaurar una copia v0.2, v0.3 o v0.4 reemplaza el guardado activo. La v0.4 añade puntos disponibles y registro de recompensas por encuentro, y migra los datos anteriores al cargarlos. Puedes descargar el estado anterior desde **Exportar copia anterior a la importación**. Las rondas de v0.2 mantienen las posiciones y proporciones de vida y maná al reanudarse en la arena actual. Una ronda JSON de v0.1 se restaura en la arena del prototipo. Conserva una exportación antes de borrar los datos del navegador o cambiar de origen.
 
 ## Comprobar y publicar
 
@@ -76,4 +82,4 @@ Para usar un Chromium ya instalado, indica su ejecutable con `PLAYWRIGHT_CHROMIU
 
 La integración automatizada usa mandos simulados. En Windows, comprobad con los dos PS3 USB físicos y el teclado la calibración, los cambios de dispositivo, las diagonales, la pausa, la resurrección y el combate simultáneo en el monitor externo. Tras integrar la versión, comprobad la carga y un ciclo de exportación e importación en GitHub Pages.
 
-Los efectos, retratos provisionales y la ilustración del menú son geometría y pixel art originales creados para el repositorio. La [documentación técnica](docs/ARCHITECTURE.md) describe la organización y el formato de guardado.
+Los efectos, retratos provisionales y la ilustración del menú son geometría y pixel art originales creados para el repositorio. La [documentación técnica](docs/ARCHITECTURE.md) describe la organización y el formato de guardado. Consulta también el [catálogo completo de habilidades](docs/SKILLS.md).

@@ -1,6 +1,7 @@
 import { CLASSES, COLORS, SPECIES, type ClassId, type SpeciesId } from '../content/characters.ts'
 import { addCharacter, addProfile, MAX_CHARACTERS } from '../domain/roster.ts'
 import type { SaveSession } from '../persistence/repository.ts'
+import { mountProgression } from './progression.ts'
 import { find } from './dom.ts'
 import { drawPortrait } from './portraits.ts'
 
@@ -13,6 +14,12 @@ export function setupProfiles(saves: SaveSession, announce: (message: string) =>
   const role = find<HTMLSelectElement>('#role')
   const color = find<HTMLSelectElement>('#color')
   const list = find('#character-list')
+  const dialog = find<HTMLDialogElement>('#character-progression')
+  let selectedCharacter: string | undefined
+  dialog.addEventListener('close', () => {
+    render()
+    list.querySelector<HTMLButtonElement>(`[data-character="${selectedCharacter}"]`)?.focus()
+  })
 
   species.replaceChildren(...Object.entries(SPECIES).map(([id, entry]) => new Option(entry.name, id)))
   role.replaceChildren(...Object.entries(CLASSES).map(([id, entry]) => new Option(entry.name, id)))
@@ -44,9 +51,27 @@ export function setupProfiles(saves: SaveSession, announce: (message: string) =>
       const name = document.createElement('strong')
       name.textContent = character.name
       const text = document.createElement('span')
-      text.textContent = `${SPECIES[character.species].name} · ${CLASSES[character.role].name}`
+      text.textContent = `${SPECIES[character.species].name} · ${CLASSES[character.role].name} · Nivel ${character.progression.level}`
       details.append(name, text)
-      item.append(canvas, details)
+      const edit = document.createElement('button')
+      edit.type = 'button'
+      edit.textContent = 'Progresión'
+      edit.setAttribute('aria-label', `Progresión de ${character.name}`)
+      edit.dataset.character = character.id
+      edit.addEventListener('click', () => {
+        selectedCharacter = character.id
+        find('#character-progression-title').textContent = character.name
+        mountProgression(find('#character-progression-panel'), character, next => {
+          const profiles = saves.data.profiles.map(profile => profile.characters.some(member => member.id === next.id) ? {
+            ...profile, characters: profile.characters.map(member => member.id === next.id ? next : member),
+          } : profile)
+          void saves.update({ ...saves.data, profiles }).then(saved => {
+            if (!saved) announce('No se pudo guardar la progresión. Exporta una copia para conservarla.')
+          })
+        })
+        dialog.showModal()
+      })
+      item.append(canvas, details, edit)
       return item
     }))
     find('#roster-title').textContent = `Personajes · ${characters.length}/${MAX_CHARACTERS}`

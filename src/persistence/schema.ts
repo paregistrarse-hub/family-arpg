@@ -1,3 +1,5 @@
+import { PROGRESSION } from '../content/progression.ts'
+import { shareXp } from '../domain/progression.ts'
 import { partyKey } from '../domain/party.ts'
 import { parseRoster, validId, type PlayerProfile } from '../domain/roster.ts'
 import { loadLegacyRound, parseRound, type RoundState } from '../game/save.ts'
@@ -5,7 +7,7 @@ import { parseProfile, type Profile } from '../input/bindings.ts'
 import { isRecord, readLocal } from '../storage.ts'
 
 export const FORMAT = 'wildverse.save'
-export const SAVE_VERSION = 3
+export const SAVE_VERSION = 4
 export const LEGACY_CONTROLS_KEY = 'family-arpg.controls.v1'
 export const MAX_IMPORT_BYTES = 4 * 1024 * 1024
 
@@ -59,8 +61,8 @@ export function legacySave(): GameSave {
 }
 
 export function parseSave(value: unknown): GameSave | undefined {
-  if (!isRecord(value) || value.format !== FORMAT || (value.version !== SAVE_VERSION && value.version !== 2) || !Array.isArray(value.arenas)) return
-  const profiles = parseRoster(value.profiles)
+  if (!isRecord(value) || value.format !== FORMAT || (value.version !== SAVE_VERSION && value.version !== 2 && value.version !== 3) || !Array.isArray(value.arenas)) return
+  const profiles = parseRoster(value.profiles, value.version !== SAVE_VERSION)
   const calibrations = parseCalibrations(value.calibrations)
   const legacyRound = value.legacyRound === undefined ? undefined : parseRound(value.legacyRound)
   if (!profiles || !calibrations || (value.legacyRound !== undefined && legacyRound?.version !== 1)) return
@@ -86,7 +88,7 @@ export function parseImport(text: string, current: GameSave): { data: GameSave; 
   if (new Blob([text]).size > MAX_IMPORT_BYTES) throw new Error('El archivo supera el límite de 4 MB.')
   let value: unknown
   try { value = JSON.parse(text) } catch { throw new Error('El archivo no contiene JSON válido.') }
-  if (isRecord(value) && value.format === FORMAT && value.version !== SAVE_VERSION && value.version !== 2) {
+  if (isRecord(value) && value.format === FORMAT && value.version !== SAVE_VERSION && value.version !== 2 && value.version !== 3) {
     throw new Error('Esta versión del guardado no es compatible.')
   }
   const save = parseSave(value)
@@ -96,8 +98,23 @@ export function parseImport(text: string, current: GameSave): { data: GameSave; 
   throw new Error('La copia contiene datos de partida inválidos.')
 }
 
+export function roundExperience(previous: RoundState | undefined, next: RoundState): number {
+  const reward = next.rewards
+  if (!reward) return 0
+  const old = previous?.rewards
+  const already = old?.run === reward.run ? old.foes
+    : !old ? previous?.enemies.flatMap((enemy, index) => enemy.life === 0 ? [index] : []) ?? [] : []
+  const objective = old?.run === reward.run ? old.objective
+    : !old && !!previous?.enemies.every(enemy => enemy.life === 0)
+  return reward.foes.reduce((xp, index) => xp + (already.includes(index) ? 0
+    : PROGRESSION.enemyXp[next.enemies[index]?.archetype ?? 'basic']), 0) +
+    (reward.objective && !objective ? PROGRESSION.arenaObjectiveXp : 0)
+}
+
 export function recordRound(data: GameSave, characters: string[], round: RoundState): GameSave {
   if (characters.length === 0) return { ...data, legacyRound: round }
   const key = partyKey(characters)
-  return { ...data, arenas: [{ characters, round }, ...data.arenas.filter(arena => partyKey(arena.characters) !== key)] }
+  const previous = data.arenas.find(arena => partyKey(arena.characters) === key)
+  const profiles = shareXp(data.profiles, characters, roundExperience(previous?.round, round))
+  return { ...data, profiles, arenas: [{ characters, round }, ...data.arenas.filter(arena => partyKey(arena.characters) !== key)] }
 }

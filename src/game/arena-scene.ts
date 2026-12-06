@@ -1,15 +1,17 @@
 import Phaser from 'phaser'
-import { COMBAT, ENEMIES, type EnemyId } from '../content/combat.ts'
+import { PROGRESSION } from '../content/progression.ts'
+import type { Progression } from '../domain/progression.ts'
+import { SKILL_LEVELS, COMBAT, ENEMIES, type EnemyId } from '../content/combat.ts'
 import { cooperativeScale, distance, limitSeparation, reviveProgress } from '../domain/combat.ts'
 import { ENEMY_LIFE, ENEMY_RADIUS, HEIGHT, PARTY, WIDTH, canOccupy, clearPath, type Point } from './arena.ts'
 import { drawArena } from './arena-art.ts'
 import { attack } from './combat.ts'
 import { EnemyAI } from './enemy-ai.ts'
-import { Skills } from './skills.ts'
+import { Skills, floatText } from './skills.ts'
 import { Enemy } from './enemy.ts'
 import { Navigation } from './navigation.ts'
 import { Player } from './player.ts'
-import { combatRound, freshRound, type RoundState } from './save.ts'
+import { combatRound, freshRound, type RoundRewards, type RoundState } from './save.ts'
 import type { Command } from '../input/controls.ts'
 import type { Character } from '../domain/roster.ts'
 
@@ -24,6 +26,10 @@ export interface ArenaView {
   special: boolean[]
   reviving: number[]
   summons: number
+  progression: (Progression | undefined)[]
+  maxLife: number[]
+  maxMana: number[]
+  skillNames: ({ basic: string; special: string; cost: number } | undefined)[]
   save: SaveStatus
 }
 
@@ -49,6 +55,8 @@ export class ArenaScene extends Phaser.Scene {
   private nextView = 0
   private lastSave: string | undefined
   private saveStatus: SaveStatus = 'pending'
+  private rewards?: RoundRewards
+  private sessionCharacters: (Character | undefined)[]
   private nextRound?: RoundState
   private nextSnapshot?: Promise<boolean>
   private generation = 0
@@ -62,6 +70,7 @@ export class ArenaScene extends Phaser.Scene {
 
   constructor(private options: ArenaOptions, private show: (view: ArenaView) => void) {
     super('arena')
+    this.sessionCharacters = [...options.characters]
     this.modern = options.characters.some(Boolean)
     this.report = options.laboratory?.report ?? (() => {})
     this.nextRound = options.round && this.modern && options.round.version === 1
@@ -75,9 +84,14 @@ export class ArenaScene extends Phaser.Scene {
     const round = this.nextRound ?? this.checkpoint()
     this.generation++
     this.nextRound = undefined
+    this.rewards = this.modern && !this.options.laboratory ? (round.rewards ?? {
+      run: crypto.randomUUID(),
+      foes: round.enemies.flatMap((enemy, index) => enemy.life === 0 ? [index] : []),
+      objective: round.enemies.every(enemy => enemy.life === 0),
+    }) : undefined
 
     this.players = round.players.map((state, index) => {
-      const character = this.options.characters[index]
+      const character = this.sessionCharacters[index]
       const color = character ? Number.parseInt(character.color.slice(1), 16) : PARTY[index]!.color
       const player = new Player(this, state, color, index + 1, character)
       if (character && recovered) player.recoveryAt = COMBAT.recoveryDelay
@@ -88,7 +102,9 @@ export class ArenaScene extends Phaser.Scene {
     for (const actor of [...this.players, ...this.enemies]) this.physics.add.collider(actor.sprite, this.walls)
     this.revives.clear()
     if (this.modern) {
-      this.skills = new Skills(this, this.spawn.bind(this), this.report, () => !!this.options.laboratory?.critical)
+      this.skills = new Skills(this, this.spawn.bind(this), this.report, () => !!this.options.laboratory?.critical, (player, at) =>
+        this.players.every(other => other === player || !other.alive ||
+          distance(at, other.position) <= Math.max(COMBAT.separation, distance(player.position, other.position))))
       this.enemyAI = new EnemyAI(this, this.spawn.bind(this), scale.damage, this.report)
     }
 
@@ -153,6 +169,7 @@ export class ArenaScene extends Phaser.Scene {
     }
 
     const result = this.result()
+    if (this.collectExperience(result === 'victory')) void this.persist()
     if (result) {
       this.phase = result
       for (const actor of [...this.players, ...this.enemies, ...(this.skills?.companions ?? []),
@@ -171,6 +188,38 @@ export class ArenaScene extends Phaser.Scene {
     }
 
     this.drawActors()
+  }
+
+  private collectExperience(victory: boolean): boolean {
+    const ledger = this.rewards
+    if (!ledger) return false
+    let xp = 0
+    for (const [index, enemy] of this.enemies.entries()) {
+      if (enemy.alive || ledger.foes.includes(index)) continue
+      ledger.foes.push(index)
+      xp += PROGRESSION.enemyXp[enemy.archetype!]
+    }
+    if (victory && !ledger.objective) {
+      ledger.objective = true
+      xp += PROGRESSION.arenaObjectiveXp
+    }
+    if (!xp) return false
+    for (const player of this.players) {
+      const previous = player.progression?.level ?? PROGRESSION.firstLevel
+      player.gainXp(xp)
+      const level = player.progression?.level ?? previous
+      if (level > previous) {
+        const unlocked = SKILL_LEVELS.some(step => step > previous && step <= level)
+        floatText(this, player.position, unlocked ? `Nivel ${level} · Nuevas habilidades` : `¡Nivel ${level}!`, '#ffe191')
+      } else if (level < PROGRESSION.maxLevel) floatText(this, player.position, `+${xp} XP`, '#a8ddff')
+    }
+    this.sessionCharacters = this.players.map(player => player.loadout)
+    return true
+  }
+
+  configurePractice(characters: readonly (Character | undefined)[]): void {
+    if (!this.options.laboratory) return
+    this.sessionCharacters = [...characters]
   }
 
   private hasInput(command: Command): boolean {
@@ -197,6 +246,12 @@ export class ArenaScene extends Phaser.Scene {
         this.elapsed >= player.nextAttack),
       reviving: this.players.map(player => player.reviveRatio),
       summons: this.skills?.companions.length ?? 0,
+      progression: this.players.map(player => player.progression),
+      maxLife: this.players.map(player => player.maxLife),
+      maxMana: this.players.map(player => player.maxMana),
+      skillNames: this.players.map(({ stats }) => stats && {
+        basic: stats.basic.name, special: stats.special.name, cost: stats.special.cost,
+      }),
     })
   }
 
@@ -205,6 +260,7 @@ export class ArenaScene extends Phaser.Scene {
     if (this.players.length !== this.options.characters.length) return Promise.resolve(false)
     const round: RoundState = {
       version: this.modern ? 2 : 1,
+      ...(this.rewards ? { rewards: { ...this.rewards, foes: [...this.rewards.foes] } } : {}),
       players: this.players.map(player => player.snapshot()),
       enemies: this.enemies.map(enemy => enemy.snapshot()),
     }
@@ -235,13 +291,13 @@ export class ArenaScene extends Phaser.Scene {
       : freshRound(this.options.characters.length)
   }
 
-  private spawn(position: Point, ally: boolean): Enemy | undefined {
+  private spawn(position: Point, ally: boolean, life: number = COMBAT.ally.life, color?: number): Enemy | undefined {
     const offsets = [[0, 0], [30, 0], [-30, 0], [0, 30], [0, -30]] as const
     const point = offsets.map(([x, y]) => ({ x: position.x + x, y: position.y + y }))
       .find(point => canOccupy(point, ENEMY_RADIUS) && clearPath(position, point))
     if (!point) return
     const actor = new Enemy(this, { ...point, life: ENEMY_LIFE, archetype: 'basic' },
-      ally ? COMBAT.ally.life / ENEMIES.basic.life : cooperativeScale(this.players.length).life, ally)
+      ally ? life / ENEMIES.basic.life : cooperativeScale(this.players.length).life, ally, color)
     actor.collider = this.physics.add.collider(actor.sprite, this.walls!)
     return actor
   }
@@ -271,13 +327,20 @@ export class ArenaScene extends Phaser.Scene {
         fallen.revive(time)
         this.revives.delete(fallen)
         this.report(`Jugador ${fallen.number} resucitado`)
-        void this.persist()
+        this.nextSave = time
       }
     }
   }
 
   restartRound(): void {
     this.nextRound = this.checkpoint()
+    if (this.rewards && this.phase !== 'victory') {
+      this.nextRound.rewards = { ...this.rewards, foes: [...this.rewards.foes] }
+      const spawns = this.nextRound.enemies
+      this.nextRound.enemies = this.enemies.map((enemy, index) => ({
+        ...(spawns[index] ?? enemy.snapshot()), life: ENEMY_LIFE, archetype: enemy.archetype,
+      }))
+    }
     this.scene.restart()
   }
 }

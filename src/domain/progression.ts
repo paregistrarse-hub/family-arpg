@@ -1,0 +1,90 @@
+import { COMBAT_CLASSES, type AttackKind, type CombatClass } from '../content/combat.ts'
+import { ATTRIBUTES, CLASS_GROWTH, PROGRESSION, type Attribute, type Attributes } from '../content/progression.ts'
+import { SKILLS } from '../content/skills.ts'
+import type { Character, PlayerProfile } from './roster.ts'
+
+export interface Progression {
+  level: number
+  xp: number
+  points: number
+}
+
+export function xpToNext(level: number): number {
+  if (level >= PROGRESSION.maxLevel) return 0
+  const curve = PROGRESSION.xpCurve
+  const upper = curve.findIndex(([step]) => step >= level)
+  if (upper <= 0) return curve[0][1]
+  const [fromLevel, fromXp] = curve[upper - 1]!
+  const [toLevel, toXp] = curve[upper]!
+  return Math.round(fromXp + (toXp - fromXp) * (level - fromLevel) / (toLevel - fromLevel))
+}
+
+export const pointBudget = (level: number) => PROGRESSION.pointsPerLevel * (level - PROGRESSION.firstLevel)
+export const spentPoints = (attributes: Attributes) => ATTRIBUTES.reduce((sum, key) => sum + (attributes[key] ?? 0), 0)
+
+export function grantXp(progression: Progression, reward: number): Progression {
+  let { level, xp, points } = progression
+  xp += Number.isSafeInteger(reward) && reward > 0 ? reward : 0
+  while (level < PROGRESSION.maxLevel && xp >= xpToNext(level)) {
+    xp -= xpToNext(level)
+    level++
+    points += PROGRESSION.pointsPerLevel
+  }
+  return { level, xp: level === PROGRESSION.maxLevel ? 0 : xp, points }
+}
+
+export function shareXp(profiles: PlayerProfile[], participants: readonly string[], xp: number): PlayerProfile[] {
+  if (!xp) return profiles
+  const ids = new Set(participants)
+  return profiles.map(profile => profile.characters.some(character => ids.has(character.id)) ? {
+    ...profile,
+    characters: profile.characters.map(character => ids.has(character.id)
+      ? { ...character, progression: grantXp(character.progression, xp) } : character),
+  } : profile)
+}
+
+export function allocate(character: Character, attribute: Attribute, delta: 1 | -1): Character {
+  const value = (character.attributes[attribute] ?? 0) + delta
+  if (value < 0 || value > PROGRESSION.maxAllocation || character.progression.points < delta) return character
+  return { ...character, attributes: { ...character.attributes, [attribute]: value },
+    progression: { ...character.progression, points: character.progression.points - delta } }
+}
+
+export function resetAttributes(character: Character): Character {
+  return { ...character, attributes: {},
+    progression: { ...character.progression, points: pointBudget(character.progression.level) } }
+}
+
+export function selectSkill(character: Character, kind: AttackKind, id: string): Character {
+  if (!SKILLS[character.role].some(skill => skill.id === id && skill.kind === kind && skill.level <= character.progression.level)) return character
+  return { ...character, skills: { ...character.skills, [kind]: id } }
+}
+
+export function activeSkill(character: Character, kind: AttackKind) {
+  return SKILLS[character.role].find(skill => skill.id === character.skills[kind] &&
+    skill.kind === kind && skill.level <= character.progression.level) ?? COMBAT_CLASSES[character.role][kind]
+}
+
+export function deriveStats(character: Character, modifiers: Attributes = {}) {
+  const base = COMBAT_CLASSES[character.role]
+  const growth = CLASS_GROWTH[character.role]
+  const { baseAttribute, coefficients: c, caps } = PROGRESSION
+  const earned = (key: Attribute) => Math.max(0,
+    Math.floor((character.progression.level - PROGRESSION.firstLevel) * growth[key]) +
+    (character.attributes[key] ?? 0) + (modifiers[key] ?? 0))
+  const attributes = Object.fromEntries(ATTRIBUTES.map(key => [key, baseAttribute + earned(key)])) as Record<Attribute, number>
+  const damage = {
+    basic: Math.min(caps.damage, 1 + earned('strength') * c.strength),
+    special: Math.min(caps.damage, 1 + earned('power') * c.power),
+  }
+  const stats: CombatClass = {
+    ...base,
+    life: Math.min(caps.life, Math.round(base.life + earned('vitality') * c.vitality)),
+    mana: Math.min(caps.mana, Math.round(base.mana + earned('energy') * c.energy)),
+    defense: Math.min(caps.defense, base.defense + earned('defense') * c.defense),
+    critical: Math.min(caps.critical, base.critical + earned('luck') * c.luck),
+    basic: activeSkill(character, 'basic'),
+    special: activeSkill(character, 'special'),
+  }
+  return { ...stats, attributes, damage, haste: Math.min(caps.haste, earned('agility') * c.agility) }
+}

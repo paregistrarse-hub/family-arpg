@@ -1,7 +1,8 @@
 import Phaser from 'phaser'
 import { portraitPixels } from '../content/characters.ts'
 import type { Character } from '../domain/roster.ts'
-import { COMBAT, COMBAT_CLASSES } from '../content/combat.ts'
+import { COMBAT } from '../content/combat.ts'
+import { deriveStats, grantXp } from '../domain/progression.ts'
 import { incomingDamage } from '../domain/combat.ts'
 import { MAX_LIFE, MAX_MANA, PLAYER_RADIUS, type Point } from './arena.ts'
 import type { RoundState } from './save.ts'
@@ -24,7 +25,10 @@ export class Player {
   effectiveBasics = 0
   reviveRatio = 0
 
-  get stats() { return this.character ? COMBAT_CLASSES[this.character.role] : undefined }
+  stats?: ReturnType<typeof deriveStats>
+  buff?: { until: number; damage: number; defense: number }
+  get progression() { return this.character?.progression }
+  get loadout() { return this.character }
   get species() { return this.character?.species }
   get maxLife() { return this.stats?.life ?? MAX_LIFE }
   get maxMana() { return this.stats?.mana ?? MAX_MANA }
@@ -35,10 +39,24 @@ export class Player {
     this.body = this.sprite.body as Phaser.Physics.Arcade.Body
     this.body.setCircle(PLAYER_RADIUS).setCollideWorldBounds()
     this.visual = scene.add.graphics().setDepth(4)
+    this.stats = character ? deriveStats(character) : undefined
     this.life = initial.life * this.maxLife / MAX_LIFE
     this.mana = initial.mana * this.maxMana / MAX_MANA
     this.heading = initial.heading
     if (!this.alive) this.body.enable = false
+  }
+
+  gainXp(xp: number): void {
+    if (!this.character) return
+    const before = this.character.progression.level
+    const life = this.life / this.maxLife
+    const mana = this.mana / this.maxMana
+    this.character = { ...this.character, progression: grantXp(this.character.progression, xp) }
+    if (this.character.progression.level !== before) {
+      this.stats = deriveStats(this.character)
+      this.life = life * this.maxLife
+      this.mana = mana * this.maxMana
+    }
   }
 
   get alive(): boolean {
@@ -72,7 +90,7 @@ export class Player {
 
   hurt(damage: number, time: number): number {
     if (!this.alive || time < this.safeUntil) return 0
-    const amount = Math.min(this.life, incomingDamage(damage, this.stats?.defense ?? 0, this.species))
+    const amount = Math.min(this.life, incomingDamage(damage, (this.stats?.defense ?? 0) + (this.buff && this.buff.until > time ? this.buff.defense : 0), this.species))
     this.life = Math.max(0, this.life - amount)
     this.safeUntil = time + (this.stats ? COMBAT.hurtCooldown : LEGACY_HURT_COOLDOWN)
     this.hurtAt = time
@@ -108,6 +126,7 @@ export class Player {
     const color = this.safeUntil > time && Math.floor(time / 80) % 2 === 0 ? 0xf8fafc : this.color
     g.fillStyle(0x040a0f, 0.75).fillEllipse(1, 11, 38, 17)
     g.lineStyle(1, color, 0.34).strokeCircle(0, 0, 22)
+    if (this.buff && this.buff.until > time) g.lineStyle(2, 0xffb073, 0.8).strokeCircle(0, 0, 26)
     g.fillStyle(0x12252b).fillCircle(0, 0, 16)
     g.lineStyle(2, color, 0.93).strokeCircle(0, 0, 16)
     if (this.character) {

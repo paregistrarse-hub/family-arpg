@@ -2,7 +2,7 @@ import { strict as assert } from 'node:assert'
 import { after, before, test } from 'node:test'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
-import { freshRound } from '../src/game/save.ts'
+import { combatRound, freshRound } from '../src/game/save.ts'
 
 let server
 let browser
@@ -257,7 +257,7 @@ test('exporta JSON, valida y restaura una copia y recupera la versión anterior 
     const { readFile } = await import('node:fs/promises')
     const exported = JSON.parse(await readFile(await download.path(), 'utf8'))
     assert.equal(exported.profiles[0].characters[0].name, 'Luz')
-    assert.equal(exported.version, 3)
+    assert.equal(exported.version, 4)
     assert.equal(exported.profiles[0].characters[0].species, 'dragon')
 
     await page.locator('#import-save').click()
@@ -316,7 +316,7 @@ test('el laboratorio ejecuta Conjuro espiritual y una invocación crítica sin g
     await page.locator('#combat-log').getByText(/Conjuro espiritual: .* daño crítico/).first().waitFor()
     await page.keyboard.up('j')
     await page.keyboard.down('k')
-    await page.locator('#combat-log').getByText(/Invocación temporal de aliados: .* daño crítico.*Furia ancestral/).first().waitFor()
+    await page.locator('#combat-log').getByText(/Invocación de criaturas aliadas: .* daño crítico.*Furia ancestral/).first().waitFor()
     await page.keyboard.up('k')
     assert.match(await page.locator('#laboratory-state').textContent(), /Aliados invocados: 2/)
     assert.equal((await saved(page)).arenas.length, 0)
@@ -372,5 +372,104 @@ test('migra una ronda cooperativa v0.2 y revive con interacción continua', asyn
     await ready(page)
     assert.equal(await page.locator('#player-1-life').evaluate(meter => meter.value), 145)
     assert.equal(await page.locator('#enemies').textContent(), '10')
+  })
+})
+
+test('reparte la XP íntegra al caer un enemigo y al completar la arena, reanuda y equipa un desbloqueo', async () => {
+  await scenario(async page => {
+    await page.locator('#open-profiles').click()
+    await createProfile(page, 'Progreso')
+    await createCharacter(page, 'Forja', 'panda', 'warrior')
+    await createCharacter(page, 'Pista', 'tiger', 'archer')
+    const data = await saved(page)
+    data.version = 3
+    const [forja, pista] = data.profiles[0].characters
+    forja.progression = { level: 4, xp: 280 }
+    pista.progression = { level: 1, xp: 0 }
+    const round = combatRound(2)
+    round.players[1].life = 0
+    round.enemies.forEach((enemy, index) => { if (index !== 0) enemy.life = 0 })
+    Object.assign(round.enemies[0], { x: 420, y: 180, life: 3 })
+    data.arenas = [{ characters: [forja.id, pista.id], round }]
+    await overwriteSave(page, data)
+    await page.reload()
+    await page.locator('#resume-party').click()
+    await page.locator('#enter-arena').click()
+    await ready(page)
+    await page.keyboard.down('j')
+    await page.getByText('¡Arena despejada!').waitFor()
+    await page.keyboard.up('j')
+    await page.locator('#save-label').getByText('Guardado local activo').waitFor()
+    const progress = (await saved(page)).profiles[0].characters.map(character => character.progression)
+    assert.deepEqual(progress, [{ level: 5, xp: 62, points: 8 }, { level: 2, xp: 7, points: 2 }])
+    await page.reload()
+    await page.locator('#resume-party').click()
+    await page.locator('#enter-arena').click()
+    await page.getByText('¡Arena despejada!').waitFor()
+    await page.locator('#pause-arena').click()
+    await page.locator('#leave-arena').click()
+    await page.locator('#open-profiles').click()
+    await page.getByRole('button', { name: 'Progresión de Forja' }).click()
+    const editor = page.getByRole('dialog')
+    await editor.getByText(/Nivel 5 · 62\/400 XP · 8 puntos/).waitFor()
+    assert.equal(await editor.getByRole('option', { name: 'Estocada perforante · Nivel 20' }).isDisabled(), true)
+    await editor.getByRole('button', { name: 'Asignar punto a Vitalidad' }).click()
+    await editor.getByText(/7 puntos disponibles/).waitFor()
+    await editor.getByRole('button', { name: 'Redistribuir puntos' }).click()
+    await editor.getByText(/8 puntos disponibles/).waitFor()
+    const basic = editor.getByLabel('Ataque básico activo')
+    await basic.focus()
+    await pressPad(page, 0, 15)
+    assert.equal(await basic.inputValue(), 'double-strike')
+    await editor.getByRole('button', { name: 'Cerrar progresión' }).click()
+    await page.getByRole('button', { name: 'Volver al inicio' }).first().click()
+    await page.locator('#resume-party').click()
+    await page.locator('#enter-arena').click()
+    await page.getByRole('button', { name: 'Volver a jugar' }).click()
+    await ready(page)
+    await page.locator('.skill-status').first().getByText(/Golpe doble/).waitFor()
+    assert.deepEqual((await saved(page)).profiles[0].characters.map(character => character.progression), progress)
+  })
+})
+
+test('el laboratorio prueba un desbloqueo de nivel 40 con atributos y especie simulados', async () => {
+  await scenario(async page => {
+    await page.locator('#open-profiles').click()
+    await createProfile(page, 'Pruebas avanzadas')
+    await createCharacter(page, 'Nube', 'monkey', 'summoner')
+    await page.keyboard.press('Escape')
+    await page.locator('#open-party').click()
+    await page.locator('#enter-laboratory').click()
+    await ready(page)
+    await page.keyboard.press('Escape')
+    await page.getByText('Progresión de prueba', { exact: true }).click()
+    await page.getByLabel('Clase simulada').selectOption('mage')
+    await page.getByLabel('Especie simulada').selectOption('dragon')
+    await page.getByLabel('Nivel simulado').selectOption('40')
+    await page.getByRole('button', { name: 'Asignar punto a Poder' }).click()
+    await page.getByLabel('Ataque especial activo').selectOption('meteor-shower')
+    await page.getByLabel('Escenario de prueba').selectOption('tank')
+    await page.locator('#laboratory-apply').click()
+    await ready(page)
+    await page.locator('.xp-resource output').first().getByText(/Nv. 40/).waitFor()
+    await page.keyboard.down('k')
+    await page.locator('#combat-log').getByText(/Lluvia de meteoritos: .* daño.*Furia ancestral/).first().waitFor()
+    await page.keyboard.up('k')
+    await page.keyboard.press('Escape')
+    await page.getByLabel('Clase simulada').selectOption('summoner')
+    await page.getByLabel('Ataque especial activo').selectOption('summon-wolves')
+    await page.locator('#laboratory-apply').click()
+    await ready(page)
+    await page.keyboard.down('k')
+    await page.locator('#combat-log').getByText(/Invocación de lobos: .* daño.*Furia ancestral/).first().waitFor()
+    await page.keyboard.up('k')
+    const save = await saved(page)
+    assert.equal(save.arenas.length, 0)
+    const real = save.profiles[0].characters[0]
+    assert.equal(real.role, 'summoner')
+    assert.equal(real.species, 'monkey')
+    assert.deepEqual(real.progression, { level: 1, xp: 0, points: 0 })
+    assert.deepEqual(real.attributes, {})
+    assert.deepEqual(real.skills, {})
   })
 })

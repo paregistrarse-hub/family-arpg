@@ -18,10 +18,17 @@ interface PlayerState extends EnemyState {
   heading: number
 }
 
+export interface RoundRewards {
+  run: string
+  foes: number[]
+  objective: boolean
+}
+
 export interface RoundState {
   version: 1 | 2
   players: PlayerState[]
   enemies: EnemyState[]
+  rewards?: RoundRewards
 }
 
 export function freshRound(count: number = PARTY.length): RoundState {
@@ -73,8 +80,20 @@ export function parseRound(value: unknown, count: number = PARTY.length): RoundS
       bounded(player.mana, 0, MAX_MANA) && bounded(player.heading, -Math.PI, Math.PI)) ||
       !enemies.every(enemy => isActor(enemy, ENEMY_RADIUS, ENEMY_LIFE) &&
       (!modern || typeof enemy.archetype === 'string' && Object.hasOwn(ENEMIES, enemy.archetype)))) return
+  let rewards: RoundRewards | undefined
+  if (value.rewards !== undefined) {
+    if (!modern || !isRecord(value.rewards)) return
+    const { run, foes, objective } = value.rewards
+    if (typeof run !== 'string' || !/^[a-z0-9-]{1,60}$/i.test(run) || !Array.isArray(foes) ||
+        foes.length > enemies.length || typeof objective !== 'boolean' || new Set(foes).size !== foes.length ||
+        !foes.every(index => Number.isInteger(index) && index >= 0 && index < enemies.length) ||
+        !enemies.every((enemy, index) => enemy.life > 0 || foes.includes(index)) ||
+        (objective && foes.length !== enemies.length)) return
+    rewards = { run, foes: [...foes], objective }
+  }
   return {
     version: value.version,
+    ...(rewards ? { rewards } : {}),
     players: players.map(({ x, y, life, mana, heading }) => ({ x, y, life, mana, heading })),
     enemies: enemies.map(({ x, y, life, archetype }) => modern ? { x, y, life, archetype } : { x, y, life }),
   }

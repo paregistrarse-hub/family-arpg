@@ -9,6 +9,7 @@ import type { Controls } from '../input/controls.ts'
 import { recordRound } from '../persistence/schema.ts'
 import type { SaveSession } from '../persistence/repository.ts'
 import { createHud } from '../ui/hud.ts'
+import { mountProgression } from '../ui/progression.ts'
 import { find } from '../ui/dom.ts'
 
 export class ArenaRuntime {
@@ -66,6 +67,20 @@ export class ArenaRuntime {
     this.messages = []
     this.laboratory = laboratory ? { critical: false, report: event => this.report(event) } : undefined
     if (laboratory) {
+      const editor = find('#laboratory-characters')
+      const characterSelect = find<HTMLSelectElement>('#laboratory-character')
+      characterSelect.replaceChildren(...characters.flatMap((character, index) =>
+        character ? [new Option(character.name, String(index))] : []))
+      const mount = () => {
+        const index = Number(characterSelect.value)
+        const character = characters[index]
+        if (character) mountProgression(editor, character, next => {
+          characters[index] = next
+          this.arena?.configurePractice(characters)
+        }, true)
+      }
+      characterSelect.onchange = mount
+      mount()
       find<HTMLSelectElement>('#laboratory-enemy').value = ''
       const critical = find('#laboratory-critical')
       critical.setAttribute('aria-pressed', 'false')
