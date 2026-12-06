@@ -1,4 +1,6 @@
 import Phaser from 'phaser'
+import { portraitPixels } from '../content/characters.ts'
+import type { Character } from '../domain/roster.ts'
 import { MAX_MANA, PLAYER_RADIUS, type Point } from './arena.ts'
 import type { RoundState } from './save.ts'
 import type { Command } from '../input/controls.ts'
@@ -17,7 +19,7 @@ export class Player {
   nextAttack = 0
   private safeUntil = 0
 
-  constructor(scene: Phaser.Scene, initial: RoundState['players'][number], readonly color: number, readonly number: number) {
+  constructor(scene: Phaser.Scene, initial: RoundState['players'][number], readonly color: number, readonly number: number, private character?: Character) {
     this.sprite = scene.add.circle(initial.x, initial.y, PLAYER_RADIUS, color).setVisible(false)
     scene.physics.add.existing(this.sprite)
     this.body = this.sprite.body as Phaser.Physics.Arcade.Body
@@ -74,10 +76,14 @@ export class Player {
     g.lineStyle(1, color, 0.34).strokeCircle(0, 0, 22)
     g.fillStyle(0x12252b).fillCircle(0, 0, 16)
     g.lineStyle(2, color, 0.93).strokeCircle(0, 0, 16)
-    g.fillStyle(color).fillCircle(0, 0, 9)
-    g.fillStyle(0x15252e)
+    if (this.character) {
+      portraitPixels(this.character.species, this.character.color, (px, py, fill) => {
+        g.fillStyle(Number.parseInt(fill.slice(1), 16)).fillRect(px * 2 - 10, py * 2 - 10, 2, 2)
+      })
+    } else g.fillStyle(color).fillCircle(0, 0, 9)
+    g.fillStyle(this.character ? color : 0x15252e)
     for (let index = 0; index < this.number; index++) {
-      g.fillCircle((index - (this.number - 1) / 2) * 4.5, 0, 1.5)
+      g.fillCircle((index - (this.number - 1) / 2) * 4.5, this.character ? 13 : 0, 1.5)
     }
     const dx = Math.cos(this.heading)
     const dy = Math.sin(this.heading)

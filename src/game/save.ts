@@ -2,9 +2,9 @@ import {
   ENEMY_LIFE, ENEMY_RADIUS, ENEMY_SPAWNS, MAX_LIFE, MAX_MANA, PARTY, PLAYER_RADIUS,
   canOccupy, type Point,
 } from './arena.ts'
-import { isRecord, readLocal, writeLocal } from '../storage.ts'
+import { isRecord, readLocal } from '../storage.ts'
 
-const KEY = 'family-arpg.round.v1'
+export const LEGACY_ROUND_KEY = 'family-arpg.round.v1'
 
 interface EnemyState extends Point {
   life: number
@@ -21,10 +21,10 @@ export interface RoundState {
   enemies: EnemyState[]
 }
 
-export function freshRound(): RoundState {
+export function freshRound(count: number = PARTY.length): RoundState {
   return {
     version: 1,
-    players: PARTY.map(({ spawn }) => ({ ...spawn, life: MAX_LIFE, mana: MAX_MANA, heading: -Math.PI / 2 })),
+    players: PARTY.slice(0, count).map(({ spawn }) => ({ ...spawn, life: MAX_LIFE, mana: MAX_MANA, heading: -Math.PI / 2 })),
     enemies: ENEMY_SPAWNS.map(position => ({ ...position, life: ENEMY_LIFE })),
   }
 }
@@ -38,21 +38,21 @@ function isActor(value: unknown, radius: number, maxLife: number): value is Reco
     canOccupy({ x: value.x, y: value.y }, radius - 1) && bounded(value.life, 0, maxLife)
 }
 
-export function parseRound(value: unknown): RoundState | undefined {
+export function parseRound(value: unknown, count: number = PARTY.length): RoundState | undefined {
   if (!isRecord(value) || value.version !== 1) return
   const { players, enemies } = value
-  if (!Array.isArray(players) || players.length !== PARTY.length ||
+  if (!Array.isArray(players) || players.length !== count ||
       !Array.isArray(enemies) || enemies.length !== ENEMY_SPAWNS.length) return
   if (!players.every(player => isActor(player, PLAYER_RADIUS, MAX_LIFE) &&
       bounded(player.mana, 0, MAX_MANA) && bounded(player.heading, -Math.PI, Math.PI)) ||
       !enemies.every(enemy => isActor(enemy, ENEMY_RADIUS, ENEMY_LIFE))) return
-  return { version: 1, players, enemies }
+  return {
+    version: 1,
+    players: players.map(({ x, y, life, mana, heading }) => ({ x, y, life, mana, heading })),
+    enemies: enemies.map(({ x, y, life }) => ({ x, y, life })),
+  }
 }
 
-export function loadRound(): RoundState | undefined {
-  return parseRound(readLocal(KEY))
-}
-
-export function saveRound(round: RoundState): boolean {
-  return writeLocal(KEY, round)
+export function loadLegacyRound(): RoundState | undefined {
+  return parseRound(readLocal(LEGACY_ROUND_KEY))
 }

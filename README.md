@@ -1,46 +1,52 @@
-# Family ARPG · Prototipo v0.1
+# Wildverse · v0.2
 
-Arena 2D cenital para tres jugadores en la misma pantalla. Usa Phaser 3, TypeScript y Vite. La compilación es estática y se ejecuta en el navegador.
+ARPG familiar para 1–3 jugadores en pantalla compartida. Crea tus perfiles y personajes, elige quién juega con cada dispositivo y entra en la arena. Wildverse usa Phaser 3, TypeScript y Vite. El sitio funciona en el navegador sin backend.
 
-[GitHub Pages](https://paregistrarse-hub.github.io/family-arpg/)
+[Jugar en GitHub Pages](https://paregistrarse-hub.github.io/family-arpg/)
 
 ## Ejecutar en local
 
-Instala Node.js 24 LTS y npm. Con nvm puedes ejecutar `nvm use` desde la raíz del repositorio.
+Instala Node.js 24 LTS y npm. Si usas nvm, ejecuta `nvm use` desde la raíz del repositorio.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Abre la URL que imprime Vite. Para comprobar la versión de producción en local, ejecuta `npm run build` y luego `npm run preview`.
+Abre la URL que imprime Vite. Para probar los archivos de producción, ejecuta `npm run build` y luego `npm run preview`.
 
 ## Jugar
 
-| Jugador | Dispositivo | Movimiento en ocho direcciones | Ataque básico | Ataque especial |
-| --- | --- | --- | --- | --- |
-| 1 · Verde | Teclado | WASD o flechas | J | K |
-| 2 · Azul | Mando USB 1 | Cruceta o joystick izquierdo | ✕ (cruz) | □ (cuadrado) |
-| 3 · Dorado | Mando USB 2 | Cruceta o joystick izquierdo | ✕ (cruz) | □ (cuadrado) |
+1. En **Perfiles y personajes**, crea un perfil y hasta ocho personajes con nombre, especie, clase y color. Tigre, mono, panda y dragón se pueden combinar con cualquiera de las cuatro clases. En esta versión la elección identifica al personaje y el combate conserva las reglas del prototipo.
+2. En **Jugar**, elige de uno a tres participantes. Selecciona perfil, personaje y dispositivo por separado para cada jugador. Si dos jugadores quieren usar la misma combinación de especie y clase, crea dos personajes. El teclado y cada mando se asignan a un único participante.
+3. Entra en la arena. La ronda empieza con el primer movimiento o ataque. Derrotad a todos los enemigos para ganar. Podéis pausar, volver al menú y retomar la ronda con el mismo equipo.
 
-La partida comienza con el primer movimiento o ataque. El ataque básico golpea por delante del personaje. El especial golpea alrededor y consume 30 puntos de maná, que se recupera automáticamente. Los enemigos esquivan obstáculos y hacen daño por contacto. El equipo gana al derrotarlos a todos y pierde cuando caen los tres jugadores. **Reiniciar partida** vuelve a colocar a todos los participantes y restaura sus recursos.
+| Acción | Teclado | Mando con mapeo estándar |
+| --- | --- | --- |
+| Moverse en arena | WASD o flechas | Cruceta o joystick izquierdo |
+| Ataque básico | J | ✕ (cruz) |
+| Ataque especial | K | ○ (círculo) o □ (cuadrado, alternativa de v0.1) |
+| Pausar en arena | Esc | Start |
+| Navegar | Tab o flechas, Enter para aceptar y Esc para volver | Cruceta o joystick, ✕ para aceptar y ○ para volver |
+| Cambiar una opción | Flechas en el selector | Izquierda y derecha sobre el selector |
 
-**Pantalla completa** amplía la interfaz conservando la arena compartida. Puedes salir con el mismo botón o con `Esc`.
+Puedes usar el **teclado en pantalla** para escribir los nombres con mando. El selector de archivos de importación usa los controles propios del navegador y del sistema. **Pantalla completa** amplía la interfaz conservando la arena compartida.
 
-### Mando USB tipo PS3
+### Mandos USB tipo PS3
 
-Conecta los mandos y pulsa un botón en cada uno para que el navegador los detecte. Abre **Diagnóstico de mandos** para ver el nombre, índice, tipo de mapeo, botones (`B`) y valores de ejes (`E`). La partida queda en pausa mientras el diagnóstico está abierto.
+Conecta los mandos y pulsa un botón en cada uno para que el navegador los detecte. **Diagnóstico de mandos** muestra el nombre, índice, botones (`B`), ejes (`E`) y tipo de mapeo. Si lo abres durante una ronda, la partida queda en pausa.
 
-- Los mandos con mapeo estándar usan los controles de la tabla. Los selectores permiten cambiar qué dispositivo corresponde a cada jugador.
-- Si el mapeo es no estándar, deja los controles en reposo y elige **Configurar cruceta**, **Configurar joystick** o **Configurar ataques**. Sigue las instrucciones y suelta cada control antes de indicar el siguiente. Configura los ataques y al menos un método de movimiento. Puedes configurar ambos.
-- Se admiten crucetas expuestas como botones, como dos ejes o como un eje combinado con ocho valores equidistantes. Otras codificaciones de eje combinado pueden requerir el joystick para las diagonales.
-- Los perfiles se guardan por jugador y por el identificador que expone el navegador. Si dos mandos idénticos cambian de orden al reconectarlos, verifica su asignación en el diagnóstico.
+- Si el mapeo es no estándar, configura la cruceta o el joystick y los ataques. Debes soltar cada control antes de indicar el siguiente. Los ataques calibrados sirven para aceptar y volver en los menús. **Configurar pausa** permite asignar un botón independiente para abrir la pausa incluso si el mando carece de mapeo estándar. Puedes usar el teclado para iniciar la primera calibración.
+- Se admiten crucetas expuestas como botones, como dos ejes o como un eje combinado con ocho valores equidistantes. Otras codificaciones pueden requerir el joystick para las diagonales.
+- Los canales del diagnóstico guardan mapeos por identificador de dispositivo. El equipo se asigna desde **Jugar**. Si dos mandos idénticos cambian de orden o índice al reconectarlos, verifica las asignaciones. Si uno se desconecta en la arena, pausa y vuelve a **Cambiar equipo** para asignarlo de nuevo.
 
-La API de mandos depende del sistema operativo y el navegador. Usa un navegador actualizado y abre el juego desde HTTPS o `localhost`.
+Usa un navegador actualizado y abre el juego desde HTTPS o `localhost`.
 
-### Guardado
+### Guardado y copias
 
-Se guardan en `localStorage` las posiciones, la vida, el maná, los enemigos derrotados y los perfiles de mando. La partida se guarda cada tres segundos mientras se juega, al terminar y cuando el navegador avisa antes de ocultar o abandonar la página. Al recargar se recupera en el mismo navegador y origen. Si el guardado está bloqueado, se puede seguir jugando durante la sesión. Los efectos y tiempos de recarga de los ataques se reinician al cargar.
+Los perfiles, personajes, calibraciones y rondas se guardan automáticamente en IndexedDB. Cada equipo ordenado tiene su propia ronda. **Continuar partida** preselecciona el último equipo registrado. Si el mismo navegador conserva la ronda v0.1, **Arena del prototipo v0.1** permite continuarla con sus personajes genéricos. Los datos originales de `localStorage` permanecen disponibles. Los personajes de copias tempranas de v0.2 se convierten de lobo a tigre y de zorro a mono, conservando el resto de sus datos.
+
+En **Copias de partidas**, puedes exportar JSON y revisar una copia antes de restaurarla. Restaurar una copia v0.2 reemplaza el guardado activo. Puedes descargar el estado anterior desde **Exportar copia anterior a la importación**. Una ronda JSON de v0.1 solo actualiza la arena del prototipo. Conserva una exportación antes de borrar los datos del navegador o cambiar de origen.
 
 ## Comprobar y publicar
 
@@ -48,15 +54,12 @@ Se guardan en `localStorage` las posiciones, la vida, el maná, los enemigos der
 npm run typecheck
 npm test
 npm run build
+npx playwright-core install chromium
+npm run test:integration
 ```
 
-El workflow **Prototipo y GitHub Pages** ejecuta las comprobaciones en los Pull Requests a `main`. Cada actualización de `main` publica el artefacto `dist/`. En el repositorio, **Settings → Pages → Build and deployment → Source** debe estar configurado como **GitHub Actions**. Vite usa rutas relativas para cargar los archivos bajo `/family-arpg/`.
+Para usar un Chromium ya instalado, indica su ejecutable con `PLAYWRIGHT_CHROMIUM_EXECUTABLE`. El workflow ejecuta las comprobaciones en los Pull Requests a `main` y publica `dist/` tras integrar cambios en `main`. El origen de GitHub Pages debe estar configurado como **GitHub Actions**. Vite mantiene rutas relativas para `/family-arpg/`.
 
-La validación local usó Chromium y la compilación servida bajo `/family-arpg/`. Se probaron tres jugadores simultáneos con dos mandos simulados, diagnóstico y calibración, combate, colisiones, guardado, restauración, resolución adaptable y pantalla completa. Queda pendiente comprobar dos mandos PS3 físicos y la publicación efectiva de esta versión al integrarla en `main`. Vite advierte del tamaño del paquete principal de JavaScript, que incluye Phaser.
+La integración automatizada usa mandos simulados. En Windows, comprobad con los dos PS3 USB físicos y el teclado la calibración, los cambios de dispositivo, las diagonales, la pausa y el combate simultáneo en el monitor externo. Tras integrar la versión, comprobad la carga y un ciclo de exportación e importación en GitHub Pages.
 
-## Estructura
-
-- `src/game/` contiene la escena, arena, navegación, personajes, enemigos, combate y estado de partida.
-- `src/input/` gestiona teclado, conexiones y perfiles de mando.
-- `src/ui/` contiene el panel de estado y el diagnóstico de mandos.
-- `tests/` verifica los mapeos, la navegación, las colisiones geométricas y la validación del guardado.
+Los retratos provisionales y la ilustración del menú son geometría y pixel art originales creados para el repositorio. La [documentación técnica](docs/ARCHITECTURE.md) describe la organización y el formato de guardado.

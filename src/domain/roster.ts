@@ -1,0 +1,130 @@
+import { CLASSES, SPECIES, type ClassId, type SpeciesId } from '../content/characters.ts'
+import { isRecord } from '../storage.ts'
+
+export const MAX_CHARACTERS = 8
+export const MAX_NAME = 28
+
+const ATTRIBUTES = ['vitality', 'strength', 'power', 'defense', 'energy', 'agility', 'luck'] as const
+const SLOTS = ['helmet', 'amulet', 'armor', 'weapon', 'gloves', 'offhand', 'ring', 'boots', 'belt'] as const
+
+export type DevicePreference = { kind: 'keyboard' } | { kind: 'pad'; fingerprint: string }
+
+export interface Character {
+  id: string
+  name: string
+  species: SpeciesId
+  role: ClassId
+  color: string
+  device?: DevicePreference
+  progression: { level: number; xp: number }
+  attributes: Partial<Record<typeof ATTRIBUTES[number], number>>
+  skills: { basic?: string; special?: string }
+  equipment: Partial<Record<typeof SLOTS[number], string>>
+}
+
+export interface PlayerProfile {
+  id: string
+  name: string
+  characters: Character[]
+}
+
+type Appearance = Pick<Character, 'name' | 'species' | 'role' | 'color'>
+
+export function validId(value: unknown): value is string {
+  return typeof value === 'string' && /^[a-z0-9_-]{1,100}$/i.test(value)
+}
+
+function validName(value: unknown): value is string {
+  return typeof value === 'string' && value === value.trim() && value.length > 0 && value.length <= MAX_NAME &&
+    !/[\u0000-\u001f\u007f]/.test(value)
+}
+
+function validAppearance(value: Record<string, unknown>): value is Record<string, unknown> & Appearance {
+  return validName(value.name) && typeof value.species === 'string' && Object.hasOwn(SPECIES, value.species) &&
+    typeof value.role === 'string' && Object.hasOwn(CLASSES, value.role) &&
+    typeof value.color === 'string' && /^#[\da-f]{6}$/i.test(value.color)
+}
+
+function nonNegativeInt(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
+}
+
+function dict<T extends string, V>(value: unknown, keys: readonly T[], check: (field: unknown) => field is V) {
+  if (!isRecord(value) || !Object.keys(value).every(key => keys.includes(key as T) && check(value[key]))) return
+  return value as Partial<Record<T, V>>
+}
+
+function parseCharacter(value: unknown): Character | undefined {
+  if (!isRecord(value) || !validId(value.id)) return
+  // Early v0.2 saves used these IDs. Normalize only when reading a saved character.
+  const speciesId = value.species === 'wolf' ? 'tiger' : value.species === 'fox' ? 'monkey' : value.species
+  const appearance = { ...value, species: speciesId }
+  if (!validAppearance(appearance)) return
+  const { id } = value
+  const { name, species, role, color } = appearance
+  const progression = value.progression
+  if (!isRecord(progression) || !nonNegativeInt(progression.level) || progression.level < 1 ||
+      progression.level > 50 || !nonNegativeInt(progression.xp)) return
+  const attributes = dict(value.attributes, ATTRIBUTES, nonNegativeInt)
+  const skills = dict(value.skills, ['basic', 'special'] as const, validId)
+  const equipment = dict(value.equipment, SLOTS, validId)
+  if (!attributes || !skills || !equipment) return
+
+  let device: DevicePreference | undefined
+  if (value.device !== undefined) {
+    if (!isRecord(value.device)) return
+    if (value.device.kind === 'keyboard') device = { kind: 'keyboard' }
+    else if (value.device.kind === 'pad' && typeof value.device.fingerprint === 'string' &&
+        value.device.fingerprint.length <= 2048) device = { kind: 'pad', fingerprint: value.device.fingerprint }
+    else return
+  }
+  return { id, name, species, role, color, device, progression: { level: progression.level, xp: progression.xp },
+    attributes, skills, equipment }
+}
+
+export function parseRoster(value: unknown): PlayerProfile[] | undefined {
+  if (!Array.isArray(value)) return
+  const profiles: PlayerProfile[] = []
+  const ids = new Set<string>()
+  const characterIds = new Set<string>()
+  for (const profile of value as unknown[]) {
+    if (!isRecord(profile) || !validId(profile.id) || ids.has(profile.id) || !validName(profile.name) ||
+        !Array.isArray(profile.characters) || profile.characters.length > MAX_CHARACTERS) return
+    const characters: Character[] = []
+    for (const entry of profile.characters) {
+      const character = parseCharacter(entry)
+      if (!character || characterIds.has(character.id)) return
+      characterIds.add(character.id)
+      characters.push(character)
+    }
+    ids.add(profile.id)
+    profiles.push({ id: profile.id, name: profile.name, characters })
+  }
+  return profiles
+}
+
+export function addProfile(profiles: PlayerProfile[], name: string, id: string): PlayerProfile[] {
+  name = name.trim()
+  if (!validName(name)) throw new Error(`Escribe un nombre de hasta ${MAX_NAME} caracteres.`)
+  if (!validId(id) || profiles.some(profile => profile.id === id)) throw new Error('El identificador del perfil ya existe.')
+  return [...profiles, { id, name, characters: [] }]
+}
+
+export function addCharacter(
+  profiles: PlayerProfile[], profileId: string, appearance: Appearance, id: string,
+): PlayerProfile[] {
+  const profile = profiles.find(profile => profile.id === profileId)
+  if (!profile) throw new Error('Selecciona un perfil.')
+  if (profile.characters.length >= MAX_CHARACTERS) throw new Error('Este perfil ya tiene ocho personajes.')
+  const character = { ...appearance, name: appearance.name.trim() }
+  if (!validAppearance(character)) throw new Error('Revisa el nombre, la especie, la clase y el color.')
+  if (!validId(id) || profiles.some(profile => profile.characters.some(character => character.id === id))) {
+    throw new Error('El identificador del personaje ya existe.')
+  }
+  return profiles.map(other => other !== profile ? other : {
+    ...profile,
+    characters: [...profile.characters, {
+      ...character, id, progression: { level: 1, xp: 0 }, attributes: {}, skills: {}, equipment: {},
+    }],
+  })
+}

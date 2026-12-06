@@ -1,13 +1,13 @@
-import { ATTACKS, DIRECTIONS, includeHatDiagonals, isActive, observeControl, type Action, type Binding, type Profile } from '../input/bindings.ts'
+import { ATTACKS, DIRECTIONS, MENU_ACTIONS, includeHatDiagonals, isActive, observeControl, type Action, type Binding, type Profile } from '../input/bindings.ts'
 import { PAD_SLOTS, type Controls, type PadSlot } from '../input/controls.ts'
 import { find } from './dom.ts'
 
 type Group = keyof Profile
 const ACTION_LABELS: Record<Action, string> = {
-  up: 'arriba', right: 'derecha', down: 'abajo', left: 'izquierda', basic: 'ataque básico', special: 'ataque especial',
+  up: 'arriba', right: 'derecha', down: 'abajo', left: 'izquierda', basic: 'ataque básico', special: 'ataque especial', pause: 'pausa',
 }
 
-const GROUP_LABELS: Record<Group, string> = { dpad: 'cruceta', stick: 'joystick', attacks: 'ataques' }
+const GROUP_LABELS: Record<Group, string> = { dpad: 'cruceta', stick: 'joystick', attacks: 'ataques', menu: 'pausa' }
 
 interface Calibration {
   index: number
@@ -19,6 +19,7 @@ interface Calibration {
   bindings: Partial<Record<Action, Binding>>
   step: number
   wait: Binding | undefined
+  waitingNeutral: boolean
 }
 
 function controlName(binding: Binding): string {
@@ -38,13 +39,14 @@ export function setupDiagnostics(controls: Controls, pause: (paused: boolean) =>
   const deviceStatus = find('#device-status')
   const container = find('#diagnostic-pads')
   let calibration: Calibration | undefined
+  let settling: { index: number; binding: Binding } | undefined
   let deviceList = ''
   let timer: number | undefined
 
   const cards = PAD_SLOTS.map(slot => {
     const card = find<HTMLElement>('section', template.content).cloneNode(true) as HTMLElement
     const label = find('.pad-select', card)
-    label.textContent = `Jugador ${slot + 2}`
+    label.textContent = `Canal de calibración ${slot + 1}`
     const select = document.createElement('select')
     label.append(select)
     select.addEventListener('change', () => {
@@ -62,23 +64,24 @@ export function setupDiagnostics(controls: Controls, pause: (paused: boolean) =>
     cancel.addEventListener('click', () => { cancelCalibration(); draw() })
 
     for (const button of buttons) {
-      button.addEventListener('click', () => {
+      button.addEventListener('click', async () => {
         const pad = controls.pad(slot)
         if (!pad) return
         const group = button.dataset.calibrate as Group | undefined
         if (!group) {
-          const saved = controls.setProfile(slot, pad, {})
+          const saved = await controls.setProfile(slot, pad, {})
           status.textContent = saved ? 'Mapeo restablecido.' : 'Mapeo restablecido para esta sesión.'
           draw()
           return
         }
         calibration = {
           index: pad.index, identity: deviceIdentity(pad), slot, group,
-          actions: group === 'attacks' ? ATTACKS : DIRECTIONS,
-          neutral: [...pad.axes], bindings: {}, step: 0, wait: undefined,
+          actions: group === 'attacks' ? ATTACKS : group === 'menu' ? MENU_ACTIONS : DIRECTIONS,
+          neutral: [...pad.axes], bindings: {}, step: 0, wait: undefined, waitingNeutral: true,
         }
         prompt(calibration)
         draw()
+        cancel.focus()
       })
     }
 
@@ -123,7 +126,7 @@ export function setupDiagnostics(controls: Controls, pause: (paused: boolean) =>
 
   function prompt(current: Calibration): void {
     const action = current.actions[current.step]!
-    const instruction = current.group === 'attacks'
+    const instruction = current.group === 'attacks' || current.group === 'menu'
       ? `Pulsa el control para ${ACTION_LABELS[action]}.`
       : `Mueve ${current.group === 'stick' ? 'el joystick' : 'la cruceta'} hacia ${ACTION_LABELS[action]}.`
     cards[current.slot]!.status.textContent = `${current.step + 1}/${current.actions.length} · ${instruction}`
@@ -131,6 +134,14 @@ export function setupDiagnostics(controls: Controls, pause: (paused: boolean) =>
 
   function capture(current: Calibration, pad: Gamepad): void {
     const status = cards[current.slot]!.status
+    if (current.waitingNeutral) {
+      if (observeControl(pad, current.neutral)) status.textContent = 'Suelta los controles para empezar.'
+      else {
+        current.waitingNeutral = false
+        prompt(current)
+      }
+      return
+    }
     if (current.wait) {
       if (!isActive(pad, current.wait)) {
         current.wait = undefined
@@ -155,21 +166,28 @@ export function setupDiagnostics(controls: Controls, pause: (paused: boolean) =>
 
     const profile = { ...controls.profile(current.slot, pad) }
     if (current.group === 'attacks') profile.attacks = current.bindings as NonNullable<Profile['attacks']>
+    else if (current.group === 'menu') profile.menu = { pause: binding }
     else profile[current.group] = includeHatDiagonals(current.bindings as NonNullable<Profile['dpad']>)
 
-    const saved = controls.setProfile(current.slot, pad, profile)
     const description = current.actions.map(action => `${ACTION_LABELS[action]} ${controlName(current.bindings[action]!)}`).join(' · ')
-    status.textContent = `${GROUP_LABELS[current.group]} · ${description}. ${saved ? 'Guardado.' : 'Activo para esta sesión.'}`
     calibration = undefined
+    settling = { index: pad.index, binding }
+    void controls.setProfile(current.slot, pad, profile).then(saved => {
+      status.textContent = `${GROUP_LABELS[current.group]} · ${description}. ${saved ? 'Guardado.' : 'Activo para esta sesión.'}`
+    })
   }
 
   function draw(): void {
     controls.poll()
     const pads = controls.pads
+    if (settling) {
+      const current = pads.find(pad => pad.index === settling?.index)
+      if (!current || !isActive(current, settling.binding)) settling = undefined
+    }
     const signature = JSON.stringify(pads.map(pad => [pad.index, deviceIdentity(pad)]))
     const status = !controls.gamepadsAvailable ? 'Este navegador o contexto no permite acceder a los mandos.'
       : pads.length === 0 ? 'Ningún mando detectado.'
-      : `${pads.length} ${pads.length === 1 ? 'mando detectado' : 'mandos detectados'}. Asigna un dispositivo distinto a cada jugador.`
+      : `${pads.length} ${pads.length === 1 ? 'mando detectado' : 'mandos detectados'}. Selecciona el dispositivo que quieras calibrar.`
     if (deviceStatus.textContent !== status) deviceStatus.textContent = status
 
     if (calibration) {
@@ -187,7 +205,8 @@ export function setupDiagnostics(controls: Controls, pause: (paused: boolean) =>
         placeholder.disabled = true
         card.select.replaceChildren(placeholder, ...options)
       }
-      card.select.value = pad ? String(pad.index) : ''
+      const value = pad ? String(pad.index) : ''
+      if (card.select.value !== value) card.select.value = value
       card.select.disabled = pads.length === 0 || calibration !== undefined
       const info = pad ? `${pad.mapping === 'standard' ? 'Mapeo estándar' : 'Mapeo no estándar'} · ${pad.buttons.length} botones · ${pad.axes.length} ejes`
         : 'A la espera de un dispositivo.'
@@ -197,6 +216,7 @@ export function setupDiagnostics(controls: Controls, pause: (paused: boolean) =>
       card.cancel.hidden = calibration?.slot !== slot
     }
 
+    dialog.dataset.capturing = String(calibration !== undefined || settling !== undefined)
     deviceList = signature
   }
 
@@ -206,10 +226,18 @@ export function setupDiagnostics(controls: Controls, pause: (paused: boolean) =>
     draw()
     timer = window.setInterval(draw, 65)
   })
+  dialog.addEventListener('cancel', event => {
+    if (!calibration) return
+    event.preventDefault()
+    cancelCalibration()
+    draw()
+    find('button[type=submit]', dialog).focus()
+  })
   dialog.addEventListener('close', () => {
     window.clearInterval(timer)
     cancelCalibration()
+    settling = undefined
     pause(false)
-    find('#game').focus({ preventScroll: true })
+    opener.focus({ preventScroll: true })
   })
 }

@@ -1,5 +1,7 @@
 import { MAX_LIFE, MAX_MANA } from '../game/arena.ts'
 import type { ArenaView, SaveStatus } from '../game/arena-scene.ts'
+import { CLASSES, SPECIES } from '../content/characters.ts'
+import type { Character } from '../domain/roster.ts'
 import { find } from './dom.ts'
 
 const LABELS: Record<SaveStatus, string> = {
@@ -13,17 +15,22 @@ function setText(element: HTMLElement, value: string): void {
   if (element.textContent !== value) element.textContent = value
 }
 
-export function createHud() {
+export function createHud(characters: readonly (Character | undefined)[]) {
   const party = find('#party')
   const template = find<HTMLTemplateElement>('#player-card')
-  const cards = ['Teclado', 'Mando 1', 'Mando 2'].map((device, index) => {
+  party.replaceChildren()
+  const cards = characters.map((character, index) => {
     const card = find<HTMLElement>('article', template.content).cloneNode(true) as HTMLElement
-    const name = `Jugador ${index + 1}`
+    const name = character?.name ?? `Jugador ${index + 1}`
     card.dataset.player = String(index + 1)
     find('h3', card).textContent = name
     find('.player-token', card).textContent = String(index + 1)
-    find('.device', card).textContent = device
-    find('.player-controls', card).textContent = index === 0 ? 'WASD / ↑↓←→ · J básico · K especial' : 'Cruceta o stick · ✕ básico · □ especial'
+    const details = find('.character-details', card)
+    if (character) {
+      card.style.setProperty('--player', character.color)
+      details.hidden = false
+      details.textContent = `${SPECIES[character.species].name} · ${CLASSES[character.role].name}`
+    }
     const meters = [...card.querySelectorAll('meter')].map((meter, meterIndex) => {
       const row = meter.parentElement!
       const label = find<HTMLLabelElement>('label', row)
@@ -62,7 +69,10 @@ export function createHud() {
 
       message.hidden = view.phase === 'playing'
       message.dataset.phase = view.phase
-      playAgain.hidden = view.phase === 'ready' || view.phase === 'playing'
+      const finished = view.phase === 'victory' || view.phase === 'defeat'
+      const justFinished = finished && playAgain.hidden
+      playAgain.hidden = !finished
+      if (justFinished && !document.querySelector('dialog[open]')) playAgain.focus({ preventScroll: true })
       if (view.phase === 'ready') {
         setText(phaseTitle, 'Listos para jugar')
         setText(phaseText, 'Moved un personaje o atacad para empezar')
@@ -74,13 +84,18 @@ export function createHud() {
         setText(phaseText, 'El equipo ha caído. Podéis volver a intentarlo.')
       }
     },
-    showDevices(devices: readonly (false | 'standard' | 'custom' | 'raw')[]) {
+    showDevices(devices: readonly ('keyboard' | 'offline' | 'standard' | 'custom' | 'raw')[]) {
       for (const [index, mode] of devices.entries()) {
-        const card = cards[index + 1]!
-        setText(card.device, mode ? `Mando ${index + 1} conectado` : `Mando ${index + 1} sin conectar`)
-        if (mode === 'custom') setText(card.controls, 'Controles personalizados')
-        else if (mode === 'raw') setText(card.controls, 'Configura los controles en Diagnóstico')
-        else setText(card.controls, 'Cruceta o stick · ✕ básico · □ especial')
+        const card = cards[index]!
+        setText(card.device, mode === 'keyboard' ? 'Teclado' : mode === 'offline' ? 'Mando desconectado' : 'Mando conectado')
+        const description = {
+          keyboard: 'WASD / ↑↓←→ · J básico · K especial',
+          offline: 'Vuelve a conectar el mando o cambia el dispositivo desde el menú.',
+          standard: 'Cruceta o joystick · ✕ básico · ○ especial',
+          custom: 'Controles personalizados',
+          raw: 'Configura los controles en Diagnóstico de mandos',
+        }
+        setText(card.controls, description[mode])
       }
     },
   }

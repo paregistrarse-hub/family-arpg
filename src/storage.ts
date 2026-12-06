@@ -10,12 +10,3 @@ export function readLocal(key: string): unknown {
     return undefined
   }
 }
-
-export function writeLocal(key: string, value: unknown): boolean {
-  try {
-    localStorage.setItem(key, JSON.stringify(value))
-    return true
-  } catch {
-    return false
-  }
-}
