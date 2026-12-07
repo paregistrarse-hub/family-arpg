@@ -2,6 +2,8 @@ import { strict as assert } from 'node:assert'
 import { after, before, test } from 'node:test'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
+import { FOREST_DUNGEON } from '../src/content/maps/forest.ts'
+import { dungeonParty, startDungeon } from '../src/domain/dungeon.ts'
 import { FOREST_BOSSES, FOREST_ENCOUNTERS } from '../src/content/forest.ts'
 import { forestRound, forestXp, startForest } from '../src/domain/forest.ts'
 import { grantXp } from '../src/domain/progression.ts'
@@ -263,7 +265,7 @@ test('exporta JSON, valida y restaura una copia y recupera la versión anterior 
     const { readFile } = await import('node:fs/promises')
     const exported = JSON.parse(await readFile(await download.path(), 'utf8'))
     assert.equal(exported.profiles[0].characters[0].name, 'Luz')
-    assert.equal(exported.version, 5)
+    assert.equal(exported.version, 6)
     assert.equal(exported.profiles[0].characters[0].species, 'dragon')
 
     await page.locator('#import-save').click()
@@ -879,13 +881,18 @@ test('Bosque en solitario: entrada, recompensa atómica, punto de control, olead
     await page.locator('#open-profiles').click()
     await createProfile(page, 'Exploradores')
     await createCharacter(page, 'Forja', 'panda', 'warrior')
-    await page.keyboard.press('Escape')
+    const alpha = await saved(page)
+    alpha.version = 5
+    const forest = startForest(1, 'alpha-antigua')
+    alpha.arenas = [{ characters: [alpha.profiles[0].characters[0].id], forest, round: forestRound(forest) }]
+    await overwriteSave(page, alpha)
+    await page.reload()
     await page.locator('#open-party').click()
     await page.locator('#enter-forest').focus()
     await page.keyboard.press('Enter')
     await ready(page)
     await page.locator('#forest-objective').getByText(/Encuentro 1\/5 · Entrada al bosque · Oleada 1\/4/).waitFor()
-    await page.locator('#save-label').getByText('Guardado local activo').waitFor()
+    await page.locator('#save-label').getByText('Partida recuperada').waitFor()
     const base = await saved(page)
     assert.equal(base.arenas[0].round.enemies.length, 5)
     assert.equal(base.arenas[0].forest.encounter, 0)
@@ -1064,6 +1071,128 @@ test('un dúo supera todas las oleadas del Bosque y completa la aventura con ata
     assert.equal(result.invalid, 0)
     assert.deepEqual(result.levels, [6, 6])
     assert.equal(result.xp, 1385)
+    assert.deepEqual(errors, [])
+  } finally {
+    await page?.close()
+    await fixture.close()
+  }
+})
+
+test('la mazmorra desplaza cámara y minimapa, activa al explorar y restaura un cofre y su XP', async () => {
+  await scenario(async page => {
+    await page.locator('#open-profiles').click()
+    await createProfile(page, 'Exploración')
+    await createCharacter(page, 'Forja', 'panda', 'warrior')
+    await page.keyboard.press('Escape')
+    await page.locator('#open-party').click()
+    assert.ok(await page.locator('#enter-forest').isHidden())
+    await page.locator('#enter-dungeon').focus()
+    await page.keyboard.press('Enter')
+    await page.getByText('Listos para explorar', { exact: true }).waitFor()
+    await page.locator('#save-label').getByText('Guardado local activo').waitFor()
+    const before = await saved(page)
+    const start = before.dungeons[0].dungeon
+    const seen = Number(await page.locator('#dungeon-minimap').getAttribute('data-explored'))
+    assert.ok(seen > 0)
+    assert.equal(start.active.length, 0)
+    await page.keyboard.down('d')
+    await page.waitForFunction(() => Number(document.querySelector('#enemies').textContent) > 0)
+    await page.keyboard.up('d')
+    await page.waitForFunction(initial => Number(document.querySelector('#dungeon-minimap').dataset.explored) > initial, seen)
+    await page.keyboard.press('Escape')
+    await page.locator('#arena-menu[open]').waitFor()
+    const explored = await saved(page)
+    assert.ok(explored.dungeons[0].dungeon.players[0].x > start.players[0].x + 130)
+
+    const [character] = explored.profiles[0].characters
+    const [chest] = FOREST_DUNGEON.chests
+    const fixture = startDungeon(FOREST_DUNGEON, 1, start.run)
+    fixture.checkpoint = 1
+    fixture.cleared = [...FOREST_DUNGEON.zones[0].required]
+    fixture.players = dungeonParty(chest.position, 1)
+    character.progression = grantXp(character.progression, FOREST_DUNGEON.zones[0].xp)
+    explored.dungeons[0].dungeon = fixture
+    await overwriteSave(page, explored)
+    await page.reload()
+    await page.locator('#resume-dungeon').click()
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'enter-dungeon')
+    await page.keyboard.press('Enter')
+    await page.getByText('Listos para explorar', { exact: true }).waitFor()
+
+    await page.evaluate(() => {
+      window.originalDungeonPut = IDBObjectStore.prototype.put
+      IDBObjectStore.prototype.put = function (value, key) {
+        if (key === 'current') throw new DOMException('Cuota simulada', 'QuotaExceededError')
+        return window.originalDungeonPut.call(this, value, key)
+      }
+    })
+    await page.keyboard.down('e')
+    await page.locator('#dungeon-prompt').getByText(/Cofre entre los helechos · \+75 XP/).waitFor()
+    await page.keyboard.up('e')
+    await page.locator('#save-label').getByText('Guardado local no disponible').waitFor()
+    const rejected = await saved(page)
+    assert.deepEqual(rejected.dungeons[0].dungeon.chests, [])
+    assert.deepEqual(rejected.profiles[0].characters[0].progression, { level: 2, xp: 10, points: 2 })
+
+    await page.evaluate(() => { IDBObjectStore.prototype.put = window.originalDungeonPut })
+    await page.keyboard.press('Escape')
+    await page.locator('#save-label').getByText('Guardado local activo').waitFor()
+    const restored = await saved(page)
+    assert.deepEqual(restored.dungeons[0].dungeon.chests, ['helechos'])
+    assert.deepEqual(restored.profiles[0].characters[0].progression, { level: 2, xp: 85, points: 2 })
+    assert.ok(restored.dungeons[0].dungeon.seen.length > 0)
+
+    restored.dungeons[0].dungeon.players[0].life = 0
+    await overwriteSave(page, restored)
+    await page.reload()
+    await page.locator('#resume-dungeon').click()
+    await page.keyboard.press('Enter')
+    await page.locator('#play-again').getByText('Volver al punto de control').click()
+    await page.getByText('Listos para explorar', { exact: true }).waitFor()
+    await page.locator('#save-label').getByText('Guardado local activo').waitFor()
+    const retried = await saved(page)
+    assert.deepEqual(retried.dungeons[0].dungeon.chests, ['helechos'])
+    assert.ok(restored.dungeons[0].dungeon.seen.every(tile => retried.dungeons[0].dungeon.seen.includes(tile)))
+    assert.equal(retried.dungeons[0].dungeon.players[0].x, FOREST_DUNGEON.zones[1].checkpoint.x)
+    assert.deepEqual(retried.profiles, restored.profiles)
+
+    await page.keyboard.press('Escape')
+    await page.locator('#leave-arena').click()
+    await page.locator('#open-saves').click()
+    const download = page.waitForEvent('download')
+    await page.locator('#export-save').click()
+    const chunks = []
+    for await (const chunk of await (await download).createReadStream()) chunks.push(chunk)
+    await page.locator('#import-save').click()
+    await page.locator('#import-file').setInputFiles({ name: 'mazmorra.json', mimeType: 'application/json', buffer: Buffer.concat(chunks) })
+    await page.locator('#validate-import').click()
+    await page.locator('#import-status').getByText(/Copia válida/).waitFor()
+    await page.locator('#apply-import').click()
+    await page.locator('#menu-notice').getByText('Copia restaurada.').waitFor()
+    assert.deepEqual((await saved(page)).dungeons, retried.dungeons)
+  })
+})
+
+test('un dúo recorre físicamente las cinco zonas, abre sus pasos y vence al Guardián', async () => {
+  const { createServer } = await import('vite')
+  const fixture = await createServer({ server: { host: '127.0.0.1', port: 0 } })
+  let page
+  try {
+    await fixture.listen()
+    const blank = fixture.resolvedUrls.local[0] + 'dungeon-probe.html'
+    page = await browser.newPage()
+    const errors = []
+    page.on('pageerror', error => errors.push(error.message))
+    await page.route(blank, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
+    await page.goto(blank)
+    const result = await page.evaluate(async () => (await import('/tests/fixtures/dungeon-probe.mjs')).exerciseDungeon())
+    assert.equal(result.phase, 'victory', JSON.stringify(result))
+    assert.deepEqual(result.checkpoints, [0, 1, 2, 3, 4])
+    assert.equal(result.invalid, 0)
+    assert.ok(result.visited > 100)
+    assert.ok(result.finalPosition.x > 8800 && result.maxScroll > 8000)
+    assert.ok(result.xp >= 1385)
+    assert.ok(result.packs.includes('nido-4') && result.packs.includes('santuario-4'))
     assert.deepEqual(errors, [])
   } finally {
     await page?.close()

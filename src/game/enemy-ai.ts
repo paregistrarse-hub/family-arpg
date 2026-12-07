@@ -1,7 +1,7 @@
 import type Phaser from 'phaser'
 import { COMBAT, ENEMY_TUNING } from '../content/combat.ts'
 import { distance, traceFraction } from '../domain/combat.ts'
-import { ENEMY_RADIUS, clearPath, clipPath, type Point } from './arena.ts'
+import { ARENA_COLLISION, ENEMY_RADIUS, clearPath, clipPath, type Point } from './arena.ts'
 import { Enemy, nearest } from './enemy.ts'
 import { Navigation } from './navigation.ts'
 import type { Player } from './player.ts'
@@ -23,12 +23,15 @@ interface State {
 export class EnemyAI {
   private states = new WeakMap<Enemy, State>()
   private temporary: Enemy[] = []
-  private navigation = new Navigation()
-  private healingNavigation = new Navigation()
+  private navigation: Navigation
+  private healingNavigation: Navigation
   private warning: Phaser.GameObjects.Graphics
 
   constructor(private scene: Phaser.Scene, private spawn: (near: Point, ally: boolean) => Enemy | undefined,
-    private scale: number, private report: (message: string) => void) {
+    private scale: number | ((enemy: Enemy) => number), private report: (message: string) => void,
+    private map = ARENA_COLLISION) {
+    this.navigation = new Navigation(map)
+    this.healingNavigation = new Navigation(map)
     this.warning = this.scene.add.graphics().setDepth(2)
   }
 
@@ -42,6 +45,7 @@ export class EnemyAI {
       return false
     })
     const targets = [...players, ...allies].filter(actor => actor.alive)
+    if (!enemies.some(enemy => enemy.alive) && !this.temporary.length) return
     this.navigation.update(targets.map(actor => actor.position))
     const wounded = enemies.filter(enemy => enemy.alive && enemy.life < enemy.maxLife * 0.8)
 
@@ -67,9 +71,9 @@ export class EnemyAI {
 
       const support = enemy.archetype === 'healer' ? nearest(enemy.position, wounded.filter(ally => ally !== enemy)) : undefined
       const decoys = allies.filter(ally => ally.alive && distance(ally.position, enemy.position) <= COMBAT.ally.notice)
-      const target = nearest(enemy.position, decoys, true) ?? nearest(enemy.position, targets, true)
+      const target = nearest(enemy.position, decoys, true, this.map) ?? nearest(enemy.position, targets, true, this.map)
       const inRange = (actor: Target, radius: number) => distance(enemy.position, actor.position) <= radius &&
-        clearPath(enemy.position, actor.position)
+        clearPath(enemy.position, actor.position, 0, this.map)
       if (time >= state.ready) {
         const ends = time + enemy.definition.windup
         if (support && inRange(support, enemy.definition.range)) state.intent = {
@@ -81,7 +85,7 @@ export class EnemyAI {
             caller: this.temporary.length < COMBAT.enemySummon.limit ? 'summon' : 'beam',
           } as const)[enemy.archetype as 'shooter' | 'tank' | 'charger' | 'explosive' | 'caller'] ?? 'strike'
           if (enemy.archetype !== 'healer' || inRange(target, ENEMY_TUNING.supportReach)) {
-            const position = kind === 'charge' ? clipPath(enemy.position, target.position, ENEMY_RADIUS) : { ...target.position }
+            const position = kind === 'charge' ? clipPath(enemy.position, target.position, ENEMY_RADIUS, this.map) : { ...target.position }
             state.intent = { kind, position, ends }
           }
         }
@@ -119,8 +123,8 @@ export class EnemyAI {
     const origin = enemy.position
     if (intent.kind === 'heal') {
       const target = intent.target
-      if (target?.alive && distance(origin, target.position) <= enemy.definition!.range && clearPath(origin, target.position)) {
-        target.life = Math.min(target.maxLife, target.life + ENEMY_TUNING.heal * this.scale)
+      if (target?.alive && distance(origin, target.position) <= enemy.definition!.range && clearPath(origin, target.position, 0, this.map)) {
+        target.life = Math.min(target.maxLife, target.life + ENEMY_TUNING.heal * this.damageScale(enemy))
         this.report('Sanador: curación enemiga')
       }
       return
@@ -166,9 +170,13 @@ export class EnemyAI {
     }
   }
 
+  private damageScale(enemy: Enemy): number {
+    return typeof this.scale === 'number' ? this.scale : this.scale(enemy)
+  }
+
   private damage(enemy: Enemy, target: Target, time: number): void {
-    if (!target.alive || !clearPath(enemy.position, target.position)) return
-    const amount = enemy.definition!.damage * this.scale
+    if (!target.alive || !clearPath(enemy.position, target.position, 0, this.map)) return
+    const amount = enemy.definition!.damage * this.damageScale(enemy)
     const dealt = target instanceof Enemy ? target.hit(amount, time) : target.hurt(amount, time)
     floatDamage(this.scene, target.position, dealt, false, true)
     if (dealt > 0) this.report(`${enemy.definition!.name}: ${dealt.toFixed(1)} daño recibido${!(target instanceof Enemy) && target.species === 'panda' ? ' · Fortaleza' : ''}`)

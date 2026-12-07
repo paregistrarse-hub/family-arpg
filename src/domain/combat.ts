@@ -1,13 +1,26 @@
 import { COMBAT, COOP, type AttackKind } from '../content/combat.ts'
 import type { SpeciesId } from '../content/characters.ts'
-import { clearPath, type Point } from '../game/arena.ts'
+import { ARENA_COLLISION, clearPath, type Point } from '../game/arena.ts'
+
+export interface CombatStats {
+  damage: number
+  received: number
+  downs: number
+  revives: number
+}
+
+export function adventureScale(life: number, damage: number, count: number) {
+  // Co-op also adds bodies to most patrols, so scale ordinary health less than boss health.
+  return { life: life * [1, 1.48, 1.88][count - 1]!, damage: damage * [1, 1.10, 1.18][count - 1]!,
+    bossLife: [1, 1.85, 2.64][count - 1]! }
+}
 
 export function distance(a: Point, b: Point): number {
   return Math.hypot(a.x - b.x, a.y - b.y)
 }
 
 export function aim<T extends { position: Point; alive: boolean }>(
-  origin: Point, heading: number, range: number, targets: readonly T[], halfAngle = COMBAT.targetHalfAngle,
+  origin: Point, heading: number, range: number, targets: readonly T[], halfAngle = COMBAT.targetHalfAngle, map = ARENA_COLLISION,
 ): T | undefined {
   let nearest: T | undefined
   let limit = range
@@ -16,7 +29,7 @@ export function aim<T extends { position: Point; alive: boolean }>(
     const radius = distance(origin, target.position)
     const angle = Math.atan2(target.position.y - origin.y, target.position.x - origin.x) - heading
     if (radius > limit || (radius > 0 && Math.cos(angle) < Math.cos(halfAngle)) ||
-        !clearPath(origin, target.position)) continue
+        !clearPath(origin, target.position, 0, map)) continue
     if (!nearest || radius < limit) {
       nearest = target
       limit = radius

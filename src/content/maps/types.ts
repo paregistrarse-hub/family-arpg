@@ -1,0 +1,84 @@
+import type { EnemyId } from '../combat.ts'
+
+export interface Point { x: number; y: number }
+export interface Rectangle extends Point { width: number; height: number }
+export type TileRect = readonly [column: number, row: number, columns: number, rows: number]
+
+export interface MapGeometry {
+  columns: number
+  rows: number
+  tileSize: number
+  walkable: readonly TileRect[]
+  obstacles: readonly TileRect[]
+  gates: readonly { after: string; tiles: TileRect }[]
+}
+
+export interface MapPalette {
+  ground: string
+  path: string
+  shade: string
+  moss: string
+  light: string
+  accent: string
+}
+
+export interface MapRegion {
+  bounds: TileRect
+  palette: MapPalette
+}
+
+export interface MapLandmark {
+  position: Point
+  kind: 'web' | 'runes' | 'crystals'
+  color: number
+}
+
+export interface MapBoss {
+  name: string
+  appearance: 'spider' | 'guardian'
+  strategy?: 'guardian'
+  archetype: EnemyId
+  life: number
+  soloRecovery?: number
+}
+
+export interface MapEncounter {
+  id: string
+  zone: string
+  position: Point
+  enemies: readonly EnemyId[]
+  boss?: MapBoss
+  requires?: readonly string[]
+}
+
+export interface MapZone {
+  id: string
+  name: string
+  hint: string
+  checkpoint: Point
+  required: readonly string[]
+  xp: number
+  life: number
+  damage: number
+}
+
+export interface MapChest {
+  id: string
+  zone: string
+  position: Point
+  name: string
+  xp: number
+}
+
+export interface DungeonMap {
+  id: string
+  name: string
+  geometry: MapGeometry
+  regions: readonly MapRegion[]
+  paths: readonly (readonly Point[])[]
+  landmarks: readonly MapLandmark[]
+  zones: readonly MapZone[]
+  encounters: readonly MapEncounter[]
+  chests: readonly MapChest[]
+  victoryXp: number
+}

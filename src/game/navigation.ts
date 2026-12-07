@@ -1,80 +1,111 @@
-import { CELL, ENEMY_RADIUS, HEIGHT, WIDTH, canOccupy, clearPath, type Point } from './arena.ts'
+import { ARENA_COLLISION, ENEMY_RADIUS, canOccupy, clearPath, type CollisionMap, type Point } from './arena.ts'
 
-const columns = WIDTH / CELL
-const rows = HEIGHT / CELL
-const size = columns * rows
 const neighborOffsets = [[1, 0], [0, 1], [-1, 0], [0, -1]] as const
-
-function cellOf(point: Point): number {
-  const x = Math.max(0, Math.min(columns - 1, Math.floor(point.x / CELL)))
-  const y = Math.max(0, Math.min(rows - 1, Math.floor(point.y / CELL)))
-  return y * columns + x
-}
-
-function centerOf(cell: number): Point {
-  return { x: (cell % columns + 0.5) * CELL, y: (Math.floor(cell / columns) + 0.5) * CELL }
-}
-
-const open = Array.from({ length: size }, (_, cell) => canOccupy(centerOf(cell), ENEMY_RADIUS + 1))
-
-function reachableCell(point: Point): number {
-  const cell = cellOf(point)
-  if (open[cell]) return cell
-  const x = cell % columns
-  const y = Math.floor(cell / columns)
-  let nearest = -1
-  let best = Infinity
-  for (let row = Math.max(0, y - 1); row <= Math.min(rows - 1, y + 1); row++) {
-    for (let col = Math.max(0, x - 1); col <= Math.min(columns - 1, x + 1); col++) {
-      const next = row * columns + col
-      const center = centerOf(next)
-      const distance = Math.hypot(center.x - point.x, center.y - point.y)
-      if (open[next] && distance < best && clearPath(point, center)) {
-        nearest = next
-        best = distance
-      }
-    }
-  }
-  return nearest
-}
+const grids = new WeakMap<CollisionMap, { revision: number | undefined; cells: Uint8Array }>()
 
 export class Navigation {
-  private next = new Int16Array(size).fill(-1)
+  private readonly map: CollisionMap
+  private columns: number
+  private rows: number
+  private next: Int32Array
+  private queue: Int32Array
+  private open: Uint8Array
+  private revision?: number
   private lastTargets = ''
 
+  constructor(map = ARENA_COLLISION) {
+    this.map = map
+    this.columns = Math.ceil(map.width / map.cellSize)
+    this.rows = Math.ceil(map.height / map.cellSize)
+    this.next = new Int32Array(this.columns * this.rows).fill(-1)
+    this.queue = new Int32Array(this.next.length)
+    this.open = this.openCells()
+    this.revision = map.revision
+  }
+
+  private openCells(): Uint8Array {
+    const cached = grids.get(this.map)
+    if (cached && cached.revision === this.map.revision) return cached.cells
+    const cells = Uint8Array.from({ length: this.next.length }, (_, cell) =>
+      Number(canOccupy(this.centerOf(cell), ENEMY_RADIUS + 1, this.map)))
+    grids.set(this.map, { cells, revision: this.map.revision })
+    return cells
+  }
+
+  private cellOf(point: Point): number {
+    const x = Math.max(0, Math.min(this.columns - 1, Math.floor(point.x / this.map.cellSize)))
+    const y = Math.max(0, Math.min(this.rows - 1, Math.floor(point.y / this.map.cellSize)))
+    return y * this.columns + x
+  }
+
+  private centerOf(cell: number): Point {
+    const size = this.map.cellSize
+    return { x: (cell % this.columns + 0.5) * size, y: (Math.floor(cell / this.columns) + 0.5) * size }
+  }
+
+  private reachableCell(point: Point): number {
+    const cell = this.cellOf(point)
+    if (this.open[cell]) return cell
+    const x = cell % this.columns
+    const y = Math.floor(cell / this.columns)
+    let nearest = -1
+    let best = Infinity
+    for (let row = Math.max(0, y - 1); row <= Math.min(this.rows - 1, y + 1); row++) {
+      for (let col = Math.max(0, x - 1); col <= Math.min(this.columns - 1, x + 1); col++) {
+        const next = row * this.columns + col
+        if (!this.open[next]) continue
+        const center = this.centerOf(next)
+        const distance = Math.hypot(center.x - point.x, center.y - point.y)
+        if (distance < best && clearPath(point, center, 0, this.map)) {
+          nearest = next
+          best = distance
+        }
+      }
+    }
+    return nearest
+  }
+
   update(targets: readonly Point[]): void {
-    const cells = [...new Set(targets.map(reachableCell).filter(cell => cell >= 0))]
+    if (this.revision !== this.map.revision) {
+      this.revision = this.map.revision
+      this.open = this.openCells()
+      this.lastTargets = 'rebuild'
+    }
+    const cells = [...new Set(targets.map(point => this.reachableCell(point)).filter(cell => cell >= 0))]
     const signature = cells.join(',')
     if (signature === this.lastTargets) return
     this.lastTargets = signature
     this.next.fill(-1)
 
-    const queue = [...cells]
-    for (const cell of cells) this.next[cell] = cell
-    for (let head = 0; head < queue.length; head++) {
-      const current = queue[head]!
-      const x = current % columns
-      const y = Math.floor(current / columns)
+    let length = 0
+    for (const cell of cells) {
+      this.next[cell] = cell
+      this.queue[length++] = cell
+    }
+    for (let head = 0; head < length; head++) {
+      const current = this.queue[head]!
+      const x = current % this.columns
+      const y = Math.floor(current / this.columns)
       for (const [dx, dy] of neighborOffsets) {
         const col = x + dx
         const row = y + dy
-        if (col < 0 || col >= columns || row < 0 || row >= rows) continue
-        const adjacent = row * columns + col
-        if (!open[adjacent] || this.next[adjacent] !== -1) continue
+        if (col < 0 || col >= this.columns || row < 0 || row >= this.rows) continue
+        const adjacent = row * this.columns + col
+        if (!this.open[adjacent] || this.next[adjacent] !== -1) continue
         this.next[adjacent] = current
-        queue.push(adjacent)
+        this.queue[length++] = adjacent
       }
     }
   }
 
   waypoint(position: Point): Point | undefined {
-    const cell = reachableCell(position)
+    const cell = this.reachableCell(position)
     if (cell < 0) return
-    if (cell !== cellOf(position)) return centerOf(cell)
+    if (cell !== this.cellOf(position)) return this.centerOf(cell)
     const next = this.next[cell]!
     if (next < 0 || next === cell) return
-    const currentCenter = centerOf(cell)
-    const nextCenter = centerOf(next)
+    const currentCenter = this.centerOf(cell)
+    const nextCenter = this.centerOf(next)
     // Align along the center of the corridor before turning around an obstacle.
     if (nextCenter.x === currentCenter.x && Math.abs(position.x - currentCenter.x) > 2 ||
         nextCenter.y === currentCenter.y && Math.abs(position.y - currentCenter.y) > 2) {

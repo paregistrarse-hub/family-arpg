@@ -101,3 +101,9 @@ Vida y maná se redondean. Furia de acero suma 12 puntos porcentuales de mitigac
 Cada participante recibe 110, 165, 220, 375 y 285 XP al completar los cinco encuentros, más 230 XP por ganar la aventura. Una primera vuelta completa suma 1.385 XP. El equipo llega al nivel 5 tras la Araña gigante y al nivel 6 tras la victoria si empezó en nivel 1 con 0 XP. Los enemigos temporales y las oleadas intermedias no otorgan XP propia. Los aliados en pie recuperan el 62 % de vida y el 42 % de maná máximos entre oleadas. El equipo se recupera por completo al iniciar el siguiente encuentro. Durante el Bosque, los aliados en pie recuperan además un 7 % de vida máxima por segundo tras 1,75 s sin recibir daño.
 
 Las oleadas normales añaden un arquetipo por participante adicional. La vida por enemigo usa un factor cooperativo de 1/1,48/1,88 y el daño 1/1,10/1,18, sobre los multiplicadores propios del encuentro. La vida de jefes usa 1/1,85/2,64. Las pruebas y las limitaciones de duración se registran en [Bosque Alpha](BOSQUE_ALPHA.md).
+
+## Exploración v0.4.3
+
+El recorrido principal conserva las recompensas de zona y victoria de v0.4.2. Los cuatro cofres de exploración reparten 75, 90, 110 y 125 XP a cada participante. El recorrido principal suma 1.385 XP y una vuelta con los cuatro cofres suma 1.785 XP. Las recompensas se acreditan una vez por vuelta. Las patrullas opcionales tienen función táctica y de exploración.
+
+Las patrullas se activan al entrar en línea de visión a 325 px. Hay hasta dos activas a la vez, con un intervalo de entrada de 2,2 s y como máximo una opcional activa. El siguiente punto de control restaura al equipo. La mazmorra mantiene el escalado cooperativo de la Alpha y aumenta gradualmente la vida de las patrullas de exploración. El Guardián usa 3.600 PV base y conserva sus dos fases. En solitario, su recuperación entre ataques dura un 50 % más. [Pruebas y duración](MAZMORRAS.md)

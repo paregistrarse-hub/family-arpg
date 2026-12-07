@@ -1,11 +1,14 @@
 import Phaser from 'phaser'
+import type { DungeonMap } from '../content/maps/types.ts'
+import { dungeonXp, retryDungeon, startDungeon, type DungeonSave } from '../domain/dungeon.ts'
+import { Dungeon, type DungeonView } from './dungeon.ts'
 import { PROGRESSION } from '../content/progression.ts'
 import { FOREST, FOREST_BOSSES, FOREST_ENCOUNTERS } from '../content/forest.ts'
 import { forestRound, forestScale, startForest, type ForestState } from '../domain/forest.ts'
 import type { Progression } from '../domain/progression.ts'
 import { SKILL_LEVELS, COMBAT, ENEMIES, type EnemyId } from '../content/combat.ts'
 import { cooperativeScale, distance, limitSeparation, reviveProgress } from '../domain/combat.ts'
-import { ENEMY_LIFE, ENEMY_RADIUS, HEIGHT, PARTY, WIDTH, canOccupy, clearPath, type Point } from './arena.ts'
+import { ARENA_COLLISION, ENEMY_LIFE, ENEMY_RADIUS, HEIGHT, PARTY, WIDTH, canOccupy, clearPath, type Point } from './arena.ts'
 import { drawArena } from './arena-art.ts'
 import { drawForest, loadForest } from './forest-art.ts'
 import { Guardian } from './guardian.ts'
@@ -38,6 +41,7 @@ export interface ArenaView {
   maxMana: number[]
   skillNames: ({ basic: string; special: string; cost: number } | undefined)[]
   save: SaveStatus
+  dungeon?: DungeonView
   forest?: {
     encounter: number
     wave: number
@@ -61,6 +65,7 @@ interface ArenaOptions {
   characters: readonly (Character | undefined)[]
   round?: RoundState
   forest?: ForestState
+  dungeon?: { map: DungeonMap; state: DungeonSave; recovered: boolean; save: (snapshot: DungeonSave) => Promise<boolean> }
   laboratory?: LaboratoryOptions
   commands: () => readonly Command[]
   save: (round: RoundState, forest?: ForestState) => Promise<boolean>
@@ -78,6 +83,8 @@ export class ArenaScene extends Phaser.Scene {
   private enemies: Enemy[] = []
   private ordinaryEnemies: Enemy[] = []
   private forest?: ForestState
+  private dungeon?: Dungeon
+  private nextDungeon?: DungeonSave
   private boss?: Enemy
   private guardian?: Guardian
   private navigation = new Navigation()
@@ -118,14 +125,20 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.physics.world.setBounds(0, 0, WIDTH, HEIGHT)
     const forest = this.forest
-    this.walls = forest ? drawForest(this, forest.encounter) : drawArena(this)
+    const config = this.options.dungeon
+    const dungeon = config && new Dungeon(this, config.map, this.nextDungeon ?? config.state)
+    this.dungeon = dungeon
+    this.nextDungeon = undefined
+    const collision = dungeon?.collision ?? ARENA_COLLISION
+    this.physics.world.setBounds(0, 0, collision.width, collision.height)
+    this.walls = dungeon?.walls ?? (forest ? drawForest(this, forest.encounter) : drawArena(this))
     this.options.laboratory?.showEffects?.(this.resources!.effects)
     const graphics = this.options.laboratory?.graphics ?? 'final'
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.playerViews = []
       this.preview = undefined
+      this.dungeon = undefined
     })
     if (this.options.laboratory?.preview) {
       this.players = []
@@ -139,11 +152,12 @@ export class ArenaScene extends Phaser.Scene {
       return
     }
     this.cameras.main.setZoom(1).setScroll(0, 0)
-    const recovered = this.generation === 0 && this.nextRound !== undefined
-    const round = this.nextRound ?? this.checkpoint()
+    if (dungeon) this.cameras.main.setBounds(0, 0, collision.width, collision.height)
+    const recovered = this.generation === 0 && (config?.recovered || this.nextRound !== undefined)
+    const round = dungeon ? { players: dungeon.state.players, enemies: [], rewards: undefined } : this.nextRound ?? this.checkpoint()
     this.generation++
     this.nextRound = undefined
-    this.rewards = this.modern && !this.options.laboratory && !forest ? (round.rewards ?? {
+    this.rewards = this.modern && !this.options.laboratory && !forest && !dungeon ? (round.rewards ?? {
       run: crypto.randomUUID(),
       foes: round.enemies.flatMap((enemy, index) => enemy.life === 0 ? [index] : []),
       objective: round.enemies.every(enemy => enemy.life === 0),
@@ -154,7 +168,7 @@ export class ArenaScene extends Phaser.Scene {
       const color = character ? Number.parseInt(character.color.slice(1), 16) : PARTY[index]!.color
       const view = new CharacterView(this, this.resources!, graphics, character, color, index + 1, state.heading, state.life > 0)
       this.playerViews.push(view)
-      const stats = forest?.players[index]
+      const stats = forest?.players[index] ?? dungeon?.state.stats[index]
       const player = new Player(this, state, color, index + 1, character, signal => view.signal(signal), stats && ((amount, fell) => {
         stats.received += amount
         if (fell) stats.downs++
@@ -165,7 +179,7 @@ export class ArenaScene extends Phaser.Scene {
     const count = this.options.characters.length
     const scale = forest ? forestScale(forest.encounter, count) : cooperativeScale(count)
     const boss = forest && FOREST_ENCOUNTERS[forest.encounter]!.waves[forest.wave]!.boss
-    this.enemies = round.enemies.map((state, index) => {
+    this.enemies = dungeon?.enemies ?? round.enemies.map((state, index) => {
       if (!boss || index !== 0 || !forest) return new Enemy(this, state, this.modern ? scale.life : 1)
       const config = FOREST_BOSSES[boss]
       const lifeScale = forestScale(forest.encounter, count).bossLife * config.life / ENEMIES[config.archetype].life
@@ -173,16 +187,20 @@ export class ArenaScene extends Phaser.Scene {
     })
     this.boss = boss ? this.enemies[0] : undefined
     this.guardian = boss === 'guardian' && this.boss ? new Guardian(this, this.boss, scale.damage) : undefined
-    this.ordinaryEnemies = this.guardian ? this.enemies.slice(1) : this.enemies
-    for (const actor of [...this.players, ...this.enemies]) this.physics.add.collider(actor.sprite, this.walls)
+    this.ordinaryEnemies = dungeon?.ordinaryEnemies ?? (this.guardian ? this.enemies.slice(1) : this.enemies)
+    for (const actor of dungeon ? this.players : [...this.players, ...this.enemies]) this.physics.add.collider(actor.sprite, this.walls)
     this.revives.clear()
     if (this.modern) {
       this.skills = new Skills(this, this.spawn.bind(this), this.report, () => !!this.options.laboratory?.critical, (player, at) =>
         this.players.every(other => other === player || !other.alive ||
           distance(at, other.position) <= Math.max(COMBAT.separation, distance(player.position, other.position))),
       graphics === 'final' ? this.resources : undefined,
-      forest && ((player, amount) => { forest.players[player.number - 1]!.damage += amount }))
-      this.enemyAI = new EnemyAI(this, this.spawn.bind(this), scale.damage, this.report)
+      (forest || dungeon) && ((player, amount) => {
+        const stats = (forest?.players ?? dungeon!.state.stats)[player.number - 1]!
+        stats.damage += amount
+      }), collision)
+      this.enemyAI = new EnemyAI(this, this.spawn.bind(this),
+        dungeon ? enemy => dungeon.enemyDamage(enemy) : scale.damage, this.report, collision)
     }
 
     this.navigation = new Navigation()
@@ -197,6 +215,8 @@ export class ArenaScene extends Phaser.Scene {
     if (this.phase === 'playing') this.blocked.clear()
     else this.blockHeldInputs()
     this.saveStatus = this.options.laboratory ? 'laboratory' : recovered ? 'recovered' : 'pending'
+    dungeon?.reveal(this.players)
+    dungeon?.camera(this.players, 0, true)
     this.drawActors(0)
     if (!recovered) this.persist()
     this.updateView()
@@ -233,10 +253,19 @@ export class ArenaScene extends Phaser.Scene {
     delta = Math.min(delta, 50)
     this.elapsed += delta
     if (this.forest) this.forest.elapsed += delta
+    const dungeon = this.dungeon
+    const previousXp = dungeon ? dungeonXp(dungeon.map, dungeon.state) : 0
+    let dungeonChanged = false
+    if (dungeon) {
+      dungeon.state.elapsed += delta
+      dungeonChanged = dungeon.beforeCombat(this.players, commands, this.elapsed)
+      if (dungeonChanged) this.refreshDungeonEnemies(dungeon)
+      dungeon.camera(this.players, delta)
+    }
     for (const [index, player] of this.players.entries()) {
       const command = commands[index]
       player.move(command ?? { x: 0, y: 0, basic: false, special: false, interact: false }, delta, this.elapsed)
-      if (this.forest && player.alive && this.elapsed - Math.max(0, player.hurtAt) >= FOREST.recoveryDelay) {
+      if ((this.forest || dungeon) && player.alive && this.elapsed - Math.max(0, player.hurtAt) >= FOREST.recoveryDelay) {
         player.life = Math.min(player.maxLife, player.life + player.maxLife * FOREST.recoveryPerSecond * delta / 1000)
       }
       if (!command || (command.interact && this.modern)) continue
@@ -258,6 +287,10 @@ export class ArenaScene extends Phaser.Scene {
       this.skills.update([...this.enemies, ...this.enemyAI.reinforcements], this.elapsed, delta)
       this.enemyAI.update(this.ordinaryEnemies, activePlayers, this.skills.companions, this.elapsed, delta)
       this.guardian?.update(activePlayers, this.skills.companions, this.elapsed, delta)
+      if (dungeon?.afterCombat(activePlayers, this.skills.companions, this.elapsed, delta)) {
+        this.refreshDungeonEnemies(dungeon)
+        dungeonChanged = true
+      }
       this.updateRevives(commands, delta)
     } else {
       this.navigation.update(activePlayers.map(player => player.position))
@@ -270,6 +303,12 @@ export class ArenaScene extends Phaser.Scene {
       }
     }
 
+    if (dungeon && dungeonChanged) {
+      const gained = dungeonXp(dungeon.map, dungeon.state) - previousXp
+      if (gained > 0) this.awardExperience(gained)
+      this.nextSave = this.elapsed
+      this.nextView = this.elapsed
+    }
     const result = this.result()
     if (this.collectExperience(result === 'victory')) void this.persist()
     if (result) {
@@ -301,6 +340,11 @@ export class ArenaScene extends Phaser.Scene {
     }
 
     this.drawActors(visualDelta)
+  }
+
+  private refreshDungeonEnemies(dungeon: Dungeon): void {
+    this.enemies = dungeon.enemies
+    this.ordinaryEnemies = dungeon.ordinaryEnemies
   }
 
   private collectExperience(victory: boolean): boolean {
@@ -345,6 +389,7 @@ export class ArenaScene extends Phaser.Scene {
 
   private result(): 'victory' | 'defeat' | undefined {
     const wiped = this.players.every(player => !player.alive)
+    if (this.dungeon) return this.dungeon.won ? 'victory' : wiped ? 'defeat' : undefined
     if (this.forest && wiped && this.forest.wave < FOREST_ENCOUNTERS[this.forest.encounter]!.waves.length - 1) return 'defeat'
     if (this.enemies.every(enemy => !enemy.alive)) return 'victory'
     if (wiped) return 'defeat'
@@ -382,6 +427,7 @@ export class ArenaScene extends Phaser.Scene {
   private updateView(): void {
     this.show({
       phase: this.phase,
+      dungeon: this.dungeon?.view(this.players, this.elapsed, this.phase === 'victory'),
       forest: this.forest && {
         encounter: this.forest.encounter,
         wave: this.forest.wave,
@@ -409,20 +455,22 @@ export class ArenaScene extends Phaser.Scene {
 
   persist(): Promise<boolean> {
     if (this.options.laboratory) return Promise.resolve(true)
-    if (this.forest && this.nextRound) return this.nextSnapshot ?? Promise.resolve(false)
+    if ((this.forest && this.nextRound) || this.nextDungeon) return this.nextSnapshot ?? Promise.resolve(false)
     if (this.players.length !== this.options.characters.length) return Promise.resolve(false)
-    const round: RoundState = {
+    const dungeon = this.dungeon?.snapshot(this.players)
+    const round: RoundState | undefined = dungeon ? undefined : {
       version: this.modern ? 2 : 1,
       ...(this.rewards ? { rewards: { ...this.rewards, foes: [...this.rewards.foes] } } : {}),
       players: this.players.map(player => player.snapshot()),
       enemies: this.enemies.map(enemy => enemy.snapshot()),
     }
     const forest = this.forest && structuredClone(this.forest)
-    const snapshot = JSON.stringify(forest ? { round, forest } : round)
+    const snapshot = JSON.stringify(dungeon ?? (forest ? { round, forest } : round))
     if (snapshot === this.lastSave && this.nextSnapshot) return this.nextSnapshot
     this.lastSave = snapshot
     const generation = this.generation
-    this.nextSnapshot = this.options.save(round, forest).then(saved => {
+    const save = dungeon ? this.options.dungeon!.save(dungeon) : this.options.save(round!, forest)
+    this.nextSnapshot = save.then(saved => {
       if (this.generation === generation && this.lastSave === snapshot) {
         this.saveStatus = saved ? 'saved' : 'unavailable'
         if (!saved) this.lastSave = undefined
@@ -457,12 +505,14 @@ export class ArenaScene extends Phaser.Scene {
 
   private spawn(position: Point, ally: boolean, life: number = COMBAT.ally.life, color?: number): Enemy | undefined {
     const offsets = [[0, 0], [30, 0], [-30, 0], [0, 30], [0, -30]] as const
+    const map = this.dungeon?.collision ?? ARENA_COLLISION
     const point = offsets.map(([x, y]) => ({ x: position.x + x, y: position.y + y }))
-      .find(point => canOccupy(point, ENEMY_RADIUS) && clearPath(position, point))
+      .find(point => canOccupy(point, ENEMY_RADIUS, map) && clearPath(position, point, 0, map))
     if (!point) return
+    const lifeScale = this.dungeon?.reinforcementLife() ?? (this.forest ? forestScale(this.forest.encounter, this.players.length).life :
+      cooperativeScale(this.players.length).life)
     const actor = new Enemy(this, { ...point, life: ENEMY_LIFE, archetype: 'basic' },
-      ally ? life / ENEMIES.basic.life : this.forest ? forestScale(this.forest.encounter, this.players.length).life :
-        cooperativeScale(this.players.length).life, ally, color)
+      ally ? life / ENEMIES.basic.life : lifeScale, ally, color, undefined, map)
     actor.collider = this.physics.add.collider(actor.sprite, this.walls!)
     return actor
   }
@@ -475,7 +525,7 @@ export class ArenaScene extends Phaser.Scene {
       const previous = this.revives.get(fallen)
       const eligible = (rescuer: Player, index: number) => !used.has(rescuer) && rescuer.alive &&
         commands[index]?.interact && !commands[index]?.x && !commands[index]?.y &&
-        distance(fallen.position, rescuer.position) <= COMBAT.reviveRange && clearPath(fallen.position, rescuer.position)
+        distance(fallen.position, rescuer.position) <= COMBAT.reviveRange && clearPath(fallen.position, rescuer.position, 0, this.dungeon?.collision)
       const rescuer = previous && eligible(previous.rescuer, this.players.indexOf(previous.rescuer))
         ? previous.rescuer : this.players.find(eligible)
       if (!rescuer || previous?.rescuer === rescuer && rescuer.hurtAt >= previous.started) {
@@ -490,7 +540,8 @@ export class ArenaScene extends Phaser.Scene {
       this.revives.set(fallen, current)
       if (current.progress >= COMBAT.reviveMs) {
         fallen.revive(time)
-        if (this.forest) this.forest.players[rescuer.number - 1]!.revives++
+        const stats = this.forest?.players ?? this.dungeon?.state.stats
+        if (stats) stats[rescuer.number - 1]!.revives++
         this.revives.delete(fallen)
         this.report(`Jugador ${fallen.number} resucitado`)
         this.nextSave = time
@@ -518,6 +569,15 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   restartRound(): void {
+    const dungeon = this.dungeon
+    if (dungeon) {
+      if (this.nextDungeon) return
+      this.nextDungeon = this.phase === 'victory'
+        ? startDungeon(dungeon.map, this.players.length, crypto.randomUUID())
+        : retryDungeon(dungeon.map, dungeon.snapshot(this.players))
+      this.scene.restart()
+      return
+    }
     const forest = this.forest
     if (forest) {
       if (this.nextRound) return

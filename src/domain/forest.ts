@@ -1,14 +1,8 @@
 import { FOREST, FOREST_BOSSES, FOREST_ENCOUNTERS, FOREST_PARTY_SPAWNS, FOREST_SPAWNS } from '../content/forest.ts'
 import { ENEMY_LIFE, MAX_LIFE, MAX_MANA } from '../game/arena.ts'
 import type { RoundState } from '../game/save.ts'
+import { adventureScale, type CombatStats } from './combat.ts'
 import { isRecord } from '../storage.ts'
-
-export interface ForestPlayerStats {
-  damage: number
-  received: number
-  downs: number
-  revives: number
-}
 
 export interface ForestState {
   run: string
@@ -16,7 +10,7 @@ export interface ForestState {
   wave: number
   cleared: boolean
   elapsed: number
-  players: ForestPlayerStats[]
+  players: CombatStats[]
 }
 
 export function startForest(count: number, run: string): ForestState {
@@ -28,9 +22,7 @@ export function startForest(count: number, run: string): ForestState {
 
 export function forestScale(encounter: number, count: number) {
   const { life, damage } = FOREST_ENCOUNTERS[encounter]!
-  // Most waves add enemies in co-op, so avoid multiplying per-enemy health twice.
-  return { life: life * [1, 1.48, 1.88][count - 1]!, damage: damage * [1, 1.10, 1.18][count - 1]!,
-    bossLife: [1, 1.85, 2.64][count - 1]! }
+  return adventureScale(life, damage, count)
 }
 
 export function forestRound(state: ForestState, players?: RoundState['players']): RoundState {
@@ -69,7 +61,7 @@ export function parseForest(value: unknown, round: RoundState): ForestState | un
       !validNumber(wave, FOREST_ENCOUNTERS[encounter]!.waves.length - 1) || !Number.isInteger(wave) ||
       typeof cleared !== 'boolean' || !validNumber(elapsed, Number.MAX_SAFE_INTEGER) ||
       !Array.isArray(players) || players.length !== round.players.length) return
-  const stats: ForestPlayerStats[] = []
+  const stats: CombatStats[] = []
   for (const player of players) {
     if (!isRecord(player) || !validNumber(player.damage, Number.MAX_SAFE_INTEGER) ||
         !validNumber(player.received, Number.MAX_SAFE_INTEGER) ||

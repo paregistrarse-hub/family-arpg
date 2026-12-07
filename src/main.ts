@@ -41,6 +41,7 @@ function show(screen: 'home' | 'profiles' | 'party' | 'saves' | 'arena', ids?: s
   announce('')
   if (screen === 'home') {
     find('#open-legacy').hidden = saves.data.legacyRound === undefined
+    find('#resume-dungeon').hidden = !saves.data.dungeons?.length
     const resume = find('#resume-party')
     resume.hidden = saves.data.arenas.length === 0
     resume.textContent = saves.data.arenas[0]?.forest ? 'Continuar Bosque encantado' : 'Continuar partida'
@@ -93,6 +94,7 @@ find('#open-profiles').addEventListener('click', () => show('profiles'))
 find('#party-profiles').addEventListener('click', () => show('profiles'))
 find('#open-saves').addEventListener('click', () => show('saves'))
 find('#open-legacy').addEventListener('click', () => enterArena())
+find('#resume-dungeon').addEventListener('click', () => show('party', saves.data.dungeons?.[0]?.characters, 'dungeon'))
 find('#resume-party').addEventListener('click', () => {
   const checkpoint = saves.data.arenas[0]
   show('party', checkpoint?.characters, checkpoint?.forest ? 'forest' : undefined)
