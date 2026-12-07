@@ -94,3 +94,10 @@ Los atributos se muestran con base 10. Los bonos efectivos son `floor((nivel −
 | Probabilidad de crítico | +0,4 puntos porcentuales | 48 % |
 
 Vida y maná se redondean. Furia de acero suma 12 puntos porcentuales de mitigación mientras dura. Fortaleza reduce otro 10 % del daño resultante. La recarga efectiva es la recarga base multiplicada por uno menos la reducción de Agilidad. Los elementos con varios impactos comparten una ejecución a efectos de maná y Astucia. Consulta el [catálogo de habilidades](SKILLS.md) para el detalle de costes, daño, velocidades, duraciones y efectos secundarios.
+
+
+## Bosque encantado v0.4.2 Alpha
+
+Cada participante recibe 110, 165, 220, 375 y 285 XP al completar los cinco encuentros, más 230 XP por ganar la aventura. Una primera vuelta completa suma 1.385 XP. El equipo llega al nivel 5 tras la Araña gigante y al nivel 6 tras la victoria si empezó en nivel 1 con 0 XP. Los enemigos temporales y las oleadas intermedias no otorgan XP propia. Los aliados en pie recuperan el 62 % de vida y el 42 % de maná máximos entre oleadas. El equipo se recupera por completo al iniciar el siguiente encuentro. Durante el Bosque, los aliados en pie recuperan además un 7 % de vida máxima por segundo tras 1,75 s sin recibir daño.
+
+Las oleadas normales añaden un arquetipo por participante adicional. La vida por enemigo usa un factor cooperativo de 1/1,48/1,88 y el daño 1/1,10/1,18, sobre los multiplicadores propios del encuentro. La vida de jefes usa 1/1,85/2,64. Las pruebas y las limitaciones de duración se registran en [Bosque Alpha](BOSQUE_ALPHA.md).

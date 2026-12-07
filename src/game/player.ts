@@ -35,6 +35,7 @@ export class Player {
   constructor(scene: Phaser.Scene, initial: RoundState['players'][number],
     readonly color: number, readonly number: number, private character?: Character,
     readonly signal: (event: PlayerSignal) => void = () => {},
+    private onHurt?: (amount: number, fell: boolean) => void,
   ) {
     this.sprite = scene.add.circle(initial.x, initial.y, PLAYER_RADIUS, color).setVisible(false)
     scene.physics.add.existing(this.sprite)
@@ -103,6 +104,7 @@ export class Player {
       this.body.enable = false
     }
     this.signal({ kind: this.alive ? 'hurt' : 'fall' })
+    this.onHurt?.(amount, !this.alive)
     return amount
   }
 

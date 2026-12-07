@@ -1,6 +1,6 @@
-# Wildverse · v0.4.1
+# Wildverse · v0.4.2 Alpha
 
-ARPG familiar para 1–3 jugadores en pantalla compartida. Crea tus perfiles y personajes, elige quién juega con cada dispositivo y entra en la arena. Wildverse usa Phaser 3, TypeScript y Vite. El sitio funciona en el navegador sin backend.
+ARPG familiar para 1–3 jugadores en pantalla compartida. Crea tus perfiles y personajes, elige quién juega con cada dispositivo y entra en el Bosque encantado o en la arena. Wildverse usa Phaser 3, TypeScript y Vite. El sitio funciona en el navegador sin backend.
 
 [Jugar en GitHub Pages](https://paregistrarse-hub.github.io/family-arpg/)
 
@@ -19,7 +19,7 @@ Abre la URL que imprime Vite. Para probar los archivos de producción, ejecuta `
 
 1. En **Perfiles y personajes**, crea un perfil y hasta ocho personajes con nombre, especie, clase y color. Tigre, mono, panda y dragón se pueden combinar con cualquiera de las cuatro clases. Cada clase tiene cuatro básicos y cuatro especiales que se desbloquean en los niveles 1, 5, 20 y 40. Cada especie aporta una pasiva.
 2. En **Jugar**, elige de uno a tres participantes. Selecciona perfil, personaje y dispositivo por separado para cada jugador. Si dos jugadores quieren usar la misma combinación de especie y clase, crea dos personajes. El teclado y cada mando se asignan a un único participante.
-3. Entra en la arena. La ronda empieza con el primer movimiento o ataque. Derrotad a todos los enemigos para ganar. Podéis pausar, volver al menú y retomar la ronda con el mismo equipo. Mantened la interacción durante tres segundos cerca de un aliado caído. Si todos caen, el botón de resultado vuelve al punto de control de entrada a la arena.
+3. Elige **Bosque encantado** para la aventura de cinco encuentros o **Entrar en la arena** para la ronda libre. La ronda empieza con el primer movimiento o ataque. Derrotad a todos los enemigos para ganar. Podéis pausar, volver al menú y retomar la ronda con el mismo equipo. Mantened la interacción durante tres segundos cerca de un aliado caído. Si todos caen, el botón de resultado vuelve al punto de control de entrada a la arena.
 
 | Acción | Teclado | Mando con mapeo estándar |
 | --- | --- | --- |
@@ -32,6 +32,14 @@ Abre la URL que imprime Vite. Para probar los archivos de producción, ejecuta `
 | Cambiar una opción | Flechas en el selector | Izquierda y derecha sobre el selector |
 
 Puedes usar el **teclado en pantalla** para escribir los nombres con mando. El selector de archivos de importación usa los controles propios del navegador y del sistema. **Pantalla completa** amplía la interfaz conservando la arena compartida.
+
+### Bosque encantado
+
+La aventura Alpha se juega en pantalla compartida con uno a tres participantes. Superad la Entrada al bosque, el Sendero de las criaturas y la Emboscada del bosque para llegar al nido de la Araña gigante y al claro del Guardián. El indicador de objetivo muestra el encuentro y la oleada. Las marcas del Guardián anticipan el pisotón, el barrido de espinas y las raíces emergentes. A media vida acorta los avisos y cubre más terreno. Si esquiváis los ataques durante una breve pausa, los personajes en pie empiezan a recuperar vida.
+
+Al limpiar la última oleada aparece **Siguiente encuentro**. El equipo recupera vida y maná al avanzar. Si todos caen, **Volver al punto de control** reinicia el encuentro actual y conserva la XP acreditada. **Continuar Bosque encantado** recupera el último equipo que jugó el modo. Podéis volver al menú entre encuentros para equipar las habilidades desbloqueadas y volver a entrar por **Bosque encantado**.
+
+Tras la victoria, consultad el tiempo de combate, la XP de la aventura, el daño, las caídas y las resurrecciones del equipo y de cada participante. **Repetir aventura** vuelve a la entrada con el mismo equipo y sus niveles. El balance Alpha apunta a sesiones de 10–15 minutos. [Balance y validación](docs/BOSQUE_ALPHA.md)
 
 ### Mandos USB tipo PS3
 
@@ -70,9 +78,9 @@ El [paquete gráfico integrado](docs/ART_INTEGRATION_REPORT.md) incluye retratos
 
 ### Guardado y copias
 
-Los perfiles, personajes, calibraciones y rondas se guardan automáticamente en IndexedDB. Cada equipo ordenado tiene su propia ronda. **Continuar partida** preselecciona el último equipo registrado. Si el mismo navegador conserva la ronda v0.1, **Arena del prototipo v0.1** permite continuarla con sus personajes genéricos. Los datos originales de `localStorage` permanecen disponibles. Los personajes de copias tempranas de v0.2 se convierten de lobo a tigre y de zorro a mono, conservando el resto de sus datos.
+Los perfiles, personajes, calibraciones y rondas se guardan automáticamente en IndexedDB. Cada equipo ordenado tiene un guardado independiente para la arena y otro para el Bosque. **Continuar partida** preselecciona el último equipo registrado. Si el mismo navegador conserva la ronda v0.1, **Arena del prototipo v0.1** permite continuarla con sus personajes genéricos. Los datos originales de `localStorage` permanecen disponibles. Los personajes de copias tempranas de v0.2 se convierten de lobo a tigre y de zorro a mono, conservando el resto de sus datos.
 
-En **Copias de partidas**, puedes exportar JSON y revisar una copia antes de restaurarla. Restaurar una copia v0.2, v0.3 o v0.4 reemplaza el guardado activo. La v0.4 añade puntos disponibles y registro de recompensas por encuentro, y migra los datos anteriores al cargarlos. Puedes descargar el estado anterior desde **Exportar copia anterior a la importación**. Las rondas de v0.2 mantienen las posiciones y proporciones de vida y maná al reanudarse en la arena actual. Una ronda JSON de v0.1 se restaura en la arena del prototipo. Conserva una exportación antes de borrar los datos del navegador o cambiar de origen.
+En **Copias de partidas**, puedes exportar JSON y revisar una copia antes de restaurarla. Restaurar una copia compatible reemplaza el guardado activo. El esquema v5 conserva las aventuras del Bosque y sigue leyendo copias de esquema v2, v3 y v4. Puedes descargar el estado anterior desde **Exportar copia anterior a la importación**. Las rondas de v0.2 mantienen las posiciones y proporciones de vida y maná al reanudarse en la arena actual. Una ronda JSON de v0.1 se restaura en la arena del prototipo. Conserva una exportación antes de borrar los datos del navegador o cambiar de origen.
 
 Para copias de más de 4 MiB, selecciona el archivo JSON en el importador. Si otra pestaña ha escrito desde que abriste la partida, el guardado local rechaza la revisión anterior. Exporta el progreso de esa pestaña antes de recargarla si quieres conservarlo.
 

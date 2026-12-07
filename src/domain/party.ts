@@ -2,6 +2,8 @@ import type { Character, DevicePreference } from './roster.ts'
 
 export type Device = { kind: 'keyboard' } | { kind: 'pad'; index: number; fingerprint: string }
 
+export type GameMode = 'arena' | 'forest' | 'laboratory'
+
 export interface Participant {
   character: Character
   device: Device

@@ -53,7 +53,8 @@ export class Skills {
 
   constructor(private scene: Phaser.Scene, private spawn: (near: Point, ally: boolean, life?: number, color?: number) => Enemy | undefined,
     private report: (event: string) => void, private forceCritical: () => boolean,
-    private canLand: (player: Player, at: Point) => boolean, private resources?: CharacterResources) {}
+    private canLand: (player: Player, at: Point) => boolean, private resources?: CharacterResources,
+    private onDamage?: (player: Player, amount: number) => void) {}
 
   get activeEntities(): number {
     return this.projectiles.length + this.areas.length + this.companions.length
@@ -267,6 +268,7 @@ export class Skills {
     const ratio = enemy.life / enemy.maxLife
     const damage = outgoingDamage(cast.damage * factor, player.species, cast.kind, ratio, critical)
     const dealt = enemy.hit(damage, time)
+    this.onDamage?.(player, dealt)
     if (enemy.alive && skill.slow) enemy.applySlow(skill.slow.factor, time + skill.slow.duration, time)
     floatDamage(this.scene, enemy.position, dealt, critical)
     player.recoveryAt = time + COMBAT.recoveryDelay

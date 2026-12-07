@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.4.2 Alpha] — primera aventura jugable
+
+- Bosque encantado en pantalla compartida para uno a tres jugadores. Cinco encuentros de oleadas con escenarios originales de pixel art, la Araña gigante y el Guardián del bosque.
+- Tres ataques del Guardián con aviso de suelo y dos fases. El HUD muestra avance, objetivo y vida de jefe.
+- Experiencia de equipo por encuentro y victoria, puntos de control, estadísticas individuales y grupales y repetición con progresión persistente.
+- Guardado v5 con puntos de control por modo y equipo. Lee las copias v2–v4 y conserva la arena v0.1.
 ## [0.4.1] — integración gráfica de personajes
 
 - Presentación de jugadores separada de colisiones, progreso y coordenadas. Carga de spritesheets y atlas por manifiesto con respaldo mediante el retrato provisional existente.

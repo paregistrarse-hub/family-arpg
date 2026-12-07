@@ -1,0 +1,89 @@
+import type Phaser from 'phaser'
+import { GUARDIAN } from '../content/forest.ts'
+import { distance } from '../domain/combat.ts'
+import { guardianAttack, guardianHits, guardianPhase, GUARDIAN_LABELS, type GuardianAttack } from '../domain/guardian.ts'
+import { Enemy } from './enemy.ts'
+import { Navigation } from './navigation.ts'
+import type { Player } from './player.ts'
+import { floatDamage } from './skills.ts'
+
+export class Guardian {
+  private warning: Phaser.GameObjects.Graphics
+  private navigation = new Navigation()
+  private ready = 900
+  private cycle = 0
+  private intent?: { attack: GuardianAttack; ends: number; windup: number; amount: number }
+
+  constructor(private scene: Phaser.Scene, private actor: Enemy, private scale: number) {
+    this.warning = scene.add.graphics().setDepth(2)
+  }
+
+  get phase() { return guardianPhase(this.actor.life, this.actor.maxLife) }
+  get tell() { return this.intent && this.actor.alive ? GUARDIAN_LABELS[this.intent.attack.kind] : undefined }
+
+  clear(): void {
+    this.intent = undefined
+    this.warning.clear()
+  }
+
+  update(players: readonly Player[], allies: readonly Enemy[], time: number, delta: number): void {
+    if (!this.actor.alive || !players.length) {
+      this.clear()
+      return
+    }
+    this.actor.updateSlow(time)
+    const phase = this.phase
+    const index = phase - 1
+    if (this.intent) {
+      const { attack, ends, windup, amount } = this.intent
+      if (time < ends) this.draw(attack, (ends - time) / windup)
+      else {
+        this.clear()
+        for (const target of [...players, ...allies]) {
+          if (!target.alive || !guardianHits(attack, target.position)) continue
+          const dealt = target instanceof Enemy ? target.hit(amount, time) : target.hurt(amount, time)
+          floatDamage(this.scene, target.position, dealt, false, true)
+        }
+        this.ready = time + GUARDIAN.recovery[index]!
+      }
+      return
+    }
+
+    const targets = [...players].sort((a, b) => distance(a.position, this.actor.position) - distance(b.position, this.actor.position))
+    const range = distance(this.actor.position, targets[0]!.position)
+    const wantsStomp = time >= this.ready && this.cycle % 3 === 0
+    const needsToClose = wantsStomp && range > GUARDIAN.pulseRadius[index]! * 0.85 && time < this.ready + 1600
+    if (range > GUARDIAN.approachRange || needsToClose) {
+      this.navigation.update(targets.map(player => player.position))
+      this.actor.chase(targets, this.navigation, delta, GUARDIAN.speed * (phase === 2 ? 1.2 : 1))
+    } else this.actor.body.stop()
+
+    if (time >= this.ready && !needsToClose) {
+      this.actor.body.stop()
+      const attack = guardianAttack(this.cycle++, phase, this.actor.position, targets.map(player => player.position))
+      const windup = GUARDIAN.windup[index]!
+      this.intent = { attack, ends: time + windup, windup, amount: attack.damage * this.scale * (phase === 2 ? 1.18 : 1) }
+      this.draw(attack, 1)
+    }
+  }
+
+  private draw({ kind, origin, marks, radius }: GuardianAttack, remaining: number): void {
+    const color = { pulse: 0xffaa52, beam: 0xff7370, roots: 0xff88dd }[kind]
+    const g = this.warning.clear()
+    const alpha = 0.17 + (1 - remaining) * 0.23
+    if (kind === 'beam') {
+      const end = marks[0]!
+      g.lineStyle(radius * 2, color, alpha).lineBetween(origin.x, origin.y, end.x, end.y)
+      g.lineStyle(3, color, 0.97).lineBetween(origin.x, origin.y, end.x, end.y)
+      g.strokeCircle(end.x, end.y, radius)
+    } else {
+      for (const mark of marks) {
+        g.fillStyle(color, alpha).fillCircle(mark.x, mark.y, radius)
+        g.lineStyle(2, color, 0.98).strokeCircle(mark.x, mark.y, radius)
+        g.lineStyle(2, color, 0.85).strokeCircle(mark.x, mark.y, radius * Math.max(0.12, remaining))
+        if (kind === 'roots') g.lineBetween(mark.x - 12, mark.y, mark.x + 12, mark.y)
+          .lineBetween(mark.x, mark.y - 12, mark.x, mark.y + 12)
+      }
+    }
+  }
+}

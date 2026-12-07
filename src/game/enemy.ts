@@ -1,7 +1,9 @@
 import Phaser from 'phaser'
 import { ENEMIES, type EnemyId } from '../content/combat.ts'
+import type { ForestBossId } from '../content/forest.ts'
 import { distance } from '../domain/combat.ts'
 import { ENEMY_LIFE, ENEMY_RADIUS, clearPath, type Point } from './arena.ts'
+import { drawForestBoss } from './forest-art.ts'
 import type { Navigation } from './navigation.ts'
 import type { RoundState } from './save.ts'
 
@@ -55,7 +57,8 @@ export class Enemy {
   }
   collider?: Phaser.Physics.Arcade.Collider
 
-  constructor(scene: Phaser.Scene, initial: RoundState['enemies'][number], scale = 1, readonly ally = false, private tint?: number) {
+  constructor(scene: Phaser.Scene, initial: RoundState['enemies'][number], scale = 1, readonly ally = false,
+    private tint?: number, private boss?: ForestBossId) {
     this.archetype = initial.archetype
     this.maxLife = (this.definition?.life ?? ENEMY_LIFE) * scale
     this.sprite = scene.add.circle(initial.x, initial.y, ENEMY_RADIUS).setVisible(false)
@@ -106,7 +109,7 @@ export class Enemy {
   render(time: number): void {
     const { x, y } = this.position
     const color = this.alive ? (time < this.flashUntil ? 0xffffff :
-      this.ally ? (this.tint ?? 0x64f3dc) : this.definition?.color ?? 0xff8a82) : undefined
+      this.tint ?? (this.ally ? 0x64f3dc : this.definition?.color ?? 0xff8a82)) : undefined
     const slowed = this.alive && this.movementFactor < 1
     this.visual.setPosition(x, y)
     if (this.drawnLife === this.life && this.drawnColor === color && this.drawnSlowed === slowed) return
@@ -116,6 +119,11 @@ export class Enemy {
     const g = this.visual.clear()
     if (color === undefined) {
       g.lineStyle(1, 0xa6575b, 0.42).strokePoints(fallenOutline, true)
+      return
+    }
+
+    if (this.boss) {
+      drawForestBoss(g, this.boss, color)
       return
     }
 
