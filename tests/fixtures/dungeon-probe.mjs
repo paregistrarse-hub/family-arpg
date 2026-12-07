@@ -1,22 +1,28 @@
 import Phaser from 'phaser'
-import { FOREST_DUNGEON as map } from '../../src/content/maps/forest.ts'
+import { FOREST_DUNGEON } from '../../src/content/maps/forest.ts'
+import { challengeCharacter, challengeDungeon } from '../../src/domain/campaign.ts'
+import { dungeonMap } from '../../src/content/maps/index.ts'
 import { distance } from '../../src/domain/combat.ts'
 import { parseDungeon, startDungeon } from '../../src/domain/dungeon.ts'
 import { clearPath } from '../../src/game/arena.ts'
 import { ArenaScene } from '../../src/game/arena-scene.ts'
 import { Navigation } from '../../src/game/navigation.ts'
 
-export async function exerciseDungeon(party = ['warrior', 'archer']) {
-  const characters = party.map(role => ({
+export async function exerciseDungeon(party = ['warrior', 'archer'], options = {}) {
+  const selected = options.mapId ? dungeonMap(options.mapId) : FOREST_DUNGEON
+  const map = options.challenge ? challengeDungeon(selected) : selected
+  const roster = options.characters ?? party.map(role => ({
     id: role, name: role, role, species: 'panda', color: '#67edbc', skills: {}, attributes: {}, equipment: {},
     progression: { level: 1, xp: 0, points: 0 },
   }))
+  const characters = options.challenge ? roster.map(challengeCharacter) : roster
   const idle = { x: 0, y: 0, basic: false, special: false, interact: false }
   const checkpoints = new Set([0])
   const activated = new Set()
   let paths
   let view
   let saved
+  let highestBossLife = 0
   let invalid = 0
   let time = 0
   let focus
@@ -37,14 +43,17 @@ export async function exerciseDungeon(party = ['warrior', 'archer']) {
       const origin = player.position
       const collision = scene.dungeon.collision
       // The ranged characters follow the warrior through corners to stay within the shared camera.
-      const destination = index === 0 ? focus : scene.players[0].position
+      const lead = scene.players.find(member => member.alive) ?? scene.players[0]
+      const visibleEnemy = options.normal && scene.enemies.find(enemy => enemy.alive &&
+        distance(origin, enemy.position) <= player.stats.basic.range && clearPath(origin, enemy.position, 0, collision))
+      const destination = visibleEnemy?.position ?? (lead === player ? focus : lead.position)
       let target = destination
       if (!clearPath(origin, destination, 15, collision)) {
         paths[index].update([destination])
         target = paths[index].waypoint(origin) ?? destination
       }
       const close = distance(origin, destination) < 15
-      return { ...idle, x: close ? 0 : target.x - origin.x, y: close ? 0 : target.y - origin.y, basic: true }
+      return { ...idle, x: close ? 0 : target.x - origin.x, y: close ? 0 : target.y - origin.y, basic: true, special: !!options.normal }
     }),
     save: async () => { throw new Error('La mazmorra debe guardar su propia partida') },
   }, current => { view = current })
@@ -58,7 +67,15 @@ export async function exerciseDungeon(party = ['warrior', 'archer']) {
   const terrain = () => Object.keys(game.textures.list).filter(key => key.startsWith(`map-${map.id}-`))
   const bestiary = () => Object.keys(game.textures.list ?? {}).filter(key => key.startsWith('forest-enemy-')).sort()
   let destroyed = false
+  const random = Math.random
   try {
+    if (options.normal) {
+      let seed = 169
+      Math.random = () => {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+        return seed / 2 ** 32
+      }
+    }
     for (let attempt = 0; !view && attempt < 1600; attempt++) await wait()
     if (!view) throw new Error('La mazmorra no terminó de cargar')
     game.loop.sleep()
@@ -74,6 +91,8 @@ export async function exerciseDungeon(party = ['warrior', 'archer']) {
       for (const { pack, enemies } of dungeon.active) {
         if (activated.has(pack.id)) continue
         activated.add(pack.id)
+        if (pack.boss) highestBossLife = Math.max(highestBossLife, enemies[0].maxLife)
+        if (options.normal) continue
         // Keep real activation and damage. Shorten fights so the test focuses on the physical route.
         for (const enemy of enemies) {
           enemy.body.reset(warrior.position.x, warrior.position.y)
@@ -87,7 +106,7 @@ export async function exerciseDungeon(party = ['warrior', 'archer']) {
     }
     await scene.persist()
     const finalTerrain = terrain()
-    const result = { phase: view.phase, checkpoints: [...checkpoints], packs: [...activated],
+    const result = { phase: view.phase, snapshot: saved, characters: scene.players.map(player => player.loadout), highestBossLife, checkpoints: [...checkpoints], packs: [...activated],
       visited: saved.seen.length, invalid, xp: view.dungeon.xp, maxScroll,
       finalPosition: { ...scene.players[0].position }, goal: view.dungeon.goal, cleared: saved.cleared,
       party: scene.players.map(player => ({ x: player.position.x, level: player.progression.level })),
@@ -106,6 +125,7 @@ export async function exerciseDungeon(party = ['warrior', 'archer']) {
     destroyed = true
     return { ...result, terrainAfterShutdown, bestiaryAfterDestroy: bestiary() }
   } finally {
+    Math.random = random
     if (!destroyed) {
       game.destroy(true)
       tick()

@@ -1,3 +1,5 @@
+import { FOREST_DUNGEON } from './content/maps/forest.ts'
+import { campaignUnlocked, challengeUnlocked, type DungeonRoute } from './domain/campaign.ts'
 import { ArenaRuntime } from './game/runtime.ts'
 import { Controls } from './input/controls.ts'
 import { SaveSession } from './persistence/repository.ts'
@@ -25,6 +27,7 @@ const home = find('#open-party')
 let returning = false
 let villageParty: Participant[] = []
 let inForest = false
+let selectedRoute: DungeonRoute | undefined
 const returnDialog = find<HTMLDialogElement>('#return-village-dialog')
 const pauseVillage = find('#pause-village')
 const returnStatus = find('#village-return-status')
@@ -40,13 +43,20 @@ const party = setupParty(controls, saves, (participants, mode) => enterArena(par
   villageParty = participants
   show('village')
 }, inventory)
-const village = setupVillage(saves, inventory, fresh => {
+const village = setupVillage(saves, inventory, enterForest, () => show('party', villageParty.map(({ character }) => character.id)))
+
+function enterForest(route: DungeonRoute): void {
   const members = villageParty.flatMap(({ character, device }) => {
     const current = characterById(saves.data.profiles, character.id)
     return current ? [{ character: current, device }] : []
   })
-  if (members.length === villageParty.length && members.length) enterArena(members, 'dungeon', fresh)
-}, () => show('party', villageParty.map(({ character }) => character.id)))
+  const ids = members.map(({ character }) => character.id)
+  if (members.length !== villageParty.length || !members.length) return
+  const allowed = route.star ? challengeUnlocked(saves.data.profiles, ids, route.star) : campaignUnlocked(saves.data.profiles, ids, route.mapId)
+  if (!allowed) return
+  selectedRoute = route
+  enterArena(members, 'dungeon', route)
+}
 const pauseInventory = find<HTMLButtonElement>('#pause-inventory')
 pauseInventory.addEventListener('click', () => inventory(arena.inventoryCharacters, pauseInventory))
 
@@ -71,13 +81,13 @@ function show(screen: 'home' | 'profiles' | 'party' | 'village' | 'saves' | 'are
     profiles.render()
     profiles.focus()
   } else if (screen === 'party') party.show(ids, resumeMode)
-  else if (screen === 'village') village.show(villageParty.map(({ character }) => character.id))
+  else if (screen === 'village') village.show(villageParty.map(({ character }) => character.id), selectedRoute)
   else if (screen === 'saves') find('#export-save').focus()
 }
 
-function enterArena(participants?: Participant[], mode: GameMode = 'arena', fresh = false): void {
+function enterArena(participants?: Participant[], mode: GameMode = 'arena', route?: DungeonRoute): void {
   if (returning || arena.active) return
-  if (participants && mode !== 'laboratory') {
+  if (participants && mode !== 'laboratory' && !route?.star) {
     const preferences = new Map<string, DevicePreference>(participants.map(({ character, device }) => [
       character.id, device.kind === 'keyboard' ? device : { kind: 'pad', fingerprint: device.fingerprint },
     ]))
@@ -93,7 +103,7 @@ function enterArena(participants?: Participant[], mode: GameMode = 'arena', fres
   inForest = mode === 'dungeon'
   find('#play-again').hidden = true
   show('arena')
-  arena.start(participants, mode, fresh)
+  arena.start(participants, mode, route)
 }
 
 function openPause(): void {
@@ -106,7 +116,7 @@ function openPause(): void {
   find('button', pause).focus()
 }
 
-async function stopArena(screen: 'home' | 'party' | 'village'): Promise<void> {
+async function stopArena(screen: 'home' | 'party' | 'village', next?: string): Promise<void> {
   if (returning) return
   returning = true
   const stopped = await arena.stop(screen === 'village')
@@ -119,16 +129,22 @@ async function stopArena(screen: 'home' | 'party' | 'village'): Promise<void> {
     return
   }
   pause.close()
+  if (next) selectedRoute = { mapId: next }
   show(screen)
   returning = false
+  if (next) enterForest({ mapId: next })
 }
 
-home.addEventListener('click', () => show('party'))
+home.addEventListener('click', () => { selectedRoute = undefined; show('party') })
 find('#open-profiles').addEventListener('click', () => show('profiles'))
 find('#party-profiles').addEventListener('click', () => show('profiles'))
 find('#open-saves').addEventListener('click', () => show('saves'))
 find('#open-legacy').addEventListener('click', () => enterArena())
-find('#resume-dungeon').addEventListener('click', () => show('party', saves.data.dungeons?.[0]?.characters, 'dungeon'))
+find('#resume-dungeon').addEventListener('click', () => {
+  const checkpoint = saves.data.dungeons?.[0]
+  selectedRoute = { mapId: checkpoint?.dungeon.mapId ?? FOREST_DUNGEON.id }
+  show('party', checkpoint?.characters, 'dungeon')
+})
 find('#resume-party').addEventListener('click', () => {
   const checkpoint = saves.data.arenas[0]
   show('party', checkpoint?.characters, checkpoint?.forest ? 'forest' : undefined)
@@ -136,6 +152,9 @@ find('#resume-party').addEventListener('click', () => {
 for (const button of document.querySelectorAll('[data-home]')) button.addEventListener('click', () => show('home'))
 find('#pause-arena').addEventListener('click', openPause)
 pauseVillage.addEventListener('click', () => {
+  find('#village-return-description').textContent = selectedRoute?.star
+    ? 'Salir termina este intento del desafío.'
+    : 'Se guardará la expedición y podrás reanudarla desde el portal.'
   returnDialog.showModal()
   find('button', returnDialog).focus()
 })
@@ -152,6 +171,10 @@ find('#confirm-village-return').addEventListener('click', async () => {
   }
 })
 returnDialog.addEventListener('cancel', event => { if (returning) event.preventDefault() })
+find('#victory-next').addEventListener('click', () => {
+  const next = arena.nextMapId
+  if (next) void stopArena('village', next)
+})
 find('#victory-village').addEventListener('click', () => void stopArena('village'))
 find('#change-team').addEventListener('click', () => void stopArena('party'))
 find('#leave-arena').addEventListener('click', () => void stopArena('home'))
@@ -163,7 +186,7 @@ pause.addEventListener('close', () => {
 })
 setupDiagnostics(controls, paused => arena.pause(paused))
 
-setupNavigation(controls, () => arena.active && Boolean(find('#play-again').hidden),
+setupNavigation(controls, () => arena.active && !['victory', 'defeat', 'checkpoint'].includes(find('#arena-message').dataset.phase ?? ''),
   () => {
     if (arena.active) openPause()
     else if (!find('#village-screen').hidden) show('party', villageParty.map(({ character }) => character.id))

@@ -1,11 +1,14 @@
+import { challengePassed } from '../src/domain/campaign.ts'
 import { strict as assert } from 'node:assert'
 import { after, before, test } from 'node:test'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
 import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
+import { FOREST_PHASES } from '../src/content/forest-campaign.ts'
+import { dungeonMap } from '../src/content/maps/index.ts'
 import { FOREST_DUNGEON } from '../src/content/maps/forest.ts'
-import { dungeonParty, startDungeon } from '../src/domain/dungeon.ts'
+import { dungeonParty, packArchetypes, startDungeon } from '../src/domain/dungeon.ts'
 import { FOREST_BOSSES, FOREST_ENCOUNTERS } from '../src/content/forest.ts'
 import { forestRound, forestXp, startForest } from '../src/domain/forest.ts'
 import { rollLoot } from '../src/domain/loot.ts'
@@ -282,7 +285,7 @@ test('exporta JSON, valida y restaura una copia y recupera la versión anterior 
     const { readFile } = await import('node:fs/promises')
     const exported = JSON.parse(await readFile(await download.path(), 'utf8'))
     assert.equal(exported.profiles[0].characters[0].name, 'Luz')
-    assert.equal(exported.version, 8)
+    assert.equal(exported.version, 9)
     assert.equal(exported.profiles[0].characters[0].species, 'dragon')
 
     await page.locator('#import-save').click()
@@ -1176,6 +1179,7 @@ test('la mazmorra desplaza cámara y minimapa, activa al explorar y restaura un 
     await page.locator('#enter-village').focus()
     await page.keyboard.press('Enter')
     await page.locator('#village-screen').waitFor()
+    await page.locator('#forest-phase').selectOption(FOREST_DUNGEON.id)
     await page.locator('#enter-dungeon').focus()
     await page.keyboard.press('Enter')
     await page.getByText('Listos para explorar', { exact: true }).waitFor()
@@ -1372,7 +1376,7 @@ test('una aventura de nivel 1 da botín real y permite comparar, equipar, combat
     await page.locator('#apply-import').click()
     await page.locator('#menu-notice').getByText('Copia restaurada.').waitFor()
     const migrated = await saved(page)
-    assert.equal(migrated.version, 8)
+    assert.equal(migrated.version, 9)
     assert.equal(migrated.profiles[0].characters[0].legacyEquipment.helmet, 'referencia-v06')
     await page.keyboard.press('Escape')
     await page.locator('#open-party').click()
@@ -1382,6 +1386,7 @@ test('una aventura de nivel 1 da botín real y permite comparar, equipar, combat
     await page.keyboard.press('Escape')
     await page.waitForFunction(() => document.activeElement?.textContent === 'Inventario')
     await page.locator('#enter-village').click()
+    await page.locator('#forest-phase').selectOption(FOREST_DUNGEON.id)
     await page.locator('#enter-dungeon').click()
     await page.getByText('Listos para explorar', { exact: true }).waitFor()
 
@@ -1452,6 +1457,7 @@ test('una aventura de nivel 1 da botín real y permite comparar, equipar, combat
     await page.reload()
     await page.locator('#resume-dungeon').click()
     await page.locator('#enter-village').click()
+    await page.locator('#forest-phase').selectOption(FOREST_DUNGEON.id)
     await page.locator('#enter-dungeon').click()
     await page.getByText('Listos para explorar', { exact: true }).waitFor()
     assert.deepEqual((await saved(page)).profiles[0].characters[0].equipment, equipped.equipment)
@@ -1485,6 +1491,7 @@ for (const size of [2, 3]) test(`${size} participantes reciben botín de cofre i
     await page.reload()
     await page.locator('#resume-dungeon').click()
     await page.locator('#enter-village').click()
+    await page.locator('#forest-phase').selectOption(FOREST_DUNGEON.id)
     await page.locator('#enter-dungeon').click()
     await page.getByText('Listos para explorar', { exact: true }).waitFor()
     await page.keyboard.press('e', { delay: 120 })
@@ -1640,6 +1647,8 @@ test('Aldea del Umbral: portal, botín, regreso, comercio, herrero y reanudació
     const hub = page.locator('#village-screen')
     await hub.waitFor()
     assert.equal(await page.evaluate(() => document.activeElement?.id), 'enter-dungeon')
+    await page.locator('#forest-phase').selectOption(FOREST_DUNGEON.id)
+    await page.locator('#enter-dungeon').focus()
     await hub.getByText('100 oro').waitFor()
     const output = process.env.WILDVERSE_VISUAL_OUT
     if (output) {
@@ -1793,5 +1802,134 @@ test('la victoria permite regresar a la aldea y otra expedición conserva el bot
     assert.deepEqual(next.dungeons[0].loot[0].item, loot.item)
     assert.deepEqual(next.dungeons[0].loot[0].position, FOREST_DUNGEON.zones[0].checkpoint)
     assert.equal(next.profiles[0].characters[0].gold, 25)
+  })
+})
+
+test('la campaña recorre sus cinco mapas y prueba un jefe Veterano con un trío', async () => {
+  const { createServer } = await import('vite')
+  const fixture = await createServer({ server: { host: '127.0.0.1', port: 0 } })
+  let page
+  try {
+    await fixture.listen()
+    const blank = fixture.resolvedUrls.local[0] + 'campaign-probe.html'
+    page = await browser.newPage()
+    await page.route(blank, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
+    await page.goto(blank)
+    const roster = ['warrior', 'archer', 'summoner']
+    const times = []
+    let adventurerBoss
+    let characters
+    for (const [mapId, normal] of [['bosque-fase-1', true], ['bosque-fase-2', true], ['bosque-fase-3', true],
+      ['bosque-fase-4', true], ['bosque-fase-5', true], ['bosque-fase-4-veteran', true]]) {
+      const result = await page.evaluate(async ({ roster, mapId, normal, characters }) =>
+        (await import('/tests/fixtures/dungeon-probe.mjs')).exerciseDungeon(roster, { mapId, normal, characters }), { roster, mapId, normal, characters })
+      if (normal) characters = result.characters
+      times.push([mapId, Math.round(result.snapshot.elapsed / 1000)])
+      assert.equal(result.phase, 'victory', JSON.stringify({ mapId, normal, phase: result.phase, cleared: result.cleared,
+        checkpoints: result.checkpoints, finalPosition: result.finalPosition, stats: result.snapshot.stats }))
+      assert.deepEqual(result.checkpoints, [0, 1, 2])
+      assert.equal(result.invalid, 0)
+      assert.ok(result.snapshot.stats.some(stats => stats.damage > 0))
+      if (mapId === 'bosque-fase-4') adventurerBoss = result.highestBossLife
+      if (mapId === 'bosque-fase-4-veteran') assert.ok(Math.abs(result.highestBossLife - adventurerBoss * 1.25) < 1e-8)
+    }
+    const challenge = await page.evaluate(async roster => (await import('/tests/fixtures/dungeon-probe.mjs'))
+      .exerciseDungeon(roster, { mapId: 'bosque-fase-2-heroic', normal: true, challenge: true }), roster)
+    assert.equal(challenge.phase, 'victory')
+    assert.equal(challenge.xp, 0)
+    assert.ok(challengePassed('contrarreloj', dungeonMap('bosque-fase-2-heroic'), challenge.snapshot))
+    times.push(['contrarreloj', Math.round(challenge.snapshot.elapsed / 1000)])
+    console.log('Tiempo activo automatizado por fase en segundos', JSON.stringify(times))
+  } finally {
+    await page?.close()
+    await fixture.close()
+  }
+})
+
+test('portal de campaña con tres dispositivos, victoria real, fase siguiente y vuelta a la aldea', async () => {
+  await scenario(async page => {
+    await page.locator('#open-profiles').click()
+    await createProfile(page, 'Exploradores')
+    await createCharacter(page, 'Forja', 'panda', 'warrior')
+    await createCharacter(page, 'Viento', 'monkey', 'archer')
+    await createCharacter(page, 'Luz', 'tiger', 'mage')
+    const data = await saved(page)
+    const members = data.profiles[0].characters
+    const map = dungeonMap(FOREST_PHASES[0].id)
+    const room = map.zones.at(-1)
+    const last = map.encounters.find(pack => pack.id === room.required.at(-1))
+    const snapshot = startDungeon(map, 3, 'portal-campana')
+    snapshot.checkpoint = 2
+    snapshot.players = dungeonParty(last.position, 3).map(player => ({ ...player, x: player.x - 42 }))
+    snapshot.cleared = map.zones.flatMap(zone => zone.required).filter(id => id !== last.id)
+    snapshot.active = [{ id: last.id, enemies: packArchetypes(last, 3).map(archetype =>
+      ({ ...last.position, archetype, life: 1 })) }]
+    data.dungeons = [{ characters: members.map(member => member.id), dungeon: snapshot }]
+    await overwriteSave(page, data)
+    await page.reload()
+    await page.locator('#resume-dungeon').click()
+    await page.locator('#enter-village').focus()
+    await pressPad(page, 0, 0)
+    const village = page.locator('#village-screen')
+    await village.waitFor()
+    const phase = village.locator('#forest-phase')
+    const difficulty = village.locator('#forest-difficulty')
+    const portal = village.locator('#enter-dungeon')
+    await phase.focus()
+    await pressPad(page, 1, 15)
+    assert.equal(await phase.inputValue(), FOREST_PHASES[1].id)
+    assert.ok(await portal.isDisabled())
+    await phase.selectOption(FOREST_PHASES[0].id)
+    await difficulty.selectOption('veteran')
+    assert.ok(await portal.isDisabled())
+    await difficulty.selectOption('adventurer')
+    const output = process.env.WILDVERSE_VISUAL_OUT
+    if (output) {
+      await mkdir(output, { recursive: true })
+      await village.screenshot({ path: join(output, 'portal-campana.png'), animations: 'disabled' })
+    }
+    await portal.focus()
+    await pressPad(page, 1, 0)
+    await page.getByText('Listos para explorar', { exact: true }).waitFor()
+    if (output) await page.locator('.stage').screenshot({ path: join(output, 'fase-bosque.png'), animations: 'disabled' })
+    await page.keyboard.down('j')
+    await page.locator('#victory-next').waitFor()
+    await page.keyboard.up('j')
+    assert.deepEqual((await saved(page)).profiles[0].forestVictories, [map.id])
+    await page.locator('#victory-next').focus()
+    await pressPad(page, 0, 0)
+    await page.getByText('Listos para explorar', { exact: true }).waitFor()
+    assert.equal(await page.locator('#arena-title').textContent(), dungeonMap(FOREST_PHASES[1].id).name)
+    await page.keyboard.press('Escape')
+    await page.locator('#pause-village').click()
+    await page.locator('#confirm-village-return').click()
+    await village.waitFor()
+    assert.equal(await phase.inputValue(), FOREST_PHASES[1].id)
+    const completed = await saved(page)
+    assert.ok(completed.dungeons.find(entry => entry.dungeon.mapId === map.id).loot.length > 0)
+    await phase.selectOption(map.id)
+    await portal.click()
+    await page.locator('#repeat-campaign-dialog').getByRole('button', { name: 'Cancelar' }).click()
+    await village.waitFor()
+    assert.deepEqual(await saved(page), completed)
+
+    const mastered = await saved(page)
+    mastered.profiles[0].forestVictories = FOREST_PHASES.map(phase => phase.id)
+    await overwriteSave(page, mastered)
+    await page.reload()
+    await page.locator('#resume-dungeon').click()
+    await page.locator('#enter-village').click()
+    await phase.selectOption('contrarreloj')
+    assert.ok(await portal.isEnabled())
+    await portal.click()
+    await page.getByText('Listos para explorar', { exact: true }).waitFor()
+    await page.locator('#challenge-status').getByText(/5:00/).waitFor()
+    await page.keyboard.press('d', { delay: 400 })
+    await page.keyboard.press('Escape')
+    assert.ok(await page.locator('#pause-inventory').isHidden())
+    await page.locator('#pause-village').click()
+    await page.locator('#confirm-village-return').click()
+    await village.waitFor()
+    assert.deepEqual(await saved(page), mastered)
   })
 })

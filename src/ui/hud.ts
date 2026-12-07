@@ -1,3 +1,4 @@
+import { forestMapIdentity } from '../content/forest-campaign.ts'
 import { MAX_LIFE, MAX_MANA } from '../game/arena.ts'
 import type { ArenaView, SaveStatus } from '../game/arena-scene.ts'
 import { PROGRESSION } from '../content/progression.ts'
@@ -20,7 +21,7 @@ function setText(element: HTMLElement, value: string): void {
   if (element.textContent !== value) element.textContent = value
 }
 
-export function createHud(characters: readonly (Character | undefined)[]) {
+export function createHud(characters: readonly (Character | undefined)[], challenge = false) {
   const party = find('#party')
   const template = find<HTMLTemplateElement>('#player-card')
   party.replaceChildren()
@@ -107,14 +108,14 @@ export function createHud(characters: readonly (Character | undefined)[]) {
       message.hidden = view.phase === 'playing'
       message.dataset.phase = view.phase
       const finished = view.phase === 'victory' || view.phase === 'defeat' || view.phase === 'checkpoint'
-      const justFinished = finished && playAgain.hidden
-      playAgain.hidden = !finished
-      village.hidden = !view.dungeon || view.phase !== 'victory'
-      if (justFinished && !document.querySelector('dialog[open]')) playAgain.focus({ preventScroll: true })
+      const justFinished = finished && (challenge ? village.hidden : playAgain.hidden)
+      playAgain.hidden = !finished || challenge
+      village.hidden = !view.dungeon || (challenge ? !finished : view.phase !== 'victory')
+      if (justFinished && !document.querySelector('dialog[open]')) (challenge ? village : playAgain).focus({ preventScroll: true })
       setText(playAgain, view.phase === 'checkpoint' ? 'Siguiente encuentro' :
         view.phase === 'defeat' && characters.some(Boolean) ? 'Volver al punto de control' :
         view.forest || view.dungeon ? 'Repetir aventura' : 'Volver a jugar')
-      restart.hidden = !!(view.forest || view.dungeon) && finished
+      restart.hidden = challenge || !!(view.forest || view.dungeon) && finished
       setText(restart, view.dungeon ? 'Volver al punto de control' : view.forest ? 'Reiniciar encuentro' : 'Reiniciar partida')
       if (view.forest || view.dungeon) forestHud(view)
       if (view.dungeon) {
@@ -123,11 +124,12 @@ export function createHud(characters: readonly (Character | undefined)[]) {
           setText(phaseTitle, 'Listos para explorar')
           setText(phaseText, 'Moveos por el sendero. Usad E o △ cerca de un cofre para abrirlo.')
         } else if (view.phase === 'victory') {
-          setText(phaseTitle, '¡Bosque encantado liberado!')
-          setText(phaseText, 'El Guardián ha caído.')
+          const campaign = forestMapIdentity(view.dungeon.map.id)
+          setText(phaseTitle, campaign ? '¡Fase completada!' : '¡Bosque encantado liberado!')
+          setText(phaseText, challenge ? 'Resultado del desafío de maestría' : campaign ? view.dungeon.map.name : 'El Guardián ha caído.')
         } else if (view.phase === 'defeat') {
           setText(phaseTitle, 'El equipo ha caído')
-          setText(phaseText, 'Volved al último punto de control con la experiencia y los secretos descubiertos.')
+          setText(phaseText, challenge ? 'Volved a la aldea para iniciar un nuevo desafío.' : 'Volved al último punto de control con la experiencia y los secretos descubiertos.')
         }
       } else if (view.forest) {
         if (view.phase !== 'playing') {
