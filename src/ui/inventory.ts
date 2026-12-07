@@ -1,7 +1,7 @@
 import { CLASSES, SPECIES } from '../content/characters.ts'
-import { BACKPACK_CAPACITY, DROP_RARITIES, ITEMS, RARITIES, SLOTS, SLOT_NAMES, type ItemKind, type Slot } from '../content/items.ts'
+import { BACKPACK_CAPACITY, DROP_RARITIES, GUARDIAN_SET, ITEMS, LEGENDARY, RARITIES, SLOTS, SLOT_NAMES, isLegendaryKind, type ItemKind, type Slot } from '../content/items.ts'
 import { ATTRIBUTES, ATTRIBUTE_LABELS } from '../content/progression.ts'
-import { backpack, changeInventory, characterById, itemModifiers, reasonToEquip, type InventoryAction, type Item } from '../domain/inventory.ts'
+import { backpack, changeInventory, characterById, itemModifiers, itemName, reasonToEquip, transferItem, type InventoryAction, type Item } from '../domain/inventory.ts'
 import { deriveStats } from '../domain/progression.ts'
 import type { Character } from '../domain/roster.ts'
 import { equipmentLook } from '../graphics/equipment-look.ts'
@@ -34,7 +34,7 @@ function icon(model: ItemKind, rarity?: Item['rarity']): HTMLElement {
 }
 
 function display(item: Item): string {
-  return `${ITEMS[item.kind].name} · ${RARITIES[item.rarity].name} · Niv. ${item.level}`
+  return `${itemName(item)} · ${RARITIES[item.rarity].name} · Niv. ${item.level}`
 }
 
 function detail(title: string, item?: Item): HTMLElement {
@@ -49,20 +49,23 @@ function detail(title: string, item?: Item): HTMLElement {
   const values = element('ul')
   for (const key of ATTRIBUTES) if (bonuses[key]) values.append(element('li', `+${bonuses[key]} ${ATTRIBUTE_LABELS[key]}`))
   section.append(values)
+  if (item.rarity === 'legendary' && isLegendaryKind(item.kind)) {
+    section.append(element('p', LEGENDARY[item.kind].description))
+  }
   return section
 }
 
 const number = new Intl.NumberFormat('es', { maximumFractionDigits: 1 })
 const percent = (value: number) => `${number.format(value * 100)} %`
 
-function stats(character: Character) {
-  const stat = deriveStats(character)
+function stats(stat: ReturnType<typeof deriveStats>) {
   return [
     { name: 'Vida máxima', value: stat.life, format: number.format },
     { name: 'Maná máximo', value: stat.mana, format: number.format },
     { name: 'Daño básico', value: stat.basic.damage * stat.damage.basic, format: number.format },
     { name: 'Daño especial', value: stat.special.damage * stat.damage.special, format: number.format },
     { name: 'Defensa', value: stat.defense, format: percent },
+    { name: 'Recuperación de vida/s', value: stat.recovery, format: number.format },
     { name: 'Crítico', value: stat.critical, format: percent },
     { name: 'Recarga', value: stat.haste, format: percent },
   ]
@@ -83,6 +86,10 @@ export function setupInventory(saves: SaveSession, refreshCombat: (character: Ch
   const order = find<HTMLSelectElement>('#inventory-order')
   const favorites = find<HTMLInputElement>('#inventory-favorites')
   const status = find('#inventory-status')
+  const trade = find('#inventory-trade')
+  const recipient = find<HTMLSelectElement>('#inventory-recipient')
+  const send = find<HTMLButtonElement>('#inventory-send')
+  let pendingTransfer = false
   let selected: string | undefined
   let source: HTMLElement | null = null
   let busy = false
@@ -93,6 +100,7 @@ export function setupInventory(saves: SaveSession, refreshCombat: (character: Ch
   rarity.replaceChildren(new Option('Todas', ''), ...DROP_RARITIES.map(id => new Option(RARITIES[id].name, id)))
 
   function selectItem(id: string): void {
+    pendingTransfer = false
     selected = id
     status.textContent = ''
     draw()
@@ -109,7 +117,16 @@ export function setupInventory(saves: SaveSession, refreshCombat: (character: Ch
       marker.style.borderColor = `#${layer.color.toString(16)}`
       return marker
     }))
-    find('#inventory-stats').replaceChildren(...stats(member).map(stat => element('span', `${stat.name} ${stat.format(stat.value)}`)))
+    const derived = deriveStats(member)
+    const baseline = stats(derived)
+    find('#inventory-stats').replaceChildren(...baseline.map(stat => element('span', `${stat.name} ${stat.format(stat.value)}`)))
+    const { count } = derived.guardian
+    const set = GUARDIAN_SET
+    find('#inventory-stats').append(element('span', `◆ ${set.name} · ${count}/5 · ` + [
+      [set.lifePieces, `+${set.life} vida`],
+      [set.defensePieces, `+${percent(set.defense)} defensa`],
+      [set.recoveryPieces, `+${number.format(set.recovery)} vida/s al recuperarse`],
+    ].map(([pieces, bonus]) => `${pieces}: ${bonus} (${count >= Number(pieces) ? 'activo' : 'pendiente'})`).join(' · ')))
     const gear = new Map((member.items ?? []).map(item => [item.id, item]))
     fieldset.replaceChildren(...SLOTS.map(id => {
       const item = gear.get(member.equipment[id] ?? '')
@@ -117,7 +134,7 @@ export function setupInventory(saves: SaveSession, refreshCombat: (character: Ch
       control.type = 'button'
       control.disabled = !item || busy
       control.setAttribute('aria-label', `${SLOT_NAMES[id]}: ${item ? display(item) : 'vacío'}`)
-      control.append(item ? icon(item.kind, item.rarity) : element('span', '·', 'item-icon empty-slot'), element('span', SLOT_NAMES[id]))
+      control.append(item ? icon(item.kind, item.rarity) : element('span', '·', 'item-icon empty-slot'), element('span', item?.set ? `◆ ${SLOT_NAMES[id]}` : SLOT_NAMES[id]))
       if (item) {
         control.dataset.item = item.id
         control.setAttribute('aria-pressed', String(item.id === selected))
@@ -129,7 +146,7 @@ export function setupInventory(saves: SaveSession, refreshCombat: (character: Ch
     capacity.textContent = `Mochila · ${bag.length}/${BACKPACK_CAPACITY}`
     const shown = bag.slice().reverse().filter(item => (!slot.value || ITEMS[item.kind].slot === slot.value) &&
       (!rarity.value || item.rarity === rarity.value) && (!favorites.checked || item.favorite))
-    if (order.value === 'name') shown.sort((a, b) => ITEMS[a.kind].name.localeCompare(ITEMS[b.kind].name, 'es'))
+    if (order.value === 'name') shown.sort((a, b) => itemName(a).localeCompare(itemName(b), 'es'))
     if (order.value === 'level') shown.sort((a, b) => b.level - a.level)
     if (order.value === 'rarity') shown.sort((a, b) => RARITIES[a.rarity].weight - RARITIES[b.rarity].weight)
     const cells = shown.map(item => {
@@ -142,7 +159,7 @@ export function setupInventory(saves: SaveSession, refreshCombat: (character: Ch
       control.setAttribute('aria-label', `${display(item)}${item.favorite ? ' · Favorito' : ''}`)
       control.setAttribute('aria-pressed', String(item.id === selected))
       control.append(icon(item.kind, item.rarity))
-      if (item.favorite) control.append(element('span', '★', 'favorite-star'))
+      if (item.set || item.favorite) control.append(element('span', `${item.set ? '◆' : ''}${item.favorite ? '★' : ''}`, 'favorite-star'))
       control.addEventListener('click', () => selectItem(item.id))
       return control
     })
@@ -153,17 +170,22 @@ export function setupInventory(saves: SaveSession, refreshCombat: (character: Ch
     action.hidden = favorite.hidden = !item
     comparison.replaceChildren()
     find('#inventory-selected').textContent = item ? 'Comparación' : 'Selecciona una pieza'
+    trade.hidden = true
     if (!item) return
     const worn = gear.get(member.equipment[ITEMS[item.kind].slot] ?? '')
     const isEquipped = item === worn
+    trade.hidden = isEquipped || participants.options.length < 2
+    recipient.disabled = busy
+    send.disabled = busy || !recipient.value || !!item.favorite
+    send.textContent = pendingTransfer ? 'Confirmar transferencia' : 'Transferir pieza'
+    if (!trade.hidden && item.favorite) comparison.append(element('p', 'Quita la marca de favorito para transferir.'))
     comparison.append(detail('Seleccionada', item))
     if (!isEquipped) comparison.append(detail('Equipada', worn))
     const reason = isEquipped ? bag.length >= BACKPACK_CAPACITY ? 'Mochila llena' : undefined : reasonToEquip(member, item)
     if (reason) comparison.append(element('p', reason, 'inventory-restriction'))
     else if (!isEquipped) {
       const next = changeInventory(member, { kind: 'equip', id: item.id })
-      const baseline = stats(member)
-      const deltas = stats(next).flatMap((stat, index) => {
+      const deltas = stats(deriveStats(next)).flatMap((stat, index) => {
         const diff = stat.value - baseline[index]!.value
         return Math.abs(diff) >= 0.00001 ? [`${stat.name} ${diff > 0 ? '+' : '−'}${stat.format(Math.abs(diff))}`] : []
       })
@@ -188,11 +210,13 @@ export function setupInventory(saves: SaveSession, refreshCombat: (character: Ch
     void animation.finished.catch(() => {}).then(() => view.remove())
   }
 
-  async function apply(change: InventoryAction): Promise<void> {
+  async function apply(change: InventoryAction | { kind: 'transfer'; id: string; to: string }): Promise<void> {
     if (busy) return
     const id = participants.value
+    const party = Array.from(participants.options, option => option.value)
     const focus = document.activeElement as HTMLElement | null
     busy = true
+    pendingTransfer = false
     close.disabled = participants.disabled = true
     dialog.dataset.capturing = 'true'
     status.textContent = 'Guardando…'
@@ -201,12 +225,19 @@ export function setupInventory(saves: SaveSession, refreshCombat: (character: Ch
       const ok = await saves.confirm(data => {
         const member = characterById(data.profiles, id)
         if (!member) return
+        if (change.kind === 'transfer') return { ...data, profiles: transferItem(data.profiles, party, id, change.to, change.id) }
         const next = changeInventory(member, change)
         return next !== member ? recordEquipment(data, member, next) : undefined
       })
       if (!ok) throw new Error('El cambio no se guardó. Si hay otra pestaña abierta, recarga la partida.')
       const member = characterById(saves.data.profiles, id)!
       refreshCombat(member)
+      if (change.kind === 'transfer') {
+        refreshCombat(characterById(saves.data.profiles, change.to)!)
+        selected = undefined
+        status.textContent = 'Pieza transferida.'
+        return
+      }
       if (change.kind !== 'favorite') flash(change.kind)
       status.textContent = change.kind === 'equip' ? 'Pieza equipada.' : change.kind === 'unequip' ? 'Pieza devuelta a la mochila.' : 'Favoritos guardados.'
     } catch (error) {
@@ -216,11 +247,34 @@ export function setupInventory(saves: SaveSession, refreshCombat: (character: Ch
       close.disabled = participants.disabled = false
       delete dialog.dataset.capturing
       draw()
-      if (focus?.isConnected && !focus.matches(':disabled')) focus.focus()
+      if (focus?.isConnected && !focus.closest('[hidden]') && !focus.matches(':disabled')) focus.focus()
       else if (!favorite.hidden) favorite.focus()
       else close.focus()
     }
   }
+
+  function recipients(): void {
+    recipient.replaceChildren(new Option('Seleccionar', ''), ...Array.from(participants.options)
+      .filter(option => option.value !== participants.value).map(option => new Option(option.text, option.value)))
+  }
+
+  recipient.addEventListener('change', () => {
+    pendingTransfer = false
+    status.textContent = ''
+    draw()
+  })
+  send.addEventListener('click', () => {
+    const item = character()?.items?.find(piece => piece.id === selected)
+    if (!item || !recipient.value || busy) return
+    if (pendingTransfer) {
+      pendingTransfer = false
+      void apply({ kind: 'transfer', id: item.id, to: recipient.value })
+    } else {
+      pendingTransfer = true
+      status.textContent = `¿Transferir ${itemName(item)} a ${recipient.selectedOptions[0]!.text}?`
+      draw()
+    }
+  })
 
   action.addEventListener('click', () => {
     const item = character()?.items?.find(entry => entry.id === selected)
@@ -231,17 +285,21 @@ export function setupInventory(saves: SaveSession, refreshCombat: (character: Ch
   favorite.addEventListener('click', () => { if (selected) void apply({ kind: 'favorite', id: selected }) })
   for (const filter of [slot, rarity, order, favorites]) filter.addEventListener('change', () => {
     selected = undefined
+    pendingTransfer = false
+    status.textContent = ''
     draw()
   })
   participants.addEventListener('change', () => {
     selected = undefined
+    pendingTransfer = false
+    recipients()
     status.textContent = ''
     draw()
   })
   dialog.addEventListener('cancel', event => { if (busy) event.preventDefault() })
   dialog.addEventListener('close', () => { animation?.cancel(); source?.focus() })
 
-  return function open(ids: readonly string[], from?: HTMLElement): void {
+  return function open(ids: readonly string[], from?: HTMLElement, initial?: string): void {
     if (dialog.open) return
     const members = ids.flatMap(id => {
       const member = characterById(saves.data.profiles, id)
@@ -250,6 +308,9 @@ export function setupInventory(saves: SaveSession, refreshCombat: (character: Ch
     if (!members.length) return
     source = from ?? document.activeElement as HTMLElement | null
     participants.replaceChildren(...members.map(member => new Option(member.name, member.id)))
+    if (initial && members.some(member => member.id === initial)) participants.value = initial
+    pendingTransfer = false
+    recipients()
     find('#inventory-participant-field').hidden = members.length === 1
     selected = undefined
     slot.value = rarity.value = ''

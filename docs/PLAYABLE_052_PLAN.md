@@ -1,7 +1,7 @@
 # Wildverse v0.5.2 — Botín avanzado y cooperación (incluye v0.5.3)
 
 ## Objetivo y límites
-Con una cuota de Codex restante del 33%, priorizar una entrega familiar jugable, no la perfección. Partir del main que integra PR #10. Reutilizar infraestructura, catálogo, arte, controles y persistencia v7. No rehacer sprites, introducir paquetes gráficos nuevos, reescribir arquitectura, repetir auditorías generales, construir demos ni ampliar mapas. No cambiar main directamente. 
+Con una cuota de Codex restante del 33%, priorizar una entrega familiar jugable, no la perfección. Partir del main que integra PR #10. Reutilizar infraestructura, catálogo, arte, controles y persistencia v7. No rehacer sprites, introducir paquetes gráficos nuevos, reescribir arquitectura, repetir auditorías generales, construir demos ni ampliar mapas. No cambiar main directamente.
 P0: legendarios funcionales y conjunto. P1: intercambio local seguro. Si P1 resulta complejo, conservar P0 listo y documentar el pendiente. No incluir aldea, economía, tiendas ni capas vestibles avanzadas en esta PR.
 
 ## P0: botín avanzado

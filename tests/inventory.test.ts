@@ -4,7 +4,7 @@ import { ATTRIBUTES } from '../src/content/progression.ts'
 import { ITEMS } from '../src/content/items.ts'
 import { FOREST_DUNGEON as map } from '../src/content/maps/forest.ts'
 import { dungeonParty, retryDungeon, startDungeon } from '../src/domain/dungeon.ts'
-import { addToBackpack, backpack, changeInventory, equipmentModifiers, parseItem, type Item } from '../src/domain/inventory.ts'
+import { addToBackpack, backpack, changeInventory, equipmentModifiers, parseItem, transferItem, type Item } from '../src/domain/inventory.ts'
 import { rollLoot } from '../src/domain/loot.ts'
 import { deriveStats } from '../src/domain/progression.ts'
 import type { Character } from '../src/domain/roster.ts'
@@ -115,4 +115,67 @@ test('los registros sellados se reutilizan y siguen verificando duplicados cruza
   assert.equal(parseSave(duplicate, true), undefined)
   const legacy = parseSave({ ...data, version: 6, profiles: [profile([{ ...hero(), equipment: { weapon: 'previa' } }])] })
   assert.equal(legacy?.profiles[0]?.characters[0]?.legacyEquipment?.weapon, 'previa')
+})
+
+test('legendarios del Bosque por clase y niveles iniciales, con mayor peso en jefe', () => {
+  for (const [role, weapon] of [['warrior', 'sword'], ['archer', 'bow'], ['mage', 'spellbook'], ['summoner', 'scepter']] as const) {
+    const character = { ...hero(), role }
+    let normal = 0
+    let boss = 0
+    let sets = 0
+    for (let index = 0; index < 600; index++) {
+      const id = 'expedition-' + index
+      const ordinary = rollLoot(id, character, 1, 0)!
+      const elite = rollLoot(id, character, 1, 4, 'boss')!
+      if (ordinary.rarity === 'legendary') normal++
+      if (elite.rarity === 'legendary') {
+        boss++
+        assert.equal(elite.kind, weapon)
+        assert.equal(elite.level, 1)
+        assert.equal(Object.keys(elite.affixes).length, 3)
+        assert.ok(parseItem(elite))
+      }
+      if (rollLoot(id, character, 1, 0, 'chest')?.set) sets++
+    }
+    assert.ok(normal > 0 && boss > normal)
+    assert.ok(sets > 0 && sets < 600)
+  }
+  assert.equal(parseItem({ ...piece(), rarity: 'legendary', affixes: { strength: 1, luck: 1, energy: 1 } }), undefined)
+  assert.equal(parseItem({ ...piece('a', 'orb'), set: 'guardian' }), undefined)
+})
+
+test('dos, tres y cinco piezas acumulan sus bonos y el guardado conserva la vida absoluta', () => {
+  const items = (['helmet', 'armor', 'gloves', 'boots', 'belt'] as const).map(kind => ({ ...piece(kind, kind), set: 'guardian' as const }))
+  let character: Character = { ...hero(), items }
+  const snapshots = []
+  for (const item of items) {
+    character = changeInventory(character, { kind: 'equip', id: item.id })
+    snapshots.push(deriveStats(character).guardian)
+  }
+  assert.deepEqual(snapshots.map(({ life, defense, recovery }) => [life, defense, recovery]),
+    [[0, 0, 0], [8, 0, 0], [8, 0.04, 0], [8, 0.04, 0], [8, 0.04, 0.75]])
+  const unequipped = changeInventory(character, { kind: 'unequip', slot: 'helmet' })
+  const data = { ...legacySave(), profiles: [profile([unequipped])], arenas: [{ characters: [character.id], round: combatRound(1) }] }
+  const next = parseSave(JSON.parse(JSON.stringify(recordEquipment(data, unequipped, character))))!
+  assert.equal(next.profiles[0]?.characters[0]?.items?.[0]?.set, 'guardian')
+  const ratio = next.arenas[0]!.round.players[0]!.life / 100
+  assert.ok(Math.abs(ratio * deriveStats(character).life - deriveStats(unequipped).life) < 1e-8)
+})
+
+test('transferencia pura entre perfiles preserva piezas, favoritos, capacidad y restricciones', () => {
+  const item: Item = { ...piece('arco', 'bow'), rarity: 'legendary', affixes: { defense: 1, energy: 1, luck: 2 } }
+  const from = { ...hero('arquera'), role: 'archer' as const, items: [item] }
+  const to = hero('guerrero')
+  const party = [from.id, to.id]
+  const profiles = [profile([from]), { ...profile([to]), id: 'segundo' }]
+  const next = transferItem(profiles, party, from.id, to.id, item.id)
+  assert.deepEqual(next[0]?.characters[0]?.items, [])
+  assert.equal(next[1]?.characters[0]?.items?.[0], item)
+  assert.throws(() => changeInventory(next[1]!.characters[0]!, { kind: 'equip', id: item.id }), /otra clase/)
+  assert.throws(() => transferItem(next, party, from.id, to.id, item.id), /no está disponible/)
+  assert.throws(() => transferItem(profiles, [from.id], from.id, to.id, item.id), /participante/)
+  assert.throws(() => transferItem([profile([changeInventory(from, { kind: 'equip', id: item.id }), to])], party, from.id, to.id, item.id), /no está disponible/)
+  assert.throws(() => transferItem([profile([changeInventory(from, { kind: 'favorite', id: item.id }), to])], party, from.id, to.id, item.id), /favorito/)
+  assert.throws(() => transferItem([profile([from, { ...to, items: Array.from({ length: 30 }, (_, i) => piece('full-' + i)) }])],
+    party, from.id, to.id, item.id), /llena/)
 })

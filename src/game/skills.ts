@@ -1,4 +1,5 @@
 import Phaser from 'phaser'
+import { LEGENDARY_RULES } from '../content/items.ts'
 import { COMBAT, type AttackKind, type Skill } from '../content/combat.ts'
 import { aim, distance, effectiveCast, outgoingDamage, payForSkill, traceFraction, type Cast } from '../domain/combat.ts'
 import { ARENA_COLLISION, ENEMY_RADIUS, PLAYER_RADIUS, clearPath, clipPath, type Point } from './arena.ts'
@@ -8,7 +9,7 @@ import type { Player } from './player.ts'
 import { projectileArt, type ProjectileArt } from '../graphics/projectile-art.ts'
 import type { CharacterResources } from '../graphics/resources.ts'
 
-type Execution = Cast & { player: Player; skill: Skill; damage: number }
+type Execution = Cast & { player: Player; skill: Skill; damage: number; legendary?: NonNullable<Player['stats']>['legendary']; procUsed?: boolean }
 interface Projectile {
   cast: Execution
   position: Point
@@ -73,7 +74,7 @@ export class Skills {
     player.nextAttack = time + Math.round(skill.cooldown * (1 - player.stats!.haste))
     player.recoveryAt = time + COMBAT.recoveryDelay
     const buff = kind === 'basic' && player.buff && player.buff.until > time ? player.buff.damage : 1
-    const cast: Execution = { player, skill, kind, effective: false, damage: skill.damage * player.stats!.damage[kind] * buff }
+    const cast: Execution = { player, skill, kind, effective: false, legendary: player.stats!.legendary, damage: skill.damage * player.stats!.damage[kind] * buff }
     const origin = { ...player.position }
     const target = aim(origin, player.heading, skill.range, enemies, undefined, this.map)
     const angle = target ? Phaser.Math.Angle.BetweenPoints(origin, target.position) : player.heading
@@ -87,8 +88,9 @@ export class Skills {
         return false
       })
       const summon = skill.summon ?? COMBAT.ally
-      for (let index = 0; index < summon.count; index++) {
-        const offset = (index - (summon.count - 1) / 2) * COMBAT.allySpacing
+      const count = summon.count + Number(cast.legendary === 'scepter' && summon.count < LEGENDARY_RULES.summonCap)
+      for (let index = 0; index < count; index++) {
+        const offset = (index - (count - 1) / 2) * COMBAT.allySpacing
         const actor = this.spawn({ x: origin.x + offset, y: origin.y + COMBAT.allySpacing }, true, summon.life, skill.color)
         if (!actor) continue
         actor.expiresAt = time + summon.duration
@@ -187,7 +189,12 @@ export class Skills {
     const halfAngle = skill.halfAngle ?? COMBAT.targetHalfAngle
     for (const enemy of enemies) {
       if (!enemy.alive || distance(origin, enemy.position) > skill.range || !clearPath(origin, enemy.position, 0, this.map)) continue
-      if (!arc || aim(origin, angle, skill.range, [enemy], halfAngle, this.map)) this.hit(cast, enemy, time)
+      if (arc && !aim(origin, angle, skill.range, [enemy], halfAngle, this.map)) continue
+      this.hit(cast, enemy, time)
+      if (cast.kind === 'basic' && cast.legendary === 'sword' && !cast.procUsed) {
+        cast.procUsed = true
+        if (enemy.alive && Math.random() < LEGENDARY_RULES.cutChance) this.hit(cast, enemy, time, LEGENDARY_RULES.bonusDamage)
+      }
     }
     const effect = this.scene.add.graphics().setPosition(origin.x, origin.y).setDepth(5)
     effect.lineStyle(4, skill.color, 0.9)
@@ -232,6 +239,22 @@ export class Skills {
       projectile.hit.add(enemy)
       this.hit(cast, enemy, time)
       if (cast.skill.radius) this.impact(cast, enemy.position, enemies, time, enemy)
+      if (cast.kind === 'basic' && !cast.procUsed) {
+        if (cast.legendary === 'bow') {
+          cast.procUsed = true
+          if (enemy.alive) enemy.applySlow(LEGENDARY_RULES.slowFactor, time + LEGENDARY_RULES.slowDuration, time)
+        } else if (cast.legendary === 'spellbook') {
+          cast.procUsed = true
+          const target = nearest(enemy.position, enemies.filter(other => other !== enemy && !projectile.hit.has(other)),
+            true, this.map, LEGENDARY_RULES.jumpRadius)
+          if (target) {
+            this.hit(cast, target, time, LEGENDARY_RULES.bonusDamage)
+            const art = this.scene.add.graphics().setDepth(5).lineStyle(3, cast.skill.color, 0.9)
+            art.lineBetween(enemy.position.x, enemy.position.y, target.position.x, target.position.y)
+            this.fade(art, 260)
+          }
+        }
+      }
       if (projectile.hit.size >= allowance) break
     }
     if (projectile.hit.size >= allowance || distance(end, wanted) > 0.1 || travel >= projectile.remaining) {

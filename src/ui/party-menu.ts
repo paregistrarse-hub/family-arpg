@@ -21,7 +21,7 @@ function field(title: string, control: HTMLSelectElement): HTMLLabelElement {
 }
 
 export function setupParty(controls: Controls, saves: SaveSession, start: (participants: Participant[], mode: GameMode) => void,
-  openInventory: (ids: string[], source: HTMLElement) => void) {
+  openInventory: (ids: string[], source: HTMLElement, initial?: string) => void) {
   const size = find<HTMLSelectElement>('#party-size')
   const container = find('#party-selectors')
   const status = find('#party-status')
@@ -59,7 +59,11 @@ export function setupParty(controls: Controls, saves: SaveSession, start: (parti
     const inventory = document.createElement('button')
     inventory.type = 'button'
     inventory.textContent = 'Inventario'
-    inventory.addEventListener('click', () => openInventory([character.value], inventory))
+    inventory.addEventListener('click', () => {
+      const party = participants()
+      const ids = party.length === cards.length && validParty(party) ? party.map(member => member.character.id) : [character.value]
+      openInventory(ids, inventory, character.value)
+    })
     section.append(legend, portrait, field('Perfil', profile), field('Personaje', character), field('Dispositivo', device), inventory)
     const result = { profile, character, device, section, portrait, inventory }
 

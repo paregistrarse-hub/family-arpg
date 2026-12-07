@@ -6,6 +6,7 @@ import { LOOT, type LootDrop } from '../domain/loot.ts'
 import { ITEM_ATLAS, LootEffects } from '../graphics/loot-effects.ts'
 import type { Command } from '../input/controls.ts'
 import { clearPath, type CollisionMap } from './arena.ts'
+import { itemName } from '../domain/inventory.ts'
 import type { Player } from './player.ts'
 import { floatText } from './skills.ts'
 
@@ -46,7 +47,7 @@ export class DungeonLoot {
       const drop = personal.find(entry => won || distance(player.position, entry.position) <= LOOT.range &&
         clearPath(player.position, entry.position, 0, this.collision))
       if (!drop) continue
-      this.hint ??= `J${index + 1} · ${ITEMS[drop.item.kind].name} (${RARITIES[drop.item.rarity].name}) · E o △ para recoger`
+      this.hint ??= `J${index + 1} · ${itemName(drop.item)} (${RARITIES[drop.item.rarity].name}) · E o △ para recoger`
       if (pressed && !command?.x && !command?.y && !this.collecting.has(drop.item.id)) void this.collect(drop, player, time)
     }
     if (this.lastNotice && time < this.lastNotice.until) this.hint = this.lastNotice.message
@@ -58,8 +59,8 @@ export class DungeonLoot {
       if (!await this.access.collect(drop.owner, drop.item.id)) throw new Error('No se pudo guardar la recogida. El objeto sigue en el suelo.')
       if (!this.live) return
       this.effects.play('pickup', drop.position, player.position)
-      floatText(this.scene, player.position, ITEMS[drop.item.kind].name, '#f4e3ba')
-      this.lastNotice = { message: `J${player.number} · Recogido: ${ITEMS[drop.item.kind].name} (${RARITIES[drop.item.rarity].name})`, until: time + 2300 }
+      floatText(this.scene, player.position, itemName(drop.item), '#f4e3ba')
+      this.lastNotice = { message: `J${player.number} · Recogido: ${itemName(drop.item)} (${RARITIES[drop.item.rarity].name})`, until: time + 2300 }
     } catch (error) {
       this.lastNotice = { message: error instanceof Error ? error.message : 'No se pudo recoger el objeto.', until: time + 2600 }
     } finally { this.collecting.delete(drop.item.id) }
