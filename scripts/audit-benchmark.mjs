@@ -61,6 +61,7 @@ try {
       }
       const state = startDungeon(map, 3, 'audit-world')
       const ids = characters.map(character => character.id)
+      const noLoot = []
       const startSave = () => ({ ...legacySave(), profiles: [{ id: 'audit', name: 'Equipo', characters }] })
       let campaign = startSave()
       let tick = 0
@@ -75,7 +76,7 @@ try {
             campaign = recordDungeon(campaign, map, ids, snapshot, positions)
             return true
           },
-          loot: { visible: run => campaign.dungeons?.[0]?.dungeon.run === run ? campaign.dungeons[0].loot ?? [] : [],
+          loot: { visible: run => campaign.dungeons?.[0]?.dungeon.run === run ? campaign.dungeons[0].loot ?? noLoot : noLoot,
             collect: async () => false },
         }, save: async () => true,
         commands: () => characters.map((_, index) => ({

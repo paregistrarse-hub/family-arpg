@@ -17,6 +17,7 @@ export interface LootAccess {
 export class DungeonLoot {
   private markers = new Map<string, { graphic: Phaser.GameObjects.Graphics; icon?: Phaser.GameObjects.Image }>()
   private previous: readonly LootDrop[] = []
+  private byOwner = new Map<string, LootDrop[]>()
   private held = new Set<number>()
   private collecting = new Set<string>()
   private lastNotice?: { message: string; until: number }
@@ -31,7 +32,7 @@ export class DungeonLoot {
 
   update(players: readonly Player[], commands: readonly (Command | undefined)[], time: number, chestHint?: string, won = false): void {
     const drops = this.access.visible(this.run)
-    if (drops !== this.previous) this.sync(drops)
+    if (drops !== this.previous && (drops.length > 0 || this.previous.length > 0)) this.sync(drops)
     this.hint = undefined
     for (const [index, player] of players.entries()) {
       const command = commands[index]
@@ -39,10 +40,11 @@ export class DungeonLoot {
       if (command?.interact) this.held.add(index)
       else this.held.delete(index)
       const id = player.loadout?.id
-      if (!id || !player.alive && !won || chestHint || !drops.length || players.some(other => !won && !other.alive &&
+      const personal = id && this.byOwner.get(id)
+      if (!personal || !player.alive && !won || chestHint || players.some(other => !won && !other.alive &&
           distance(player.position, other.position) < COMBAT.reviveRange && clearPath(player.position, other.position, 0, this.collision))) continue
-      const drop = drops.find(entry => entry.owner === id && (won || distance(player.position, entry.position) <= LOOT.range &&
-        clearPath(player.position, entry.position, 0, this.collision)))
+      const drop = personal.find(entry => won || distance(player.position, entry.position) <= LOOT.range &&
+        clearPath(player.position, entry.position, 0, this.collision))
       if (!drop) continue
       this.hint ??= `J${index + 1} · ${ITEMS[drop.item.kind].name} (${RARITIES[drop.item.rarity].name}) · E o △ para recoger`
       if (pressed && !command?.x && !command?.y && !this.collecting.has(drop.item.id)) void this.collect(drop, player, time)
@@ -65,6 +67,7 @@ export class DungeonLoot {
 
   private sync(drops: readonly LootDrop[]): void {
     this.previous = drops
+    this.byOwner.clear()
     const current = new Set(drops.map(drop => drop.item.id))
     for (const [id, marker] of this.markers) {
       if (current.has(id)) continue
@@ -74,6 +77,9 @@ export class DungeonLoot {
     }
     const piles = new Set<string>()
     for (const drop of drops) {
+      const personal = this.byOwner.get(drop.owner)
+      if (personal) personal.push(drop)
+      else this.byOwner.set(drop.owner, [drop])
       const { x, y } = drop.position
       const id = drop.item.id
       const position = `${x}/${y}`
