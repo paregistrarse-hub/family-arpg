@@ -61,6 +61,14 @@ export class Player {
     }
   }
 
+  setEquipment(character: Character): void {
+    if (!this.character || this.character.id !== character.id) return
+    this.character = { ...this.character, equipment: character.equipment, items: character.items }
+    this.stats = deriveStats(this.character)
+    this.life = Math.min(this.life, this.maxLife)
+    this.mana = Math.min(this.mana, this.maxMana)
+  }
+
   get alive(): boolean {
     return this.life > 0
   }

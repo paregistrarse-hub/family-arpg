@@ -1,16 +1,21 @@
-import type { DungeonMap } from '../content/maps/types.ts'
+import type { DungeonMap, Point } from '../content/maps/types.ts'
+import { dungeonMap } from '../content/maps/index.ts'
 import { dungeonXp, parseDungeon, type DungeonSave } from '../domain/dungeon.ts'
 import { PROGRESSION } from '../content/progression.ts'
 import { forestXp, parseForest, type ForestState } from '../domain/forest.ts'
-import { shareXp } from '../domain/progression.ts'
+import { deriveStats, shareXp } from '../domain/progression.ts'
+import { addToBackpack, characterById, parseItem, replaceCharacter } from '../domain/inventory.ts'
+import { adventureLoot, type LootDrop } from '../domain/loot.ts'
 import { partyKey } from '../domain/party.ts'
-import { parseRoster, validId, type PlayerProfile } from '../domain/roster.ts'
+import { parseRoster, validId, type Character, type PlayerProfile } from '../domain/roster.ts'
+import { MAX_LIFE, MAX_MANA } from '../game/arena.ts'
 import { loadLegacyRound, parseRound, type RoundState } from '../game/save.ts'
 import { parseProfile, type Profile } from '../input/bindings.ts'
 import { isRecord, readLocal } from '../storage.ts'
+import { seal } from './immutable.ts'
 
 export const FORMAT = 'wildverse.save'
-export const SAVE_VERSION = 6
+export const SAVE_VERSION = 7
 export const LEGACY_CONTROLS_KEY = 'family-arpg.controls.v1'
 export const MAX_PASTE_BYTES = 4 * 1024 * 1024
 
@@ -25,6 +30,7 @@ export interface Checkpoint {
 export interface DungeonCheckpoint {
   characters: string[]
   dungeon: DungeonSave
+  loot?: LootDrop[]
 }
 
 export interface GameSave {
@@ -71,12 +77,16 @@ export function legacySave(): GameSave {
 }
 
 function supportedVersion(version: unknown): boolean {
-  return version === SAVE_VERSION || version === 5 || version === 4 || version === 3 || version === 2
+  return version === SAVE_VERSION || version === 6 || version === 5 || version === 4 || version === 3 || version === 2
 }
 
-export function parseSave(value: unknown): GameSave | undefined {
+const sealedArenas = new WeakSet<Checkpoint>()
+const sealedDungeons = new WeakSet<DungeonCheckpoint>()
+
+export function parseSave(value: unknown, reuse = false): GameSave | undefined {
   if (!isRecord(value) || value.format !== FORMAT || !supportedVersion(value.version) || !Array.isArray(value.arenas)) return
-  const profiles = parseRoster(value.profiles, value.version === 2 || value.version === 3)
+  const inventory = value.version === SAVE_VERSION
+  const profiles = parseRoster(value.profiles, value.version === 2 || value.version === 3, inventory, reuse)
   const calibrations = parseCalibrations(value.calibrations)
   const legacyRound = value.legacyRound === undefined ? undefined : parseRound(value.legacyRound)
   if (!profiles || !calibrations || (value.legacyRound !== undefined && legacyRound?.version !== 1)) return
@@ -90,27 +100,65 @@ export function parseSave(value: unknown): GameSave | undefined {
   for (const entry of value.arenas as unknown[]) {
     if (!isRecord(entry) || !validCharacters(entry.characters)) return
     const characters = entry.characters
+    const cached = reuse && inventory && sealedArenas.has(entry as unknown as Checkpoint)
+      ? entry as unknown as Checkpoint : undefined
+    if (cached) {
+      const key = checkpointKey(characters, !!cached.forest)
+      if (keys.has(key)) return
+      keys.add(key)
+      arenas.push(cached)
+      continue
+    }
     const round = parseRound(entry.round, characters.length)
     if (!round) return
-    const supportsForest = value.version === 5 || value.version === SAVE_VERSION
+    const supportsForest = value.version === 5 || value.version === 6 || inventory
     const forest = supportsForest && entry.forest !== undefined ? parseForest(entry.forest, round) : undefined
     if (supportsForest && entry.forest !== undefined && !forest) return
     const key = checkpointKey(characters, !!forest)
     if (keys.has(key)) return
     keys.add(key)
-    arenas.push({ characters, round, ...(forest ? { forest } : {}) })
+    const parsed = { characters: [...characters], round, ...(forest ? { forest } : {}) }
+    if (reuse) sealedArenas.add(seal(parsed))
+    arenas.push(parsed)
   }
   const dungeons: DungeonCheckpoint[] = []
-  if (value.version === SAVE_VERSION && value.dungeons !== undefined) {
+  const itemIds = new Set(profiles.flatMap(profile => profile.characters.flatMap(character => character.items?.map(item => item.id) ?? [])))
+  if ((value.version === 6 || inventory) && value.dungeons !== undefined) {
     if (!Array.isArray(value.dungeons)) return
     for (const entry of value.dungeons as unknown[]) {
       if (!isRecord(entry) || !validCharacters(entry.characters)) return
-      const dungeon = parseDungeon(entry.dungeon, entry.characters.length)
+      const cached = reuse && inventory && sealedDungeons.has(entry as unknown as DungeonCheckpoint)
+        ? entry as unknown as DungeonCheckpoint : undefined
+      const dungeon = cached?.dungeon ?? parseDungeon(entry.dungeon, entry.characters.length)
       if (!dungeon) return
       const key = dungeonKey(dungeon.mapId, entry.characters)
       if (keys.has(key)) return
       keys.add(key)
-      dungeons.push({ characters: entry.characters, dungeon })
+      if (cached) {
+        for (const drop of cached.loot ?? []) {
+          if (itemIds.has(drop.item.id)) return
+          itemIds.add(drop.item.id)
+        }
+        dungeons.push(cached)
+        continue
+      }
+      const loot: LootDrop[] = []
+      if (inventory && entry.loot !== undefined) {
+        if (!Array.isArray(entry.loot)) return
+        const { geometry } = dungeonMap(dungeon.mapId)!
+        for (const raw of entry.loot) {
+          if (!isRecord(raw) || typeof raw.owner !== 'string' || !entry.characters.includes(raw.owner) || !isRecord(raw.position)) return
+          const item = parseItem(raw.item)
+          const { x, y } = raw.position
+          if (!item || item.favorite || itemIds.has(item.id) || typeof x !== 'number' || typeof y !== 'number' ||
+              !(x >= 0 && x < geometry.columns * geometry.tileSize && y >= 0 && y < geometry.rows * geometry.tileSize)) return
+          itemIds.add(item.id)
+          loot.push({ item, owner: raw.owner, position: { x, y } })
+        }
+      }
+      const parsed = { characters: [...entry.characters], dungeon, ...(loot.length ? { loot } : {}) }
+      if (reuse) sealedDungeons.add(seal(parsed))
+      dungeons.push(parsed)
     }
   }
   return { format: FORMAT, version: SAVE_VERSION, profiles, calibrations, arenas, legacyRound,
@@ -175,11 +223,48 @@ export function findDungeonCheckpoint(data: GameSave, mapId: string, characters:
   return data.dungeons?.find(entry => dungeonKey(entry.dungeon.mapId, entry.characters) === key)
 }
 
-export function recordDungeon(data: GameSave, map: DungeonMap, characters: string[], dungeon: DungeonSave): GameSave {
+export function recordDungeon(data: GameSave, map: DungeonMap, characters: string[], dungeon: DungeonSave,
+  positions?: ReadonlyMap<string, Point>): GameSave {
   const key = dungeonKey(map.id, characters)
-  const prior = findDungeonCheckpoint(data, map.id, characters)?.dungeon
+  const checkpoint = findDungeonCheckpoint(data, map.id, characters)
+  const prior = checkpoint?.dungeon
   const xp = Math.max(0, dungeonXp(map, dungeon) - (prior?.run === dungeon.run ? dungeonXp(map, prior) : 0))
   const profiles = shareXp(data.profiles, characters, xp)
-  return { ...data, profiles, dungeons: [{ characters, dungeon }, ...(data.dungeons ?? []).filter(entry =>
+  const members = characters.map(id => characterById(data.profiles, id))
+  const loot = members.every(member => member !== undefined)
+    ? adventureLoot(map, members, dungeon, prior, checkpoint?.loot ?? [], positions) : []
+  return { ...data, profiles, dungeons: [{ characters, dungeon, ...(loot.length ? { loot } : {}) }, ...(data.dungeons ?? []).filter(entry =>
     dungeonKey(entry.dungeon.mapId, entry.characters) !== key)] }
+}
+
+export function collectDungeonLoot(data: GameSave, mapId: string, characters: string[], owner: string, id: string): GameSave | undefined {
+  const checkpoint = findDungeonCheckpoint(data, mapId, characters)
+  const drop = checkpoint?.loot?.find(entry => entry.owner === owner && entry.item.id === id)
+  const character = characterById(data.profiles, owner)
+  if (!drop || !character || !checkpoint) return
+  const next = addToBackpack(character, drop.item)
+  if (next === character) return
+  const loot = checkpoint.loot!.filter(entry => entry !== drop)
+  return { ...data, profiles: replaceCharacter(data.profiles, next),
+    dungeons: data.dungeons?.map(entry => entry === checkpoint ? { ...checkpoint, loot } : entry) }
+}
+
+export function recordEquipment(data: GameSave, before: Character, after: Character): GameSave {
+  const profiles = replaceCharacter(data.profiles, after)
+  const old = deriveStats(before)
+  const next = deriveStats(after)
+  if (old.life === next.life && old.mana === next.mana) return { ...data, profiles }
+  const recalculate = (characters: string[], players: RoundState['players']): RoundState['players'] => players.map((player, index) =>
+    characters[index] !== before.id ? player : {
+      ...player, life: Math.min(MAX_LIFE, player.life * old.life / next.life), mana: Math.min(MAX_MANA, player.mana * old.mana / next.mana),
+    })
+  return {
+    ...data, profiles,
+    arenas: data.arenas.map(entry => entry.characters.includes(before.id) && entry.round.version !== 1 ? {
+      ...entry, round: { ...entry.round, players: recalculate(entry.characters, entry.round.players) },
+    } : entry),
+    dungeons: data.dungeons?.map(entry => entry.characters.includes(before.id) ? {
+      ...entry, dungeon: { ...entry.dungeon, players: recalculate(entry.characters, entry.dungeon.players) },
+    } : entry),
+  }
 }

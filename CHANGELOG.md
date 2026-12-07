@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.1] — inventario, equipo y botín
+
+- Mochila personal de 30 espacios, nueve ranuras, restricciones, comparación, orden y favoritos en perfiles, selección y pausa.
+- Botín individual real de bajas, cofres y victoria del Bosque. Recogida persistente, sin duplicados al reintentar y con conservación de objetos cuando la mochila está llena.
+- Equipo conectado a las estadísticas y a la presentación compartida entre inventario y combate. Los retratos, sprites y animaciones de personajes se conservan.
+- Guardado v7 con filas por perfil y punto de control, migración y copias compatibles con las partidas anteriores. [Detalle y pruebas](docs/INVENTORY_051.md)
+
 ## [0.4.4] — bestiario del Bosque encantado
 
 - Seis diseños aprobados con animaciones laterales y efectos. El Bosque usa soldado, tirador rápido, chamán sanador e invocador y tanque con embestida. La Araña y el Guardián conservan sus mecánicas.

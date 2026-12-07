@@ -2,6 +2,8 @@ import { strict as assert } from 'node:assert'
 import { after, before, test } from 'node:test'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
+import { mkdir } from 'node:fs/promises'
+import { join } from 'node:path'
 import { FOREST_DUNGEON } from '../src/content/maps/forest.ts'
 import { dungeonParty, startDungeon } from '../src/domain/dungeon.ts'
 import { FOREST_BOSSES, FOREST_ENCOUNTERS } from '../src/content/forest.ts'
@@ -84,8 +86,22 @@ async function saved(page, key = 'current') {
     request.onsuccess = () => {
       const db = request.result
       const tx = db.transaction('saves', 'readonly')
-      const data = tx.objectStore('saves').get(key)
-      tx.oncomplete = () => { db.close(); resolve(data.result?.data) }
+      const store = tx.objectStore('saves')
+      const head = store.get(key)
+      let document
+      head.onsuccess = () => {
+        document = head.result?.data
+        if (!head.result?.parts) return
+        for (const [group, refs] of Object.entries(head.result.parts)) {
+          if (group === 'dungeons' && refs.length === 0) continue
+          document[group] = []
+          for (const [index, ref] of refs.entries()) {
+            const row = store.get(ref)
+            row.onsuccess = () => { document[group][index] = row.result }
+          }
+        }
+      }
+      tx.oncomplete = () => { db.close(); resolve(document) }
       tx.onabort = () => { db.close(); reject(tx.error) }
     }
   }), key)
@@ -265,7 +281,7 @@ test('exporta JSON, valida y restaura una copia y recupera la versión anterior 
     const { readFile } = await import('node:fs/promises')
     const exported = JSON.parse(await readFile(await download.path(), 'utf8'))
     assert.equal(exported.profiles[0].characters[0].name, 'Luz')
-    assert.equal(exported.version, 6)
+    assert.equal(exported.version, 7)
     assert.equal(exported.profiles[0].characters[0].species, 'dragon')
 
     await page.locator('#import-save').click()
@@ -297,14 +313,16 @@ test('exporta JSON, valida y restaura una copia y recupera la versión anterior 
     })
     await page.reload()
     await page.waitForFunction(() => document.activeElement?.id === 'open-party')
-    assert.deepEqual(await page.evaluate(() => window.startupReads), ['current', 'before-import'])
+    assert.deepEqual(await page.evaluate(() => window.startupReads.filter(key => !key.startsWith('part-'))), ['current', 'before-import'])
 
     await page.evaluate(() => new Promise((resolve, reject) => {
       const open = indexedDB.open('wildverse', 1)
       open.onsuccess = () => {
         const db = open.result
         const tx = db.transaction('saves', 'readwrite')
-        tx.objectStore('saves').put({ revision: 'broken', data: null }, 'current')
+        const store = tx.objectStore('saves')
+        const head = store.get('current')
+        head.onsuccess = () => store.delete(head.result.parts.profiles[0])
         tx.oncomplete = () => { db.close(); resolve() }
         tx.onabort = () => { db.close(); reject(tx.error) }
       }
@@ -632,15 +650,7 @@ test('una copia propia superior a 4 MiB se revisa y restaura por archivo', async
       await page.evaluate(() => { window.releaseWrite = true })
     }
     await page.locator('#menu-notice').filter({ hasText: 'Copia restaurada.' }).waitFor()
-    assert.equal(await page.evaluate(() => new Promise(resolve => {
-      const open = indexedDB.open('wildverse', 1)
-      open.onsuccess = () => {
-        const db = open.result
-        const tx = db.transaction('saves', 'readonly')
-        const request = tx.objectStore('saves').get('current')
-        tx.oncomplete = () => { db.close(); resolve(request.result.data.arenas.length) }
-      }
-    })), 18 * 17 * 16)
+    assert.equal((await saved(page)).arenas.length, 18 * 17 * 16)
   })
 })
 
@@ -696,12 +706,16 @@ test('un cierre abrupto del renderizador conserva el último guardado confirmado
         const request = store.get('current')
         request.onsuccess = () => {
           const entry = request.result
-          entry.data.profiles[0].name = 'Sin confirmar'
-          const write = store.put(entry, 'current')
-          write.onsuccess = () => {
-            const keepOpen = () => { store.count().onsuccess = keepOpen }
-            keepOpen()
-            resolve()
+          const profile = store.get(entry.parts.profiles[0])
+          profile.onsuccess = () => {
+            entry.parts.profiles[0] = 'part-uncommitted'
+            store.put({ ...profile.result, name: 'Sin confirmar' }, 'part-uncommitted')
+            const write = store.put(entry, 'current')
+            write.onsuccess = () => {
+              const keepOpen = () => { store.count().onsuccess = keepOpen }
+              keepOpen()
+              resolve()
+            }
           }
         }
         tx.onabort = () => { db.close(); reject(tx.error) }
@@ -1324,4 +1338,168 @@ test('un dúo y un trío recorren las cinco zonas, vencen al Guardián y liberan
     await page?.close()
     await fixture.close()
   }
+})
+
+test('una aventura de nivel 1 da botín real y permite comparar, equipar, combatir y recargar', async () => {
+  await scenario(async page => {
+    await page.locator('#open-profiles').click()
+    await createProfile(page, 'Exploradores')
+    await createCharacter(page, 'Forja', 'panda', 'warrior')
+    const old = await saved(page)
+    old.version = 6
+    old.profiles[0].characters[0].equipment.helmet = 'referencia-v06'
+    await page.keyboard.press('Escape')
+    await page.locator('#open-saves').click()
+    await page.locator('#import-save').click()
+    await page.locator('#import-file').setInputFiles({ name: 'v6.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(old)) })
+    await page.locator('#validate-import').click()
+    await page.locator('#import-status').getByText(/Copia válida/).waitFor()
+    await page.locator('#apply-import').click()
+    await page.locator('#menu-notice').getByText('Copia restaurada.').waitFor()
+    const migrated = await saved(page)
+    assert.equal(migrated.version, 7)
+    assert.equal(migrated.profiles[0].characters[0].legacyEquipment.helmet, 'referencia-v06')
+    await page.keyboard.press('Escape')
+    await page.locator('#open-party').click()
+    const selection = page.locator('#party-selectors').getByRole('button', { name: 'Inventario' })
+    await selection.click()
+    await page.locator('#inventory-capacity').getByText('Mochila · 0/30').waitFor()
+    await page.keyboard.press('Escape')
+    await page.waitForFunction(() => document.activeElement?.textContent === 'Inventario')
+    await page.locator('#enter-dungeon').click()
+    await page.getByText('Listos para explorar', { exact: true }).waitFor()
+
+    const prompt = page.locator('#dungeon-prompt')
+    for (const key of ['d', 'j', 'k']) await page.keyboard.down(key)
+    let drop
+    for (let attempt = 0; attempt < 110 && !drop; attempt++) {
+      drop = (await saved(page)).dungeons[0]?.loot?.[0]
+      if (!drop) await page.waitForTimeout(140)
+    }
+    for (const key of ['d', 'j', 'k']) await page.keyboard.up(key)
+    assert.ok(drop, 'El primer enemigo derrotado debe conceder botín.')
+    for (let attempt = 0; attempt < 6 && !/para recoger/.test(await prompt.textContent()); attempt++) {
+      await page.keyboard.press('Escape')
+      await page.locator('#arena-menu[open]').waitFor()
+      await page.waitForTimeout(150)
+      const state = (await saved(page)).dungeons[0].dungeon.players[0]
+      await page.locator('#arena-menu').getByRole('button', { name: 'Continuar' }).click()
+      const dx = drop.position.x - state.x, dy = drop.position.y - state.y
+      const key = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'd' : 'a') : (dy > 0 ? 's' : 'w')
+      await page.keyboard.press(key, { delay: Math.min(750, Math.max(100, Math.max(Math.abs(dx), Math.abs(dy)) * 4)) })
+    }
+    await prompt.getByText(/para recoger/).waitFor()
+    await page.keyboard.press('e', { delay: 120 })
+    await prompt.getByText(/Recogido:/).waitFor()
+    const item = (await saved(page)).profiles[0].characters[0].items[0]
+    assert.equal(item.level, 1)
+    assert.match(item.id, /-enemy-/)
+    assert.ok(!(await saved(page)).dungeons[0].loot?.some(drop => drop.item.id === item.id))
+    await page.keyboard.press('Escape')
+    await page.locator('#pause-inventory').click()
+    const inventory = page.locator('#inventory-dialog')
+    await inventory.locator('[data-item]').first().click()
+    await inventory.getByRole('heading', { name: 'Comparación' }).waitFor()
+    await inventory.getByText('Ranura vacía').waitFor()
+    const output = process.env.WILDVERSE_VISUAL_OUT
+    if (output) {
+      await mkdir(output, { recursive: true })
+      await inventory.screenshot({ path: join(output, 'inventario-real.png'), animations: 'disabled' })
+    }
+    await inventory.getByRole('button', { name: 'Marcar favorito' }).click()
+    await inventory.getByText('Favoritos guardados.').waitFor()
+    await page.evaluate(() => {
+      window.inventoryPut = IDBObjectStore.prototype.put
+      IDBObjectStore.prototype.put = function (value, key) {
+        if (key === 'current') throw new DOMException('Cuota simulada', 'QuotaExceededError')
+        return window.inventoryPut.call(this, value, key)
+      }
+    })
+    await inventory.getByRole('button', { name: 'Equipar', exact: true }).click()
+    await inventory.getByText(/El cambio no se guardó/).waitFor()
+    assert.deepEqual((await saved(page)).profiles[0].characters[0].equipment, {})
+    assert.equal(await inventory.locator('#inventory-appearance img').count(), 0)
+    await page.evaluate(() => { IDBObjectStore.prototype.put = window.inventoryPut })
+    await inventory.getByRole('button', { name: 'Equipar', exact: true }).click()
+    await inventory.getByText('Pieza equipada.').waitFor()
+    assert.equal(await inventory.locator('#inventory-appearance img').count(), 1)
+    const equipped = (await saved(page)).profiles[0].characters[0]
+    assert.ok(Object.values(equipped.equipment).includes(item.id))
+    assert.equal(equipped.items[0].favorite, true)
+    await page.keyboard.press('Escape')
+    await page.locator('#arena-menu[open]').waitFor()
+    await page.waitForFunction(() => document.activeElement?.id === 'pause-inventory')
+    await page.locator('#arena-menu').getByRole('button', { name: 'Continuar' }).click()
+    await page.keyboard.down('j')
+    await page.waitForTimeout(600)
+    await page.keyboard.up('j')
+    await page.reload()
+    await page.locator('#resume-dungeon').click()
+    await page.locator('#enter-dungeon').click()
+    await page.getByText('Listos para explorar', { exact: true }).waitFor()
+    assert.deepEqual((await saved(page)).profiles[0].characters[0].equipment, equipped.equipment)
+  })
+})
+
+for (const size of [2, 3]) test(`${size} participantes reciben botín de cofre individual y el mando conserva lo que no cabe`, async () => {
+  await scenario(async page => {
+    await page.locator('#open-profiles').click()
+    await createProfile(page, 'Familia')
+    await createCharacter(page, 'Forja', 'panda', 'warrior')
+    await createCharacter(page, 'Viento', 'monkey', 'archer')
+    if (size === 3) await createCharacter(page, 'Luz', 'tiger', 'mage')
+    const data = await saved(page)
+    const members = data.profiles[0].characters
+    const [chest] = FOREST_DUNGEON.chests
+    members[0].items = Array.from({ length: 30 }, (_, index) => ({ id: 'existing-' + index,
+      kind: 'helmet', rarity: 'common', level: 1, affixes: {} }))
+    const dungeon = startDungeon(FOREST_DUNGEON, size, `equipo-${size}`)
+    dungeon.cleared = [...FOREST_DUNGEON.zones[0].required]
+    dungeon.checkpoint = 1
+    dungeon.players = dungeonParty(chest.position, size)
+    data.dungeons = [{ characters: members.map(member => member.id), dungeon }]
+    await overwriteSave(page, data)
+    await page.reload()
+    await page.locator('#resume-dungeon').click()
+    await page.locator('#enter-dungeon').click()
+    await page.getByText('Listos para explorar', { exact: true }).waitFor()
+    await page.keyboard.press('e', { delay: 120 })
+    const prompt = page.locator('#dungeon-prompt')
+    await prompt.getByText(/para recoger/).waitFor({ timeout: 7000 }).catch(async error => {
+      const current = (await saved(page)).dungeons[0]
+      throw new Error(`${error.message}\n${JSON.stringify({ prompt: await prompt.textContent(), players: current.dungeon.players, chests: current.dungeon.chests, loot: current.loot })}`)
+    })
+    const initial = await saved(page)
+    assert.equal(initial.dungeons[0].loot.length, size)
+    await page.keyboard.press('e', { delay: 120 })
+    await prompt.getByText(/Mochila llena/).waitFor()
+    assert.equal((await saved(page)).dungeons[0].loot.length, size)
+    await pressPad(page, 0, 3)
+    await prompt.getByText(/J2 · Recogido/).waitFor()
+    const pickup = await saved(page)
+    assert.equal(pickup.profiles[0].characters[0].items.length, 30)
+    assert.equal(pickup.profiles[0].characters[1].items.length, 1)
+    assert.ok(!pickup.profiles[0].characters[2]?.items)
+    assert.equal(pickup.dungeons[0].loot.length, size - 1)
+
+    const pad = size - 2
+    await pressPad(page, pad, 9)
+    await page.locator('#arena-menu[open]').waitFor()
+    await page.locator('#pause-inventory').focus()
+    await pressPad(page, pad, 0)
+    const inventory = page.locator('#inventory-dialog')
+    await inventory.waitFor()
+    assert.equal(await inventory.locator('#inventory-participant').inputValue(), members[0].id)
+    await pressPad(page, pad, 15)
+    assert.equal(await inventory.locator('#inventory-participant').inputValue(), members[1].id)
+    await inventory.locator('[data-item]').first().focus()
+    await pressPad(page, pad, 0)
+    await inventory.getByRole('heading', { name: 'Comparación' }).waitFor()
+    await inventory.getByRole('button', { name: 'Equipar', exact: true }).focus()
+    await pressPad(page, pad, 0)
+    await inventory.getByText('Pieza equipada.').waitFor()
+    await pressPad(page, pad, 1)
+    await page.locator('#inventory-dialog').waitFor({ state: 'hidden' })
+    await page.locator('#arena-menu[open]').waitFor()
+  })
 })

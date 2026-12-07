@@ -2,6 +2,8 @@ import Phaser from 'phaser'
 import type { DungeonMap } from '../content/maps/types.ts'
 import { dungeonXp, retryDungeon, startDungeon, unlockedZone, type DungeonSave } from '../domain/dungeon.ts'
 import { Dungeon, upcomingBosses, type DungeonView } from './dungeon.ts'
+import type { LootAccess } from './dungeon-loot.ts'
+import { preloadLoot } from '../graphics/loot-effects.ts'
 import { PROGRESSION } from '../content/progression.ts'
 import { FOREST, FOREST_BOSSES, FOREST_ENCOUNTERS } from '../content/forest.ts'
 import { FOREST_BODIES, FOREST_BESTIARY } from '../content/forest-enemies.ts'
@@ -69,7 +71,8 @@ interface ArenaOptions {
   characters: readonly (Character | undefined)[]
   round?: RoundState
   forest?: ForestState
-  dungeon?: { map: DungeonMap; state: DungeonSave; recovered: boolean; save: (snapshot: DungeonSave) => Promise<boolean> }
+  dungeon?: { map: DungeonMap; state: DungeonSave; recovered: boolean;
+    save: (snapshot: DungeonSave, positions: ReadonlyMap<string, Point>) => Promise<boolean>; loot?: LootAccess }
   laboratory?: LaboratoryOptions
   commands: () => readonly Command[]
   save: (round: RoundState, forest?: ForestState) => Promise<boolean>
@@ -133,6 +136,7 @@ export class ArenaScene extends Phaser.Scene {
       this.options.laboratory?.preview, this.options.laboratory?.graphics)
     if (this.forest) loadForest(this, this.forest.encounter)
     const config = this.options.dungeon
+    if (config?.loot) preloadLoot(this)
     if (config?.map.bestiary === 'forest') {
       this.enemyResources ??= new EnemyResources(this)
       const progress = this.nextDungeon ?? config.state
@@ -149,7 +153,7 @@ export class ArenaScene extends Phaser.Scene {
     const config = this.options.dungeon
     const enemyArt = config?.map.bestiary === 'forest' ? this.enemyResources : undefined
     this.enemyEffects = enemyArt && new EnemyEffects(this, enemyArt)
-    const dungeon = config && new Dungeon(this, config.map, this.nextDungeon ?? config.state, enemyArt, this.enemyEffects)
+    const dungeon = config && new Dungeon(this, config.map, this.nextDungeon ?? config.state, enemyArt, this.enemyEffects, config.loot)
     this.dungeon = dungeon
     this.dungeonXpTotal = dungeon ? dungeonXp(dungeon.map, dungeon.state) : 0
     this.nextDungeon = undefined
@@ -195,6 +199,7 @@ export class ArenaScene extends Phaser.Scene {
       const character = this.sessionCharacters[index]
       const color = character ? Number.parseInt(character.color.slice(1), 16) : PARTY[index]!.color
       const view = new CharacterView(this, this.resources!, graphics, character, color, index + 1, state.heading, state.life > 0)
+      if (character?.items) view.setEquipment(character)
       this.playerViews.push(view)
       const stats = forest?.players[index] ?? dungeon?.state.stats[index]
       const player = new Player(this, state, color, index + 1, character, signal => view.signal(signal), stats && ((amount, fell) => {
@@ -265,6 +270,13 @@ export class ArenaScene extends Phaser.Scene {
     if (this.phase !== 'ready' && this.phase !== 'playing') {
       if (this.dungeon) {
         this.afterResult += visualDelta
+        if (this.phase === 'victory' && this.options.dungeon?.loot) {
+          this.dungeon.victoryLoot(this.players, this.options.commands(), this.elapsed + this.afterResult)
+          if (this.elapsed + this.afterResult >= this.nextView) {
+            this.nextView = this.elapsed + this.afterResult + 80
+            this.updateView()
+          }
+        }
         this.drawActors(visualDelta, this.elapsed + this.afterResult)
       } else if (this.modern) this.drawPlayers(visualDelta)
       return
@@ -419,6 +431,20 @@ export class ArenaScene extends Phaser.Scene {
     this.sessionCharacters = [...characters]
   }
 
+  setEquipment(character: Character): void {
+    if (this.options.laboratory) return
+    const index = this.sessionCharacters.findIndex(member => member?.id === character.id)
+    if (index < 0) return
+    const player = this.players[index]
+    player?.setEquipment(character)
+    this.sessionCharacters[index] = player?.loadout ?? character
+    this.playerViews[index]?.setEquipment(character)
+    if (this.players.length) {
+      this.drawActors(0, this.elapsed + this.afterResult)
+      this.updateView()
+    }
+  }
+
   private hasInput(command: Command): boolean {
     return Boolean(command.x || command.y || command.basic || command.special || (this.modern && command.interact))
   }
@@ -507,7 +533,7 @@ export class ArenaScene extends Phaser.Scene {
     if (snapshot === this.lastSave && this.nextSnapshot) return this.nextSnapshot
     this.lastSave = snapshot
     const generation = this.generation
-    const save = dungeon ? this.options.dungeon!.save(dungeon) : this.options.save(round!, forest)
+    const save = dungeon ? this.options.dungeon!.save(dungeon, this.dungeon!.dropPositions) : this.options.save(round!, forest)
     this.nextSnapshot = save.then(saved => {
       if (this.generation === generation && this.lastSave === snapshot) {
         this.saveStatus = saved ? 'saved' : 'unavailable'

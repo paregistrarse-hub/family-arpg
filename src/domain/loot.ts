@@ -1,0 +1,76 @@
+import { DROP_RARITIES, ITEMS, ITEM_KINDS, RARITIES, itemDefinition } from '../content/items.ts'
+import type { DungeonMap, Point } from '../content/maps/types.ts'
+import { ATTRIBUTES, type Attributes } from '../content/progression.ts'
+import { dungeonWon, packArchetypes, type DungeonSave } from './dungeon.ts'
+import { affixPower, type Item } from './inventory.ts'
+import type { Character } from './roster.ts'
+
+export interface LootDrop { owner: string; item: Item; position: Point }
+export const LOOT = { killChance: 0.14, bossChance: 0.8, range: 80 } as const
+const rarityWeight = DROP_RARITIES.reduce((total, rarity) => total + RARITIES[rarity].weight, 0)
+
+function randomFor(key: string) {
+  let value = 2166136261
+  for (const char of key) value = Math.imul(value ^ char.charCodeAt(0), 16777619)
+  return () => {
+    value = (value + 0x6d2b79f5) | 0
+    let mix = Math.imul(value ^ value >>> 15, value | 1)
+    mix ^= mix + Math.imul(mix ^ mix >>> 7, mix | 61)
+    return ((mix ^ mix >>> 14) >>> 0) / 2 ** 32
+  }
+}
+
+export function rollLoot(id: string, character: Character, chance: number, zone: number): Item | undefined {
+  const random = randomFor(id)
+  if (random() >= chance) return
+  let roll = random() * rarityWeight
+  const rarity = DROP_RARITIES.find(entry => (roll -= RARITIES[entry].weight) < 0) ?? 'common'
+  const available = ITEM_KINDS.filter(kind => !itemDefinition(kind).role || itemDefinition(kind).role === character.role)
+  const kind = available[Math.floor(random() * available.length)]!
+  const level = Math.min(character.progression.level, 1 + zone)
+  const attributes = ATTRIBUTES.filter(attribute => attribute !== ITEMS[kind].attribute)
+  const affixes: Attributes = {}
+  for (let index = 0; index < RARITIES[rarity].extras; index++) {
+    const [attribute] = attributes.splice(Math.floor(random() * attributes.length), 1)
+    affixes[attribute!] = 1 + Math.floor(random() * affixPower(level))
+  }
+  return { id, kind, rarity, level, affixes }
+}
+
+export function defeatedMask(save: DungeonSave, pack: string): number {
+  return (save.defeats?.[pack] ?? 0) | (save.active.find(entry => entry.id === pack)?.enemies ?? [])
+    .reduce((mask, enemy, index) => enemy.life === 0 ? mask | 1 << index : mask, 0)
+}
+
+export function adventureLoot(map: DungeonMap, characters: readonly Character[], next: DungeonSave,
+  previous: DungeonSave | undefined, unclaimed: readonly LootDrop[], positions?: ReadonlyMap<string, Point>): LootDrop[] {
+  const prior = previous?.run === next.run ? previous : undefined
+  const drops = prior ? [...unclaimed] : unclaimed.map(drop => ({ ...drop, position: map.zones[0]!.checkpoint }))
+  const place = (event: string, position: Point | undefined, chance: number, zone: number) => {
+    for (const [index, character] of characters.entries()) {
+      const id = `loot-${next.run}-${event}-${character.id}`
+      const item = rollLoot(id, character, chance, zone)
+      if (item) drops.push({ item, owner: character.id, position: position ?? next.players[index]! })
+    }
+  }
+  let first = !prior?.cleared.length && !prior?.chests.length && !prior?.active.some(pack => pack.enemies.some(enemy => !enemy.life)) &&
+    !Object.keys(prior?.defeats ?? {}).length
+  for (const pack of map.encounters) {
+    if (prior?.cleared.includes(pack.id)) continue
+    const zone = map.zones.findIndex(entry => entry.id === pack.zone)
+    const mask = (next.defeats?.[pack.id] ?? 0) & ~(prior ? defeatedMask(prior, pack.id) : 0)
+    for (const [index] of packArchetypes(pack, characters.length).entries()) {
+      if (!(mask & 1 << index)) continue
+      const event = `enemy-${pack.id}-${index}`
+      place(event, positions?.get(event) ?? pack.position, first ? 1 : pack.boss && index === 0 ? LOOT.bossChance : LOOT.killChance, zone)
+      first = false
+    }
+  }
+  for (const id of next.chests) {
+    if (prior?.chests.includes(id)) continue
+    const chest = map.chests.find(entry => entry.id === id)
+    if (chest) place(`chest-${id}`, chest.position, 1, map.zones.findIndex(zone => zone.id === chest.zone))
+  }
+  if (dungeonWon(map, next) && (!prior || !dungeonWon(map, prior))) place('victory', undefined, 1, map.zones.length - 1)
+  return drops
+}

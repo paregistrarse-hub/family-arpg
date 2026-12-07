@@ -7,6 +7,7 @@ import { setupDiagnostics } from './ui/diagnostics.ts'
 import { find } from './ui/dom.ts'
 import { setupNavigation } from './ui/navigation.ts'
 import { setupParty } from './ui/party-menu.ts'
+import { setupInventory } from './ui/inventory.ts'
 import { setupProfiles } from './ui/profiles.ts'
 import { setupSaveMenu } from './ui/save-menu.ts'
 import { setupScreenKeyboard } from './ui/screen-keyboard.ts'
@@ -26,8 +27,11 @@ function announce(message: string): void {
   notice.hidden = !message
 }
 
-const profiles = setupProfiles(saves, announce)
-const party = setupParty(controls, saves, (participants, mode) => enterArena(participants, mode))
+const inventory = setupInventory(saves, character => arena.setEquipment(character))
+const profiles = setupProfiles(saves, announce, inventory)
+const party = setupParty(controls, saves, (participants, mode) => enterArena(participants, mode), inventory)
+const pauseInventory = find<HTMLButtonElement>('#pause-inventory')
+pauseInventory.addEventListener('click', () => inventory(arena.inventoryCharacters, pauseInventory))
 
 setupScreenKeyboard()
 setupSaveMenu(saves, announce, () => {
@@ -76,6 +80,7 @@ function enterArena(participants?: Participant[], mode: GameMode = 'arena'): voi
 function openPause(): void {
   if (!arena.active || returning || document.querySelector('dialog[open]')) return
   arena.pause(true)
+  pauseInventory.hidden = !arena.inventoryCharacters.length
   pause.showModal()
   find('button', pause).focus()
 }

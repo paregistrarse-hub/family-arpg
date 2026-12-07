@@ -1,6 +1,6 @@
 {
   "name": "family-arpg",
-  "version": "0.4.4",
+  "version": "0.5.1",
   "private": true,
   "type": "module",
   "engines": {
@@ -16,7 +16,8 @@
     "test:integration": "node --test tests/browser.test.mjs",
     "benchmark:arena": "node scripts/arena-benchmark.mjs",
     "test:visual": "node scripts/verify-art.mjs",
-    "benchmark:audit": "node scripts/audit-benchmark.mjs"
+    "benchmark:audit": "node scripts/audit-benchmark.mjs",
+    "benchmark:inventory": "node scripts/inventory-benchmark.mjs"
   },
   "dependencies": {
     "phaser": "3.90.0"

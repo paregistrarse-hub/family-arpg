@@ -5,7 +5,8 @@ import { mountProgression } from './progression.ts'
 import { find } from './dom.ts'
 import { drawPortrait } from './portraits.ts'
 
-export function setupProfiles(saves: SaveSession, announce: (message: string) => void) {
+export function setupProfiles(saves: SaveSession, announce: (message: string) => void,
+  openInventory: (ids: string[], source: HTMLElement) => void) {
   const select = find<HTMLSelectElement>('#profile-select')
   const profileName = find<HTMLInputElement>('#profile-name')
   const form = find<HTMLFormElement>('#character-form')
@@ -71,7 +72,15 @@ export function setupProfiles(saves: SaveSession, announce: (message: string) =>
         })
         dialog.showModal()
       })
-      item.append(canvas, details, edit)
+      const inventory = document.createElement('button')
+      inventory.type = 'button'
+      inventory.textContent = 'Inventario'
+      inventory.setAttribute('aria-label', `Inventario de ${character.name}`)
+      inventory.addEventListener('click', () => openInventory([character.id], inventory))
+      const actions = document.createElement('div')
+      actions.className = 'toolbar'
+      actions.append(edit, inventory)
+      item.append(canvas, details, actions)
       return item
     }))
     find('#roster-title').textContent = `Personajes · ${characters.length}/${MAX_CHARACTERS}`

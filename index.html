@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#0c1219" />
-    <title>Wildverse v0.4.4 · Bestiario del Bosque encantado</title>
+    <title>Wildverse v0.5.1 · Inventario y botín</title>
   </head>
   <body>
     <main id="app">
@@ -194,6 +194,7 @@
       </div>
       <div class="saves-actions">
         <form method="dialog"><button type="submit" class="primary">Continuar</button></form>
+        <button type="button" id="pause-inventory" hidden>Inventario</button>
         <button type="button" id="change-team">Cambiar equipo</button>
         <button type="button" id="leave-arena">Volver al inicio</button>
       </div>
@@ -204,6 +205,41 @@
         <form method="dialog"><button type="submit">Cerrar progresión</button></form>
       </div>
       <div id="character-progression-panel" class="progression-panel"></div>
+    </dialog>
+    <dialog id="inventory-dialog" class="inventory-dialog" aria-labelledby="inventory-title">
+      <header class="inventory-header">
+        <div><h2 id="inventory-title">Inventario</h2><p id="inventory-owner"></p></div>
+        <label class="field" id="inventory-participant-field">Participante<select id="inventory-participant"></select></label>
+        <form method="dialog"><button id="inventory-close" type="submit">Cerrar inventario</button></form>
+      </header>
+      <div class="inventory-layout">
+        <section class="inventory-equipment" aria-labelledby="equipment-title">
+          <h3 id="equipment-title">Equipo</h3>
+          <div class="inventory-portrait"><canvas id="inventory-portrait" width="160" height="160" aria-hidden="true"></canvas>
+            <div id="inventory-appearance" aria-hidden="true"></div></div>
+          <div id="inventory-stats" class="inventory-stats"></div>
+          <div id="inventory-slots" class="inventory-slots"></div>
+        </section>
+        <section class="inventory-bag" aria-labelledby="inventory-capacity">
+          <h3 id="inventory-capacity">Mochila</h3>
+          <div class="inventory-filters">
+            <label class="field">Ranura<select id="inventory-slot-filter"></select></label>
+            <label class="field">Rareza<select id="inventory-rarity-filter"></select></label>
+            <label class="field">Orden<select id="inventory-order"><option value="recent">Recientes</option><option value="rarity">Rareza</option><option value="level">Nivel</option><option value="name">Nombre</option></select></label>
+            <label class="inventory-favorite-filter"><input type="checkbox" id="inventory-favorites"> Solo favoritos</label>
+          </div>
+          <div id="inventory-grid" class="inventory-grid"></div>
+        </section>
+        <section id="inventory-detail" class="inventory-detail" aria-labelledby="inventory-selected">
+          <h3 id="inventory-selected">Selecciona una pieza</h3>
+          <div id="inventory-comparison"></div>
+          <div class="inventory-actions">
+            <button type="button" id="inventory-action" class="primary" hidden>Equipar</button>
+            <button type="button" id="inventory-favorite" aria-pressed="false" hidden>Favorito</button>
+          </div>
+        </section>
+      </div>
+      <p id="inventory-status" role="status" aria-live="polite"></p>
     </dialog>
     <dialog id="import-dialog" aria-labelledby="import-title">
       <div class="diagnostics-heading"><div><h2 id="import-title">Importar partida</h2><p>Selecciona un archivo JSON o pega el contenido de la copia.</p></div><form method="dialog"><button type="submit">Cancelar</button></form></div>

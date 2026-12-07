@@ -20,7 +20,8 @@ function field(title: string, control: HTMLSelectElement): HTMLLabelElement {
   return label
 }
 
-export function setupParty(controls: Controls, saves: SaveSession, start: (participants: Participant[], mode: GameMode) => void) {
+export function setupParty(controls: Controls, saves: SaveSession, start: (participants: Participant[], mode: GameMode) => void,
+  openInventory: (ids: string[], source: HTMLElement) => void) {
   const size = find<HTMLSelectElement>('#party-size')
   const container = find('#party-selectors')
   const status = find('#party-status')
@@ -55,8 +56,12 @@ export function setupParty(controls: Controls, saves: SaveSession, start: (parti
     const portrait = document.createElement('canvas')
     portrait.width = portrait.height = 80
     portrait.setAttribute('aria-hidden', 'true')
-    section.append(legend, portrait, field('Perfil', profile), field('Personaje', character), field('Dispositivo', device))
-    const result = { profile, character, device, section, portrait }
+    const inventory = document.createElement('button')
+    inventory.type = 'button'
+    inventory.textContent = 'Inventario'
+    inventory.addEventListener('click', () => openInventory([character.value], inventory))
+    section.append(legend, portrait, field('Perfil', profile), field('Personaje', character), field('Dispositivo', device), inventory)
+    const result = { profile, character, device, section, portrait, inventory }
 
     function updateCharacter(preferred?: string) {
       const roster = saves.data.profiles.find(item => item.id === profile.value)?.characters ?? []
@@ -98,6 +103,7 @@ export function setupParty(controls: Controls, saves: SaveSession, start: (parti
     forest.hidden = !!message || !findCheckpoint(saves.data, party.map(p => p.character.id), true)
     for (const card of cards) {
       const { character } = selected(card)
+      card.inventory.disabled = !character
       const name = character?.id ?? ''
       if (card.portrait.dataset.character === name) continue
       card.portrait.dataset.character = name

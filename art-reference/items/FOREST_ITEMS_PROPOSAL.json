@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "status": "prototype",
+  "legendaryWeapons": [
+    {
+      "id": "forest-colmillo",
+      "type": "sword",
+      "name": "Colmillo ancestral",
+      "role": "warrior",
+      "effect": "Posibilidad de provocar un corte adicional"
+    },
+    {
+      "id": "forest-espinas",
+      "type": "bow",
+      "name": "Arco de las espinas",
+      "role": "archer",
+      "effect": "Flechas que ralentizan"
+    },
+    {
+      "id": "forest-grimorio",
+      "type": "spellbook",
+      "name": "Grimorio del bosque",
+      "role": "mage",
+      "effect": "Proyectil que salta a otro enemigo"
+    },
+    {
+      "id": "forest-cetro",
+      "type": "scepter",
+      "name": "Cetro del espíritu ancestral",
+      "role": "summoner",
+      "effect": "Una criatura aliada adicional"
+    }
+  ],
+  "set": {
+    "id": "forest-guardian",
+    "name": "Conjunto del Guardián ancestral",
+    "pieces": [
+      {
+        "id": "guardian-helmet",
+        "type": "helmet",
+        "name": "Yelmo del Guardián"
+      },
+      {
+        "id": "guardian-armor",
+        "type": "armor",
+        "name": "Armadura del Guardián"
+      },
+      {
+        "id": "guardian-gloves",
+        "type": "gloves",
+        "name": "Guantes del Guardián"
+      },
+      {
+        "id": "guardian-boots",
+        "type": "boots",
+        "name": "Botas del Guardián"
+      },
+      {
+        "id": "guardian-belt",
+        "type": "belt",
+        "name": "Cinturón del Guardián"
+      }
+    ],
+    "thresholds": [
+      2,
+      3,
+      5
+    ],
+    "bonuses": "Pendientes de balance; no aprobados"
+  },
+  "art": "Iconos de categorías aprobados reutilizados; diseños legendarios y capas visibles específicos pendientes."
+}

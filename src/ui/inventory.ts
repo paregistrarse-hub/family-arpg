@@ -1,0 +1,264 @@
+import { CLASSES, SPECIES } from '../content/characters.ts'
+import { BACKPACK_CAPACITY, DROP_RARITIES, ITEMS, RARITIES, SLOTS, SLOT_NAMES, type ItemKind, type Slot } from '../content/items.ts'
+import { ATTRIBUTES, ATTRIBUTE_LABELS } from '../content/progression.ts'
+import { backpack, changeInventory, characterById, itemModifiers, reasonToEquip, type InventoryAction, type Item } from '../domain/inventory.ts'
+import { deriveStats } from '../domain/progression.ts'
+import type { Character } from '../domain/roster.ts'
+import { equipmentLook } from '../graphics/equipment-look.ts'
+import type { SaveSession } from '../persistence/repository.ts'
+import { recordEquipment } from '../persistence/schema.ts'
+import { find } from './dom.ts'
+import { drawPortrait } from './portraits.ts'
+import './inventory.css'
+
+const art = (path: string) => new URL(`art/items/${path}`, document.baseURI).href
+
+function element<K extends keyof HTMLElementTagNameMap>(tag: K, text = '', className = ''): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag)
+  node.textContent = text
+  if (className) node.className = className
+  return node
+}
+
+function icon(model: ItemKind, rarity?: Item['rarity']): HTMLElement {
+  const tile = element('span', '', 'item-icon')
+  if (rarity) {
+    tile.style.backgroundImage = `url("${art(`rarity/${rarity}.png`)}")`
+    tile.style.setProperty('--item-tint', `#${RARITIES[rarity].color.toString(16)}`)
+  }
+  const image = element('img')
+  image.src = art(`icons/${model}.png`)
+  image.alt = ''
+  tile.append(image)
+  return tile
+}
+
+function display(item: Item): string {
+  return `${ITEMS[item.kind].name} · ${RARITIES[item.rarity].name} · Niv. ${item.level}`
+}
+
+function detail(title: string, item?: Item): HTMLElement {
+  const section = element('section', '', 'item-detail-card')
+  section.append(element('h4', title))
+  if (!item) {
+    section.append(element('p', 'Ranura vacía'))
+    return section
+  }
+  section.append(icon(item.kind, item.rarity), element('strong', display(item)))
+  const bonuses = itemModifiers(item)
+  const values = element('ul')
+  for (const key of ATTRIBUTES) if (bonuses[key]) values.append(element('li', `+${bonuses[key]} ${ATTRIBUTE_LABELS[key]}`))
+  section.append(values)
+  return section
+}
+
+const number = new Intl.NumberFormat('es', { maximumFractionDigits: 1 })
+const percent = (value: number) => `${number.format(value * 100)} %`
+
+function stats(character: Character) {
+  const stat = deriveStats(character)
+  return [
+    { name: 'Vida máxima', value: stat.life, format: number.format },
+    { name: 'Maná máximo', value: stat.mana, format: number.format },
+    { name: 'Daño básico', value: stat.basic.damage * stat.damage.basic, format: number.format },
+    { name: 'Daño especial', value: stat.special.damage * stat.damage.special, format: number.format },
+    { name: 'Defensa', value: stat.defense, format: percent },
+    { name: 'Crítico', value: stat.critical, format: percent },
+    { name: 'Recarga', value: stat.haste, format: percent },
+  ]
+}
+
+export function setupInventory(saves: SaveSession, refreshCombat: (character: Character) => void) {
+  const dialog = find<HTMLDialogElement>('#inventory-dialog')
+  const participants = find<HTMLSelectElement>('#inventory-participant')
+  const close = find<HTMLButtonElement>('#inventory-close')
+  const capacity = find('#inventory-capacity')
+  const fieldset = find('#inventory-slots')
+  const grid = find('#inventory-grid')
+  const comparison = find('#inventory-comparison')
+  const action = find<HTMLButtonElement>('#inventory-action')
+  const favorite = find<HTMLButtonElement>('#inventory-favorite')
+  const slot = find<HTMLSelectElement>('#inventory-slot-filter')
+  const rarity = find<HTMLSelectElement>('#inventory-rarity-filter')
+  const order = find<HTMLSelectElement>('#inventory-order')
+  const favorites = find<HTMLInputElement>('#inventory-favorites')
+  const status = find('#inventory-status')
+  let selected: string | undefined
+  let source: HTMLElement | null = null
+  let busy = false
+  let animation: Animation | undefined
+  const character = () => characterById(saves.data.profiles, participants.value)
+
+  slot.replaceChildren(new Option('Todas', ''), ...SLOTS.map(id => new Option(SLOT_NAMES[id], id)))
+  rarity.replaceChildren(new Option('Todas', ''), ...DROP_RARITIES.map(id => new Option(RARITIES[id].name, id)))
+
+  function selectItem(id: string): void {
+    selected = id
+    status.textContent = ''
+    draw()
+    dialog.querySelector<HTMLElement>(`[data-item="${id}"]`)?.focus()
+  }
+
+  function draw(): void {
+    const member = character()
+    if (!member) return
+    find('#inventory-owner').textContent = `${member.name} · ${SPECIES[member.species].name} ${CLASSES[member.role].name.toLowerCase()} · Niv. ${member.progression.level}`
+    drawPortrait(find<HTMLCanvasElement>('#inventory-portrait'), member.species, member.color)
+    find('#inventory-appearance').replaceChildren(...equipmentLook(member).map(layer => {
+      const marker = icon(layer.model)
+      marker.style.borderColor = `#${layer.color.toString(16)}`
+      return marker
+    }))
+    find('#inventory-stats').replaceChildren(...stats(member).map(stat => element('span', `${stat.name} ${stat.format(stat.value)}`)))
+    const gear = new Map((member.items ?? []).map(item => [item.id, item]))
+    fieldset.replaceChildren(...SLOTS.map(id => {
+      const item = gear.get(member.equipment[id] ?? '')
+      const control = element('button', '', 'inventory-slot')
+      control.type = 'button'
+      control.disabled = !item || busy
+      control.setAttribute('aria-label', `${SLOT_NAMES[id]}: ${item ? display(item) : 'vacío'}`)
+      control.append(item ? icon(item.kind, item.rarity) : element('span', '·', 'item-icon empty-slot'), element('span', SLOT_NAMES[id]))
+      if (item) {
+        control.dataset.item = item.id
+        control.setAttribute('aria-pressed', String(item.id === selected))
+        control.addEventListener('click', () => selectItem(item.id))
+      }
+      return control
+    }))
+    const bag = backpack(member)
+    capacity.textContent = `Mochila · ${bag.length}/${BACKPACK_CAPACITY}`
+    const shown = bag.slice().reverse().filter(item => (!slot.value || ITEMS[item.kind].slot === slot.value) &&
+      (!rarity.value || item.rarity === rarity.value) && (!favorites.checked || item.favorite))
+    if (order.value === 'name') shown.sort((a, b) => ITEMS[a.kind].name.localeCompare(ITEMS[b.kind].name, 'es'))
+    if (order.value === 'level') shown.sort((a, b) => b.level - a.level)
+    if (order.value === 'rarity') shown.sort((a, b) => RARITIES[a.rarity].weight - RARITIES[b.rarity].weight)
+    const cells = shown.map(item => {
+      const control = element('button', '', 'inventory-cell')
+      control.type = 'button'
+      control.disabled = busy
+      control.dataset.item = item.id
+      control.dataset.rarity = item.rarity
+      control.title = display(item)
+      control.setAttribute('aria-label', `${display(item)}${item.favorite ? ' · Favorito' : ''}`)
+      control.setAttribute('aria-pressed', String(item.id === selected))
+      control.append(icon(item.kind, item.rarity))
+      if (item.favorite) control.append(element('span', '★', 'favorite-star'))
+      control.addEventListener('click', () => selectItem(item.id))
+      return control
+    })
+    const filtering = slot.value || rarity.value || favorites.checked
+    grid.replaceChildren(...cells, ...(filtering ? [] : Array.from({ length: BACKPACK_CAPACITY - bag.length }, () => element('span', '', 'inventory-cell empty-cell'))))
+    if (filtering && !cells.length) grid.append(element('p', 'Ninguna pieza coincide.'))
+    const item = selected ? gear.get(selected) : undefined
+    action.hidden = favorite.hidden = !item
+    comparison.replaceChildren()
+    find('#inventory-selected').textContent = item ? 'Comparación' : 'Selecciona una pieza'
+    if (!item) return
+    const worn = gear.get(member.equipment[ITEMS[item.kind].slot] ?? '')
+    const isEquipped = item === worn
+    comparison.append(detail('Seleccionada', item))
+    if (!isEquipped) comparison.append(detail('Equipada', worn))
+    const reason = isEquipped ? bag.length >= BACKPACK_CAPACITY ? 'Mochila llena' : undefined : reasonToEquip(member, item)
+    if (reason) comparison.append(element('p', reason, 'inventory-restriction'))
+    else if (!isEquipped) {
+      const next = changeInventory(member, { kind: 'equip', id: item.id })
+      const baseline = stats(member)
+      const deltas = stats(next).flatMap((stat, index) => {
+        const diff = stat.value - baseline[index]!.value
+        return Math.abs(diff) >= 0.00001 ? [`${stat.name} ${diff > 0 ? '+' : '−'}${stat.format(Math.abs(diff))}`] : []
+      })
+      if (deltas.length) comparison.append(element('p', deltas.join(' · '), 'inventory-impact'))
+    }
+    action.textContent = isEquipped ? 'Desequipar' : 'Equipar'
+    action.disabled = !!reason || busy
+    favorite.disabled = busy
+    favorite.setAttribute('aria-pressed', String(!!item.favorite))
+    favorite.textContent = item.favorite ? 'Quitar favorito' : 'Marcar favorito'
+  }
+
+  function flash(effect: 'equip' | 'unequip'): void {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    animation?.cancel()
+    const view = element('span', '', 'inventory-flash')
+    view.style.backgroundImage = `url("${art(`effects/${effect}.png`)}")`
+    find('.inventory-portrait', dialog).append(view)
+    animation = view.animate(Array.from({ length: 12 }, (_, frame) => ({
+      backgroundPosition: `${(frame % 6) * 20}% ${frame < 6 ? 0 : 100}%`, easing: 'steps(1, end)',
+    })), { duration: 1000 })
+    void animation.finished.catch(() => {}).then(() => view.remove())
+  }
+
+  async function apply(change: InventoryAction): Promise<void> {
+    if (busy) return
+    const id = participants.value
+    const focus = document.activeElement as HTMLElement | null
+    busy = true
+    close.disabled = participants.disabled = true
+    dialog.dataset.capturing = 'true'
+    status.textContent = 'Guardando…'
+    draw()
+    try {
+      const ok = await saves.confirm(data => {
+        const member = characterById(data.profiles, id)
+        if (!member) return
+        const next = changeInventory(member, change)
+        return next !== member ? recordEquipment(data, member, next) : undefined
+      })
+      if (!ok) throw new Error('El cambio no se guardó. Si hay otra pestaña abierta, recarga la partida.')
+      const member = characterById(saves.data.profiles, id)!
+      refreshCombat(member)
+      if (change.kind !== 'favorite') flash(change.kind)
+      status.textContent = change.kind === 'equip' ? 'Pieza equipada.' : change.kind === 'unequip' ? 'Pieza devuelta a la mochila.' : 'Favoritos guardados.'
+    } catch (error) {
+      status.textContent = error instanceof Error ? error.message : 'No se pudo guardar el cambio.'
+    } finally {
+      busy = false
+      close.disabled = participants.disabled = false
+      delete dialog.dataset.capturing
+      draw()
+      if (focus?.isConnected && !focus.matches(':disabled')) focus.focus()
+      else if (!favorite.hidden) favorite.focus()
+      else close.focus()
+    }
+  }
+
+  action.addEventListener('click', () => {
+    const item = character()?.items?.find(entry => entry.id === selected)
+    if (!item) return
+    const target = ITEMS[item.kind].slot as Slot
+    void apply(character()?.equipment[target] === item.id ? { kind: 'unequip', slot: target } : { kind: 'equip', id: item.id })
+  })
+  favorite.addEventListener('click', () => { if (selected) void apply({ kind: 'favorite', id: selected }) })
+  for (const filter of [slot, rarity, order, favorites]) filter.addEventListener('change', () => {
+    selected = undefined
+    draw()
+  })
+  participants.addEventListener('change', () => {
+    selected = undefined
+    status.textContent = ''
+    draw()
+  })
+  dialog.addEventListener('cancel', event => { if (busy) event.preventDefault() })
+  dialog.addEventListener('close', () => { animation?.cancel(); source?.focus() })
+
+  return function open(ids: readonly string[], from?: HTMLElement): void {
+    if (dialog.open) return
+    const members = ids.flatMap(id => {
+      const member = characterById(saves.data.profiles, id)
+      return member ? [member] : []
+    })
+    if (!members.length) return
+    source = from ?? document.activeElement as HTMLElement | null
+    participants.replaceChildren(...members.map(member => new Option(member.name, member.id)))
+    find('#inventory-participant-field').hidden = members.length === 1
+    selected = undefined
+    slot.value = rarity.value = ''
+    order.value = 'recent'
+    favorites.checked = false
+    status.textContent = ''
+    draw()
+    dialog.showModal()
+    if (members.length > 1) participants.focus()
+    else slot.focus()
+  }
+}

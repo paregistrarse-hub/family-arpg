@@ -1,0 +1,179 @@
+{
+  "version": 1,
+  "iconSize": 128,
+  "atlas": {
+    "image": "icons.png",
+    "width": 128,
+    "height": 128,
+    "columns": 5
+  },
+  "items": [
+    {
+      "id": "helmet",
+      "name": "Casco",
+      "slot": "helmet",
+      "role": null,
+      "icon": "icons/helmet.png",
+      "frame": 0
+    },
+    {
+      "id": "amulet",
+      "name": "Amuleto",
+      "slot": "amulet",
+      "role": null,
+      "icon": "icons/amulet.png",
+      "frame": 1
+    },
+    {
+      "id": "armor",
+      "name": "Armadura",
+      "slot": "armor",
+      "role": null,
+      "icon": "icons/armor.png",
+      "frame": 2
+    },
+    {
+      "id": "gloves",
+      "name": "Guantes",
+      "slot": "gloves",
+      "role": null,
+      "icon": "icons/gloves.png",
+      "frame": 3
+    },
+    {
+      "id": "boots",
+      "name": "Botas",
+      "slot": "boots",
+      "role": null,
+      "icon": "icons/boots.png",
+      "frame": 4
+    },
+    {
+      "id": "belt",
+      "name": "Cinturón",
+      "slot": "belt",
+      "role": null,
+      "icon": "icons/belt.png",
+      "frame": 5
+    },
+    {
+      "id": "ring",
+      "name": "Anillo",
+      "slot": "ring",
+      "role": null,
+      "icon": "icons/ring.png",
+      "frame": 6
+    },
+    {
+      "id": "sword",
+      "name": "Espada",
+      "slot": "weapon",
+      "role": "warrior",
+      "icon": "icons/sword.png",
+      "frame": 7
+    },
+    {
+      "id": "shield",
+      "name": "Escudo",
+      "slot": "offhand",
+      "role": "warrior",
+      "icon": "icons/shield.png",
+      "frame": 8
+    },
+    {
+      "id": "bow",
+      "name": "Arco",
+      "slot": "weapon",
+      "role": "archer",
+      "icon": "icons/bow.png",
+      "frame": 9
+    },
+    {
+      "id": "quiver",
+      "name": "Carcaj",
+      "slot": "offhand",
+      "role": "archer",
+      "icon": "icons/quiver.png",
+      "frame": 10
+    },
+    {
+      "id": "spellbook",
+      "name": "Libro mágico",
+      "slot": "weapon",
+      "role": "mage",
+      "icon": "icons/spellbook.png",
+      "frame": 11
+    },
+    {
+      "id": "orb",
+      "name": "Orbe arcano",
+      "slot": "offhand",
+      "role": "mage",
+      "icon": "icons/orb.png",
+      "frame": 12
+    },
+    {
+      "id": "scepter",
+      "name": "Cetro mágico",
+      "slot": "weapon",
+      "role": "summoner",
+      "icon": "icons/scepter.png",
+      "frame": 13
+    },
+    {
+      "id": "totem",
+      "name": "Tótem",
+      "slot": "offhand",
+      "role": "summoner",
+      "icon": "icons/totem.png",
+      "frame": 14
+    }
+  ],
+  "rarities": [
+    {
+      "id": "common",
+      "name": "Común",
+      "color": "#a0a5af",
+      "weight": 50,
+      "extraAttributes": 0,
+      "exclusiveEffect": false,
+      "frame": "rarity/common.png"
+    },
+    {
+      "id": "uncommon",
+      "name": "Poco común",
+      "color": "#49bf68",
+      "weight": 28,
+      "extraAttributes": 1,
+      "exclusiveEffect": false,
+      "frame": "rarity/uncommon.png"
+    },
+    {
+      "id": "rare",
+      "name": "Raro",
+      "color": "#4c9aff",
+      "weight": 15,
+      "extraAttributes": 2,
+      "exclusiveEffect": false,
+      "frame": "rarity/rare.png"
+    },
+    {
+      "id": "epic",
+      "name": "Épico",
+      "color": "#bf70f4",
+      "weight": 6,
+      "extraAttributes": 3,
+      "exclusiveEffect": false,
+      "frame": "rarity/epic.png"
+    },
+    {
+      "id": "legendary",
+      "name": "Legendario",
+      "color": "#ffad37",
+      "weight": 1,
+      "extraAttributes": 3,
+      "exclusiveEffect": true,
+      "frame": "rarity/legendary.png"
+    }
+  ]
+}
