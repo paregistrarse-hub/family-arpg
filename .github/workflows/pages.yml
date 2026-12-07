@@ -39,6 +39,8 @@ jobs:
       - run: npm run build
       - run: npx playwright-core install --with-deps chromium
       - run: npm run test:integration
+        env:
+          WILDVERSE_VISUAL_OUT: artifacts/wildverse-visual
       - run: npm run test:visual
         env:
           WILDVERSE_VISUAL_OUT: artifacts/wildverse-visual

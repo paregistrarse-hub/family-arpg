@@ -25,6 +25,7 @@ export interface SavedPack {
 export interface DungeonSave extends DungeonProgress {
   players: RoundState['players']
   active: SavedPack[]
+  defeats?: Record<string, number>
 }
 
 export const DUNGEON = {
@@ -133,7 +134,13 @@ export function tileIndex(geometry: MapGeometry, at: Point): number {
 }
 
 export function retryDungeon(map: DungeonMap, save: DungeonSave): DungeonSave {
-  return { ...save, players: dungeonParty(map.zones[save.checkpoint]!.checkpoint, save.players.length), active: [] }
+  const defeats = { ...save.defeats }
+  for (const pack of save.active) {
+    const mask = pack.enemies.reduce((bits, enemy, index) => enemy.life ? bits : bits | 1 << index, defeats[pack.id] ?? 0)
+    if (mask) defeats[pack.id] = mask
+  }
+  return { ...save, players: dungeonParty(map.zones[save.checkpoint]!.checkpoint, save.players.length), active: [],
+    ...(Object.keys(defeats).length ? { defeats } : {}) }
 }
 
 function numeric(n: unknown, maximum: number, minimum = 0): n is number {
@@ -213,5 +220,15 @@ export function parseDungeon(value: unknown, count: number): DungeonSave | undef
     if (enemies.every(enemy => enemy.life === 0)) return
     resultActive.push({ id: entry.id, enemies })
   }
-  return { ...progress, players: resultPlayers, active: resultActive }
+  const defeats: Record<string, number> = {}
+  if (value.defeats !== undefined) {
+    if (!isRecord(value.defeats)) return
+    for (const [id, mask] of Object.entries(value.defeats)) {
+      const pack = packs.get(id)
+      if (!pack || pack.index > unlocked || pack.pack.requires?.some(dependency => !cleared.includes(dependency)) ||
+          !integer(mask, (1 << packArchetypes(pack.pack, count).length) - 1) || mask === 0) return
+      defeats[id] = mask
+    }
+  }
+  return { ...progress, players: resultPlayers, active: resultActive, ...(Object.keys(defeats).length ? { defeats } : {}) }
 }

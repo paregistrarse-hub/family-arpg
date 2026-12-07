@@ -47,6 +47,7 @@ try {
       const { ArenaScene } = await import('/src/game/arena-scene.ts')
       const { FOREST_DUNGEON: map } = await import('/src/content/maps/forest.ts')
       const { startDungeon, dungeonParty } = await import('/src/domain/dungeon.ts')
+      const { legacySave, recordDungeon } = await import('/src/persistence/schema.ts')
       const characters = [
         ['archer', 'monkey'], ['mage', 'tiger'], ['summoner', 'dragon'],
       ].map(([role, species], index) => ({
@@ -59,6 +60,10 @@ try {
         return seed / 2 ** 32
       }
       const state = startDungeon(map, 3, 'audit-world')
+      const ids = characters.map(character => character.id)
+      const noLoot = []
+      const startSave = () => ({ ...legacySave(), profiles: [{ id: 'audit', name: 'Equipo', characters }] })
+      let campaign = startSave()
       let tick = 0
       let rapid = false
       let armed = true
@@ -66,7 +71,14 @@ try {
       let ready
       let game
       const scene = new ArenaScene({
-        characters, dungeon: { map, state, recovered: false, save: async () => true }, save: async () => true,
+        characters, dungeon: { map, state, recovered: false,
+          save: async (snapshot, positions) => {
+            campaign = recordDungeon(campaign, map, ids, snapshot, positions)
+            return true
+          },
+          loot: { visible: run => campaign.dungeons?.[0]?.dungeon.run === run ? campaign.dungeons[0].loot ?? noLoot : noLoot,
+            collect: async () => false },
+        }, save: async () => true,
         commands: () => characters.map((_, index) => ({
           x: rapid ? Math.cos(tick / 1020 + index * 0.6) : 1,
           y: rapid ? Math.sin(tick / 1020 + index * 0.6) : Math.sin(tick / 650) * 0.24,
@@ -95,11 +107,13 @@ try {
         const textures = Object.entries(game.textures.list)
         const terrain = textures.filter(([id]) => id.startsWith('map-'))
         const enemies = textures.filter(([id]) => id.startsWith('forest-enemy-'))
+        const loot = textures.filter(([id]) => id.startsWith('wildverse-loot-'))
         const rgbaMiB = entries => Number((entries.flatMap(([, t]) => t.source)
           .reduce((sum, source) => sum + source.width * source.height * 4, 0) / 2 ** 20).toFixed(2))
         return {
           mapTextures: terrain.length, mapMiB: rgbaMiB(terrain),
           enemyTextures: enemies.length, enemyMiB: rgbaMiB(enemies),
+          lootTextures: loot.length, lootMiB: rgbaMiB(loot),
           display: scene.children.list.length, colliders: scene.physics.world.colliders.getActive().length,
           jsonEntries: game.cache.json.getKeys().length,
         }
@@ -133,6 +147,7 @@ try {
       const step = () => game.headlessStep(manual += delta, delta)
       window.advanceAudit = async (index, seconds) => {
         rapid = true
+        campaign = startSave()
         const dungeon = startDungeon(map, 3, 'audit-world')
         dungeon.checkpoint = index
         dungeon.players = dungeonParty(map.zones[index].checkpoint, 3)

@@ -23,9 +23,9 @@ export function createDungeonHud() {
     const origin = players[0]
     const direction = goal && origin
       ? directions[(8 + Math.round(Math.atan2(goal.y - origin.y, goal.x - origin.x) * 4 / Math.PI)) % 8] : undefined
-    const guide = view.prompt ?? (direction ? `${current.hint} · Objetivo al ${direction}` : current.hint)
+    const guide = view.lootPrompt ?? view.prompt ?? (direction ? `${current.hint} · Objetivo al ${direction}` : current.hint)
     if (prompt.textContent !== guide) prompt.textContent = guide
-    prompt.hidden = victory
+    prompt.hidden = victory && !view.lootPrompt
     panel.hidden = victory
     if (victory) return
 

@@ -1,13 +1,14 @@
 import { CLASSES, SPECIES, type ClassId, type SpeciesId } from '../content/characters.ts'
+import { BACKPACK_CAPACITY, SLOTS, type Slot } from '../content/items.ts'
 import { ATTRIBUTES, PROGRESSION, type Attributes } from '../content/progression.ts'
 import { SKILLS } from '../content/skills.ts'
 import { grantXp, pointBudget, spentPoints, xpToNext, type Progression } from './progression.ts'
 import { isRecord } from '../storage.ts'
+import { equippedItems, parseItem, validItemId, type Item } from './inventory.ts'
+import { seal } from '../persistence/immutable.ts'
 
 export const MAX_CHARACTERS = 8
 export const MAX_NAME = 28
-
-const SLOTS = ['helmet', 'amulet', 'armor', 'weapon', 'gloves', 'offhand', 'ring', 'boots', 'belt'] as const
 
 export type DevicePreference = { kind: 'keyboard' } | { kind: 'pad'; fingerprint: string }
 
@@ -21,7 +22,9 @@ export interface Character {
   progression: Progression
   attributes: Attributes
   skills: { basic?: string; special?: string }
-  equipment: Partial<Record<typeof SLOTS[number], string>>
+  equipment: Partial<Record<Slot, string>>
+  items?: Item[]
+  legacyEquipment?: Partial<Record<Slot, string>>
 }
 
 export interface PlayerProfile {
@@ -53,10 +56,10 @@ function nonNegativeInt(value: unknown): value is number {
 
 function dict<T extends string, V>(value: unknown, keys: readonly T[], check: (field: unknown) => field is V) {
   if (!isRecord(value) || !Object.keys(value).every(key => keys.includes(key as T) && check(value[key]))) return
-  return value as Partial<Record<T, V>>
+  return { ...value } as Partial<Record<T, V>>
 }
 
-function parseCharacter(value: unknown, legacy: boolean): Character | undefined {
+function parseCharacter(value: unknown, legacy: boolean, inventory: boolean): Character | undefined {
   if (!isRecord(value) || !validId(value.id)) return
   // Early v0.2 saves used these IDs. Normalize only when reading a saved character.
   const speciesId = value.species === 'wolf' ? 'tiger' : value.species === 'fox' ? 'monkey' : value.species
@@ -69,7 +72,7 @@ function parseCharacter(value: unknown, legacy: boolean): Character | undefined 
       progression.level > PROGRESSION.maxLevel || !nonNegativeInt(progression.xp)) return
   let attributes = dict(value.attributes, ATTRIBUTES, nonNegativeInt)
   const savedSkills = dict(value.skills, ['basic', 'special'] as const, validId)
-  const equipment = dict(value.equipment, SLOTS, validId)
+  const equipment = dict(value.equipment, SLOTS, inventory ? validItemId : validId)
   if (!attributes || !savedSkills || !equipment) return
   const skills = { ...savedSkills }
   const level = progression.level
@@ -94,27 +97,62 @@ function parseCharacter(value: unknown, legacy: boolean): Character | undefined 
         value.device.fingerprint.length <= 2048) device = { kind: 'pad', fingerprint: value.device.fingerprint }
     else return
   }
-  return { id, name, species, role, color, device, progression: progress,
-    attributes, skills, equipment }
+  const character: Character = { id, name, species, role, color, device, progression: progress, attributes, skills, equipment }
+  if (!inventory) {
+    if (Object.keys(equipment).length) character.legacyEquipment = equipment
+    character.equipment = {}
+    return character
+  }
+  if (value.legacyEquipment !== undefined) {
+    const archived = dict(value.legacyEquipment, SLOTS, validId)
+    if (!archived) return
+    character.legacyEquipment = archived
+  }
+  if (value.items !== undefined) {
+    if (!Array.isArray(value.items) || value.items.length > BACKPACK_CAPACITY + SLOTS.length) return
+    const items: Item[] = []
+    const ids = new Set<string>()
+    for (const raw of value.items) {
+      const item = parseItem(raw)
+      if (!item || ids.has(item.id)) return
+      ids.add(item.id)
+      items.push(item)
+    }
+    if (items.length) character.items = items
+  }
+  const equipped = equippedItems(character).length
+  if (equipped !== Object.keys(equipment).length || (character.items?.length ?? 0) - equipped > BACKPACK_CAPACITY) return
+  return character
 }
 
-export function parseRoster(value: unknown, legacy = false): PlayerProfile[] | undefined {
+const sealedProfiles = new WeakSet<PlayerProfile>()
+
+export function parseRoster(value: unknown, legacy = false, inventory = false, reuse = false): PlayerProfile[] | undefined {
   if (!Array.isArray(value)) return
   const profiles: PlayerProfile[] = []
   const ids = new Set<string>()
   const characterIds = new Set<string>()
+  const instanceIds = new Set<string>()
   for (const profile of value as unknown[]) {
     if (!isRecord(profile) || !validId(profile.id) || ids.has(profile.id) || !validName(profile.name) ||
         !Array.isArray(profile.characters) || profile.characters.length > MAX_CHARACTERS) return
+    const sealed = reuse && inventory && sealedProfiles.has(profile as unknown as PlayerProfile)
+      ? profile as unknown as PlayerProfile : undefined
     const characters: Character[] = []
     for (const entry of profile.characters) {
-      const character = parseCharacter(entry, legacy)
+      const character: Character | undefined = sealed ? entry : parseCharacter(entry, legacy, inventory)
       if (!character || characterIds.has(character.id)) return
+      for (const item of character.items ?? []) {
+        if (instanceIds.has(item.id)) return
+        instanceIds.add(item.id)
+      }
       characterIds.add(character.id)
       characters.push(character)
     }
     ids.add(profile.id)
-    profiles.push({ id: profile.id, name: profile.name, characters })
+    const parsed = sealed ?? { id: profile.id, name: profile.name, characters }
+    if (reuse && !sealed) sealedProfiles.add(seal(parsed))
+    profiles.push(parsed)
   }
   return profiles
 }

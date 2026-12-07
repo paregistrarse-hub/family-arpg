@@ -107,3 +107,11 @@ Los perfiles de rendimiento, el alcance automatizado y los riesgos pendientes fi
 - `Dungeon` conserva la apariencia de un derrotado durante su animación breve y retira su colisionador al cerrar la patrulla. Prepara el arte de jefes en la zona anterior. El laboratorio inspecciona el mismo arte con una sesión de solo visualización.
 
 Consulta el [contrato, pruebas y métricas del bestiario](BESTIARY_044.md).
+
+## Implementación en v0.5.1
+
+- El inventario y los sorteos usan reglas puras. `deriveStats` aplica los objetos equipados con caps comunes al combate y a la interfaz. `equipmentLook` proyecta modelos visuales estables para que el retrato y la vista de combate consuman la misma selección.
+- El documento v7 exporta perfiles y puntos de control completos. En disco, sus revisiones comparten filas inmutables de perfiles y mapa/equipo. Un guardado confirma las filas nuevas y su cabecera con las copias de recuperación en una transacción. Se mantiene la comprobación de revisión entre pestañas.
+- Las bajas, cofres y victoria acreditados generan instancias personales. Recoger una instancia confirma el retiro del punto de control y la entrada a mochila juntos. Las operaciones de inventario durante la pausa se aplican también a los actores activos al confirmar.
+
+[Modelo, mediciones y validación](INVENTORY_051.md)

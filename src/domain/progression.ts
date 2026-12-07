@@ -2,6 +2,7 @@ import { COMBAT_CLASSES, type AttackKind, type CombatClass } from '../content/co
 import { ATTRIBUTES, CLASS_GROWTH, PROGRESSION, type Attribute, type Attributes } from '../content/progression.ts'
 import { SKILLS } from '../content/skills.ts'
 import type { Character, PlayerProfile } from './roster.ts'
+import { equipmentModifiers } from './inventory.ts'
 
 export interface Progression {
   level: number
@@ -69,9 +70,10 @@ export function deriveStats(character: Character, modifiers: Attributes = {}) {
   const base = COMBAT_CLASSES[character.role]
   const growth = CLASS_GROWTH[character.role]
   const { baseAttribute, coefficients: c, caps } = PROGRESSION
+  const equipment = equipmentModifiers(character)
   const earned = (key: Attribute) => Math.max(0,
     Math.floor((character.progression.level - PROGRESSION.firstLevel) * growth[key]) +
-    (character.attributes[key] ?? 0) + (modifiers[key] ?? 0))
+    (character.attributes[key] ?? 0) + (equipment[key] ?? 0) + (modifiers[key] ?? 0))
   const attributes = Object.fromEntries(ATTRIBUTES.map(key => [key, baseAttribute + earned(key)])) as Record<Attribute, number>
   const damage = {
     basic: Math.min(caps.damage, 1 + earned('strength') * c.strength),

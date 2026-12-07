@@ -1,0 +1,21 @@
+# Wildverse v0.5.1 — Inventario jugable
+
+Objetivo: probar en el juego real de GitHub Pages el ciclo obtener botín, comparar, equipar, combatir y conservar progreso. No construir otra demo independiente.
+
+## Base
+La rama de trabajo se creó desde main auditado antes de fusionar PR #9. Antes de implementar, comprobar que PR #9 está integrada y sincronizar con el main actualizado sin perder el commit del paquete. No fusionar ramas antiguas. Si el usuario aún no ha fusionado #9, esperar esa dependencia para publicar, no mezclar el bestiario de forma paralela.
+Recuperar Wildverse_v051_paquete_inventario.zip de la rama y verificar SHA256SUMS.txt; copiar public/art/items/ y los créditos. No dejar el ZIP, ni los originales duplicados, dentro de public. Usar los cuatro protagonistas ya integrados; no generar otros ni sustituir sus sprites.
+
+## P0: DT-01 y DT-06
+Medir inventarios reales con 24 personajes y 30 objetos por personaje, más 48 y 1.000 equipos guardados. Comparar escrituras completas con partición por perfil, personaje y mapa/equipo. Elegir la solución más simple que resuelva la escalabilidad demostrada, preservar atomicidad de XP, botín, equipo y checkpoints, migración de v6 y anteriores, copia válida, exportación/importación, recuperación y protección entre pestañas. Probar interrupciones y duplicados. Documentar la decisión y p50/p95. No dar DT-01 por cerrada si no se demuestra.
+Reglas puras fuera de Phaser; identificadores de instancia únicos, catálogo estable, nueve ranuras, restricciones de clase y nivel; mochila de 30 objetos no equipados. Aplicar atributos de equipo mediante deriveStats con orden, límites, redondeo y tratamiento de vida/maná explícitos; no otorgar curación gratuita equipando repetidamente. Evitar pérdidas o duplicaciones cuando la mochila esté llena.
+
+## P1: Inventario jugable
+Desde selección de personaje y menú de pausa (Start/teclado), abrir inventario del participante con sus nueve ranuras y 30 espacios, iconos originales, retrato/sprite existente, estadísticas y comparación de objeto seleccionado frente al equipado. Equipar/desequipar, favoritos, filtros y orden. Navegación con teclado y mando sin ratón obligatorio, foco visible y retorno correcto al juego. Pausa global coherente y sin interferir con otros perfiles. Confirmar operaciones persistidas antes del feedback. No alterar capas corporales: el equipamiento visible se aplaza.
+Tipos compartidos: helmet, amulet, armor, gloves, ring, boots, belt. weapon/offhand: warrior sword/shield, archer bow/quiver, mage spellbook/orb, summoner scepter/totem. Rarezas base condicionadas a caída: common 50, uncommon 28, rare 15, epic 6, legendary 1%; color y texto. 0/1/2/3/3 atributos extra; el efecto exclusivo legendario pertenece al siguiente bloque si todavía no está implementado. No mostrar capacidades ficticias como activas.
+
+## P1: Primer botín real
+Conectar enemigos, cofres y victoria del Bosque a recompensas individuales de objetos con IDs de recompensa estables e idempotentes, nivel de objeto y rareza; parámetros provisionales configurables. Recogida mediante interacción, aviso de mochila llena sin perder el objeto; recompensas persistentes y no duplicables por reintento o recarga. Debe ser posible obtener y probar equipo desde una partida real de nivel 1 sin herramientas de depuración. Botín de alto nivel y efectos legendarios avanzados pueden aplazarse; no generar legendarios sin efecto exclusivo real. Los cuatro legendarios y el conjunto del catálogo adjunto son referencias para v0.5.3, no balance aprobado. Intercambio, conjuntos, economía, fabricación y capas visuales avanzadas quedan fuera de esta entrega. Usar los cinco efectos independientes donde proceda, con fallback y límite de simultaneidad.
+
+## Criterios de salida
+Pruebas unitarias de inventario, restricciones, atributos, límites, botín y guardado; integración Chromium con 1–3 participantes, teclado y mandos simulados, obtención real, equipar, comparar, combatir, guardar/recargar, importar v6 y recuperar copia, mochila llena y reintentos sin duplicar. Mantener todos los flujos de v0.4.4. Verificar build, rutas /family-arpg/, CI, rendimiento y memoria. Capturas del inventario real. Documentar limitaciones manuales de GPU/mandos y balance. Crear PR contra main sin merge automático. No pedir validaciones intermedias salvo bloqueo real.

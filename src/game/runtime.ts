@@ -7,10 +7,13 @@ import type { Device, GameMode, Participant } from '../domain/party.ts'
 import { STRESS_ENEMY_COUNTS, type RoundState } from './save.ts'
 import type { Controls } from '../input/controls.ts'
 import { FOREST_DUNGEON } from '../content/maps/forest.ts'
+import type { Point } from '../content/maps/types.ts'
 import { startDungeon, type DungeonSave } from '../domain/dungeon.ts'
 import { FOREST } from '../content/forest.ts'
 import { startForest, type ForestState } from '../domain/forest.ts'
-import { findCheckpoint, findDungeonCheckpoint, recordDungeon, recordRound } from '../persistence/schema.ts'
+import { collectDungeonLoot, findCheckpoint, findDungeonCheckpoint, recordDungeon, recordRound } from '../persistence/schema.ts'
+import type { Character } from '../domain/roster.ts'
+import type { LootDrop } from '../domain/loot.ts'
 import type { SaveSession } from '../persistence/repository.ts'
 import { createHud } from '../ui/hud.ts'
 import { mountProgression } from '../ui/progression.ts'
@@ -18,11 +21,14 @@ import { find } from '../ui/dom.ts'
 import { setupGraphicsLab } from '../ui/graphics-lab.ts'
 import type { GraphicsMode } from '../graphics/resources.ts'
 
+const EMPTY_LOOT: readonly LootDrop[] = []
+
 export class ArenaRuntime {
   private game?: Phaser.Game
   private arena?: ArenaScene
   private timer?: number
   private laboratory?: LaboratoryOptions
+  private roster: string[] = []
   private monitor = find('#laboratory-monitor')
   private performanceReadout = find('#laboratory-performance')
   private sampleStart?: number
@@ -99,11 +105,15 @@ export class ArenaRuntime {
     return this.arena !== undefined
   }
 
+  get inventoryCharacters(): readonly string[] { return this.roster }
+  setEquipment(character: Character): void { this.arena?.setEquipment(character) }
+
   start(participants?: readonly Participant[], mode: GameMode = 'arena'): void {
     if (this.active) return
     const characters = participants ? participants.map(({ character }) => character) : [undefined, undefined, undefined]
     const ids = participants?.map(({ character }) => character.id) ?? []
     const laboratory = mode === 'laboratory'
+    this.roster = laboratory ? [] : ids
     const forestMode = mode === 'forest'
     const dungeonMode = mode === 'dungeon'
     const dungeonCheckpoint = dungeonMode ? findDungeonCheckpoint(this.saves.data, FOREST_DUNGEON.id, ids) : undefined
@@ -111,7 +121,16 @@ export class ArenaRuntime {
       map: FOREST_DUNGEON,
       state: dungeonCheckpoint?.dungeon ?? startDungeon(FOREST_DUNGEON, ids.length, crypto.randomUUID()),
       recovered: !!dungeonCheckpoint,
-      save: (snapshot: DungeonSave) => this.saves.update(recordDungeon(this.saves.data, FOREST_DUNGEON, ids, snapshot)),
+      save: (snapshot: DungeonSave, positions: ReadonlyMap<string, Point>) =>
+        this.saves.progress(data => recordDungeon(data, FOREST_DUNGEON, ids, snapshot, positions)),
+      loot: {
+        visible: (run: string) => {
+          const checkpoint = findDungeonCheckpoint(this.saves.committed, FOREST_DUNGEON.id, ids)
+          return checkpoint?.dungeon.run === run ? checkpoint.loot ?? EMPTY_LOOT : EMPTY_LOOT
+        },
+        collect: (owner: string, item: string) => this.saves.confirm(data =>
+          collectDungeonLoot(data, FOREST_DUNGEON.id, ids, owner, item)),
+      },
     } : undefined
     const checkpoint = findCheckpoint(this.saves.data, ids, forestMode)
     const forest = forestMode ? checkpoint?.forest ?? startForest(ids.length, crypto.randomUUID()) : undefined
@@ -157,7 +176,7 @@ export class ArenaRuntime {
       critical.textContent = 'Forzar críticos: no'
       find('#combat-log').replaceChildren()
     }
-    const save = (next: RoundState, adventure?: ForestState) => this.saves.update(recordRound(this.saves.data, ids, next, adventure))
+    const save = (next: RoundState, adventure?: ForestState) => this.saves.progress(data => recordRound(data, ids, next, adventure))
 
     const devices = (): (Device | undefined)[] => participants ? participants.map(({ device }) => device) : [
       { kind: 'keyboard' }, ...([0, 1] as const).map(slot => {
@@ -311,6 +330,7 @@ export class ArenaRuntime {
     window.clearInterval(this.timer)
     this.game = undefined
     this.arena = undefined
+    this.roster = []
     await new Promise<void>(resolve => {
       game.events.once(Phaser.Core.Events.DESTROY, () => queueMicrotask(resolve))
       game.destroy(true)

@@ -1,0 +1,6 @@
+# Wildverse v0.5 — Efectos de equipamiento y botín (piloto)
+Cinco secuencias RGBA independientes, 12 fotogramas de 128×128, 12 FPS, rejilla 6×2, sin repetición. Pivote de referencia (64,96). Generadas por código, sin modificar los sprites ni los iconos aprobados. El vídeo usa los cuerpos originales únicamente para demostrar la composición; no son nuevas animaciones corporales.
+
+Integrar en el futuro sistema de inventario tras resolver DT-01. Equipar y desequipar: ejecutar únicamente tras confirmar la operación persistida. Recogida: mostrar sobre el objeto y resolver su movimiento hacia el inventario mediante tween. Cofre: efecto de apertura, no incluye sprite de tapa; reutilizar el cofre del mapa. Legendario: efecto solo tras obtener el objeto, distinguir rareza sin depender únicamente de color. No implementar ascenso de rareza; las mejoras +1 a +5 pertenecen a economía posterior. No duplicar las texturas en memoria, limitar simultaneidad y respetar reducción de efectos. El JSON es un contrato propuesto, no un manifiesto de Phaser ya integrado. Pendiente comprobar composición y rendimiento dentro del motor.
+
+No cambia el diseño de los cuatro protagonistas ni los quince iconos. Los cuatro legendarios exclusivos, el conjunto ancestral y las capas de equipo visibles requieren recursos adicionales.

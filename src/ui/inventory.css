@@ -1,0 +1,56 @@
+.inventory-dialog {
+  width: min(1120px, calc(100vw - 32px));
+  max-width: none;
+  padding: clamp(14px, 2.4vw, 26px);
+  color: #e7f2ef;
+  background: #101f26;
+  border-color: #3a6460;
+}
+.inventory-header { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin-bottom: 18px; }
+.inventory-header > div { margin-right: auto; }
+.inventory-header h2, .inventory-layout h3 { margin: 0 0 7px; color: #e5faf0; }
+.inventory-header p, #inventory-status { margin: 0; color: #b6d2c8; }
+.inventory-layout { display: grid; grid-template-columns: minmax(200px, 1fr) minmax(300px, 1.65fr) minmax(180px, 0.9fr); gap: 14px; align-items: start; }
+.inventory-layout > section { padding: 14px; background: #172a31; border: 1px solid #2d4d4e; border-radius: 12px; min-width: 0; }
+.inventory-layout h3 { font-size: 1rem; }
+.inventory-portrait { position: relative; display: grid; justify-items: center; margin: 10px 0; background: radial-gradient(ellipse at 50% 70%, #335749, #182a31 72%); border-radius: 10px; min-height: 126px; }
+.inventory-portrait canvas { width: min(135px, 90%); height: auto; image-rendering: pixelated; }
+#inventory-appearance { display: flex; flex-wrap: wrap; gap: 3px; justify-content: center; padding-bottom: 6px; }
+#inventory-appearance .item-icon { width: 22px; border: 1px solid; }
+.inventory-stats { display: flex; gap: 4px 11px; flex-wrap: wrap; font-size: .79rem; color: #bed6ce; margin-bottom: 10px; }
+.inventory-slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+.inventory-slot { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0; min-height: 54px; padding: 3px; font-size: clamp(.58rem, 1.3vw, .73rem); }
+.inventory-slot .item-icon { width: 32px; }
+.inventory-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.inventory-cell { display: grid; place-items: center; aspect-ratio: 1; position: relative; min-width: 0; padding: 2px; }
+.inventory-cell[aria-pressed='true'], .inventory-slot[aria-pressed='true'] { box-shadow: inset 0 0 0 2px #c5fbea; }
+.item-icon { width: min(100%, 56px); aspect-ratio: 1; background: #1b323a center / contain no-repeat; border: 1px solid var(--item-tint, #3e6463); border-radius: 6px; display: grid; place-items: center; box-sizing: border-box; }
+.item-icon img { display: block; width: 86%; height: auto; object-fit: contain; }
+.empty-cell { opacity: .8; border: 1px solid #365458; border-radius: 8px; background: #14252d; }
+.empty-slot { color: #6fa69c; }
+.favorite-star { position: absolute; top: 0; right: 3px; color: #fff3a7; text-shadow: 0 2px 3px #101f26; }
+.inventory-filters { display: grid; gap: 7px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 10px 0; }
+.inventory-filters label, .inventory-filters select { font-size: .78rem; min-width: 0; }
+.inventory-favorite-filter { display: flex; align-items: center; gap: 5px; }
+.inventory-favorite-filter input { min-width: 1em; }
+.inventory-grid > p { grid-column: 1 / -1; color: #b6d2c8; }
+.item-detail-card { background: #10232b; padding: 8px; border-radius: 9px; margin-bottom: 7px; font-size: .85rem; }
+.item-detail-card h4 { margin: 0 0 5px; color: #bed6ce; font-size: .76rem; }
+.item-detail-card strong { display: block; margin-top: 5px; }
+.item-detail-card ul { margin: 5px 0 0; padding-left: 18px; color: #c4edd9; }
+.item-detail-card p { margin: 0; }
+.inventory-actions { display: grid; gap: 7px; }
+.inventory-impact { color: #c7f7dc; font-size: .8rem; }
+.inventory-restriction { color: #ffd1a3; font-size: .85rem; }
+#inventory-status { min-height: 1.4em; margin-top: 10px; }
+.inventory-flash { position: absolute; top: 8%; left: 50%; width: 110px; height: 110px; transform: translateX(-50%); background-size: 600% 200%; pointer-events: none; }
+@media (max-width: 850px) {
+  .inventory-layout { grid-template-columns: minmax(155px, .75fr) minmax(0, 1.4fr); }
+  .inventory-detail { grid-column: 1 / -1; }
+  #inventory-comparison { display: flex; gap: 8px; flex-wrap: wrap; }
+  #inventory-comparison section { flex: 1 1 145px; }
+}
+@media (max-width: 480px) {
+  .inventory-layout { grid-template-columns: 1fr; }
+  .inventory-layout > section { padding: 10px; }
+}

@@ -1,4 +1,4 @@
-# Wildverse · v0.4.4
+# Wildverse · v0.5.1
 
 ARPG familiar para 1–3 jugadores en pantalla compartida. Crea tus perfiles y personajes, elige quién juega con cada dispositivo y entra en el Bosque encantado o en la arena. Wildverse usa Phaser 3, TypeScript y Vite. El sitio funciona en el navegador sin backend.
 
@@ -100,4 +100,4 @@ La integración automatizada usa mandos simulados. En Windows, comprobad con los
 
 Los efectos, retratos provisionales y la ilustración del menú son geometría y pixel art originales creados para el repositorio. La [documentación técnica](docs/ARCHITECTURE.md) describe la organización y el formato de guardado. Consulta también el [catálogo completo de habilidades](docs/SKILLS.md).
 
-Consulta el [bestiario de v0.4.4](docs/BESTIARY_044.md) para ver los seis diseños del Bosque, sus pruebas y las mediciones de integración. La [auditoría técnica de v0.4.3](docs/TECHNICAL_AUDIT_043.md) recoge las métricas de referencia y el [registro de deuda técnica](docs/TECHNICAL_DEBT.md) recoge los pendientes.
+El **Inventario** se abre desde personajes, selección de equipo o pausa. Recoge tu botín en el Bosque con **E** o **△**. Consulta el [inventario de v0.5.1](docs/INVENTORY_051.md), el [bestiario de v0.4.4](docs/BESTIARY_044.md) y el [registro de deuda técnica](docs/TECHNICAL_DEBT.md).

@@ -5,6 +5,7 @@ import { PLAYER_RADIUS, type Point } from '../game/arena.ts'
 import { CharacterAnimation, directionOf, frameStep, loops, provisionalDuration, type ClipPose, type Direction } from './animation.ts'
 import { ANCHORS, type Anchor, type ArtworkFrame } from './manifest.ts'
 import { type CharacterResources, type GraphicsMode, type LoadedClip } from './resources.ts'
+import { equipmentLook } from './equipment-look.ts'
 
 type Outfit = Pick<Character, 'species' | 'role' | 'color'>
 interface ActorView {
@@ -34,6 +35,7 @@ export class CharacterView {
   private cueRevision = -1
   private lastCue = -1
   private frameLabel: string | number = '—'
+  private gear: ReturnType<typeof equipmentLook> = []
   private readonly duration = (pose: ClipPose, direction: Direction) =>
     this.resolve(pose, direction)?.body.duration ?? provisionalDuration[pose]
 
@@ -60,6 +62,11 @@ export class CharacterView {
       if (clip) this.effect = { clip, elapsed: 0 }
     }
     if (signal.kind === 'fall') this.effect = undefined
+  }
+
+  setEquipment(character: Character): void {
+    this.gear = equipmentLook(character)
+    this.drawKey = undefined
   }
 
   previewEffect(id: string): void {
@@ -202,6 +209,10 @@ export class CharacterView {
     g.fillStyle(0x12252b).fillCircle(0, 0, 16)
     g.lineStyle(2, color, 0.93).strokeCircle(0, 0, 16)
     if (!this.outfit) g.fillStyle(color).fillCircle(0, 0, 9)
+    for (const [index, layer] of this.gear.entries()) {
+      const angle = Math.PI * (0.25 + 0.5 * (index + 1) / (this.gear.length + 1))
+      g.fillStyle(layer.color, 0.92).fillCircle(Math.cos(angle) * 22, Math.sin(angle) * 22, 1.65)
+    }
     g.fillStyle(this.outfit ? color : 0x15252e)
     for (let index = 0; index < this.number; index++) {
       g.fillCircle((index - (this.number - 1) / 2) * 4.5, this.outfit ? 13 : 0, 1.5)

@@ -11,15 +11,16 @@ export function setupNavigation(
 ): void {
   let last: NavigationAction | undefined
   let repeatAfter = 0
+  const activeDialog = () => [...document.querySelectorAll<HTMLDialogElement>('dialog[open]')].at(-1)
 
   function visibleControls(): HTMLElement[] {
-    const scope = document.querySelector('dialog[open]') ?? document
+    const scope = activeDialog() ?? document
     return [...scope.querySelectorAll<HTMLElement>('button, select, input, textarea, summary, [data-menu-focus]')]
       .filter(el => !el.matches(':disabled') && !el.closest('[inert]') && el.getClientRects().length > 0)
   }
 
   function dispatch(action: NavigationAction): void {
-    const dialog = document.querySelector<HTMLDialogElement>('dialog[open]')
+    const dialog = activeDialog()
     if (dialog?.dataset.capturing === 'true') return
     if (!dialog && playing()) {
       if (action === 'pause' || action === 'back') openPause()
@@ -32,7 +33,7 @@ export function setupNavigation(
       return
     }
     if (action === 'confirm') {
-      if (focus instanceof HTMLElement && focus.matches('button, summary, input[type=file], [data-menu-focus]')) focus.click()
+      if (focus instanceof HTMLElement && focus.matches('button, summary, input[type=file], input[type=checkbox], [data-menu-focus]')) focus.click()
       else if (focus instanceof HTMLInputElement && focus.dataset.keyboard) {
         document.querySelector<HTMLButtonElement>(focus.dataset.keyboard)?.click()
       }
@@ -59,7 +60,7 @@ export function setupNavigation(
     const action = KEY_ACTIONS[event.code]
     if (!action || event.altKey || event.ctrlKey || event.metaKey) return
     const target = event.target
-    const dialog = document.querySelector('dialog[open]')
+    const dialog = activeDialog()
     if (action === 'back' && dialog) return // Escape keeps the browser’s native dialog behavior.
     if (action !== 'back' && (playing() && !dialog ||
         target instanceof HTMLElement && target.matches('input, textarea, select'))) return
@@ -71,7 +72,7 @@ export function setupNavigation(
     controls.poll()
     const actions = controls.pads.map(pad => controls.menuInput(pad))
     const direction = actions.find(input => input.x || input.y)
-    const dialog = document.querySelector('dialog[open]')
+    const dialog = activeDialog()
     const action = actions.some(input => input.pause) ? 'pause'
       : (!playing() || dialog) && actions.some(input => input.back) ? 'back'
       : actions.some(input => input.confirm) ? 'confirm'

@@ -16,6 +16,7 @@ import { Enemy } from './enemy.ts'
 import { Guardian } from './guardian.ts'
 import type { Player } from './player.ts'
 import { floatText } from './skills.ts'
+import { DungeonLoot, type LootAccess } from './dungeon-loot.ts'
 
 interface EncounterDefinition {
   pack: MapEncounter
@@ -46,6 +47,7 @@ export interface DungeonView {
   players: readonly Point[]
   goal?: Point
   prompt?: string
+  lootPrompt?: string
   boss?: { name: string; life: number; maximum: number; phase?: number; tell?: string }
   result?: DungeonSave
 }
@@ -69,14 +71,17 @@ export class Dungeon {
   private hint?: string
   private objective = 0
   private entranceMarker: Phaser.GameObjects.Graphics
+  private readonly loot?: DungeonLoot
+  readonly dropPositions = new Map<string, Point>()
 
   constructor(private scene: Phaser.Scene, readonly map: DungeonMap, save: DungeonSave,
-    private resources?: EnemyResources, private effects?: EnemyEffects) {
+    private resources?: EnemyResources, private effects?: EnemyEffects, access?: LootAccess) {
     this.state = structuredClone(save)
     this.discovered = new Set(save.seen)
     this.gates = activeGates(map, this.state)
     this.objective = unlockedZone(map, this.state)
     this.collision = dungeonCollision(map.geometry, [...dungeonWalls(map), ...this.gates.values()])
+    if (access) this.loot = new DungeonLoot(scene, this.collision, save.run, access)
     this.walls = scene.physics.add.staticGroup()
     this.definitions = map.encounters.map(pack => {
       const zoneIndex = map.zones.findIndex(zone => zone.id === pack.zone)
@@ -190,12 +195,14 @@ export class Dungeon {
         this.state.chests.push(chest.id)
         this.chestViews.get(chest.id)?.destroy()
         this.chestViews.set(chest.id, chestArt(this.scene, chest, true))
+        this.loot?.effects.play('chest-open', chest.position)
         this.notice = { message: `${chest.name} · +${chest.xp} XP para cada jugador`, until: time + 4200 }
         this.hint = undefined
         changed = true
         break
       }
     }
+    this.loot?.update(players, commands, time, this.hint)
 
     if (this.active.length < DUNGEON.activeLimit && time >= this.nextPack) {
       const encounter = this.nearestEncounter(living)
@@ -236,8 +243,23 @@ export class Dungeon {
 
   afterCombat(players: readonly Player[], allies: readonly Enemy[], time: number, delta: number): boolean {
     for (const pack of this.active) pack.guardian?.update(players, allies, time, delta)
+    let defeated = false
+    for (const { pack, enemies } of this.active) {
+      const current = this.state.defeats?.[pack.id] ?? 0
+      const mask = enemies.reduce((bits, enemy, index) => {
+        const bit = 1 << index
+        if (enemy.alive || bits & bit) return bits
+        if (this.loot) this.dropPositions.set(`enemy-${pack.id}-${index}`, { ...enemy.position })
+        return bits | bit
+      }, current)
+      if (mask !== current) {
+        const defeats = this.state.defeats ??= {}
+        defeats[pack.id] = mask
+        defeated = true
+      }
+    }
     const cleared = this.active.filter(pack => pack.enemies.every(enemy => !enemy.alive))
-    if (!cleared.length) return false
+    if (!cleared.length) return defeated
     const previousObjective = this.objective
     for (const pack of cleared) {
       this.state.cleared.push(pack.pack.id)
@@ -270,6 +292,10 @@ export class Dungeon {
       this.collision.revision!++
     }
     return true
+  }
+
+  victoryLoot(players: readonly Player[], commands: readonly (Command | undefined)[], time: number): void {
+    this.loot?.update(players, commands, time, undefined, true)
   }
 
   drawFallen(time: number, delta: number): void {
@@ -324,6 +350,7 @@ export class Dungeon {
       map: this.map, zone: this.objective, completed: this.map.zones.filter(zone => zoneCleared(zone, this.state)).length,
       cleared: necessary.filter(id => this.state.cleared.includes(id)).length, required: necessary.length,
       xp: dungeonXp(this.map, this.state), seen: this.discovered, chests: this.state.chests, goal: target, prompt: hint,
+      lootPrompt: this.loot?.hint,
       players: players.map(player => player.position), result: victory ? this.snapshot(players) : undefined,
       boss: boss && { name: boss.pack.boss!.name, life: boss.enemies[0]!.life, maximum: boss.enemies[0]!.maxLife,
         phase: boss.guardian?.phase, tell: boss.guardian?.tell },
