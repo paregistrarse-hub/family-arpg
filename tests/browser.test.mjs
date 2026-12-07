@@ -895,6 +895,59 @@ test('el laboratorio gráfico carga hojas y atlas, sostiene la caída y ofrece r
   })
 })
 
+test('el bestiario gráfico carga un enemigo, orienta el sprite, sostiene la derrota y admite respaldo', async () => {
+  await scenario(async page => {
+    const requests = []
+    await page.route('**/art/enemies/forest/**', route => {
+      const path = new URL(route.request().url()).pathname
+      assert.ok(path.startsWith('/family-arpg/art/enemies/forest/'))
+      const file = path.split('/').at(-1)
+      requests.push(file)
+      return file === 'wolf.png' ? route.abort() : route.continue()
+    })
+    await page.locator('#open-profiles').click()
+    await createProfile(page, 'Bestiario')
+    await createCharacter(page, 'Vigía', 'tiger', 'warrior')
+    const original = await saved(page)
+    await page.keyboard.press('Escape')
+    await page.locator('#open-party').click()
+    await page.locator('#enter-laboratory').click()
+    await ready(page)
+    assert.deepEqual(requests, [])
+
+    const panel = page.getByText('Bestiario gráfico del Bosque', { exact: true })
+    const status = page.locator('#graphics-preview-status')
+    async function openBestiary() {
+      await page.keyboard.press('Escape')
+      await panel.waitFor()
+      if (!await panel.evaluate(el => el.parentElement.open)) await panel.click()
+    }
+    await openBestiary()
+    assert.equal(await page.locator('#enemy-graphics-species option').count(), 6)
+    await page.locator('#enemy-graphics-species').selectOption('spider')
+    await page.locator('#enemy-graphics-pose').selectOption('death')
+    await page.locator('#enemy-graphics-direction').selectOption('west')
+    await page.locator('#enemy-graphics-effect').selectOption('spider-web')
+    await page.locator('#enemy-graphics-play').click()
+    await status.getByText('Derrota · Fotograma 23 · Lateral oeste').waitFor()
+    await page.waitForTimeout(300)
+    assert.equal(await status.textContent(), 'Derrota · Fotograma 23 · Lateral oeste')
+    assert.deepEqual(new Set(requests), new Set(['manifest.json', 'spider.png', 'spider-impact.png', 'spider-web.png']))
+
+    await openBestiary()
+    await page.locator('#enemy-graphics-species').selectOption('wolf')
+    await page.locator('#enemy-graphics-play').click()
+    await status.getByText(/Derrota .* Provisional/).waitFor()
+    assert.equal(requests.filter(file => file === 'manifest.json').length, 1)
+    assert.equal(requests.filter(file => file === 'wolf.png').length, 1)
+    assert.deepEqual(await saved(page), original)
+    await openBestiary()
+    await page.locator('#laboratory-apply').click()
+    await ready(page)
+    assert.ok(await status.isHidden())
+  })
+})
+
 test('Bosque en solitario: entrada, recompensa atómica, punto de control, oleada y reintento', async () => {
   await scenario(async page => {
     await page.locator('#open-profiles').click()
@@ -1192,6 +1245,46 @@ test('la mazmorra desplaza cámara y minimapa, activa al explorar y restaura un 
   })
 })
 
+test('las hojas y efectos del Bosque se sincronizan con los ataques y conservan sus colisiones', async () => {
+  const { createServer } = await import('vite')
+  const fixture = await createServer({ server: { host: '127.0.0.1', port: 0 } })
+  let page
+  try {
+    await fixture.listen()
+    const blank = fixture.resolvedUrls.local[0] + 'bestiary-probe.html'
+    page = await browser.newPage()
+    const errors = []
+    page.on('pageerror', error => errors.push(error.message))
+    await page.route(blank, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
+    await page.goto(blank)
+    const result = await page.evaluate(async () => (await import('/tests/fixtures/bestiary-probe.mjs')).exerciseBestiary())
+    const detail = JSON.stringify(result)
+    assert.equal(result.frames.length, 14, detail)
+    assert.equal(result.frames.reduce((sum, count) => sum + count, 0), 240)
+    assert.equal(result.declaredEffects, 8)
+    assert.ok(result.shot.shotTell && result.shot.visibleShot, detail)
+    assert.equal(result.shot.beforeFlight, 100)
+    assert.ok(result.shot.hit < 100 && result.shot.behind === 100, detail)
+    assert.ok(result.blockedProjectile, detail)
+    assert.ok(result.healing && result.healedLife > 15, detail)
+    assert.equal(result.maxByOwner, 2, detail)
+    assert.equal(result.maxSummons, 4, detail)
+    assert.ok(result.chargeWarned && result.chargeEffect && result.tankHit && result.tankMelee, detail)
+    assert.ok(result.spiderImpact && result.bossWarning && result.pulseResolved, detail)
+    assert.equal(result.phase, 2)
+    assert.deepEqual(result.effects, ['ent-charge', 'guardian-beam', 'guardian-pulse', 'guardian-roots',
+      'shaman-heal', 'shaman-summon', 'spider-impact'])
+    assert.deepEqual(result.rawMetadata, [])
+    assert.ok(result.pool > 0 && result.pool <= 12 && result.activeEffects === 0, detail)
+    assert.deepEqual(result.strike, { frame: 15, west: true, radius: result.collisionRadius })
+    assert.deepEqual(result.death, { last: 23, bodyEnabled: false, finished: true })
+    assert.deepEqual(errors, [])
+  } finally {
+    await page?.close()
+    await fixture.close()
+  }
+})
+
 test('un dúo y un trío recorren las cinco zonas, vencen al Guardián y liberan el terreno al salir', async () => {
   const { createServer } = await import('vite')
   const fixture = await createServer({ server: { host: '127.0.0.1', port: 0 } })
@@ -1217,6 +1310,11 @@ test('un dúo y un trío recorren las cinco zonas, vencen al Guardián y liberan
       assert.ok(result.finalTerrain.length > 0 && result.finalTerrain.every(key => !result.initialTerrain.includes(key)))
       assert.equal(result.terrainPainted, true)
       assert.deepEqual(result.terrainAfterShutdown, [])
+      assert.equal(result.initialBestiary.length, 7)
+      assert.ok(result.finalBestiary.includes('forest-enemy-spider'))
+      assert.ok(result.finalBestiary.includes('forest-enemy-guardian'))
+      assert.ok(!result.finalBestiary.includes('forest-enemy-spider-web'))
+      assert.deepEqual(result.bestiaryAfterDestroy, [])
       assert.deepEqual(result.rawArtMetadata, [])
       assert.equal(result.party.length, party.length)
       assert.ok(result.party.every(player => player.x > 8500 && player.level > 1), JSON.stringify(result.party))

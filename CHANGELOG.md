@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.4.4] — bestiario del Bosque encantado
+
+- Seis diseños aprobados con animaciones laterales y efectos. El Bosque usa soldado, tirador rápido, chamán sanador e invocador y tanque con embestida. La Araña y el Guardián conservan sus mecánicas.
+- Laboratorio de enemigos con orientación, poses, efectos y cuerpo de colisión. Carga anticipada por zona, reutilización de texturas y respaldo procedural.
+- Las partidas v6 conservan patrullas activas, progreso y recompensas. La arena clásica y el Bosque Alpha mantienen sus ocho arquetipos. [Integración y validación](docs/BESTIARY_044.md).
+
 ## Auditoría de v0.4.3
 
 - Carga del terreno por bloques visibles y vecinos, con liberación al alejarse, salir o reiniciar. Los atlas conservan los datos de animación preparados y liberan el JSON de carga.

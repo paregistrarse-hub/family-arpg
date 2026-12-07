@@ -9,6 +9,7 @@
 | 0.4.1 | Integración gráfica de personajes | Manifiesto, animaciones, capas, respaldo y laboratorio gráfico con las cuatro cargas de estrés |
 | 0.4.2 Alpha | Primera aventura jugable | Bosque repetible para 1–3 jugadores, cinco encuentros y progresión funcional |
 | 0.4.3 | Exploración y mazmorras | Bosque continuo con cámara compartida, rutas secundarias, secretos, minimapa y recuperación |
+| 0.4.4 | Bestiario y cierre de la fase 0.4 | Seis diseños del Bosque con animaciones, cuatro roles de patrulla, minijefe y jefe final. Compatibilidad con guardados y verificación gráfica. |
 | 0.5 | Equipamiento y botín | Revisión de escalabilidad de la persistencia completada antes de incorporar el inventario. 9 ranuras, inventario, rarezas, atributos, conjuntos, legendarios e intercambio. |
 | 0.6 | Aldea y economía | Comerciantes, mejoras, encantamientos, materiales, almacén, portales |
 | 0.7 | Bosque encantado | Primer mundo completo con 5 fases, minijefes/jefe y 3 desafíos; ARPG jugable a pequeña escala |

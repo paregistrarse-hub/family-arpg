@@ -99,7 +99,7 @@ export const COOP = [
   { life: 2.2, damage: 1.2, quantity: 1.5 },
 ] as const
 
-interface EnemyDefinition {
+export interface EnemyDefinition {
   name: string
   life: number
   damage: number
