@@ -91,3 +91,11 @@ El gestor calcula las texturas activas a partir del equipo. Las variantes compue
 - El contrato `DungeonMap` separa la geometría transitable y las puertas, las paletas y caminos visuales, las patrullas con identificadores estables y los objetivos de zona. Las puertas se abren al cumplir objetivos y actualizan la física y el campo de navegación compartido.
 - `Dungeon` administra activación, interacción con cofres, cámara, exploración y puntos de control dentro de la misma escena. `ArenaScene` conserva la entrada, los actores, los gráficos aprobados, el combate y la progresión. Apuntado, invocaciones, proyectiles, resurrección y jefe usan la geometría de su sesión.
 - El esquema v6 agrega registros por mapa y equipo ordenado. El progreso de mazmorra y su XP se confirman juntos. Las rondas de Arena y Bosque Alpha conservan su propio registro. Consulta el [contrato de mapas y la verificación](MAZMORRAS.md).
+
+## Auditoría de v0.4.3
+
+- `DungeonTerrain` es propietario de las texturas de terreno de la escena. La cámara determina qué bloques permanecen residentes. El terreno ya pintado se registra como textura inmutable, con una sola subida a WebGL y sin lectura de píxeles desde Phaser. Los cuerpos estáticos y los objetivos permanecen independientes de esas texturas.
+- `Navigation` usa una frontera compartida entre actores para cada conjunto de objetivos y revisión de colisiones. Las rutas que requieren rodear una barrera amplían ese campo según demanda. Abrir una puerta invalida sus celdas transitables.
+- `SaveSession` lee la revisión activa y la copia anterior a la importación en una transacción de lectura. Solo consulta `previous` si la revisión activa falla la validación. Las revisiones futuras desactivan la escritura antes de leer copias de recuperación.
+
+Los perfiles de rendimiento, el alcance automatizado y los riesgos pendientes figuran en la [auditoría de v0.4.3](TECHNICAL_AUDIT_043.md).

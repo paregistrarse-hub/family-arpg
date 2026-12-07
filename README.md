@@ -100,4 +100,4 @@ La integración automatizada usa mandos simulados. En Windows, comprobad con los
 
 Los efectos, retratos provisionales y la ilustración del menú son geometría y pixel art originales creados para el repositorio. La [documentación técnica](docs/ARCHITECTURE.md) describe la organización y el formato de guardado. Consulta también el [catálogo completo de habilidades](docs/SKILLS.md).
 
-Consulta la [auditoría técnica](docs/TECHNICAL_AUDIT.md) y el [registro de deuda técnica](docs/TECHNICAL_DEBT.md) para ver las mediciones de v0.4 y las comprobaciones antes de avanzar en el roadmap.
+Consulta las mediciones del Bosque, tres jugadores y guardados grandes en la [auditoría técnica de v0.4.3](docs/TECHNICAL_AUDIT_043.md). Los antecedentes y los criterios pendientes figuran en la [auditoría de v0.4](docs/TECHNICAL_AUDIT.md) y el [registro de deuda técnica](docs/TECHNICAL_DEBT.md).

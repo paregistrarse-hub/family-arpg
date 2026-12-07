@@ -37,14 +37,35 @@ function isFuture(value: unknown): boolean {
     typeof value.data.version === 'number' && value.data.version > SAVE_VERSION
 }
 
-function readAll(db: IDBDatabase): Promise<[unknown, unknown, unknown]> {
+interface StartupSave {
+  current?: unknown
+  active?: GameSave
+  previous?: GameSave
+  beforeImport?: GameSave
+  future: boolean
+}
+
+function readStartup(db: IDBDatabase): Promise<StartupSave> {
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE, 'readonly')
     const store = tx.objectStore(STORE)
+    const result: StartupSave = { future: false }
     const current = store.get(CURRENT)
-    const previous = store.get(PREVIOUS)
-    const beforeImport = store.get(BEFORE_IMPORT)
-    tx.oncomplete = () => resolve([current.result, previous.result, beforeImport.result])
+    current.onsuccess = () => {
+      result.current = current.result
+      result.future = isFuture(result.current)
+      if (result.future) return
+
+      result.active = savedData(result.current)
+      if (!result.active) {
+        const previous = store.get(PREVIOUS)
+        previous.onsuccess = () => { result.previous = savedData(previous.result) }
+      }
+      // Snapshot the user-exportable backup in the same transaction as the active revision.
+      const backup = store.get(BEFORE_IMPORT)
+      backup.onsuccess = () => { result.beforeImport = savedData(backup.result) }
+    }
+    tx.oncomplete = () => resolve(result)
     tx.onabort = () => reject(tx.error)
   })
 }
@@ -97,14 +118,12 @@ export class SaveSession {
     let db: IDBDatabase | undefined
     try {
       db = await openDatabase()
-      const [current, previous, beforeImport] = await readAll(db)
-      if (isFuture(current)) {
+      const { current, active, previous, beforeImport: backup, future } = await readStartup(db)
+      if (future) {
         db.close()
         return new SaveSession(legacySave(), 'Hay una partida de una versión posterior. No se sobrescribirá.')
       }
-      const active = savedData(current)
-      const backup = savedData(beforeImport)
-      const fallback = savedData(previous) ?? backup
+      const fallback = previous ?? backup
       const session = new SaveSession(
         active ?? fallback ?? legacySave(),
         !active && fallback ? 'Se recuperó el último guardado válido.' :

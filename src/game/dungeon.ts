@@ -9,7 +9,7 @@ import {
 import { dungeonCollision, sharedView } from '../domain/map-geometry.ts'
 import type { Command } from '../input/controls.ts'
 import { HEIGHT, WIDTH, clearPath, type CollisionMap } from './arena.ts'
-import { chestArt, gateArt, paintDungeon } from './dungeon-art.ts'
+import { chestArt, gateArt, DungeonTerrain } from './dungeon-art.ts'
 import { Enemy } from './enemy.ts'
 import { Guardian } from './guardian.ts'
 import type { Player } from './player.ts'
@@ -47,6 +47,7 @@ export class Dungeon {
   readonly state: DungeonSave
   readonly collision: CollisionMap
   readonly walls: Phaser.Physics.Arcade.StaticGroup
+  private readonly terrain: DungeonTerrain
   private readonly gates: ReturnType<typeof activeGates>
   private gateViews = new Map<number, { body: Phaser.GameObjects.Rectangle; art: Phaser.GameObjects.Graphics }>()
   private chestViews = new Map<string, Phaser.GameObjects.Graphics>()
@@ -73,7 +74,7 @@ export class Dungeon {
       const zone = map.zones[zoneIndex]!
       return { pack, zone, zoneIndex, optional: !zone.required.includes(pack.id) }
     })
-    paintDungeon(scene, map)
+    this.terrain = new DungeonTerrain(scene, map)
     for (const rect of dungeonWalls(map)) {
       this.walls.add(scene.add.rectangle(rect.x, rect.y, rect.width, rect.height).setVisible(false))
     }
@@ -185,14 +186,7 @@ export class Dungeon {
     }
 
     if (this.active.length < DUNGEON.activeLimit && time >= this.nextPack) {
-      const nearby = this.definitions.filter(({ pack, optional, zoneIndex }) => zoneIndex <= this.objective &&
-        !this.state.cleared.includes(pack.id) && !this.active.some(active => active.pack.id === pack.id) &&
-        (!optional || !this.active.some(active => active.optional)) &&
-        (!pack.requires || pack.requires.every(id => this.state.cleared.includes(id))) &&
-        living.some(player => this.reachable(player.position, pack.position, DUNGEON.activationRange)))
-      const range = ({ pack }: EncounterDefinition) => Math.min(...living.map(player => distance(player.position, pack.position)))
-      nearby.sort((a, b) => range(a) - range(b))
-      const encounter = nearby[0]
+      const encounter = this.nearestEncounter(living)
       if (encounter) {
         this.addPack(encounter)
         this.nextPack = time + DUNGEON.packDelay
@@ -201,6 +195,31 @@ export class Dungeon {
       }
     }
     return changed
+  }
+
+  private nearestEncounter(players: readonly Player[]): EncounterDefinition | undefined {
+    const optionalActive = this.active.some(pack => pack.optional)
+    let nearest: EncounterDefinition | undefined
+    let best = Infinity
+    for (const definition of this.definitions) {
+      const { pack, optional, zoneIndex } = definition
+      if (zoneIndex > this.objective || optional && optionalActive || this.state.cleared.includes(pack.id) ||
+          this.active.some(active => active.pack.id === pack.id) ||
+          pack.requires?.some(id => !this.state.cleared.includes(id))) continue
+      let closest = Infinity
+      let reachable = false
+      for (const player of players) {
+        const from = player.position
+        const range = distance(from, pack.position)
+        closest = Math.min(closest, range)
+        if (!reachable && range <= DUNGEON.activationRange) reachable = clearPath(from, pack.position, 0, this.collision)
+      }
+      if (reachable && closest < best) {
+        nearest = definition
+        best = closest
+      }
+    }
+    return nearest
   }
 
   afterCombat(players: readonly Player[], allies: readonly Enemy[], time: number, delta: number): boolean {
@@ -242,6 +261,7 @@ export class Dungeon {
     camera.setZoom(Phaser.Math.Linear(camera.zoom, zoom, blend))
     camera.centerOn(Phaser.Math.Linear(camera.scrollX + WIDTH / 2, center.x, blend),
       Phaser.Math.Linear(camera.scrollY + HEIGHT / 2, center.y, blend))
+    this.terrain.update(camera)
   }
 
   private goal(players: readonly Player[]): Point | undefined {

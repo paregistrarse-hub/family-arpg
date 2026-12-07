@@ -57,14 +57,15 @@ export function canOccupy(point: Point, radius: number, map = ARENA_COLLISION): 
 export function clearPath(from: Point, to: Point, radius = 0, map = ARENA_COLLISION): boolean {
   const dx = to.x - from.x
   const dy = to.y - from.y
+  const minX = Math.min(from.x, to.x), maxX = Math.max(from.x, to.x)
+  const minY = Math.min(from.y, to.y), maxY = Math.max(from.y, to.y)
 
   return map.obstacles.every(obstacle => {
     const left = obstacle.x - obstacle.width / 2 - radius
     const right = obstacle.x + obstacle.width / 2 + radius
     const top = obstacle.y - obstacle.height / 2 - radius
     const bottom = obstacle.y + obstacle.height / 2 + radius
-    if ((!dx && (from.x < left || from.x > right)) ||
-        (!dy && (from.y < top || from.y > bottom))) return true
+    if (maxX < left || minX > right || maxY < top || minY > bottom) return true
 
     const enterX = dx ? ((dx > 0 ? left : right) - from.x) / dx : -Infinity
     const leaveX = dx ? ((dx > 0 ? right : left) - from.x) / dx : Infinity

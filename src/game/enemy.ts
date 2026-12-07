@@ -15,13 +15,13 @@ export interface BodyTarget {
 const outline = [{ x: 0, y: -15 }, { x: 15, y: 0 }, { x: 0, y: 15 }, { x: -15, y: 0 }]
 const fallenOutline = [{ x: 0, y: -7 }, { x: 7, y: 0 }, { x: 0, y: 7 }, { x: -7, y: 0 }]
 
-export function nearest<T extends BodyTarget>(origin: Point, actors: readonly T[], visible = false, map = ARENA_COLLISION): T | undefined {
+export function nearest<T extends BodyTarget>(origin: Point, actors: readonly T[], visible = false, map = ARENA_COLLISION, maximum = Infinity): T | undefined {
   let target: T | undefined
   let best = Infinity
   for (const actor of actors) {
     if (!actor.alive) continue
     const range = distance(origin, actor.position)
-    if (range < best && (!visible || clearPath(origin, actor.position, 0, map))) {
+    if (range <= maximum && range < best && (!visible || clearPath(origin, actor.position, 0, map))) {
       best = range
       target = actor
     }

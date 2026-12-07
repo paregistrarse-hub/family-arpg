@@ -12,6 +12,10 @@ export class Navigation {
   private open: Uint8Array
   private revision?: number
   private lastTargets = ''
+  private targets: number[] = []
+  private pending = false
+  private head = 0
+  private length = 0
 
   constructor(map = ARENA_COLLISION) {
     this.map = map
@@ -75,15 +79,24 @@ export class Navigation {
     const signature = cells.join(',')
     if (signature === this.lastTargets) return
     this.lastTargets = signature
-    this.next.fill(-1)
+    this.targets = cells
+    this.pending = true
+  }
 
-    let length = 0
-    for (const cell of cells) {
-      this.next[cell] = cell
-      this.queue[length++] = cell
+  private extendTo(cell: number): void {
+    if (this.pending) {
+      this.pending = false
+      this.next.fill(-1)
+      this.head = 0
+      this.length = 0
+      for (const target of this.targets) {
+        this.next[target] = target
+        this.queue[this.length++] = target
+      }
     }
-    for (let head = 0; head < length; head++) {
-      const current = this.queue[head]!
+    // Preserve the BFS frontier across requests for different actors in the same frame.
+    while (this.head < this.length && this.next[cell] === -1) {
+      const current = this.queue[this.head++]!
       const x = current % this.columns
       const y = Math.floor(current / this.columns)
       for (const [dx, dy] of neighborOffsets) {
@@ -93,7 +106,7 @@ export class Navigation {
         const adjacent = row * this.columns + col
         if (!this.open[adjacent] || this.next[adjacent] !== -1) continue
         this.next[adjacent] = current
-        this.queue[length++] = adjacent
+        this.queue[this.length++] = adjacent
       }
     }
   }
@@ -102,6 +115,7 @@ export class Navigation {
     const cell = this.reachableCell(position)
     if (cell < 0) return
     if (cell !== this.cellOf(position)) return this.centerOf(cell)
+    this.extendTo(cell)
     const next = this.next[cell]!
     if (next < 0 || next === cell) return
     const currentCenter = this.centerOf(cell)

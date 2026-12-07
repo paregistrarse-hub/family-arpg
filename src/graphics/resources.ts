@@ -42,7 +42,14 @@ export class CharacterResources {
     const pending: (() => void)[] = []
     function json(key: string, url: string, receive: (data: unknown) => void): void {
       const event = `filecomplete-json-${key}`
-      const complete = (_key: string, _type: string, data: unknown) => receive(data)
+      const complete = (_key: string, _type: string, data: unknown) => {
+        try {
+          receive(data)
+        } finally {
+          // Consumers keep normalized clip/atlas data. Release the loader's raw JSON copy.
+          load.scene.cache.json.remove(key)
+        }
+      }
       load.once(event, complete)
       pending.push(() => load.off(event, complete))
       load.json({ key, url, xhrSettings: jsonXhr })
