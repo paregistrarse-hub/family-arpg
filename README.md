@@ -1,4 +1,4 @@
-# Wildverse · v0.4.3
+# Wildverse · v0.4.4
 
 ARPG familiar para 1–3 jugadores en pantalla compartida. Crea tus perfiles y personajes, elige quién juega con cada dispositivo y entra en el Bosque encantado o en la arena. Wildverse usa Phaser 3, TypeScript y Vite. El sitio funciona en el navegador sin backend.
 

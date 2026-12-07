@@ -33,4 +33,43 @@ Una pasada automatizada con vida y daño normales llegó a la victoria en las ci
 
 Los bancos de `npm run benchmark:arena` y `npm run benchmark:audit` usan un trío en Chromium con la revisión de origen y la revisión integrada. El primero mide la arena clásica y mantiene fuera el bestiario del Bosque. El segundo mide la entrada al Bosque, luego simula diez minutos en diez reinicios distribuidos por sus cinco puntos de control. El heap se mide tras GC explícito y el tamaño de texturas se calcula a partir de sus dimensiones RGBA. No incluye memoria nativa o VRAM reales.
 
-Las mediciones de Canvas 2D y WebGL ANGLE/SwiftShader corresponden a software. La GPU física y los mandos reales quedan pendientes. [Deuda técnica](TECHNICAL_DEBT.md)
+Las mediciones se realizaron con Chromium 156.0.8078.79 en Linux con Intel Xeon Platinum 8370C y cuota equivalente a dos vCPU. Las mediciones de Canvas 2D y WebGL ANGLE/SwiftShader Vulkan corresponden a software. El Bosque usa canvas lógico de 960 × 480 y viewport de 1920 × 1080. La arena usa el mismo canvas lógico y viewport de 1366 × 768. Los dos bancos usan semilla reproducible. La simulación y los renderizadores pueden producir cantidades distintas de impactos y efectos entre corridas.
+
+El Bosque mantiene 9–16 texturas de terreno tras los reinicios medidos. Las nuevas texturas del bestiario pasan de 7 hojas y 11,91 MiB RGBA estimados al entrar a un máximo observado de 13 hojas y 24,38 MiB durante el recorrido por puntos de control. Al volver al primero, el banco registró 7 hojas. En Canvas, el heap máximo observado después de reiniciar pasó de 22,93 a 23,33 MiB. En SwiftShader pasó de 23,26 a 23,71 MiB. La GPU física y los mandos reales quedan pendientes. [Deuda técnica](TECHNICAL_DEBT.md)
+
+### Bosque encantado
+
+| Revisión y renderizador | FPS (muestras) | Fotograma p50 / p95 / p99 | CPU p95 actualización / renderizado | Carga de la escena | Heap activo / tras destruir |
+| --- | ---: | --- | --- | ---: | --- |
+| Canvas · base | 59,14 (414) | 16,7 / 16,8 / 16,8 ms | 1,6 / 1,9 ms | 491 ms | 20,94 / 21,36 MiB |
+| Canvas · v0.4.4 | 58,14 (407) | 16,7 / 16,8 / 33,3 ms | 3,9 / 4,4 ms | 700 ms | 21,22 / 21,61 MiB |
+| SwiftShader · base | 10,31 (73) | 100,0 / 166,6 / 166,7 ms | 5,6 / 27,8 ms | 1605 ms | 21,05 / 21,73 MiB |
+| SwiftShader · v0.4.4 | 9,75 (70) | 100,0 / 166,7 / 183,4 ms | 8,7 / 10,5 ms | 1479 ms | 21,29 / 21,91 MiB |
+
+### Arena clásica de estrés
+
+| Revisión y enemigos | FPS | Fotograma p50 / p95 / p99 | CPU p95 actualización / renderizado | Heap activo / tras destruir |
+| --- | ---: | --- | --- | --- |
+| 12 · base | 4,84 | 183,3 / 433,3 / 516,7 ms | 5,4 / 35,8 ms | 21,81 / 20,37 MiB |
+| 12 · v0.4.4 | 5,08 | 183,4 / 316,7 / 433,3 ms | 4,6 / 36,1 ms | 22,27 / 20,48 MiB |
+| 60 · base | 3,93 | 216,8 / 366,7 / 649,9 ms | 14,5 / 35,3 ms | 22,96 / 20,70 MiB |
+| 60 · v0.4.4 | 3,39 | 233,4 / 616,6 / 816,6 ms | 13,1 / 40,5 ms | 23,66 / 20,79 MiB |
+
+En la muestra del Bosque, el p95 de fotograma se mantuvo en 16,8 ms en Canvas y cerca de 166,7 ms en SwiftShader. El p99 subió con ambos renderizadores. En la arena clásica las dos revisiones cargaron 48 PNG de héroes (17,63 MiB RGBA estimados). El p95 de actualización mejoró en la muestra con 60 enemigos, donde el p95 de fotograma completo subió en SwiftShader. La comparación de software no aísla el tiempo de GPU.
+
+Para repetir el banco, instala el lockfile en la rama auditada y un árbol aparte en `0153277`. Usa un Chromium instalado y ejecuta los casos World uno por uno, sin otras pruebas de navegador en paralelo.
+
+```sh
+export PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium
+WILDVERSE_AUDIT_SUITES=world WILDVERSE_AUDIT_ROOT=/ruta/al/main npm run benchmark:audit
+WILDVERSE_AUDIT_SUITES=world npm run benchmark:audit
+WILDVERSE_AUDIT_SUITES=world WILDVERSE_AUDIT_RENDERER=webgl WILDVERSE_AUDIT_ROOT=/ruta/al/main npm run benchmark:audit
+WILDVERSE_AUDIT_SUITES=world WILDVERSE_AUDIT_RENDERER=webgl npm run benchmark:audit
+npm run benchmark:arena
+```
+
+Ejecuta `npm run benchmark:arena` también desde el árbol base. Para medir con GPU física, comprueba el nombre del renderizador que devuelve el banco.
+
+## Controles de calidad
+
+Pasaron instalación limpia con Node 24, TypeScript, 45 unitarias, compilación, `actionlint`, auditoría de npm sin avisos, 21 integraciones Chromium y la validación visual. La cobertura de los módulos ejercitados por Node fue de 97,85 % de líneas, 91,65 % de ramas y 97,43 % de funciones. La validación gráfica comprobó las 14 hojas nuevas y el paquete previo de héroes. El build mantiene el aviso de Vite sobre el tamaño del bloque principal.
