@@ -24,7 +24,7 @@ La media del tiempo de actualización de IA del escenario con tres jugadores fue
 
 ## Arte y legibilidad
 
-Los retratos usan la misma hoja lateral que el combate. La marcha vertical toma las celdas canónicas norte y sur y aplica una oscilación pequeña de posición con anclajes estables. El laboratorio la identifica como provisional. Se conservaron las hojas laterales y los demás clips existentes. El terreno usa bordes y senderos más legibles, sombras de contacto y orden por altura para los actores. [Aldea con el equipo](../art-reference/playtest-071/seleccion-aldea.webp) · [Plancha direccional de la ejecución](../art-reference/playtest-071/identidad-direccional.webp)
+Los retratos usan la misma hoja lateral que el combate. La marcha vertical toma las celdas canónicas norte y sur y aplica una oscilación pequeña de posición con anclajes estables. El laboratorio la identifica como provisional. Se conservaron las hojas laterales y los clips compartidos de daño, caída y resurrección, que aún muestran el cuerpo de perfil. El terreno usa bordes y senderos más legibles, sombras de contacto y orden por altura para los actores. [Aldea con el equipo](../art-reference/playtest-071/seleccion-aldea.webp) · [Plancha direccional de la ejecución](../art-reference/playtest-071/identidad-direccional.webp)
 
 ## Botín e inventario
 

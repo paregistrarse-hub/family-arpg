@@ -2035,6 +2035,21 @@ test('HUD a pantalla completa con un trío, botín automático y destrucción se
     assert.equal(reloaded.profiles[0].characters[0].items.filter(item => item.id === 'preferente').length, 1)
     assert.ok(!reloaded.profiles[0].characters[0].items.some(item => item.id === 'espacio-0'))
     assert.ok(!await page.locator('body').evaluate(body => body.classList.contains('compact-play')))
+    const won = reloaded.dungeons[0]
+    won.dungeon.checkpoint = map.zones.length - 1
+    won.dungeon.cleared = map.zones.flatMap(zone => zone.required)
+    won.dungeon.active = []
+    won.loot.push({ owner: members[1].id, item: piece('al-fondo'), position: map.zones.at(-1).checkpoint })
+    await overwriteSave(page, reloaded)
+    await page.reload()
+    await page.locator('#resume-dungeon').click()
+    await page.locator('#enter-village').click()
+    await page.locator('#village-victory').click()
+    await page.locator('#claim-victory-loot').click()
+    await page.locator('#dungeon-prompt').getByText(/J2 · Recogido:/).waitFor()
+    const claimed = await saved(page)
+    assert.deepEqual(claimed.dungeons[0].loot.map(drop => drop.item.id), ['queda'])
+    assert.ok(claimed.profiles[0].characters[1].items.some(item => item.id === 'al-fondo'))
   })
 })
 

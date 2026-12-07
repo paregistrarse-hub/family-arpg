@@ -191,7 +191,7 @@ find('#victory-village').addEventListener('click', () => void stopArena('village
 find('#change-team').addEventListener('click', () => void stopArena('party'))
 find('#leave-arena').addEventListener('click', () => void stopArena('home'))
 pause.addEventListener('close', () => {
-  if (arena.active && !returning) {
+  if (arena.active && !returning && !document.querySelector('dialog[open]')) {
     arena.pause(false)
     arena.focus()
   }
