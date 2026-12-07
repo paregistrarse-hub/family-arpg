@@ -77,3 +77,10 @@ Importación valida estructura, versión, IDs, límites, referencias, coordenada
 ### Paquete gráfico definitivo de v0.4.1
 
 El gestor calcula las texturas activas a partir del equipo. Las variantes compuestas de combate se cargan únicamente para la inspección lateral seleccionada en el laboratorio. La arena usa capas modulares y conserva la física y el guardado. `projectile-art.ts` usa las imágenes aprobadas para los proyectiles iniciales compatibles y el dibujo procedural para las demás habilidades. [Informe](ART_INTEGRATION_REPORT.md)
+
+## Implementación en v0.4.2 Alpha
+
+- El modo Bosque reutiliza `ArenaScene`, la navegación, las colisiones y los sistemas de entrada, combate, resurrección y progresión. La lógica de oleadas y de puntos de control consume el catálogo fijo de `src/content/forest.ts`. Las placas pixel art de `src/game/art/` comparten la geometría probada de la arena. Se carga la placa de cada encuentro al entrar y se reutiliza su textura en las oleadas posteriores de la misma sesión.
+- El esquema exportable v5 usa el mismo almacén y las mismas revisiones de IndexedDB. El equipo ordenado puede tener una entrada clásica y otra con metadatos de Bosque. Los metadatos guardan el ID de la aventura, encuentro, oleada, último punto de control acreditado, tiempo de combate y estadísticas por posición de equipo. La XP acreditada se calcula desde ese progreso y se escribe con los perfiles en la misma transacción. Las partidas v2–v4 se leen sin cambiar sus rondas. La arena v0.1 conserva su punto de entrada y formato interno.
+- Al recargar el Bosque se restauran participantes, enemigos y proporciones de vida/maná de la oleada guardada. Los avisos y temporizadores de ataques transitorios vuelven a empezar. La derrota vuelve a la primera oleada del encuentro sin restar XP. Al superar la última oleada de cada encuentro se acredita la recompensa y se habilita el siguiente punto de control. Repetir tras la victoria genera otro ID y reinicia las estadísticas de aventura.
+- Consulta el [balance, la verificación y los cruces con v0.4.1](BOSQUE_ALPHA.md).

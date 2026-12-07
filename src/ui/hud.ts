@@ -5,6 +5,7 @@ import { xpToNext } from '../domain/progression.ts'
 import { CLASSES, SPECIES } from '../content/characters.ts'
 import type { Character } from '../domain/roster.ts'
 import { find } from './dom.ts'
+import { createForestHud, forestMessage } from './forest-hud.ts'
 
 const LABELS: Record<SaveStatus, string> = {
   laboratory: 'Práctica sin guardado',
@@ -60,6 +61,8 @@ export function createHud(characters: readonly (Character | undefined)[]) {
   const playAgain = find<HTMLButtonElement>('#play-again')
   const save = find('#save-status')
   const saveLabel = find('#save-label')
+  const restart = find('#restart')
+  const forestHud = createForestHud(characters.map((character, index) => character?.name ?? `Jugador ${index + 1}`))
 
   return {
     show(view: ArenaView) {
@@ -100,12 +103,23 @@ export function createHud(characters: readonly (Character | undefined)[]) {
 
       message.hidden = view.phase === 'playing'
       message.dataset.phase = view.phase
-      const finished = view.phase === 'victory' || view.phase === 'defeat'
+      const finished = view.phase === 'victory' || view.phase === 'defeat' || view.phase === 'checkpoint'
       const justFinished = finished && playAgain.hidden
       playAgain.hidden = !finished
       if (justFinished && !document.querySelector('dialog[open]')) playAgain.focus({ preventScroll: true })
-      setText(playAgain, view.phase === 'defeat' && characters.some(Boolean) ? 'Volver al punto de control' : 'Volver a jugar')
-      if (view.phase === 'ready') {
+      setText(playAgain, view.phase === 'checkpoint' ? 'Siguiente encuentro' :
+        view.phase === 'defeat' && characters.some(Boolean) ? 'Volver al punto de control' :
+        view.forest ? 'Repetir aventura' : 'Volver a jugar')
+      restart.hidden = !!view.forest && finished
+      setText(restart, view.forest ? 'Reiniciar encuentro' : 'Reiniciar partida')
+      if (view.forest) {
+        forestHud(view)
+        if (view.phase !== 'playing') {
+          const message = forestMessage(view.phase, view.forest.encounter)
+          setText(phaseTitle, message.heading)
+          setText(phaseText, message.detail)
+        }
+      } else if (view.phase === 'ready') {
         setText(phaseTitle, 'Listos para jugar')
         setText(phaseText, 'Moved un personaje o atacad para empezar')
       } else if (view.phase === 'victory') {

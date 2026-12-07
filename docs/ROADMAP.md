@@ -7,6 +7,7 @@
 | 0.3 | Combate | Clases diferenciadas, pasivas raciales, apuntado semiautomático, enemigos, resurrección y cooperación |
 | 0.4 | Progresión | XP, niveles, atributos, desbloqueos en 1/5/20/40, asignación de puntos |
 | 0.4.1 | Integración gráfica de personajes | Manifiesto, animaciones, capas, respaldo y laboratorio gráfico con las cuatro cargas de estrés |
+| 0.4.2 Alpha | Primera aventura jugable | Bosque repetible para 1–3 jugadores, cinco encuentros y progresión funcional |
 | 0.5 | Equipamiento y botín | Revisión de escalabilidad de la persistencia completada antes de incorporar el inventario. 9 ranuras, inventario, rarezas, atributos, conjuntos, legendarios e intercambio. |
 | 0.6 | Aldea y economía | Comerciantes, mejoras, encantamientos, materiales, almacén, portales |
 | 0.7 | Bosque encantado | Primer mundo completo con 5 fases, minijefes/jefe y 3 desafíos; ARPG jugable a pequeña escala |

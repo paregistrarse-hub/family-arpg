@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#0c1219" />
-    <title>Wildverse · Cooperativo local</title>
+    <title>Wildverse v0.4.2 Alpha · Cooperativo local</title>
   </head>
   <body>
     <main id="app">
@@ -23,7 +23,7 @@
         <div class="home-intro">
           <p class="home-kicker"><span aria-hidden="true"></span> De 1 a 3 jugadores</p>
           <h2 id="home-title">Wildverse</h2>
-          <p>Crea personajes y juega en una arena compartida.</p>
+          <p>Crea personajes y juega en equipo en el Bosque encantado o en la arena.</p>
           <div class="home-actions">
             <button type="button" class="primary" id="open-party">Jugar</button>
             <button type="button" id="resume-party" hidden>Continuar partida</button>
@@ -80,7 +80,7 @@
         </div>
         <div id="party-selectors" class="party-selectors"></div>
         <p id="party-status" role="status"></p>
-        <div class="toolbar"><button type="button" class="primary" id="enter-arena">Entrar en la arena</button><button type="button" id="enter-laboratory">Laboratorio de combate</button></div>
+        <div class="toolbar"><button type="button" class="primary" id="enter-forest">Bosque encantado</button><button type="button" id="enter-arena">Entrar en la arena</button><button type="button" id="enter-laboratory">Laboratorio de combate</button></div>
       </section>
 
       <section id="saves-screen" class="menu-panel" aria-labelledby="saves-title" hidden>
@@ -97,8 +97,13 @@
       <div id="arena-screen" hidden>
       <section class="arena" aria-labelledby="arena-title">
         <div class="arena-header">
-          <div><h2 id="arena-title">Arena cooperativa</h2><p>Derrotad a todos los enemigos.</p></div>
+          <div><h2 id="arena-title">Arena cooperativa</h2><p id="arena-description">Derrotad a todos los enemigos.</p><p id="forest-objective" role="status" hidden></p></div>
           <div class="enemy-count"><span class="enemy-symbol" aria-hidden="true"></span><span>Enemigos</span><strong id="enemies">8</strong></div>
+        </div>
+        <div id="forest-boss" class="forest-boss" hidden>
+          <label for="forest-boss-life" id="forest-boss-name"></label>
+          <meter id="forest-boss-life" min="0" max="1" value="1"></meter>
+          <span id="forest-boss-tell" role="status"></span>
         </div>
         <div class="stage">
           <div id="game" tabindex="0" role="region" aria-label="Zona de juego. Flechas o W A S D para moverte. J para ataque básico y K para especial. Mantén E cerca de un aliado caído para resucitarlo."></div>
@@ -115,6 +120,17 @@
         </div>
       </section>
 
+      <section id="forest-results" class="menu-panel forest-results" aria-labelledby="forest-results-title" hidden>
+        <h2 id="forest-results-title">Estadísticas de la aventura</h2>
+        <p id="forest-results-summary"></p>
+        <div class="forest-table">
+          <table>
+            <thead><tr><th scope="col">Participante</th><th scope="col">Daño infligido</th><th scope="col">Daño recibido</th><th scope="col">Caídas</th><th scope="col">Resurrecciones</th></tr></thead>
+            <tbody id="forest-results-players"></tbody>
+            <tfoot id="forest-results-party"></tfoot>
+          </table>
+        </div>
+      </section>
       <section id="party" class="party" aria-label="Estado de los jugadores"></section>
       <section id="laboratory-panel" class="menu-panel laboratory" aria-labelledby="laboratory-title" hidden>
         <h2 id="laboratory-title">Laboratorio de combate</h2>

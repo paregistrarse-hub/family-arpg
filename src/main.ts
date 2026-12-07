@@ -1,7 +1,7 @@
 import { ArenaRuntime } from './game/runtime.ts'
 import { Controls } from './input/controls.ts'
 import { SaveSession } from './persistence/repository.ts'
-import type { Participant } from './domain/party.ts'
+import type { GameMode, Participant } from './domain/party.ts'
 import type { DevicePreference } from './domain/roster.ts'
 import { setupDiagnostics } from './ui/diagnostics.ts'
 import { find } from './ui/dom.ts'
@@ -27,7 +27,7 @@ function announce(message: string): void {
 }
 
 const profiles = setupProfiles(saves, announce)
-const party = setupParty(controls, saves, (participants, laboratory) => enterArena(participants, laboratory))
+const party = setupParty(controls, saves, (participants, mode) => enterArena(participants, mode))
 
 setupScreenKeyboard()
 setupSaveMenu(saves, announce, () => {
@@ -35,24 +35,26 @@ setupSaveMenu(saves, announce, () => {
   profiles.render()
 })
 
-function show(screen: 'home' | 'profiles' | 'party' | 'saves' | 'arena', ids?: string[]): void {
+function show(screen: 'home' | 'profiles' | 'party' | 'saves' | 'arena', ids?: string[], resumeMode?: GameMode): void {
   for (const route of ['home', 'profiles', 'party', 'saves', 'arena']) find(`#${route}-screen`).hidden = screen !== route
   find('#menu-hints').hidden = screen === 'arena'
   announce('')
   if (screen === 'home') {
     find('#open-legacy').hidden = saves.data.legacyRound === undefined
-    find('#resume-party').hidden = saves.data.arenas.length === 0
+    const resume = find('#resume-party')
+    resume.hidden = saves.data.arenas.length === 0
+    resume.textContent = saves.data.arenas[0]?.forest ? 'Continuar Bosque encantado' : 'Continuar partida'
     home.focus()
   } else if (screen === 'profiles') {
     profiles.render()
     profiles.focus()
-  } else if (screen === 'party') party.show(ids)
+  } else if (screen === 'party') party.show(ids, resumeMode)
   else if (screen === 'saves') find('#export-save').focus()
 }
 
-function enterArena(participants?: Participant[], laboratory = false): void {
+function enterArena(participants?: Participant[], mode: GameMode = 'arena'): void {
   if (returning || arena.active) return
-  if (participants && !laboratory) {
+  if (participants && mode !== 'laboratory') {
     const preferences = new Map<string, DevicePreference>(participants.map(({ character, device }) => [
       character.id, device.kind === 'keyboard' ? device : { kind: 'pad', fingerprint: device.fingerprint },
     ]))
@@ -67,7 +69,7 @@ function enterArena(participants?: Participant[], laboratory = false): void {
   }
   find('#play-again').hidden = true
   show('arena')
-  arena.start(participants, laboratory)
+  arena.start(participants, mode)
 }
 
 function openPause(): void {
@@ -91,7 +93,10 @@ find('#open-profiles').addEventListener('click', () => show('profiles'))
 find('#party-profiles').addEventListener('click', () => show('profiles'))
 find('#open-saves').addEventListener('click', () => show('saves'))
 find('#open-legacy').addEventListener('click', () => enterArena())
-find('#resume-party').addEventListener('click', () => show('party', saves.data.arenas[0]?.characters))
+find('#resume-party').addEventListener('click', () => {
+  const checkpoint = saves.data.arenas[0]
+  show('party', checkpoint?.characters, checkpoint?.forest ? 'forest' : undefined)
+})
 for (const button of document.querySelectorAll('[data-home]')) button.addEventListener('click', () => show('home'))
 find('#pause-arena').addEventListener('click', openPause)
 find('#change-team').addEventListener('click', () => void stopArena('party'))

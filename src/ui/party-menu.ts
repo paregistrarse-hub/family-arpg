@@ -1,5 +1,5 @@
 import { CLASSES, SPECIES } from '../content/characters.ts'
-import { deviceKey, matchesDevice, validParty, type Participant } from '../domain/party.ts'
+import { deviceKey, matchesDevice, validParty, type GameMode, type Participant } from '../domain/party.ts'
 import type { Controls } from '../input/controls.ts'
 import type { SaveSession } from '../persistence/repository.ts'
 import { find } from './dom.ts'
@@ -19,12 +19,14 @@ function field(title: string, control: HTMLSelectElement): HTMLLabelElement {
   return label
 }
 
-export function setupParty(controls: Controls, saves: SaveSession, start: (participants: Participant[], laboratory: boolean) => void) {
+export function setupParty(controls: Controls, saves: SaveSession, start: (participants: Participant[], mode: GameMode) => void) {
   const size = find<HTMLSelectElement>('#party-size')
   const container = find('#party-selectors')
   const status = find('#party-status')
   const launch = find<HTMLButtonElement>('#enter-arena')
   const laboratory = find<HTMLButtonElement>('#enter-laboratory')
+  const forest = find<HTMLButtonElement>('#enter-forest')
+  const launches = [[launch, 'arena'], [forest, 'forest'], [laboratory, 'laboratory']] as const
   let deviceSignature = ''
   let cards: ReturnType<typeof card>[] = []
 
@@ -90,7 +92,7 @@ export function setupParty(controls: Controls, saves: SaveSession, start: (parti
       party.length !== cards.length ? 'Selecciona un personaje y un dispositivo para cada jugador.' :
       !validParty(party) ? 'Cada jugador necesita un personaje y un dispositivo distintos.' : ''
     if (status.textContent !== message) status.textContent = message
-    launch.disabled = laboratory.disabled = !!message
+    for (const [button] of launches) button.disabled = !!message
     for (const card of cards) {
       const { character } = selected(card)
       const name = character?.id ?? ''
@@ -120,22 +122,23 @@ export function setupParty(controls: Controls, saves: SaveSession, start: (parti
   }
 
   size.addEventListener('change', () => render())
-  for (const button of [launch, laboratory]) {
+  for (const [button, mode] of launches) {
     button.addEventListener('click', () => {
       controls.poll()
       const party = participants()
-      if (party.length === cards.length && validParty(party)) start(party, button === laboratory)
+      if (party.length === cards.length && validParty(party)) start(party, mode)
       else validate()
     })
   }
 
 
   return {
-    show(ids?: string[]) {
+    show(ids?: string[], resumeMode?: GameMode) {
       controls.poll()
       if (ids?.length) size.value = String(ids.length)
       render(ids)
-      size.focus()
+      if (resumeMode === 'forest' && !forest.disabled) forest.focus()
+      else size.focus()
     },
     refresh() {
       const signature = JSON.stringify(deviceOptions())

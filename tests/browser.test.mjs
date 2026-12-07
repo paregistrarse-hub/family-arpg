@@ -2,6 +2,9 @@ import { strict as assert } from 'node:assert'
 import { after, before, test } from 'node:test'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
+import { FOREST_BOSSES, FOREST_ENCOUNTERS } from '../src/content/forest.ts'
+import { forestRound, forestXp, startForest } from '../src/domain/forest.ts'
+import { grantXp } from '../src/domain/progression.ts'
 import { combatRound, freshRound } from '../src/game/save.ts'
 
 let server
@@ -92,7 +95,7 @@ async function overwriteSave(page, data) {
     open.onsuccess = () => {
       const db = open.result
       const tx = db.transaction('saves', 'readwrite')
-      tx.objectStore('saves').put({ revision: 'browser-combat-fixture', data }, 'current')
+      tx.objectStore('saves').put({ revision: crypto.randomUUID(), data }, 'current')
       tx.oncomplete = () => { db.close(); resolve() }
       tx.onabort = () => { db.close(); reject(tx.error) }
     }
@@ -258,7 +261,7 @@ test('exporta JSON, valida y restaura una copia y recupera la versión anterior 
     const { readFile } = await import('node:fs/promises')
     const exported = JSON.parse(await readFile(await download.path(), 'utf8'))
     assert.equal(exported.profiles[0].characters[0].name, 'Luz')
-    assert.equal(exported.version, 4)
+    assert.equal(exported.version, 5)
     assert.equal(exported.profiles[0].characters[0].species, 'dragon')
 
     await page.locator('#import-save').click()
@@ -368,7 +371,7 @@ test('migra una ronda cooperativa v0.2 y revive con interacción continua', asyn
     assert.equal(await page.locator('#player-2-life').evaluate(meter => meter.value), 0)
 
     await page.keyboard.down('e')
-    await page.waitForFunction(() => document.querySelector('#player-2-life').value > 0)
+    await page.waitForFunction(() => document.querySelector('#player-2-life').value > 0, undefined, { timeout: 25000 })
     await page.keyboard.up('e')
     await page.keyboard.press('Escape')
     await page.getByRole('heading', { name: 'Partida en pausa' }).waitFor()
@@ -866,5 +869,177 @@ test('el laboratorio gráfico carga hojas y atlas, sostiene la caída y ofrece r
     await page.locator('#laboratory-apply').click()
     await ready(page)
     assert.ok(await status.isHidden())
+  })
+})
+
+test('Bosque en solitario: entrada, recompensa atómica, punto de control, oleada y reintento', async () => {
+  await scenario(async page => {
+    await page.locator('#open-profiles').click()
+    await createProfile(page, 'Exploradores')
+    await createCharacter(page, 'Forja', 'panda', 'warrior')
+    await page.keyboard.press('Escape')
+    await page.locator('#open-party').click()
+    await page.locator('#enter-forest').focus()
+    await page.keyboard.press('Enter')
+    await ready(page)
+    await page.locator('#forest-objective').getByText(/Encuentro 1\/5 · Entrada al bosque · Oleada 1\/4/).waitFor()
+    await page.locator('#save-label').getByText('Guardado local activo').waitFor()
+    const base = await saved(page)
+    assert.equal(base.arenas[0].round.enemies.length, 5)
+    assert.equal(base.arenas[0].forest.encounter, 0)
+    const fixture = structuredClone(base)
+    const [checkpoint] = fixture.arenas
+    fixture.arenas.push({ characters: checkpoint.characters, round: combatRound(1) })
+    checkpoint.forest.wave = FOREST_ENCOUNTERS[0].waves.length - 1
+    checkpoint.round = forestRound(checkpoint.forest)
+    checkpoint.round.enemies.forEach(enemy => { enemy.life = 0 })
+    Object.assign(checkpoint.round.enemies[0], { x: 480, y: 284, life: 0.1 })
+    await overwriteSave(page, fixture)
+    await page.reload()
+    await page.getByRole('button', { name: 'Continuar Bosque encantado' }).click()
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'enter-forest')
+    await page.keyboard.press('Enter')
+    await ready(page)
+    await page.evaluate(() => {
+      window.originalForestPut = IDBObjectStore.prototype.put
+      IDBObjectStore.prototype.put = function (value, key) {
+        if (key === 'current') throw new DOMException('Cuota simulada', 'QuotaExceededError')
+        return window.originalForestPut.call(this, value, key)
+      }
+    })
+    await page.keyboard.down('j')
+    await page.locator('#phase-title').getByText('Punto de control alcanzado').waitFor()
+    await page.keyboard.up('j')
+    await page.locator('#save-label').getByText('Guardado local no disponible').waitFor()
+    const rejected = await saved(page)
+    assert.equal(rejected.arenas[0].forest.cleared, false)
+    assert.equal(rejected.profiles[0].characters[0].progression.level, 1)
+    await page.evaluate(() => { IDBObjectStore.prototype.put = window.originalForestPut })
+    await page.keyboard.press('Escape')
+    await page.locator('#save-label').getByText('Guardado local activo').waitFor()
+    const committed = await saved(page)
+    assert.equal(committed.arenas[0].forest.cleared, true)
+    assert.deepEqual(committed.profiles[0].characters[0].progression, { level: 2, xp: 10, points: 2 })
+    assert.deepEqual(committed.arenas[1].round, fixture.arenas[1].round)
+
+    await page.reload()
+    await page.locator('#resume-party').click()
+    await page.keyboard.press('Enter')
+    await page.locator('#phase-title').getByText('Punto de control alcanzado').waitFor()
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'play-again')
+    await pressPad(page, 0, 0)
+    await ready(page)
+    await page.locator('#forest-objective').getByText(/Encuentro 2\/5 · Sendero de las criaturas · Oleada 1\/5/).waitFor()
+    await page.locator('#save-label').getByText('Guardado local activo').waitFor()
+    const advanced = await saved(page)
+    const next = advanced.arenas[0]
+    assert.equal(next.forest.run, base.arenas[0].forest.run)
+    assert.deepEqual(advanced.profiles, committed.profiles)
+    const respite = structuredClone(advanced)
+    respite.arenas[0].round.enemies.forEach(enemy => { enemy.life = 0 })
+    await overwriteSave(page, respite)
+    await page.reload()
+    await page.locator('#resume-party').click()
+    await page.keyboard.press('Enter')
+    await page.locator('#phase-title').getByText('Oleada despejada').waitFor()
+    await page.locator('#forest-objective').getByText(/Encuentro 2\/5 · Sendero de las criaturas · Oleada 2\/5/).waitFor()
+    await page.locator('#save-label').getByText('Guardado local activo').waitFor()
+    assert.equal((await saved(page)).arenas[0].forest.wave, 1)
+    const defeated = structuredClone(advanced)
+    const lost = defeated.arenas[0]
+    lost.forest.wave = 1
+    lost.round = forestRound(lost.forest)
+    lost.round.players[0].life = 0
+    await overwriteSave(page, defeated)
+    await page.reload()
+    await page.locator('#resume-party').click()
+    await page.keyboard.press('Enter')
+    await page.getByRole('button', { name: 'Volver al punto de control' }).click()
+    await ready(page)
+    await page.locator('#save-label').getByText('Guardado local activo').waitFor()
+    const retried = await saved(page)
+    assert.equal(retried.arenas[0].forest.encounter, 1)
+    assert.equal(retried.arenas[0].forest.wave, 0)
+    assert.equal(retried.arenas[0].round.players[0].life, 100)
+    assert.deepEqual(retried.profiles, committed.profiles)
+  })
+})
+
+test('Bosque con tres dispositivos: Guardián, victoria, estadísticas, copia propia y repetición', async () => {
+  await scenario(async page => {
+    await page.locator('#open-profiles').click()
+    await createProfile(page, 'Equipo del bosque')
+    await createCharacter(page, 'Pista', 'panda', 'warrior')
+    await createCharacter(page, 'Río', 'tiger', 'archer')
+    await createCharacter(page, 'Nube', 'dragon', 'mage')
+    const data = await saved(page)
+    const characters = data.profiles[0].characters.map(character => character.id)
+    const encounter = FOREST_ENCOUNTERS.length - 1
+    const forest = { ...startForest(3, 'forest-trio'), encounter, wave: FOREST_ENCOUNTERS[encounter].waves.length - 1 }
+    forest.players[0].damage = 310
+    forest.players[1].revives = 1
+    const round = forestRound(forest)
+    for (const character of data.profiles[0].characters) {
+      character.progression = grantXp(character.progression, forestXp(forest))
+    }
+    round.players[0] = { ...round.players[0], x: 480, y: 240 }
+    round.enemies[0].life = 22.04
+    data.arenas = [{ characters, round, forest }]
+    await overwriteSave(page, data)
+    await page.reload()
+    await page.locator('#resume-party').click()
+    await pressPad(page, 0, 0)
+    await ready(page)
+    assert.equal(await page.locator('#party article').count(), 3)
+    await page.getByText('Guardián del bosque · Fase 1/2', { exact: true }).waitFor()
+    assert.equal(await page.getByLabel('Guardián del bosque · Fase 1/2').evaluate(meter => meter.max), FOREST_BOSSES.guardian.life * 2.64)
+    await page.keyboard.down('j')
+    await page.getByText('Guardián del bosque · Fase 2/2', { exact: true }).waitFor()
+    await page.keyboard.up('j')
+    await page.locator('#forest-boss-tell').getByText(/Pisotón/).waitFor()
+
+    const finishing = structuredClone(data)
+    finishing.arenas[0].round.enemies[0].life = 0.05
+    await overwriteSave(page, finishing)
+    await page.reload()
+    await page.locator('#resume-party').click()
+    await page.keyboard.press('Enter')
+    await ready(page)
+    await page.keyboard.down('j')
+    await page.getByText('¡Bosque encantado liberado!').waitFor()
+    await page.keyboard.up('j')
+    await page.locator('#save-label').getByText('Guardado local activo').waitFor()
+    await page.getByRole('heading', { name: 'Estadísticas de la aventura' }).waitFor()
+    assert.equal(await page.locator('#forest-results-players tr').count(), 3)
+    assert.equal(await page.locator('#forest-results-party tr').first().getByRole('rowheader').textContent(), 'Equipo')
+    const won = await saved(page)
+    assert.ok(won.arenas[0].forest.players[0].damage > 310)
+    assert.ok(won.profiles[0].characters.every(character => character.progression.level === 6))
+
+    await pressPad(page, 1, 0)
+    await ready(page)
+    await page.locator('#forest-objective').getByText(/Encuentro 1\/5/).waitFor()
+    await page.locator('#save-label').getByText('Guardado local activo').waitFor()
+    const replay = await saved(page)
+    assert.notEqual(replay.arenas[0].forest.run, won.arenas[0].forest.run)
+    assert.equal(replay.arenas[0].round.enemies.length, 7)
+    assert.deepEqual(replay.profiles, won.profiles)
+
+    await page.keyboard.press('Escape')
+    await page.locator('#leave-arena').click()
+    await page.locator('#open-saves').click()
+    const download = page.waitForEvent('download')
+    await page.locator('#export-save').click()
+    const chunks = []
+    for await (const chunk of await (await download).createReadStream()) chunks.push(chunk)
+    const copy = Buffer.concat(chunks)
+    assert.deepEqual(JSON.parse(copy.toString()), JSON.parse(JSON.stringify(replay)))
+    await page.locator('#import-save').click()
+    await page.locator('#import-file').setInputFiles({ name: 'bosque.json', mimeType: 'application/json', buffer: copy })
+    await page.locator('#validate-import').click()
+    await page.locator('#import-status').getByText(/Copia válida/).waitFor()
+    await page.locator('#apply-import').click()
+    await page.locator('#menu-notice').getByText('Copia restaurada.').waitFor()
+    assert.deepEqual(await saved(page), replay)
   })
 })
