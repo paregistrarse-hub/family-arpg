@@ -1,3 +1,6 @@
+import { FOREST_DIFFICULTIES, FOREST_DIFFICULTY_IDS, FOREST_PHASES, FOREST_STARS, forestMapId, forestMapIdentity, type ForestDifficulty, type ForestPhaseId } from '../content/forest-campaign.ts'
+import { dungeonMap } from '../content/maps/index.ts'
+import { campaignUnlocked, challengeMapId, challengeUnlocked, isForestStar, participantProfiles, type DungeonRoute } from '../domain/campaign.ts'
 import { ITEMS } from '../content/items.ts'
 import { VILLAGE_ALPHA as V } from '../content/village-alpha.ts'
 import { FOREST_DUNGEON } from '../content/maps/forest.ts'
@@ -35,10 +38,27 @@ function goldLabel(text: string): DocumentFragment {
 }
 
 export function setupVillage(saves: SaveSession, openInventory: (ids: string[], source: HTMLElement, initial: string) => void,
-  enter: (fresh: boolean) => void, changeTeam: () => void) {
+  enter: (route: DungeonRoute) => void, changeTeam: () => void) {
   const stations = find('#village-stations')
   const roster = find('#village-party')
-  const portal = button('Portal al Bosque', () => enter(won()))
+  const phases = find<HTMLSelectElement>('#forest-phase')
+  const difficulties = find<HTMLSelectElement>('#forest-difficulty')
+  const routeStatus = find('#forest-route-status')
+  difficulties.replaceChildren(...FOREST_DIFFICULTY_IDS.map(id => new Option(FOREST_DIFFICULTIES[id].name, id)))
+  const repeat = find<HTMLDialogElement>('#repeat-campaign-dialog')
+  const portal = button('Portal al Bosque', () => {
+    const selection = route()
+    const fresh = won()
+    if (fresh && forestMapIdentity(selection.mapId)) {
+      repeat.showModal()
+      find('button', repeat).focus()
+    } else enter({ ...selection, fresh })
+  })
+  find('#confirm-campaign-repeat').addEventListener('click', () => {
+    repeat.close()
+    enter({ ...route(), fresh: true })
+  })
+  repeat.addEventListener('close', () => { if (!find('#village-screen').hidden) portal.focus() })
   const oldLoot = find<HTMLButtonElement>('#village-victory')
   const dialog = find<HTMLDialogElement>('#village-shop')
   const actor = find<HTMLSelectElement>('#shop-character')
@@ -53,9 +73,40 @@ export function setupVillage(saves: SaveSession, openInventory: (ids: string[], 
   let busy = false
   let confirming = false
   let choices: Item[] = []
+  function route(): DungeonRoute {
+    const phase = phases.value
+    if (isForestStar(phase)) return { mapId: challengeMapId(phase), star: phase }
+    return { mapId: phase === FOREST_DUNGEON.id ? phase : forestMapId(phase as ForestPhaseId, difficulties.value as ForestDifficulty) }
+  }
   const won = () => {
-    const saved = findDungeonCheckpoint(saves.data, FOREST_DUNGEON.id, ids)
-    return !!saved && dungeonWon(FOREST_DUNGEON, saved.dungeon)
+    const selected = route()
+    const saved = !selected.star && findDungeonCheckpoint(saves.data, selected.mapId, ids)
+    const map = dungeonMap(selected.mapId)
+    return !!saved && !!map && dungeonWon(map, saved.dungeon)
+  }
+
+  function drawRoutes(): void {
+    const { mapId, star } = route()
+    const teams = participantProfiles(saves.data.profiles, ids)
+    const map = dungeonMap(mapId)!
+    const identity = forestMapIdentity(mapId)
+    const available = star ? challengeUnlocked(saves.data.profiles, ids, star) : campaignUnlocked(saves.data.profiles, ids, mapId)
+    const checkpoint = !star && findDungeonCheckpoint(saves.data, mapId, ids)
+    const completed = !!identity && teams.every(profile => star ? profile.forestStars?.includes(star) : profile.forestVictories?.includes(mapId))
+    portal.disabled = !available
+    find('#forest-difficulty-field').hidden = !!star || !identity
+    const action = star ? 'Iniciar desafío' : won() ? (identity ? 'Repetir fase' : 'Nueva expedición') :
+      checkpoint ? 'Continuar' : identity ? 'Entrar en fase' : 'Nueva expedición'
+    portal.textContent = `Portal al Bosque · ${action}`
+    oldLoot.hidden = !won() || !checkpoint || !checkpoint.loot?.length
+    const summary = star ? FOREST_STARS.find(entry => entry.id === star)!.description :
+      identity ? `${map.name} · Nivel orientativo ${FOREST_PHASES.find(entry => entry.id === identity.phase)!.recommended}` : 'Expedición clásica'
+    const hint = available ? completed ? 'Completada' : 'Disponible' : star ?
+      (star === 'equipo-unido' ? 'Requiere 2–3 participantes y completar Aventurero en cada perfil' : 'Completa Aventurero en cada perfil') :
+      'Bloqueada · Completa las fases anteriores en todos los perfiles'
+    routeStatus.textContent = `${summary} · ${hint}`
+    find('#forest-mastery').textContent = teams.map(profile =>
+      `${profile.name} · ${profile.forestStars?.length ?? 0}/3 estrellas${profile.forestStars?.length === 3 ? ' · +5 % vida máxima' : ''}`).join(' / ')
   }
   const member = () => characterById(saves.data.profiles, actor.value)
   const kind = () => forge ? 'upgrade' : mode.value === 'sell' ? 'sell' : 'buy'
@@ -72,7 +123,9 @@ export function setupVillage(saves: SaveSession, openInventory: (ids: string[], 
     control.style.top = `${100 * y / V.background.height}%`
     stations.append(control)
   }
-  oldLoot.addEventListener('click', () => enter(false))
+  oldLoot.addEventListener('click', () => enter(route()))
+  phases.addEventListener('change', drawRoutes)
+  difficulties.addEventListener('change', drawRoutes)
   find('#village-team').addEventListener('click', changeTeam)
 
   function progression(character: Character, source: HTMLElement): void {
@@ -252,14 +305,20 @@ export function setupVillage(saves: SaveSession, openInventory: (ids: string[], 
   })
 
   return {
-    show(characters: string[]) {
+    show(characters: string[], preferred?: DungeonRoute) {
       ids = characters
-      const checkpoint = findDungeonCheckpoint(saves.data, FOREST_DUNGEON.id, ids)
-      portal.textContent = `Portal al Bosque · ${!checkpoint || won() ? 'Nueva expedición' : 'Continuar'}`
-      oldLoot.hidden = !won() || !checkpoint?.loot?.length
+      phases.replaceChildren(
+        ...FOREST_PHASES.map((phase, index) => new Option(`${index + 1}. ${dungeonMap(phase.id)!.name}`, phase.id)),
+        new Option('Expedición clásica', FOREST_DUNGEON.id),
+        ...FOREST_STARS.map(star => new Option(`Desafío · ${star.name}`, star.id)))
+      const identity = preferred && forestMapIdentity(preferred.mapId)
+      phases.value = preferred?.star ?? identity?.phase ?? (preferred?.mapId === FOREST_DUNGEON.id ? FOREST_DUNGEON.id : FOREST_PHASES[0].id)
+      difficulties.value = identity?.difficulty ?? 'adventurer'
+      drawRoutes()
       drawParty()
       find('#village-status').textContent = ''
-      portal.focus()
+      if (portal.disabled) phases.focus()
+      else portal.focus()
     },
   }
 }

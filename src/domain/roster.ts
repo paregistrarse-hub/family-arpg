@@ -1,3 +1,5 @@
+import { FOREST_PHASES, FOREST_STARS } from '../content/forest-campaign.ts'
+import { isForestStar, validVictories, type ForestStar } from './campaign.ts'
 import { VILLAGE_ALPHA as V } from '../content/village-alpha.ts'
 import type { MerchantStock } from './village.ts'
 import { CLASSES, SPECIES, type ClassId, type SpeciesId } from '../content/characters.ts'
@@ -28,6 +30,7 @@ export interface Character {
   items?: Item[]
   gold?: number
   stock?: MerchantStock
+  forestMastery?: true
   legacyEquipment?: Partial<Record<Slot, string>>
 }
 
@@ -35,6 +38,8 @@ export interface PlayerProfile {
   id: string
   name: string
   characters: Character[]
+  forestVictories?: string[]
+  forestStars?: ForestStar[]
 }
 
 type Appearance = Pick<Character, 'name' | 'species' | 'role' | 'color'>
@@ -142,7 +147,7 @@ function parseCharacter(value: unknown, legacy: boolean, inventory: boolean, eco
 
 const sealedProfiles = new WeakSet<PlayerProfile>()
 
-export function parseRoster(value: unknown, legacy = false, inventory = false, reuse = false, economy = false): PlayerProfile[] | undefined {
+export function parseRoster(value: unknown, legacy = false, inventory = false, reuse = false, economy = false, campaign = false): PlayerProfile[] | undefined {
   if (!Array.isArray(value)) return
   const profiles: PlayerProfile[] = []
   const ids = new Set<string>()
@@ -151,8 +156,14 @@ export function parseRoster(value: unknown, legacy = false, inventory = false, r
   for (const profile of value as unknown[]) {
     if (!isRecord(profile) || !validId(profile.id) || ids.has(profile.id) || !validName(profile.name) ||
         !Array.isArray(profile.characters) || profile.characters.length > MAX_CHARACTERS) return
-    const sealed = reuse && economy && sealedProfiles.has(profile as unknown as PlayerProfile)
+    const sealed = reuse && campaign && sealedProfiles.has(profile as unknown as PlayerProfile)
       ? profile as unknown as PlayerProfile : undefined
+    const victories = campaign ? profile.forestVictories : undefined
+    const stars = campaign ? profile.forestStars : undefined
+    if (!sealed && victories !== undefined && !validVictories(victories)) return
+    if (!sealed && stars !== undefined && (!Array.isArray(stars) || stars.length > FOREST_STARS.length ||
+        !stars.every(isForestStar) || new Set(stars).size !== stars.length ||
+        !FOREST_PHASES.every(phase => (victories as string[] | undefined)?.includes(phase.id)))) return
     const characters: Character[] = []
     for (const entry of profile.characters) {
       const character: Character | undefined = sealed ? entry : parseCharacter(entry, legacy, inventory, economy)
@@ -162,11 +173,14 @@ export function parseRoster(value: unknown, legacy = false, inventory = false, r
         instanceIds.add(item.id)
       }
       characterIds.add(character.id)
+      if (!sealed && Array.isArray(stars) && stars.length === FOREST_STARS.length) character.forestMastery = true
       characters.push(character)
     }
     ids.add(profile.id)
-    const parsed = sealed ?? { id: profile.id, name: profile.name, characters }
-    if (reuse && economy && !sealed) sealedProfiles.add(seal(parsed))
+    const parsed = sealed ?? { id: profile.id, name: profile.name, characters,
+      ...(Array.isArray(victories) && victories.length ? { forestVictories: [...victories] } : {}),
+      ...(Array.isArray(stars) && stars.length ? { forestStars: [...stars] } : {}) }
+    if (reuse && campaign && !sealed) sealedProfiles.add(seal(parsed))
     profiles.push(parsed)
   }
   return profiles

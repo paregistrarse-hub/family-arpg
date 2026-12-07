@@ -1,3 +1,6 @@
+import { FOREST_STARS, forestMapIdentity } from '../content/forest-campaign.ts'
+import { dungeonMap } from '../content/maps/index.ts'
+import { CHALLENGE_TIME, campaignUnlocked, challengeCharacter, challengeDungeon, challengeMapId, challengePassed, nextCampaignMap, type DungeonRoute } from '../domain/campaign.ts'
 import Phaser from 'phaser'
 import { ENEMIES, ENEMY_ORDER } from '../content/combat.ts'
 import { cooperativeScale } from '../domain/combat.ts'
@@ -8,10 +11,10 @@ import { STRESS_ENEMY_COUNTS, type RoundState } from './save.ts'
 import type { Controls } from '../input/controls.ts'
 import { FOREST_DUNGEON } from '../content/maps/forest.ts'
 import type { Point } from '../content/maps/types.ts'
-import { startDungeon, type DungeonSave } from '../domain/dungeon.ts'
+import { dungeonWon, startDungeon, type DungeonSave } from '../domain/dungeon.ts'
 import { FOREST } from '../content/forest.ts'
 import { startForest, type ForestState } from '../domain/forest.ts'
-import { collectDungeonLoot, findCheckpoint, findDungeonCheckpoint, recordDungeon, recordRound } from '../persistence/schema.ts'
+import { collectDungeonLoot, findCheckpoint, findDungeonCheckpoint, recordDungeon, recordMastery, recordRound } from '../persistence/schema.ts'
 import { characterById } from '../domain/inventory.ts'
 import { goldOf } from '../domain/village.ts'
 import type { Character } from '../domain/roster.ts'
@@ -32,6 +35,7 @@ export class ArenaRuntime {
   private goldNotice?: number
   private laboratory?: LaboratoryOptions
   private roster: string[] = []
+  private route?: DungeonRoute
   private monitor = find('#laboratory-monitor')
   private performanceReadout = find('#laboratory-performance')
   private sampleStart?: number
@@ -94,34 +98,86 @@ export class ArenaRuntime {
       if (document.hidden) void this.arena?.persist()
     })
     this.host.addEventListener('pointerdown', () => this.focus())
-    for (const selector of ['#restart', '#play-again']) {
-      find(selector).addEventListener('click', () => {
-        this.resetSample()
-        if (!this.laboratory?.preview && !this.laboratory?.enemyPreview) this.showLoading()
-        this.arena?.restartRound()
-        this.focus()
-      })
+    const confirmation = find<HTMLDialogElement>('#restart-campaign-dialog')
+    const restart = () => {
+      this.resetSample()
+      if (!this.laboratory?.preview && !this.laboratory?.enemyPreview) this.showLoading()
+      this.arena?.restartRound()
+      this.focus()
     }
+    for (const selector of ['#restart', '#play-again']) find(selector).addEventListener('click', () => {
+      if (this.route?.star) return
+      if (!this.route || !forestMapIdentity(this.route.mapId)) { restart(); return }
+      this.pause(true)
+      find('#campaign-restart-status').textContent = ''
+      confirmation.showModal()
+      find('button', confirmation).focus()
+    })
+    let confirmed = false
+    const confirmButton = find<HTMLButtonElement>('#confirm-campaign-restart')
+    confirmButton.addEventListener('click', async () => {
+      if (confirmButton.disabled) return
+      confirmation.dataset.capturing = 'true'
+      const buttons = [...confirmation.querySelectorAll('button')]
+      for (const button of buttons) button.disabled = true
+      try {
+        if (!await this.arena?.persist()) {
+          find('#campaign-restart-status').textContent = 'No se pudo guardar. Conserva la partida y vuelve a intentarlo.'
+          return
+        }
+        confirmed = true
+        confirmation.close()
+      } finally {
+        for (const button of buttons) button.disabled = false
+        delete confirmation.dataset.capturing
+        if (confirmation.open) confirmButton.focus()
+      }
+    })
+    confirmation.addEventListener('cancel', event => { if (confirmButton.disabled) event.preventDefault() })
+    confirmation.addEventListener('close', () => {
+      this.pause(false)
+      if (confirmed) restart()
+      else this.focus()
+      confirmed = false
+    })
   }
 
   get active(): boolean {
     return this.arena !== undefined
   }
 
+  get nextMapId(): string | undefined {
+    const route = this.route
+    if (!route || route.star) return
+    const map = dungeonMap(route.mapId)!
+    const snapshot = findDungeonCheckpoint(this.saves.committed, map.id, this.roster)?.dungeon
+    const next = nextCampaignMap(map.id)
+    if (snapshot && dungeonWon(map, snapshot) && next && campaignUnlocked(this.saves.committed.profiles, this.roster, next)) return next
+  }
+
   get inventoryCharacters(): readonly string[] { return this.roster }
   setEquipment(character: Character): void { this.arena?.setEquipment(character) }
 
-  start(participants?: readonly Participant[], mode: GameMode = 'arena', fresh = false): void {
+  start(participants?: readonly Participant[], mode: GameMode = 'arena', route?: DungeonRoute): void {
     if (this.active) return
-    const characters = participants ? participants.map(({ character }) => character) : [undefined, undefined, undefined]
+    const star = route?.star
+    if (star && route.mapId !== challengeMapId(star)) return
+    const characters = participants ? participants.map(({ character }) => star ? challengeCharacter(character) : character) : [undefined, undefined, undefined]
     const ids = participants?.map(({ character }) => character.id) ?? []
     const laboratory = mode === 'laboratory'
-    this.roster = laboratory ? [] : ids
+    this.roster = laboratory || star ? [] : ids
     const forestMode = mode === 'forest'
     const dungeonMode = mode === 'dungeon'
-    const dungeonCheckpoint = dungeonMode ? findDungeonCheckpoint(this.saves.data, FOREST_DUNGEON.id, ids) : undefined
+    this.route = dungeonMode ? route ?? { mapId: FOREST_DUNGEON.id } : undefined
+    const selected = this.route ? dungeonMap(this.route.mapId) ?? FOREST_DUNGEON : FOREST_DUNGEON
+    const map = star ? challengeDungeon(selected) : selected
+    const dungeonCheckpoint = dungeonMode && !star ? findDungeonCheckpoint(this.saves.data, map.id, ids) : undefined
+    const challenge = find('#challenge-status')
+    challenge.hidden = !star
+    const challengeRule = star ? FOREST_STARS.find(entry => entry.id === star)!.description : ''
+    challenge.textContent = challengeRule
     const gold = find('#dungeon-gold')
-    gold.hidden = !dungeonMode
+    gold.hidden = !dungeonMode || !!star
     const balances = () => ids.map(id => {
       const current = characterById(this.saves.committed.profiles, id)
       return current ? goldOf(current) : 0
@@ -135,11 +191,24 @@ export class ArenaRuntime {
     }
     showGold(lastGold)
     const dungeon = dungeonMode ? {
-      map: FOREST_DUNGEON,
-      state: (!fresh && dungeonCheckpoint?.dungeon) || startDungeon(FOREST_DUNGEON, ids.length, crypto.randomUUID()),
-      recovered: !!dungeonCheckpoint && !fresh,
+      map,
+      state: (!route?.fresh && dungeonCheckpoint?.dungeon) || startDungeon(map, ids.length, crypto.randomUUID()),
+      recovered: !!dungeonCheckpoint && !route?.fresh,
       save: async (snapshot: DungeonSave, positions: ReadonlyMap<string, Point>) => {
-        const saved = await this.saves.confirm(data => recordDungeon(data, FOREST_DUNGEON, ids, snapshot, positions))
+        if (star) {
+          if (!dungeonWon(map, snapshot)) return true
+          if (!challengePassed(star, map, snapshot)) {
+            challenge.textContent = 'Condiciones del desafío incumplidas.'
+            return true
+          }
+          const saved = await this.saves.confirm(data => recordMastery(data, ids, star, map, snapshot))
+          challenge.textContent = saved ? 'Estrella acreditada.' : 'No se pudo guardar la estrella.'
+          return saved
+        }
+        const saved = await this.saves.confirm(data => {
+          const next = recordDungeon(data, map, ids, snapshot, positions)
+          return next === data ? undefined : next
+        })
         if (saved) {
           const next = balances()
           if (next.some((amount, index) => amount !== lastGold[index])) {
@@ -151,13 +220,13 @@ export class ArenaRuntime {
         }
         return saved
       },
-      loot: {
+      loot: star ? undefined : {
         visible: (run: string) => {
-          const checkpoint = findDungeonCheckpoint(this.saves.committed, FOREST_DUNGEON.id, ids)
+          const checkpoint = findDungeonCheckpoint(this.saves.committed, map.id, ids)
           return checkpoint?.dungeon.run === run ? checkpoint.loot ?? EMPTY_LOOT : EMPTY_LOOT
         },
         collect: (owner: string, item: string) => this.saves.confirm(data =>
-          collectDungeonLoot(data, FOREST_DUNGEON.id, ids, owner, item)),
+          collectDungeonLoot(data, map.id, ids, owner, item)),
       },
     } : undefined
     const checkpoint = findCheckpoint(this.saves.data, ids, forestMode)
@@ -165,7 +234,7 @@ export class ArenaRuntime {
     const round = laboratory || dungeon ? undefined : participants ? checkpoint?.round : this.saves.data.legacyRound
     find('#laboratory-panel').hidden = !laboratory
     find('#laboratory-options').hidden = !laboratory
-    find('#arena-title').textContent = forestMode || dungeonMode ? FOREST.title : laboratory ? 'Arena de diagnóstico' : 'Arena cooperativa'
+    find('#arena-title').textContent = dungeonMode ? map.name : forestMode ? FOREST.title : laboratory ? 'Arena de diagnóstico' : 'Arena cooperativa'
     find('#arena-description').hidden = forestMode || dungeonMode
     find('#forest-objective').hidden = !forestMode && !dungeonMode
     find('#dungeon-minimap').hidden = !dungeonMode
@@ -173,6 +242,8 @@ export class ArenaRuntime {
     find('#forest-boss').hidden = true
     find('#forest-results').hidden = true
     find('#victory-village').hidden = true
+    const nextPhase = find('#victory-next')
+    nextPhase.hidden = true
     this.messages = []
     this.stressSamples.clear()
     this.hideGraphicsPreview()
@@ -214,13 +285,20 @@ export class ArenaRuntime {
       }),
     ]
 
-    const hud = createHud(characters)
+    const hud = createHud(characters, !!star)
     const scale = cooperativeScale(characters.length)
     this.controls.suspend(false)
     this.arena = new ArenaScene({
       characters, round, forest, dungeon, save, laboratory: this.laboratory, commands: () => devices().map(device => this.controls.command(device)),
     }, view => {
       hud.show(view)
+      nextPhase.hidden = view.phase !== 'victory' || !this.nextMapId
+      if (star === 'contrarreloj' && view.dungeon && (view.phase === 'ready' || view.phase === 'playing')) {
+        const remaining = Math.max(0, Math.ceil((CHALLENGE_TIME - view.dungeon.elapsed) / 1000))
+        const countdown = `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`
+        const label = `Veloz como el viento · ${countdown}`
+        if (challenge.textContent !== label) challenge.textContent = label
+      }
       if (this.laboratory) {
         const { stressEnemies, archetype } = this.laboratory
         const quantity = stressEnemies ? `${stressEnemies} enemigos iniciales` :
@@ -362,6 +440,7 @@ export class ArenaRuntime {
     this.game = undefined
     this.arena = undefined
     this.roster = []
+    this.route = undefined
     await new Promise<void>(resolve => {
       game.events.once(Phaser.Core.Events.DESTROY, () => queueMicrotask(resolve))
       game.destroy(true)

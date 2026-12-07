@@ -1,3 +1,4 @@
+import { FOREST_DIFFICULTIES, forestMapIdentity } from '../content/forest-campaign.ts'
 import Phaser from 'phaser'
 import { COMBAT, ENEMIES } from '../content/combat.ts'
 import { forestProfile, type ForestEnemy } from '../content/forest-enemies.ts'
@@ -42,6 +43,7 @@ export interface DungeonView {
   cleared: number
   required: number
   xp: number
+  elapsed: number
   seen: ReadonlySet<number>
   chests: readonly string[]
   players: readonly Point[]
@@ -120,9 +122,11 @@ export class Dungeon {
     const scale = this.scale(zone)
     const current = packArchetypes(pack, this.state.players.length)
     const legacy = states.some((state, index) => state.archetype !== current[index])
+    const identity = forestMapIdentity(this.map.id)
+    const bossDifficulty = identity ? FOREST_DIFFICULTIES[identity.difficulty].life : 1
     const enemies = states.map((state, index) => {
       const boss = index === 0 ? pack.boss : undefined
-      const lifeScale = boss ? boss.life * scale.bossLife / ENEMIES[boss.archetype].life : scale.life
+      const lifeScale = boss ? boss.life * scale.bossLife * bossDifficulty / ENEMIES[boss.archetype].life : scale.life
       const tint = boss?.appearance === 'spider' ? 0xd887be : boss ? 0x88ba87 : undefined
       const profile = this.map.bestiary === 'forest' && state.archetype ? forestProfile(state.archetype, boss?.appearance, legacy) : undefined
       const enemy = new Enemy(this.scene, state, lifeScale, false, tint, boss?.appearance, this.collision, profile, this.resources)
@@ -349,7 +353,7 @@ export class Dungeon {
     return {
       map: this.map, zone: this.objective, completed: this.map.zones.filter(zone => zoneCleared(zone, this.state)).length,
       cleared: necessary.filter(id => this.state.cleared.includes(id)).length, required: necessary.length,
-      xp: dungeonXp(this.map, this.state), seen: this.discovered, chests: this.state.chests, goal: target, prompt: hint,
+      xp: dungeonXp(this.map, this.state), elapsed: this.state.elapsed, seen: this.discovered, chests: this.state.chests, goal: target, prompt: hint,
       lootPrompt: this.loot?.hint,
       players: players.map(player => player.position), result: victory ? this.snapshot(players) : undefined,
       boss: boss && { name: boss.pack.boss!.name, life: boss.enemies[0]!.life, maximum: boss.enemies[0]!.maxLife,

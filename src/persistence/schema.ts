@@ -1,3 +1,5 @@
+import { FOREST_STARS, forestMapIdentity } from '../content/forest-campaign.ts'
+import { campaignUnlocked, challengePassed, challengeUnlocked, participantProfiles, type ForestStar } from '../domain/campaign.ts'
 import type { DungeonMap, Point } from '../content/maps/types.ts'
 import { dungeonMap } from '../content/maps/index.ts'
 import { dungeonXp, parseDungeon, type DungeonSave } from '../domain/dungeon.ts'
@@ -16,7 +18,7 @@ import { isRecord, readLocal } from '../storage.ts'
 import { seal } from './immutable.ts'
 
 export const FORMAT = 'wildverse.save'
-export const SAVE_VERSION = 8
+export const SAVE_VERSION = 9
 export const LEGACY_CONTROLS_KEY = 'family-arpg.controls.v1'
 export const MAX_PASTE_BYTES = 4 * 1024 * 1024
 
@@ -78,7 +80,7 @@ export function legacySave(): GameSave {
 }
 
 function supportedVersion(version: unknown): boolean {
-  return version === SAVE_VERSION || version === 7 || version === 6 || version === 5 || version === 4 || version === 3 || version === 2
+  return version === SAVE_VERSION || version === 8 || version === 7 || version === 6 || version === 5 || version === 4 || version === 3 || version === 2
 }
 
 const sealedArenas = new WeakSet<Checkpoint>()
@@ -86,9 +88,10 @@ const sealedDungeons = new WeakSet<DungeonCheckpoint>()
 
 export function parseSave(value: unknown, reuse = false): GameSave | undefined {
   if (!isRecord(value) || value.format !== FORMAT || !supportedVersion(value.version) || !Array.isArray(value.arenas)) return
-  const economy = value.version === SAVE_VERSION
+  const campaign = value.version === SAVE_VERSION
+  const economy = campaign || value.version === 8
   const inventory = economy || value.version === 7
-  const profiles = parseRoster(value.profiles, value.version === 2 || value.version === 3, inventory, reuse, economy)
+  const profiles = parseRoster(value.profiles, value.version === 2 || value.version === 3, inventory, reuse, economy, campaign)
   const calibrations = parseCalibrations(value.calibrations)
   const legacyRound = value.legacyRound === undefined ? undefined : parseRound(value.legacyRound)
   if (!profiles || !calibrations || (value.legacyRound !== undefined && legacyRound?.version !== 1)) return
@@ -232,6 +235,7 @@ export function findDungeonCheckpoint(data: GameSave, mapId: string, characters:
 
 export function recordDungeon(data: GameSave, map: DungeonMap, characters: string[], dungeon: DungeonSave,
   positions?: ReadonlyMap<string, Point>): GameSave {
+  if (dungeon.mapId !== map.id || !campaignUnlocked(data.profiles, characters, map.id)) return data
   const key = dungeonKey(map.id, characters)
   const checkpoint = findDungeonCheckpoint(data, map.id, characters)
   const prior = checkpoint?.dungeon
@@ -245,6 +249,11 @@ export function recordDungeon(data: GameSave, map: DungeonMap, characters: strin
     return { ...profile, characters: profile.characters.map(character => characters.includes(character.id)
       ? creditAdventure(character, rewards.gold, rewards.victory) : character) }
   })
+  if (rewards?.victory && forestMapIdentity(map.id)) {
+    const owners = new Set(participantProfiles(profiles, characters))
+    profiles = profiles.map(profile => owners.has(profile) && !profile.forestVictories?.includes(map.id)
+      ? { ...profile, forestVictories: [...profile.forestVictories ?? [], map.id] } : profile)
+  }
   const loot = rewards?.loot ?? []
   return { ...data, profiles, dungeons: [{ characters, dungeon, ...(loot.length ? { loot } : {}) }, ...(data.dungeons ?? []).filter(entry =>
     dungeonKey(entry.dungeon.mapId, entry.characters) !== key)] }
@@ -280,4 +289,18 @@ export function recordEquipment(data: GameSave, before: Character, after: Charac
       ...entry, dungeon: { ...entry.dungeon, players: recalculate(entry.characters, entry.dungeon.players) },
     } : entry),
   }
+}
+
+export function recordMastery(data: GameSave, ids: string[], star: ForestStar, map: DungeonMap, snapshot: DungeonSave): GameSave | undefined {
+  if (!challengeUnlocked(data.profiles, ids, star) || !challengePassed(star, map, snapshot)) return
+  const owners = participantProfiles(data.profiles, ids).filter(profile => !profile.forestStars?.includes(star))
+  let next = data
+  for (const owner of owners) {
+    if ((owner.forestStars?.length ?? 0) === FOREST_STARS.length - 1) {
+      for (const character of owner.characters) next = recordEquipment(next, character, { ...character, forestMastery: true })
+    }
+    next = { ...next, profiles: next.profiles.map(profile => profile.id === owner.id
+      ? { ...profile, forestStars: [...owner.forestStars ?? [], star] } : profile) }
+  }
+  return next
 }

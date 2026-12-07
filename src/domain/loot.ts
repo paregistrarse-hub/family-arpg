@@ -1,3 +1,4 @@
+import { forestLootLevel, forestMapIdentity, forestRarityWeight } from '../content/forest-campaign.ts'
 import { DROP_RARITIES, GUARDIAN_SET, ITEMS, ITEM_KINDS, RARITIES, itemDefinition, isLegendaryKind } from '../content/items.ts'
 import type { DungeonMap, Point } from '../content/maps/types.ts'
 import { ATTRIBUTES, type Attributes } from '../content/progression.ts'
@@ -9,7 +10,6 @@ import type { Character } from './roster.ts'
 
 export interface LootDrop { owner: string; item: Item; position: Point }
 export const LOOT = { killChance: 0.14, bossChance: 0.8, range: 80, bossLegendaryWeight: 5, bossSetChance: 0.26, chestSetChance: 0.18 } as const
-const rarityWeight = DROP_RARITIES.reduce((total, rarity) => total + RARITIES[rarity].weight, 0)
 
 export function randomFor(key: string) {
   let value = 2166136261
@@ -22,12 +22,13 @@ export function randomFor(key: string) {
   }
 }
 
-export function rollLoot(id: string, character: Character, chance: number, zone: number, source?: 'boss' | 'chest'): Item | undefined {
+export function rollLoot(id: string, character: Character, chance: number, zone: number, source?: 'boss' | 'chest', mapId = ''): Item | undefined {
   const random = randomFor(id)
   if (random() >= chance) return
-  const legendaryWeight = source === 'boss' ? LOOT.bossLegendaryWeight : RARITIES.legendary.weight
-  let roll = random() * (rarityWeight - RARITIES.legendary.weight + legendaryWeight)
-  const rarity = DROP_RARITIES.find(entry => (roll -= entry === 'legendary' ? legendaryWeight : RARITIES[entry].weight) < 0) ?? 'legendary'
+  const weights = DROP_RARITIES.map(rarity => forestRarityWeight(mapId, rarity,
+    rarity === 'legendary' && source === 'boss' ? LOOT.bossLegendaryWeight : RARITIES[rarity].weight))
+  let roll = random() * weights.reduce((sum, weight) => sum + weight, 0)
+  const rarity = DROP_RARITIES.find((_, index) => (roll -= weights[index]!) < 0) ?? 'legendary'
   const available = ITEM_KINDS.filter(kind => {
     const role = itemDefinition(kind).role
     return rarity === 'legendary' ? isLegendaryKind(kind) && role === character.role : !role || role === character.role
@@ -37,7 +38,7 @@ export function rollLoot(id: string, character: Character, chance: number, zone:
   const set = rarity !== 'legendary' && setChance > 0 && random() < setChance
   const pool = set ? GUARDIAN_SET.pieces : available
   const kind = pool[Math.floor(kindRoll * pool.length)]!
-  const level = Math.min(character.progression.level, 1 + zone)
+  const level = forestLootLevel(mapId, zone, character.progression.level)
   return { ...generateItem(id, kind, rarity, level, random), ...(set ? { set: 'guardian' } : {}) }
 }
 
@@ -60,10 +61,11 @@ export function adventureRewards(map: DungeonMap, characters: readonly Character
   previous: DungeonSave | undefined, unclaimed: readonly LootDrop[], positions?: ReadonlyMap<string, Point>) {
   const prior = previous?.run === next.run ? previous : undefined
   const drops = prior ? [...unclaimed] : unclaimed.map(drop => ({ ...drop, position: map.zones[0]!.checkpoint }))
+  const prefix = forestMapIdentity(map.id) ? `loot-${map.id}-` : 'loot-'
   const place = (event: string, position: Point | undefined, chance: number, zone: number, source?: 'boss' | 'chest') => {
     for (const [index, character] of characters.entries()) {
-      const id = `loot-${next.run}-${event}-${character.id}`
-      const item = rollLoot(id, character, chance, zone, source)
+      const id = `${prefix}${next.run}-${event}-${character.id}`
+      const item = rollLoot(id, character, chance, zone, source, map.id)
       if (item) drops.push({ item, owner: character.id, position: position ?? next.players[index]! })
     }
   }

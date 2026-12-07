@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.7.0] — campaña del Bosque encantado
+
+- Cinco fases recorribles y cuatro dificultades con desbloqueo por perfil desde la Aldea del Umbral.
+- Tres retos de maestría normalizados y bonificación permanente de vida con tres estrellas.
+- Guardado v9 compatible con las expediciones anteriores. [Reglas y validación](docs/PLAYABLE_070.md)
+
 ## [0.6.0-alpha] — aldea, portal y economía
 
 - Aldea del Umbral con mercader, herrero, inventario, atributos y portal al Bosque para 1–3 jugadores.
