@@ -48,11 +48,11 @@ La comparación respalda una reducción en texturas residentes. El heap de JS co
 | Enemigos iniciales y revisión | FPS (muestras) | Fotograma p50 / p95 / p99 | CPU p95 update / render | Heap activo / tras destruir |
 | --- | ---: | --- | --- | --- |
 | 12 · base | 5,22 (92) | 183,3 / 316,7 / 450 ms | 3,6 / 35,7 ms | 22,30 / 20,34 MiB |
-| 12 · auditada | 5,29 (85) | 183,3 / 250 / 366,8 ms | 7,0 / 12,9 ms | 22,29 / 20,37 MiB |
+| 12 · auditada | 5,66 (90) | 166,7 / 266,6 / 316,6 ms | 3,4 / 16,0 ms | 21,76 / 20,37 MiB |
 | 60 · base | 4,01 (82) | 216,7 / 400 / 450 ms | 10,1 / 33,8 ms | 22,75 / 20,70 MiB |
-| 60 · auditada | 4,14 (89) | 216,7 / 333,2 / 650 ms | 16,2 / 22,0 ms | 22,67 / 20,70 MiB |
+| 60 · auditada | 4,21 (84) | 200,1 / 416,7 / 500 ms | 9,5 / 37,7 ms | 22,24 / 20,68 MiB |
 
-La muestra de estrés mantuvo el orden de magnitud de FPS y del heap. En el caso de 60 enemigos bajó el p95 de fotograma y subió el p99. La arena produjo cantidades distintas de impactos y efectos entre tomas. Las cifras de SwiftShader describen el entorno de software.
+La muestra de estrés mantuvo el orden de magnitud de FPS y del heap. Con 12 enemigos bajó el p95 de fotograma. Con 60 subieron el p95 y el p99. La arena produjo cantidades distintas de impactos y efectos entre tomas. Las cifras de SwiftShader describen el entorno de software.
 
 ### Geometría y navegación
 
@@ -72,7 +72,7 @@ La apertura grande omitió una lectura y bajó 47,7 ms en la mediana. Una ejecuc
 
 ## Arquitectura y riesgos abiertos
 
-- **Seis mundos.** Geometría, paletas, trazados, encuentros y objetivos se declaran en `DungeonMap`. El catálogo identifica cada mapa y el guardado combina su ID con el equipo ordenado. Los arquetipos y la mayoría de sus comportamientos son comunes a arena y Bosque. Las estrategias de jefe se seleccionan desde el catálogo. Las patrullas de proximidad exigen alcance y visibilidad, con un máximo de dos activas. Un segundo mundo debe verificar el selector, ID, guardado simultáneo por equipo y recuperación. Si crece mucho un mapa individual, siguen escalando la geometría estática, las búsquedas de colisión, la pintura del minimapa por casillas descubiertas y el catálogo de patrullas elegibles.
+- **Seis mundos.** Geometría, paletas, trazados, encuentros y objetivos se declaran en `DungeonMap`. El catálogo identifica cada mapa y el guardado combina su ID con el equipo ordenado. Los arquetipos y la mayoría de sus comportamientos son comunes a arena y Bosque. Las estrategias de jefe se seleccionan desde el catálogo. Las patrullas de proximidad exigen alcance y visibilidad, con un máximo de dos activas. Su IA y colisiones siguen simulándose si una patrulla ya activada sale de cámara. Un segundo mundo debe verificar el selector, ID, guardado simultáneo por equipo y recuperación. Si crece mucho un mapa individual, siguen escalando la geometría estática, las búsquedas de colisión, la pintura del minimapa por casillas descubiertas y el catálogo de patrullas elegibles.
 - **Arte y memoria.** Las capas, anclajes y tiempos del arte aprobado se conservan. Se cargan atuendos y efectos necesarios para cada partida o vista de laboratorio. Un atlas futuro con más capas debe medirse con GPU real, incluyendo cola de fotogramas, cambios de textura, memoria nativa y recorridos largos por los límites de bloques. El entorno actual sirve para comparar software.
 - **Persistencia.** IndexedDB aún escribe documentos completos con perfiles y puntos de control. El inventario debe definir su modelo y decidir si separar registros cuando se conozca el volumen normal y extremo. Cualquier migración debe preservar las recompensas atómicas, las partidas por mapa y equipo, los conflictos de revisión y las copias recuperables.
 - **Mantenimiento y compatibilidad.** El grafo estático de ejecución tiene 57 módulos TypeScript, 179 referencias locales y ningún ciclo detectado. Phaser es la única dependencia de ejecución declarada. Vite, TypeScript y Playwright se usan en compilación y pruebas. Sigue existiendo código de compatibilidad para la Arena v0.1 y el Bosque Alpha. La matriz automatizada cubre Chromium y dispositivos simulados. Permanecen pendientes Firefox, Safari/WebKit, Windows con dos mandos físicos y teclado, y una sesión real de tres personas.
