@@ -18,7 +18,7 @@ import { isRecord, readLocal } from '../storage.ts'
 import { seal } from './immutable.ts'
 
 export const FORMAT = 'wildverse.save'
-export const SAVE_VERSION = 9
+export const SAVE_VERSION = 10
 export const LEGACY_CONTROLS_KEY = 'family-arpg.controls.v1'
 export const MAX_PASTE_BYTES = 4 * 1024 * 1024
 
@@ -80,7 +80,7 @@ export function legacySave(): GameSave {
 }
 
 function supportedVersion(version: unknown): boolean {
-  return version === SAVE_VERSION || version === 8 || version === 7 || version === 6 || version === 5 || version === 4 || version === 3 || version === 2
+  return version === SAVE_VERSION || version === 9 || version === 8 || version === 7 || version === 6 || version === 5 || version === 4 || version === 3 || version === 2
 }
 
 const sealedArenas = new WeakSet<Checkpoint>()
@@ -88,7 +88,7 @@ const sealedDungeons = new WeakSet<DungeonCheckpoint>()
 
 export function parseSave(value: unknown, reuse = false): GameSave | undefined {
   if (!isRecord(value) || value.format !== FORMAT || !supportedVersion(value.version) || !Array.isArray(value.arenas)) return
-  const campaign = value.version === SAVE_VERSION
+  const campaign = value.version === SAVE_VERSION || value.version === 9
   const economy = campaign || value.version === 8
   const inventory = economy || value.version === 7
   const profiles = parseRoster(value.profiles, value.version === 2 || value.version === 3, inventory, reuse, economy, campaign)
@@ -260,13 +260,26 @@ export function recordDungeon(data: GameSave, map: DungeonMap, characters: strin
 }
 
 export function collectDungeonLoot(data: GameSave, mapId: string, characters: string[], owner: string, id: string): GameSave | undefined {
+  return collectDungeonLootBatch(data, mapId, characters, owner, [id])
+}
+
+export function collectDungeonLootBatch(data: GameSave, mapId: string, characters: string[], owner: string,
+  ids: readonly string[], run?: string): GameSave | undefined {
   const checkpoint = findDungeonCheckpoint(data, mapId, characters)
-  const drop = checkpoint?.loot?.find(entry => entry.owner === owner && entry.item.id === id)
   const character = characterById(data.profiles, owner)
-  if (!drop || !character || !checkpoint) return
-  const next = addToBackpack(character, drop.item)
-  if (next === character) return
-  const loot = checkpoint.loot!.filter(entry => entry !== drop)
+  if (!checkpoint || !character || (run && checkpoint.dungeon.run !== run) || !checkpoint.loot?.length) return
+  const personal = new Map(checkpoint.loot.filter(drop => drop.owner === owner).map(drop => [drop.item.id, drop]))
+  const removed = new Set<string>()
+  let next = character
+  for (const id of ids) {
+    const drop = personal.get(id)
+    if (!drop || removed.has(id)) continue
+    const picked = addToBackpack(next, drop.item)
+    if (picked !== next) removed.add(id)
+    next = picked
+  }
+  if (!removed.size) return
+  const loot = checkpoint.loot.filter(entry => !removed.has(entry.item.id))
   return { ...data, profiles: replaceCharacter(data.profiles, next),
     dungeons: data.dungeons?.map(entry => entry === checkpoint ? { ...checkpoint, loot } : entry) }
 }

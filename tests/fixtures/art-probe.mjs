@@ -93,7 +93,13 @@ export async function inspectProductionArt(save) {
       view.render(actor, art.body.duration * fraction, 1, true)
       const body = view.body
       const frame = art.body.frames.find(item => String(item.id) === String(body.frame.name))
-      check(body.x === position.x && body.y === position.y && body.angle === 0 && body.scaleX === art.body.scale, 'body transform')
+      const offset = position.y - body.y
+      check(body.x === position.x && offset >= 0 && offset <= (art.verticalStride ? 1.8 : 0) &&
+        body.angle === 0 && body.scaleX === art.body.scale, 'body transform')
+      if (pose === 'move' && (direction === 'north' || direction === 'south')) {
+        check(body.texture.key === 'wildverse-art-' + outfit.species + '-lateral' &&
+          Number(body.frame.name) === (direction === 'north' ? 3 : 0), 'canonical vertical pose')
+      }
       if (art.weapon && frame?.anchors.weapon) {
         const weapon = view.layers.weapon
         check(weapon.visible &&

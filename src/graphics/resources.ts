@@ -62,10 +62,15 @@ export class CharacterResources {
       if (mode === 'final') {
         for (const outfit of preview ? [...outfits, preview] : outfits) {
           const { species, role } = outfit
-          for (const set of [data.bodies[species], data.weapons[WEAPONS[role]], data.armor[species], data.accessories[species]]) {
-            for (const directions of Object.values(set ?? {})) {
-              for (const clip of Object.values(directions)) add(clip)
+          const bodies = data.bodies[species]
+          for (const [pose, directions] of Object.entries(bodies ?? {})) {
+            for (const [direction, clip] of Object.entries(directions)) {
+              if (pose === 'move' && (direction === 'north' || direction === 'south')) continue
+              add(clip)
             }
+          }
+          for (const set of [data.weapons[WEAPONS[role]], data.armor[species], data.accessories[species]]) {
+            for (const directions of Object.values(set ?? {})) for (const clip of Object.values(directions)) add(clip)
           }
         }
         for (const id of [...Object.values(data.skillEffects), ...Object.values(projectileEffects), ...Object.values(characterEffects)]) {
@@ -134,11 +139,12 @@ export class CharacterResources {
     }
     const variants = data?.combatVariants[outfit.species]?.[WEAPONS[outfit.role]]
     const composed = reference && this.clip(variants?.[pose]?.[direction])
-    if (composed) return { body: composed, composed: true, modular: false, armor: undefined, weapon: undefined, accessory: undefined }
-    const body = layer(data?.bodies[outfit.species])
+    if (composed) return { body: composed, verticalStride: false, composed: true, modular: false, armor: undefined, weapon: undefined, accessory: undefined }
+    const verticalStride = pose === 'move' && (direction === 'north' || direction === 'south')
+    const body = verticalStride ? this.clip(data?.bodies[outfit.species]?.idle?.[direction]) : layer(data?.bodies[outfit.species])
     if (!body) return
     return {
-      body, composed: false, modular: Boolean(variants && (pose === 'basic' || pose === 'special')),
+      body, verticalStride, composed: false, modular: Boolean(variants && (pose === 'basic' || pose === 'special')),
       armor: layer(data?.armor[outfit.species]),
       weapon: layer(data?.weapons[WEAPONS[outfit.role]]),
       accessory: layer(data?.accessories[outfit.species]),

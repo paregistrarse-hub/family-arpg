@@ -204,10 +204,10 @@ test('menú en español con teclado y mando, perfiles, tres dispositivos y regre
     assert.deepEqual(await page.locator('#party h3').allTextContents(), ['Bruma', 'Nube', 'Río'])
     await page.setViewportSize({ width: 390, height: 844 })
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
-    await page.getByRole('button', { name: 'Pantalla completa', exact: true }).click()
-    await page.getByRole('button', { name: 'Salir de pantalla completa' }).waitFor()
-    await page.getByRole('button', { name: 'Salir de pantalla completa' }).click()
     await page.keyboard.press('Escape')
+    await page.locator('#pause-fullscreen').click()
+    await page.locator('#pause-fullscreen').getByText('Salir de pantalla completa').click()
+    await page.locator('#pause-fullscreen').getByText('Pantalla completa', { exact: true }).waitFor()
     await page.locator('#change-team').click()
     for (const count of [1, 2]) {
       await page.locator('#party-size').selectOption(String(count))
@@ -285,7 +285,7 @@ test('exporta JSON, valida y restaura una copia y recupera la versión anterior 
     const { readFile } = await import('node:fs/promises')
     const exported = JSON.parse(await readFile(await download.path(), 'utf8'))
     assert.equal(exported.profiles[0].characters[0].name, 'Luz')
-    assert.equal(exported.version, 9)
+    assert.equal(exported.version, 10)
     assert.equal(exported.profiles[0].characters[0].species, 'dragon')
 
     await page.locator('#import-save').click()
@@ -501,7 +501,9 @@ test('reparte la XP íntegra al caer un enemigo y al completar la arena, reanuda
     await page.locator('#enter-arena').click()
     await page.getByRole('button', { name: 'Volver a jugar' }).click()
     await ready(page)
-    await page.locator('.skill-status').first().getByText(/Golpe doble/).waitFor()
+    await page.keyboard.press('Escape')
+    await page.locator('#pause-party-info summary').click()
+    await page.locator('#pause-party-details').getByText(/Golpe doble/).waitFor()
     assert.deepEqual((await saved(page)).profiles[0].characters.map(character => character.progression), progress)
   })
 })
@@ -1191,8 +1193,8 @@ test('la mazmorra desplaza cámara y minimapa, activa al explorar y restaura un 
     assert.equal(start.active.length, 0)
     await page.keyboard.down('d')
     await page.waitForFunction(() => Number(document.querySelector('#enemies').textContent) > 0)
-    await page.keyboard.up('d')
     await page.waitForFunction(initial => Number(document.querySelector('#dungeon-minimap').dataset.explored) > initial, seen)
+    await page.keyboard.up('d')
     await page.keyboard.press('Escape')
     await page.locator('#arena-menu[open]').waitFor()
     const explored = await saved(page)
@@ -1361,6 +1363,8 @@ test('un dúo y un trío recorren las cinco zonas, vencen al Guardián y liberan
 
 test('una aventura de nivel 1 da botín real y permite comparar, equipar, combatir y recargar', async () => {
   await scenario(async page => {
+    await page.evaluate(() => localStorage.setItem('wildverse.loot.automatic.v1', 'false'))
+    await page.reload()
     await page.locator('#open-profiles').click()
     await createProfile(page, 'Exploradores')
     await createCharacter(page, 'Forja', 'panda', 'warrior')
@@ -1376,7 +1380,7 @@ test('una aventura de nivel 1 da botín real y permite comparar, equipar, combat
     await page.locator('#apply-import').click()
     await page.locator('#menu-notice').getByText('Copia restaurada.').waitFor()
     const migrated = await saved(page)
-    assert.equal(migrated.version, 9)
+    assert.equal(migrated.version, 10)
     assert.equal(migrated.profiles[0].characters[0].legacyEquipment.helmet, 'referencia-v06')
     await page.keyboard.press('Escape')
     await page.locator('#open-party').click()
@@ -1466,6 +1470,8 @@ test('una aventura de nivel 1 da botín real y permite comparar, equipar, combat
 
 for (const size of [2, 3]) test(`${size} participantes reciben botín de cofre individual y el mando conserva lo que no cabe`, async () => {
   await scenario(async page => {
+    await page.evaluate(() => localStorage.setItem('wildverse.loot.automatic.v1', 'false'))
+    await page.reload()
     await page.locator('#open-profiles').click()
     await createProfile(page, 'Familia')
     await createCharacter(page, 'Forja', 'panda', 'warrior')
@@ -1634,6 +1640,8 @@ test('la formación del grupo rechaza la transferencia desde una pestaña obsole
 
 test('Aldea del Umbral: portal, botín, regreso, comercio, herrero y reanudación', async () => {
   await scenario(async page => {
+    await page.evaluate(() => localStorage.setItem('wildverse.loot.automatic.v1', 'false'))
+    await page.reload()
     await page.locator('#open-profiles').click()
     await createProfile(page, 'Familia')
     await createCharacter(page, 'Forja', 'panda', 'warrior')
@@ -1932,4 +1940,124 @@ test('portal de campaña con tres dispositivos, victoria real, fase siguiente y 
     await village.waitFor()
     assert.deepEqual(await saved(page), mastered)
   })
+})
+
+test('HUD a pantalla completa con un trío, botín automático y destrucción segura desde el mando', async () => {
+  await scenario(async page => {
+    await page.locator('#open-profiles').click()
+    await createProfile(page, 'Familia')
+    await createCharacter(page, 'Brasa', 'tiger', 'warrior')
+    await createCharacter(page, 'Viento', 'monkey', 'archer')
+    await createCharacter(page, 'Forja', 'panda', 'mage')
+    const data = await saved(page)
+    const members = data.profiles[0].characters
+    const map = dungeonMap(FOREST_PHASES[0].id)
+    const dungeon = startDungeon(map, 3, 'bolsas')
+    const piece = (id, fields = {}) => ({ id, kind: 'helmet', rarity: 'common', level: 1, affixes: {}, ...fields })
+    members[0].items = [piece('protegida', { favorite: true }), piece('puesta'),
+      piece('epica', { rarity: 'epic', affixes: { power: 2, defense: 1, strength: 1 } }),
+      piece('nivel', { level: 6 }), piece('conjunto', { set: 'guardian' }),
+      piece('leyenda', { kind: 'sword', rarity: 'legendary', affixes: { vitality: 2, defense: 1, luck: 1 } }),
+      ...Array.from({ length: 25 }, (_, index) => piece(`espacio-${index}`))]
+    members[0].equipment.helmet = 'puesta'
+    const loot = [
+      { owner: members[0].id, item: piece('queda'), position: dungeon.players[0] },
+      { owner: members[0].id, item: piece('preferente', { rarity: 'rare', affixes: { defense: 1, luck: 2 } }), position: dungeon.players[0] },
+      ...members.slice(1).map((member, index) => ({ owner: member.id, item: piece(`personal-${index}`), position: dungeon.players[index + 1] })),
+    ]
+    data.dungeons = [{ characters: members.map(member => member.id), dungeon, loot }]
+    await overwriteSave(page, data)
+    await page.reload()
+    await page.locator('#resume-dungeon').click()
+    await page.locator('#enter-village').click()
+    await page.locator('#enter-dungeon').click()
+    await page.getByText('Listos para explorar', { exact: true }).waitFor()
+    for (const [width, height] of [[1366, 768], [1920, 1080]]) {
+      await page.setViewportSize({ width, height })
+      await page.waitForFunction(([width, height]) => {
+        const { width: w, height: h } = document.querySelector('#game canvas').getBoundingClientRect()
+        return w * h >= width * height * 0.8 && Math.abs(w / h - 2) < 0.01
+      }, [width, height])
+    }
+    await page.keyboard.press('j', { delay: 120 })
+    await page.locator('#dungeon-prompt').getByText(/Mochila llena/).waitFor()
+    let state = await saved(page)
+    assert.deepEqual(state.profiles[0].characters.slice(1).map(member => member.items[0].id), ['personal-0', 'personal-1'])
+    assert.equal(state.dungeons[0].loot.length, 2)
+    await pressPad(page, 0, 9)
+    await page.locator('#pause-inventory').focus()
+    await pressPad(page, 0, 0)
+    const inventory = page.locator('#inventory-dialog')
+    await inventory.locator('#inventory-capacity').getByText('Mochila · 30/30').waitFor()
+    const order = inventory.locator('#inventory-order')
+    await order.focus()
+    await pressPad(page, 0, 0)
+    await pressPad(page, 0, 0)
+    await order.getByText('Ordenar · Rareza').waitFor()
+    assert.equal(await inventory.locator('#inventory-grid button').first().getAttribute('data-item'), 'leyenda')
+    await inventory.locator('#inventory-grid button').first().focus()
+    await inventory.getByText(/probabilidad por ataque básico/).waitFor()
+    await pressPad(page, 0, 15)
+    assert.equal(await page.evaluate(() => document.activeElement?.dataset.item), 'epica')
+    await inventory.getByRole('table').waitFor()
+    await inventory.locator('[data-item="protegida"]').focus()
+    assert.ok(await inventory.locator('#inventory-destroy').isDisabled())
+    await inventory.locator('[data-item="puesta"]').focus()
+    assert.ok(await inventory.locator('#inventory-destroy').isHidden())
+    await inventory.locator('[data-item="espacio-0"]').focus()
+    await inventory.locator('#inventory-destroy').focus()
+    await pressPad(page, 0, 0)
+    const confirm = page.locator('#destroy-item-confirm')
+    await confirm.waitFor()
+    assert.ok((await saved(page)).profiles[0].characters[0].items.some(item => item.id === 'espacio-0'))
+    await page.evaluate(() => {
+      window.restorePlaytestPut = IDBObjectStore.prototype.put
+      IDBObjectStore.prototype.put = function (value, key) {
+        if (key === 'current') throw new DOMException('Cuota simulada', 'QuotaExceededError')
+        return window.restorePlaytestPut.call(this, value, key)
+      }
+    })
+    await confirm.click()
+    await inventory.getByText(/El cambio no se guardó/).waitFor()
+    assert.ok((await saved(page)).profiles[0].characters[0].items.some(item => item.id === 'espacio-0'))
+    await page.evaluate(() => { IDBObjectStore.prototype.put = window.restorePlaytestPut })
+    await inventory.locator('#inventory-destroy').click()
+    await confirm.click()
+    await inventory.getByText('Pieza destruida.').waitFor()
+    await inventory.locator('#inventory-close').click()
+    await page.locator('#arena-menu').getByRole('button', { name: 'Continuar', exact: true }).click()
+    await page.locator('#dungeon-prompt').getByText(/J1 · Recogido:/).waitFor()
+    state = await saved(page)
+    assert.deepEqual(state.dungeons[0].loot.map(drop => drop.item.id), ['queda'])
+    assert.ok(state.profiles[0].characters[0].items.some(item => item.id === 'preferente'))
+    await page.reload()
+    const reloaded = await saved(page)
+    assert.equal(reloaded.profiles[0].characters[0].items.filter(item => item.id === 'preferente').length, 1)
+    assert.ok(!reloaded.profiles[0].characters[0].items.some(item => item.id === 'espacio-0'))
+    assert.ok(!await page.locator('body').evaluate(body => body.classList.contains('compact-play')))
+  })
+})
+
+test('doce enemigos cruzan un cuello de botella y despliegan roles con uno y tres jugadores', async () => {
+  const { createServer } = await import('vite')
+  const fixture = await createServer({ server: { host: '127.0.0.1', port: 0 } })
+  let page
+  try {
+    await fixture.listen()
+    const blank = fixture.resolvedUrls.local[0] + 'formation.html'
+    page = await browser.newPage()
+    await page.route(blank, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
+    await page.goto(blank)
+    for (const count of [1, 3]) {
+      const result = await page.evaluate(async count =>
+        (await import('/tests/fixtures/formation-probe.mjs')).exerciseFormation(count), count)
+      console.log('Formación táctica', JSON.stringify(result))
+      assert.ok(result.frontlineCrossed >= 6 && result.damage > 0, JSON.stringify(result))
+      assert.ok(result.closePairs < 10 && result.radii.shooter.every(range => range > 60), JSON.stringify(result))
+      if (count === 3) assert.ok(result.engaged.every(value => value > 0), JSON.stringify(result))
+    }
+  } finally {
+    await page?.close()
+    await fixture.close()
+  }
 })

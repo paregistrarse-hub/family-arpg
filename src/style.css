@@ -354,3 +354,35 @@ summary { color: #d3e2e8; font-size: 0.82rem; cursor: pointer; }
 }
 .dungeon-minimap canvas { display: block; width: 100%; }
 #dungeon-prompt { color: #b6d9cd; max-width: 62ch; }
+
+/* The logical canvas still uses 960 × 480 and Phaser FIT. */
+.compact-play { overflow: hidden; background: #10191c; }
+.compact-play #app { width: 100%; max-width: none; padding: 0; }
+.compact-play .masthead, .compact-play #menu-hints, .compact-play .arena-header h2,
+.compact-play #arena-description, .compact-play .enemy-count, .compact-play #dungeon-gold,
+.compact-play #laboratory-panel, .compact-play .device, .compact-play .player-controls,
+.compact-play .character-details, .compact-play .skill-status:not(.essential-status),
+.compact-play #restart { display: none; }
+.compact-play #arena-screen { position: fixed; inset: 0; isolation: isolate; }
+.compact-play .arena { border: 0; border-radius: 0; box-shadow: none; overflow: visible; }
+.compact-play .stage { position: fixed; inset: 0; border: 0; aspect-ratio: auto; }
+.compact-play .arena-header { position: fixed; z-index: 1; inset: 10px auto auto 12px; max-width: 62%; padding: 0; pointer-events: none; }
+.compact-play .arena-header p:not(:empty) { padding: .23em .55em; width: fit-content; background: #111e25e8; border-radius: 4px; color: #eef6ec; }
+.compact-play .arena-footer { position: fixed; z-index: 2; right: 12px; bottom: 8px; padding: 0; text-align: right; gap: .6rem; }
+.compact-play #pause-arena { background: #17272dec; }
+.compact-play #save-status[data-status] { background: #17272dec; }
+.compact-play .dungeon-minimap { width: min(174px, 23vw); right: 12px; top: 10px; }
+.compact-play .forest-boss { position: fixed; z-index: 1; top: max(42px, 5%); left: 50%; transform: translateX(-50%); width: min(38vw, 480px); background: #1c272ce0; border: 0; border-radius: 6px; pointer-events: none; }
+.compact-play #party { position: fixed; z-index: 1; inset: auto auto 8px 12px; width: min(68%, 740px); margin: 0; pointer-events: none; gap: 6px; }
+.compact-play .player-card { padding: 5px 8px; background: #14242ce8; min-width: 0; display: block; }
+.compact-play .player-card header { margin: 0 0 2px; }
+.compact-play .resource { margin: 0; font-size: .73rem; }
+.compact-play .player-token { height: 19px; flex-basis: 21px; }
+.compact-play .arena-message:has(#forest-results:not([hidden])) { max-height: 84vh; overflow-y: auto; }
+@media (max-width: 700px) {
+  .compact-play #party { width: min(75%, 510px); left: 4px; bottom: 4px; gap: 3px; }
+  .compact-play .player-card { padding: 3px 4px; }
+  .compact-play .resource output { font-size: .61rem; }
+  .compact-play .arena-footer { right: 4px; bottom: 4px; flex-direction: column-reverse; gap: 2px; }
+  .compact-play #save-status { font-size: .58rem; }
+}

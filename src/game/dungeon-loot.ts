@@ -1,5 +1,5 @@
 import type Phaser from 'phaser'
-import { ITEMS, RARITIES } from '../content/items.ts'
+import { DROP_RARITIES, ITEMS, RARITIES } from '../content/items.ts'
 import { COMBAT } from '../content/combat.ts'
 import { distance } from '../domain/combat.ts'
 import { LOOT, type LootDrop } from '../domain/loot.ts'
@@ -10,18 +10,27 @@ import { itemName } from '../domain/inventory.ts'
 import type { Player } from './player.ts'
 import { floatText } from './skills.ts'
 
+export const LOOT_PREFERENCE = 'wildverse.loot.automatic.v1'
+export const AUTO_PICKUP_RANGE = 132
 export interface LootAccess {
   visible: (run: string) => readonly LootDrop[]
-  collect: (owner: string, item: string) => Promise<boolean>
+  capacity: (owner: string) => number
+  automatic: () => boolean
+  collect: (run: string, owner: string, items: string[]) => Promise<boolean>
 }
 
+const rank = (drop: LootDrop) => DROP_RARITIES.indexOf(drop.item.rarity)
+
 export class DungeonLoot {
-  private markers = new Map<string, { graphic: Phaser.GameObjects.Graphics; icon?: Phaser.GameObjects.Image }>()
+  private markers = new Map<string, { signature: string; views: Phaser.GameObjects.GameObject[] }>()
   private previous: readonly LootDrop[] = []
   private byOwner = new Map<string, LootDrop[]>()
   private held = new Set<number>()
   private collecting = new Set<string>()
-  private lastNotice?: { message: string; until: number }
+  private blockedUntil = new Map<string, number>()
+  private full = new Set<string>()
+  private notices = new Map<string, { message: string; until: number }>()
+  private nextScan = 0
   private live = true
   readonly effects: LootEffects
   hint?: string
@@ -31,69 +40,106 @@ export class DungeonLoot {
     scene.events.once('shutdown', () => { this.live = false })
   }
 
-  update(players: readonly Player[], commands: readonly (Command | undefined)[], time: number, chestHint?: string, won = false): void {
+  get pending(): boolean { return this.access.visible(this.run).length > 0 }
+
+  update(players: readonly Player[], commands: readonly (Command | undefined)[], time: number,
+    chestNearby?: ReadonlySet<number>, won = false, claim = false): void {
     const drops = this.access.visible(this.run)
-    if (drops !== this.previous && (drops.length > 0 || this.previous.length > 0)) this.sync(drops)
-    this.hint = undefined
+    if (drops !== this.previous && (drops.length > 0 || this.previous.length > 0)) this.sync(drops, players)
+    const automatic = this.access.automatic()
+    const pulse = time >= this.nextScan
+    if (pulse) this.nextScan = time + 180
+    const hints: string[] = []
     for (const [index, player] of players.entries()) {
       const command = commands[index]
       const pressed = command?.interact && !this.held.has(index)
       if (command?.interact) this.held.add(index)
       else this.held.delete(index)
       const id = player.loadout?.id
-      const personal = id && this.byOwner.get(id)
-      if (!personal || !player.alive && !won || chestHint || players.some(other => !won && !other.alive &&
-          distance(player.position, other.position) < COMBAT.reviveRange && clearPath(player.position, other.position, 0, this.collision))) continue
-      const drop = personal.find(entry => won || distance(player.position, entry.position) <= LOOT.range &&
-        clearPath(player.position, entry.position, 0, this.collision))
-      if (!drop) continue
-      this.hint ??= `J${index + 1} · ${itemName(drop.item)} (${RARITIES[drop.item.rarity].name}) · E o △ para recoger`
-      if (pressed && !command?.x && !command?.y && !this.collecting.has(drop.item.id)) void this.collect(drop, player, time)
+      if (!id) continue
+      const notice = this.notices.get(id)
+      if (notice && time < notice.until) hints.push(notice.message)
+      const personal = this.byOwner.get(id)
+      if (!personal || (!won && !player.alive) || (!claim && !pulse && !pressed)) continue
+      const manualAllowed = !chestNearby?.has(index) && !players.some(other => !won && !other.alive &&
+        distance(player.position, other.position) < COMBAT.reviveRange && clearPath(player.position, other.position, 0, this.collision))
+      const range = automatic && !won ? AUTO_PICKUP_RANGE : LOOT.range
+      const eligible = personal.filter(drop => claim || won && pressed ||
+        distance(player.position, drop.position) <= range && clearPath(player.position, drop.position, 0, this.collision))
+        .sort((a, b) => distance(player.position, a.position) - distance(player.position, b.position))
+      if (!eligible.length) { this.full.delete(id); continue }
+      if (!claim && !(automatic && !won) && !(pressed && manualAllowed)) {
+        if (!automatic && (!notice || time >= notice.until)) hints.push(`J${index + 1} · E o △ para recoger`)
+        continue
+      }
+      if (this.collecting.has(id) || time < (this.blockedUntil.get(id) ?? 0)) continue
+      const capacity = this.access.capacity(id)
+      if (capacity <= 0) {
+        if (!this.full.has(id)) this.notices.set(id, { message: `J${player.number} · Mochila llena`, until: time + 2500 })
+        this.full.add(id)
+        continue
+      }
+      this.full.delete(id)
+      if (capacity < eligible.length) eligible.sort((a, b) => rank(b) - rank(a))
+      void this.collect(eligible.slice(0, Math.min(capacity, claim ? capacity : 4)), player, time)
     }
-    if (this.lastNotice && time < this.lastNotice.until) this.hint = this.lastNotice.message
+    // Keep timed status between scans and limit any prompt to one line per participant.
+    if (pulse || claim || hints.length > 0 || !drops.length) this.hint = hints.join(' · ') || undefined
   }
 
-  private async collect(drop: LootDrop, player: Player, time: number): Promise<void> {
-    this.collecting.add(drop.item.id)
+  private async collect(drops: LootDrop[], player: Player, time: number): Promise<void> {
+    const first = drops[0]!
+    const owner = first.owner
+    this.collecting.add(owner)
     try {
-      if (!await this.access.collect(drop.owner, drop.item.id)) throw new Error('No se pudo guardar la recogida. El objeto sigue en el suelo.')
+      if (!await this.access.collect(this.run, owner, drops.map(drop => drop.item.id))) throw new Error('No se pudo guardar la recogida.')
       if (!this.live) return
-      this.effects.play('pickup', drop.position, player.position)
-      floatText(this.scene, player.position, itemName(drop.item), '#f4e3ba')
-      this.lastNotice = { message: `J${player.number} · Recogido: ${itemName(drop.item)} (${RARITIES[drop.item.rarity].name})`, until: time + 2300 }
+      this.effects.play('pickup', first.position, player.position)
+      const name = drops.length === 1 ? itemName(first.item) : `${drops.length} piezas`
+      floatText(this.scene, player.position, name, '#f4e3ba')
+      this.notices.set(owner, { message: `J${player.number} · Recogido: ${name}`, until: time + 2100 })
     } catch (error) {
-      this.lastNotice = { message: error instanceof Error ? error.message : 'No se pudo recoger el objeto.', until: time + 2600 }
-    } finally { this.collecting.delete(drop.item.id) }
+      this.blockedUntil.set(owner, time + 3200)
+      this.notices.set(owner, { message: `J${player.number} · ${error instanceof Error ? error.message : 'Recogida pendiente'}`, until: time + 2800 })
+    } finally { this.collecting.delete(owner) }
   }
 
-  private sync(drops: readonly LootDrop[]): void {
+  private sync(drops: readonly LootDrop[], players: readonly Player[]): void {
     this.previous = drops
     this.byOwner.clear()
-    const current = new Set(drops.map(drop => drop.item.id))
-    for (const [id, marker] of this.markers) {
-      if (current.has(id)) continue
-      marker.icon?.destroy()
-      marker.graphic.destroy()
-      this.markers.delete(id)
-    }
-    const piles = new Set<string>()
+    const piles = new Map<string, LootDrop[]>()
+    const numbers = new Map(players.map(player => [player.loadout?.id, player.number]))
     for (const drop of drops) {
       const personal = this.byOwner.get(drop.owner)
       if (personal) personal.push(drop)
       else this.byOwner.set(drop.owner, [drop])
+      const key = `${drop.position.x}/${drop.position.y}`
+      const pile = piles.get(key)
+      if (pile) pile.push(drop)
+      else piles.set(key, [drop])
+    }
+    for (const [key, marker] of this.markers) {
+      if (piles.get(key)?.map(drop => drop.item.id).join('/') === marker.signature) continue
+      for (const view of marker.views) view.destroy()
+      this.markers.delete(key)
+    }
+    for (const [key, pile] of piles) {
+      if (this.markers.has(key)) continue
+      const signature = pile.map(drop => drop.item.id).join('/')
+      const drop = pile.reduce((best, entry) => rank(entry) > rank(best) ? entry : best)
       const { x, y } = drop.position
-      const id = drop.item.id
-      const position = `${x}/${y}`
-      if (piles.has(position)) continue
-      piles.add(position)
-      if (this.markers.has(id)) continue
       const color = RARITIES[drop.item.rarity].color
       const graphic = this.scene.add.graphics({ x, y }).setDepth(1.2)
       graphic.fillStyle(0x172327, 0.94).fillCircle(0, 0, 12).lineStyle(2, color, 0.96).strokeCircle(0, 0, 12)
-      const icon = this.scene.textures.exists(ITEM_ATLAS) ? this.scene.add.image(x, y, ITEM_ATLAS, ITEMS[drop.item.kind].frame)
-        .setDisplaySize(19, 19).setDepth(1.21) : undefined
-      if (!icon) graphic.fillStyle(color).fillCircle(0, 0, 4)
-      this.markers.set(id, { graphic, icon })
+      const views: Phaser.GameObjects.GameObject[] = [graphic]
+      if (this.scene.textures.exists(ITEM_ATLAS)) views.push(this.scene.add.image(x, y, ITEM_ATLAS, ITEMS[drop.item.kind].frame)
+        .setDisplaySize(19, 19).setDepth(1.21))
+      else graphic.fillStyle(color).fillCircle(0, 0, 4)
+      const owners = [...new Set(pile.map(entry => numbers.get(entry.owner)).filter(Boolean))].map(number => `J${number}`).join('/')
+      views.push(this.scene.add.text(x, y + 13, `${owners}${pile.length > 1 ? ` · ${pile.length}` : ''}`,
+        { fontFamily: 'monospace', fontSize: '12px', color: '#f2efdc', stroke: '#172327', strokeThickness: 3 })
+        .setOrigin(0.5, 0).setDepth(1.22))
+      this.markers.set(key, { signature, views })
     }
   }
 }

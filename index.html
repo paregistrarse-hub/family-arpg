@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#0c1219" />
-    <title>Wildverse v0.7 · Campaña del Bosque encantado</title>
+    <title>Wildverse v0.7.1 · Campaña del Bosque encantado</title>
   </head>
   <body>
     <main id="app">
@@ -142,6 +142,7 @@
                 </table>
               </div>
             </section>
+            <button type="button" id="claim-victory-loot" hidden>Recoger botín pendiente</button>
             <button type="button" id="victory-next" hidden>Siguiente fase</button>
             <button type="button" id="victory-village" hidden>Volver a la aldea</button>
             <button type="button" id="play-again" hidden>Volver a jugar</button>
@@ -169,6 +170,10 @@
 
     <dialog id="arena-menu" aria-labelledby="pause-title">
       <div class="diagnostics-heading"><div><h2 id="pause-title">Partida en pausa</h2><p>El equipo retomará la partida al continuar.</p></div></div>
+      <details id="pause-party-info">
+        <summary>Mandos y habilidades</summary>
+        <ul id="pause-party-details"></ul>
+      </details>
       <div id="laboratory-options" class="laboratory" hidden>
         <details class="practice-editor">
           <summary>Laboratorio gráfico</summary>
@@ -218,6 +223,10 @@
         <button type="button" id="pause-village" hidden>Volver a la aldea</button>
         <p id="village-return-status" role="status"></p>
         <button type="button" id="pause-inventory" hidden>Inventario</button>
+        <label id="auto-loot-field" hidden><input type="checkbox" id="auto-loot" checked> Recogida automática de botín</label>
+        <button type="button" id="pause-restart">Reiniciar o reintentar</button>
+        <button type="button" id="pause-fullscreen">Pantalla completa</button>
+        <button type="button" id="pause-diagnostics">Diagnóstico de mandos</button>
         <button type="button" id="change-team">Cambiar equipo</button>
         <button type="button" id="leave-arena">Volver al inicio</button>
       </div>
@@ -285,12 +294,15 @@
         </section>
         <section class="inventory-bag" aria-labelledby="inventory-capacity">
           <h3 id="inventory-capacity">Mochila</h3>
-          <div class="inventory-filters">
-            <label class="field">Ranura<select id="inventory-slot-filter"></select></label>
-            <label class="field">Rareza<select id="inventory-rarity-filter"></select></label>
-            <label class="field">Orden<select id="inventory-order"><option value="recent">Recientes</option><option value="rarity">Rareza</option><option value="level">Nivel</option><option value="name">Nombre</option></select></label>
-            <label class="inventory-favorite-filter"><input type="checkbox" id="inventory-favorites"> Solo favoritos</label>
-          </div>
+          <button type="button" id="inventory-order">Ordenar · Recientes</button>
+          <details class="inventory-filter-tools">
+            <summary>Filtros</summary>
+            <div class="inventory-filters">
+              <label class="field">Ranura<select id="inventory-slot-filter"></select></label>
+              <label class="field">Rareza<select id="inventory-rarity-filter"></select></label>
+              <label class="inventory-favorite-filter"><input type="checkbox" id="inventory-favorites"> Solo favoritos</label>
+            </div>
+          </details>
           <div id="inventory-grid" class="inventory-grid"></div>
         </section>
         <section id="inventory-detail" class="inventory-detail" aria-labelledby="inventory-selected">
@@ -298,6 +310,7 @@
           <div id="inventory-comparison"></div>
           <div class="inventory-actions">
             <button type="button" id="inventory-action" class="primary" hidden>Equipar</button>
+            <button type="button" id="inventory-destroy" hidden>Destruir pieza</button>
             <button type="button" id="inventory-favorite" aria-pressed="false" hidden>Favorito</button>
           </div>
         </section>
@@ -307,6 +320,14 @@
         <button type="button" id="inventory-send">Transferir pieza</button>
       </div>
       <p id="inventory-status" role="status" aria-live="polite"></p>
+    </dialog>
+    <dialog id="destroy-item-dialog" aria-labelledby="destroy-item-title">
+      <h2 id="destroy-item-title">Destruir pieza</h2>
+      <p id="destroy-item-label"></p>
+      <div class="toolbar">
+        <form method="dialog"><button type="submit">Cancelar</button></form>
+        <button type="button" id="destroy-item-confirm">Confirmar destrucción</button>
+      </div>
     </dialog>
     <dialog id="import-dialog" aria-labelledby="import-title">
       <div class="diagnostics-heading"><div><h2 id="import-title">Importar partida</h2><p>Selecciona un archivo JSON o pega el contenido de la copia.</p></div><form method="dialog"><button type="submit">Cancelar</button></form></div>

@@ -1,3 +1,4 @@
+import { actorDepth } from './animation.ts'
 import Phaser from 'phaser'
 import { FOREST_EFFECTS, type ForestEffect, type ForestEnemy, type ForestPose } from '../content/forest-enemies.ts'
 import type { Point } from '../game/arena.ts'
@@ -136,6 +137,8 @@ export class EnemyView {
     if (frame !== this.selected) image.setFrame(frame)
     this.pose = pose
     this.selected = frame
+    const depth = actorDepth(position.y)
+    if (image.depth !== depth) image.setDepth(depth)
     image.setVisible(true).setPosition(position.x, position.y + 10)
     if (flash) image.setTintFill(0xffddd8)
     else if (image.isTinted) image.clearTint()

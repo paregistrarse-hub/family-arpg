@@ -2,7 +2,7 @@ import type Phaser from 'phaser'
 import type { Character } from '../domain/roster.ts'
 import type { PlayerSignal } from '../domain/player-signal.ts'
 import { PLAYER_RADIUS, type Point } from '../game/arena.ts'
-import { CharacterAnimation, directionOf, frameStep, loops, provisionalDuration, type ClipPose, type Direction } from './animation.ts'
+import { actorDepth, CharacterAnimation, directionOf, frameStep, loops, provisionalDuration, type ClipPose, type Direction } from './animation.ts'
 import { ANCHORS, type Anchor, type ArtworkFrame } from './manifest.ts'
 import { type CharacterResources, type GraphicsMode, type LoadedClip } from './resources.ts'
 import { equipmentLook } from './equipment-look.ts'
@@ -48,7 +48,7 @@ export class CharacterView {
   constructor(private scene: Phaser.Scene, private resources: CharacterResources, private mode: GraphicsMode,
     private outfit: Outfit | undefined, private color: number, private number: number, heading: number, alive: boolean, private reference = false) {
     this.animation = new CharacterAnimation(directionOf(heading), alive)
-    this.ground = scene.add.graphics().setDepth(4)
+    this.ground = scene.add.graphics().setDepth(2.9)
     if (outfit) {
       this.fallback = resources.fallback(outfit.species, outfit.color)
       this.body = scene.add.image(0, 0, this.fallback).setDepth(4.01)
@@ -79,6 +79,8 @@ export class CharacterView {
     this.ground.setPosition(x, y)
     this.drawGround(actor)
     if (!this.body) return
+    const depth = actorDepth(y)
+    if (this.body.depth !== depth) this.body.setDepth(depth)
     this.animation.advance(delta, directionOf(actor.heading), actor.moving, speed, this.duration)
     const { pose, elapsed, direction } = this.animation
     const clipPose = pose === 'downed' ? 'fall' : pose
@@ -87,7 +89,10 @@ export class CharacterView {
     if (artwork) {
       const { body } = artwork
       const step = frameStep(elapsed, body.duration, body.frames.length, loops(pose))
-      metadata = this.place(this.body, body, step % body.frames.length, actor.position)
+      const position = artwork.verticalStride
+        ? { x, y: y - Math.abs(Math.sin(elapsed / 105)) * 1.7 }
+        : actor.position
+      metadata = this.place(this.body, body, step % body.frames.length, position)
       this.frameLabel = metadata.id
       if (Number.isFinite(elapsed)) this.cues(body, step)
     } else {
@@ -103,7 +108,10 @@ export class CharacterView {
         continue
       }
       const index = frameStep(elapsed, artwork.body.duration, clip.frames.length, loops(pose)) % clip.frames.length
-      this.place(this.layer(layer), clip, index, this.worldAnchor(metadata, layer))
+      const image = this.layer(layer)
+      const layered = depth + 0.0002 * (LAYERS.indexOf(layer) + 1)
+      if (layered !== image.depth) image.setDepth(layered)
+      this.place(image, clip, index, this.worldAnchor(metadata, layer))
     }
 
     if (this.effect && !artwork?.composed) {

@@ -40,6 +40,7 @@ export function setupNavigation(
       return
     }
 
+    if (dialog?.dispatchEvent(new CustomEvent('inventory-navigation', { cancelable: true, detail: action })) === false) return
     const elements = visibleControls()
     if (focus instanceof HTMLSelectElement && (action === 'left' || action === 'right')) {
       const step = action === 'right' ? 1 : -1

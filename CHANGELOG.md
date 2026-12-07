@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.7.1] — revisión de jugabilidad del Bosque
+
+- Lienzo a pantalla completa con HUD compacto, residentes dispersos y tácticas por arquetipo.
+- Retratos canónicos, marcha vertical provisional y mayor legibilidad del terreno.
+- Botín automático configurable, inventario con comparación por atributos y destrucción protegida. [Mediciones y capturas](docs/PLAYABLE_071.md)
+
 ## [0.7.0] — campaña del Bosque encantado
 
 - Cinco fases recorribles y cuatro dificultades con desbloqueo por perfil desde la Aldea del Umbral.
