@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="480" viewBox="0 0 960 480" shape-rendering="crispEdges">
+<title>Aldea del Umbral, fondo provisional de Wildverse</title>
+<defs>
+ <pattern id="grass" width="32" height="32" patternUnits="userSpaceOnUse"><rect width="32" height="32" fill="#355b3c"/><path d="M2 5h4v2H2zM22 18h6v2h-6zM10 25h2v4h-2z" fill="#46734a"/><path d="M18 7h3v2h-3zM28 28h3v2h-3z" fill="#294a32"/></pattern>
+ <pattern id="stone" width="24" height="16" patternUnits="userSpaceOnUse"><rect width="24" height="16" fill="#a29875"/><path d="M0 0h24v1H0zM0 8h24v1H0zM12 0h1v8h-1zM4 8h1v8H4z" fill="#8d8261"/><path d="M2 2h8v2H2zM15 10h7v2h-7z" fill="#b9ac86"/></pattern>
+ <g id="tree"><ellipse cx="0" cy="12" rx="26" ry="10" fill="#173f2b"/><path d="M-5-9h10v22H-5z" fill="#624229"/><path d="M-28-14h7v-14h11v-13h20v7h11v14h8V2h-8v7h-42V3h-7z" fill="#214a31"/><path d="M-21-19h10v-12h20v5h11v17h5v9h-10v5h-31V-4h-8z" fill="#3c7946"/><path d="M-14-23h10v-5h12v6h11v10H8v-5h-20v6h-8z" fill="#5c984e"/><path d="M-12-5h10v3h-10zM10-12h8v3h-8z" fill="#87b15d"/></g>
+ <g id="flower"><path d="M-1 0h2v6h-2z" fill="#8aab62"/><path d="M-3-3h6v6h-6z" fill="#e1c47b"/><rect x="-1" y="-1" width="2" height="2" fill="#fff1bc"/></g>
+ <g id="lamp"><rect x="-2" y="-22" width="4" height="30" fill="#563722"/><rect x="-5" y="-25" width="10" height="12" fill="#d7a85a"/><rect x="-3" y="-23" width="6" height="8" fill="#fbe8a0"/><path d="M-7-26h14v-3H-7zM-6-12h12v2H-6z" fill="#483a29"/></g>
+ <g id="barrel"><ellipse cx="0" cy="9" rx="12" ry="5" fill="#243e2a"/><path d="M-9-9h18v18H-9z" fill="#996438"/><path d="M-9-6h18v3H-9zM-9 4h18v3H-9z" fill="#514237"/><path d="M-5-8h2v16h-2zM4-8h2v16H4z" fill="#b47e47"/><ellipse cx="0" cy="-9" rx="9" ry="4" fill="#c09256"/></g>
+</defs>
+<rect width="960" height="480" fill="url(#grass)"/>
+<path d="M0 0h960v82H0zM0 0h78v480H0zM882 0h78v480h-78zM0 448h960v32H0z" fill="#25452e"/>
+<g><use href="#tree" x="30" y="46"/><use href="#tree" x="96" y="40"/><use href="#tree" x="157" y="49"/><use href="#tree" x="222" y="34"/><use href="#tree" x="290" y="45"/><use href="#tree" x="354" y="32"/><use href="#tree" x="416" y="41"/><use href="#tree" x="480" y="32"/><use href="#tree" x="544" y="42"/><use href="#tree" x="608" y="32"/><use href="#tree" x="674" y="42"/><use href="#tree" x="738" y="35"/><use href="#tree" x="805" y="48"/><use href="#tree" x="870" y="36"/><use href="#tree" x="934" y="48"/>
+<use href="#tree" x="26" y="127"/><use href="#tree" x="48" y="195"/><use href="#tree" x="25" y="263"/><use href="#tree" x="49" y="334"/><use href="#tree" x="25" y="407"/><use href="#tree" x="95" y="458"/><use href="#tree" x="865" y="458"/><use href="#tree" x="936" y="127"/><use href="#tree" x="910" y="195"/><use href="#tree" x="937" y="263"/><use href="#tree" x="910" y="334"/><use href="#tree" x="937" y="407"/></g>
+<path d="M442 175h76v65h230v68H518v172h-76V308H212v-68h230z" fill="#685a40"/>
+<path d="M450 175h60v73h230v52H510v180h-60V300H220v-52h230z" fill="#c2a876"/>
+<path d="M376 242h208v16h20v88h-20v16H376v-16h-20v-88h20z" fill="#786b50"/>
+<path d="M384 250h192v16h20v72h-20v16H384v-16h-20v-72h20z" fill="url(#stone)"/>
+<path d="M412 286h136v32H412z" fill="#bcb08a"/><path d="M462 262h36v80h-36z" fill="#bcb08a"/>
+<!-- Merchant stall: layered wood and teal canvas -->
+<g transform="translate(220 155)"><ellipse cx="0" cy="55" rx="87" ry="17" fill="#28492f"/>
+<path d="M-72-29h144v82H-72z" fill="#392f23"/><path d="M-66-25h132v72H-66z" fill="#95643c"/>
+<path d="M-59-22h118v46H-59z" fill="#4a3927"/><path d="M-55-18h110v4H-55z" fill="#bb9051"/>
+<path d="M-81-33h162v9H-81zM-74-24h148v23H-74z" fill="#294e48"/><path d="M-76-37h152v7H-76zM-70-30h140v24H-70z" fill="#4b9b80"/>
+<path d="M-70-30h22v24h-22zM-26-30h22v24h-22zM18-30h22v24H18zM62-30h8v24h-8z" fill="#79bd9c"/>
+<path d="M-72 24h144v14H-72z" fill="#d3a66b"/><path d="M-72 35h144v9H-72z" fill="#67462f"/>
+<rect x="-59" y="10" width="26" height="14" fill="#a47542"/><rect x="-57" y="8" width="22" height="5" fill="#c9a56a"/><rect x="-11" y="12" width="20" height="12" fill="#ba914b"/><circle cx="-1" cy="15" r="4" fill="#e4bf64"/><rect x="33" y="6" width="16" height="18" fill="#7e9f82"/>
+<path d="M-16-58h32v18h-32z" fill="#543c2b"/><rect x="-13" y="-55" width="26" height="12" fill="#dcbd73"/><path d="M-5-52h10v6H-5z" fill="#9d742f"/>
+<use href="#barrel" x="-83" y="45"/><use href="#barrel" x="84" y="45"/></g>
+<!-- Portal, no animation needed; use existing effects only if desired -->
+<g transform="translate(480 148)"><ellipse cx="0" cy="53" rx="61" ry="14" fill="#27452d"/><path d="M-53 40h106v15H-53z" fill="#807969"/>
+<path d="M-38 39v-58h7v-14h10v-10h42v10h10v14h7v58z" fill="#3e4b46"/><path d="M-33 38v-57h8v-13h10v-6h30v6h10v13h8v57z" fill="#a6a18b"/>
+<path d="M-25 38v-49h7v-12h36v12h7v49z" fill="#285c61"/><path d="M-20 38v-46h7v-10h26v10h7v46z" fill="#438b81"/><path d="M-12 37v-42h7v-10h10v10h7v42z" fill="#79c5a5"/><path d="M-5 37V-7H5v44z" fill="#aee5c9"/>
+<path d="M-33-4h8v6h-8zM25-4h8v6h-8zM-18-32h8v7h-8zM10-32h8v7h-8z" fill="#d9b667"/>
+<path d="M0-51l8 9-8 9-8-9z" fill="#f1d78c"/></g>
+<!-- Forge, deliberately separate so its UI can remain closed in Alpha -->
+<g transform="translate(740 155)"><ellipse cx="0" cy="55" rx="87" ry="17" fill="#28492f"/>
+<path d="M-66-31h132v83H-66z" fill="#594333"/><path d="M-58-27h116v75H-58z" fill="#9d8060"/><path d="M-76-34h152v14H-76z" fill="#553735"/>
+<path d="M-68-41h136v11H-68z" fill="#a2634c"/><path d="M-60-38h26v4h-26zM-20-38h26v4h-26zM20-38h26v4H20z" fill="#ca8060"/>
+<path d="M15-24h38v65H15z" fill="#625d54"/><path d="M21-18h26v22H21z" fill="#392e2b"/><path d="M25-3h18v7H25z" fill="#d47f43"/><path d="M30-8h8v12h-8z" fill="#f3bd6a"/><path d="M-62 32h79v10h-79z" fill="#ce9d63"/>
+<path d="M-39 14h35v7h-8l-7 8v7h-11v-7l-6-8h-9z" fill="#717d81"/><path d="M-39 14h35v3h-35z" fill="#b4c1bf"/>
+<path d="M34-60h18v36H34z" fill="#7e7266"/><path d="M31-62h24v6H31z" fill="#a3917c"/>
+<path d="M-15-58h30v18h-30z" fill="#543c2b"/><path d="M-11-55h22v12h-22z" fill="#dcbd73"/><path d="M-6-51h12v4H-6z" fill="#6d6155"/><use href="#barrel" x="78" y="45"/></g>
+<!-- edges and plaza fixtures -->
+<g><use href="#lamp" x="348" y="266"/><use href="#lamp" x="612" y="266"/><use href="#lamp" x="430" y="408"/><use href="#lamp" x="530" y="408"/>
+<use href="#flower" x="145" y="276"/><use href="#flower" x="157" y="288"/><use href="#flower" x="809" y="276"/><use href="#flower" x="825" y="286"/><use href="#flower" x="286" y="368"/><use href="#flower" x="301" y="379"/><use href="#flower" x="661" y="369"/><use href="#flower" x="675" y="383"/></g>
+<path d="M130 343h124v8H130zM130 354h124v5H130zM706 343h124v8H706zM706 354h124v5H706z" fill="#79563c"/><path d="M137 342h5v24h-5zM241 342h5v24h-5zM713 342h5v24h-5zM817 342h5v24h-5z" fill="#523f2c"/>
+</svg>

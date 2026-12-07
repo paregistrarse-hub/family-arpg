@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.6.0-alpha] — aldea, portal y economía
+
+- Aldea del Umbral con mercader, herrero, inventario, atributos y portal al Bosque para 1–3 jugadores.
+- Oro personal, stock por victoria, mejoras hasta +5 y regreso con guardado confirmado. El formato v8 conserva las partidas anteriores. [Reglas y validación](docs/PLAYABLE_060_ALPHA.md)
+
 ## [0.5.2] — botín avanzado y cooperación
 
 - Cuatro armas legendarias funcionales y conjunto Guardián ancestral con bonos acumulativos.

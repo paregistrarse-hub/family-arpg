@@ -8,6 +8,8 @@ import { find } from './ui/dom.ts'
 import { setupNavigation } from './ui/navigation.ts'
 import { setupParty } from './ui/party-menu.ts'
 import { setupInventory } from './ui/inventory.ts'
+import { setupVillage } from './ui/village.ts'
+import { characterById } from './domain/inventory.ts'
 import { setupProfiles } from './ui/profiles.ts'
 import { setupSaveMenu } from './ui/save-menu.ts'
 import { setupScreenKeyboard } from './ui/screen-keyboard.ts'
@@ -21,6 +23,11 @@ const notice = find('#menu-notice')
 const pause = find<HTMLDialogElement>('#arena-menu')
 const home = find('#open-party')
 let returning = false
+let villageParty: Participant[] = []
+let inForest = false
+const returnDialog = find<HTMLDialogElement>('#return-village-dialog')
+const pauseVillage = find('#pause-village')
+const returnStatus = find('#village-return-status')
 
 function announce(message: string): void {
   notice.textContent = message
@@ -29,7 +36,17 @@ function announce(message: string): void {
 
 const inventory = setupInventory(saves, character => arena.setEquipment(character))
 const profiles = setupProfiles(saves, announce, inventory)
-const party = setupParty(controls, saves, (participants, mode) => enterArena(participants, mode), inventory)
+const party = setupParty(controls, saves, (participants, mode) => enterArena(participants, mode), participants => {
+  villageParty = participants
+  show('village')
+}, inventory)
+const village = setupVillage(saves, inventory, fresh => {
+  const members = villageParty.flatMap(({ character, device }) => {
+    const current = characterById(saves.data.profiles, character.id)
+    return current ? [{ character: current, device }] : []
+  })
+  if (members.length === villageParty.length && members.length) enterArena(members, 'dungeon', fresh)
+}, () => show('party', villageParty.map(({ character }) => character.id)))
 const pauseInventory = find<HTMLButtonElement>('#pause-inventory')
 pauseInventory.addEventListener('click', () => inventory(arena.inventoryCharacters, pauseInventory))
 
@@ -39,8 +56,8 @@ setupSaveMenu(saves, announce, () => {
   profiles.render()
 })
 
-function show(screen: 'home' | 'profiles' | 'party' | 'saves' | 'arena', ids?: string[], resumeMode?: GameMode): void {
-  for (const route of ['home', 'profiles', 'party', 'saves', 'arena']) find(`#${route}-screen`).hidden = screen !== route
+function show(screen: 'home' | 'profiles' | 'party' | 'village' | 'saves' | 'arena', ids?: string[], resumeMode?: GameMode): void {
+  for (const route of ['home', 'profiles', 'party', 'village', 'saves', 'arena']) find(`#${route}-screen`).hidden = screen !== route
   find('#menu-hints').hidden = screen === 'arena'
   announce('')
   if (screen === 'home') {
@@ -54,10 +71,11 @@ function show(screen: 'home' | 'profiles' | 'party' | 'saves' | 'arena', ids?: s
     profiles.render()
     profiles.focus()
   } else if (screen === 'party') party.show(ids, resumeMode)
+  else if (screen === 'village') village.show(villageParty.map(({ character }) => character.id))
   else if (screen === 'saves') find('#export-save').focus()
 }
 
-function enterArena(participants?: Participant[], mode: GameMode = 'arena'): void {
+function enterArena(participants?: Participant[], mode: GameMode = 'arena', fresh = false): void {
   if (returning || arena.active) return
   if (participants && mode !== 'laboratory') {
     const preferences = new Map<string, DevicePreference>(participants.map(({ character, device }) => [
@@ -72,23 +90,34 @@ function enterArena(participants?: Participant[], mode: GameMode = 'arena'): voi
     }))
     void saves.update({ ...saves.data, profiles })
   }
+  inForest = mode === 'dungeon'
   find('#play-again').hidden = true
   show('arena')
-  arena.start(participants, mode)
+  arena.start(participants, mode, fresh)
 }
 
 function openPause(): void {
   if (!arena.active || returning || document.querySelector('dialog[open]')) return
   arena.pause(true)
+  pauseVillage.hidden = !inForest
+  returnStatus.textContent = ''
   pauseInventory.hidden = !arena.inventoryCharacters.length
   pause.showModal()
   find('button', pause).focus()
 }
 
-async function stopArena(screen: 'home' | 'party'): Promise<void> {
+async function stopArena(screen: 'home' | 'party' | 'village'): Promise<void> {
   if (returning) return
   returning = true
-  await arena.stop()
+  const stopped = await arena.stop(screen === 'village')
+  if (returnDialog.open) returnDialog.close()
+  if (!stopped) {
+    returning = false
+    if (!pause.open) openPause()
+    returnStatus.textContent = 'No se pudo guardar la expedición. Puedes intentar volver de nuevo o seguir jugando.'
+    pauseVillage.focus()
+    return
+  }
   pause.close()
   show(screen)
   returning = false
@@ -106,6 +135,24 @@ find('#resume-party').addEventListener('click', () => {
 })
 for (const button of document.querySelectorAll('[data-home]')) button.addEventListener('click', () => show('home'))
 find('#pause-arena').addEventListener('click', openPause)
+pauseVillage.addEventListener('click', () => {
+  returnDialog.showModal()
+  find('button', returnDialog).focus()
+})
+returnDialog.addEventListener('close', () => {
+  if (pause.open && !returning) pauseVillage.focus()
+})
+find('#confirm-village-return').addEventListener('click', async () => {
+  returnDialog.dataset.capturing = 'true'
+  const controls = [...returnDialog.querySelectorAll('button')]
+  for (const control of controls) control.disabled = true
+  try { await stopArena('village') } finally {
+    delete returnDialog.dataset.capturing
+    for (const control of controls) control.disabled = false
+  }
+})
+returnDialog.addEventListener('cancel', event => { if (returning) event.preventDefault() })
+find('#victory-village').addEventListener('click', () => void stopArena('village'))
 find('#change-team').addEventListener('click', () => void stopArena('party'))
 find('#leave-arena').addEventListener('click', () => void stopArena('home'))
 pause.addEventListener('close', () => {
@@ -117,7 +164,11 @@ pause.addEventListener('close', () => {
 setupDiagnostics(controls, paused => arena.pause(paused))
 
 setupNavigation(controls, () => arena.active && Boolean(find('#play-again').hidden),
-  () => arena.active ? openPause() : show('home'), openPause)
+  () => {
+    if (arena.active) openPause()
+    else if (!find('#village-screen').hidden) show('party', villageParty.map(({ character }) => character.id))
+    else show('home')
+  }, openPause)
 window.setInterval(() => {
   if (!find('#party-screen').hidden) party.refresh()
 }, 200)
