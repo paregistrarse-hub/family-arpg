@@ -8,6 +8,7 @@ import { FOREST_DUNGEON } from '../src/content/maps/forest.ts'
 import { dungeonParty, startDungeon } from '../src/domain/dungeon.ts'
 import { FOREST_BOSSES, FOREST_ENCOUNTERS } from '../src/content/forest.ts'
 import { forestRound, forestXp, startForest } from '../src/domain/forest.ts'
+import { rollLoot } from '../src/domain/loot.ts'
 import { grantXp } from '../src/domain/progression.ts'
 import { combatRound, freshRound } from '../src/game/save.ts'
 
@@ -1453,7 +1454,13 @@ for (const size of [2, 3]) test(`${size} participantes reciben botín de cofre i
     const [chest] = FOREST_DUNGEON.chests
     members[0].items = Array.from({ length: 30 }, (_, index) => ({ id: 'existing-' + index,
       kind: 'helmet', rarity: 'common', level: 1, affixes: {} }))
-    const dungeon = startDungeon(FOREST_DUNGEON, size, `equipo-${size}`)
+    let run = `equipo-${size}`
+    if (size === 3) {
+      run = Array.from({ length: 3000 }, (_, index) => `cofre-${index}`).find(candidate =>
+        rollLoot(`loot-${candidate}-chest-${chest.id}-${members[1].id}`, members[1], 1, 1, 'chest')?.rarity === 'legendary')
+      assert.ok(run)
+    }
+    const dungeon = startDungeon(FOREST_DUNGEON, size, run)
     dungeon.cleared = [...FOREST_DUNGEON.zones[0].required]
     dungeon.checkpoint = 1
     dungeon.players = dungeonParty(chest.position, size)
@@ -1498,8 +1505,105 @@ for (const size of [2, 3]) test(`${size} participantes reciben botín de cofre i
     await inventory.getByRole('button', { name: 'Equipar', exact: true }).focus()
     await pressPad(page, pad, 0)
     await inventory.getByText('Pieza equipada.').waitFor()
+    assert.equal(await inventory.locator('#inventory-trade').isVisible(), false)
+    await inventory.getByRole('button', { name: 'Desequipar', exact: true }).click()
+    await inventory.getByText('Pieza devuelta a la mochila.').waitFor()
+    const item = pickup.profiles[0].characters[1].items[0]
+    if (size === 3) assert.equal(item.rarity, 'legendary')
+    await inventory.getByRole('button', { name: 'Marcar favorito' }).click()
+    await inventory.getByText('Favoritos guardados.').waitFor()
+    assert.equal(await inventory.locator('#inventory-send').isDisabled(), true)
+    await inventory.getByRole('button', { name: 'Quitar favorito' }).click()
+    await inventory.getByText('Favoritos guardados.').waitFor()
+    const to = size === 2 ? members[0] : members[2]
+    await inventory.locator('#inventory-recipient').selectOption(to.id)
+    await inventory.locator('#inventory-send').click()
+    await inventory.getByText(/¿Transferir/).waitFor()
+    assert.deepEqual((await saved(page)).profiles[0].characters[1].items, [item])
+    await inventory.locator('#inventory-send').focus()
+    await pressPad(page, pad, 0)
+    if (size === 2) {
+      await inventory.getByText('La mochila del destinatario está llena.').waitFor()
+      assert.deepEqual((await saved(page)).profiles[0].characters[1].items, [item])
+    } else {
+      await inventory.getByText('Pieza transferida.').waitFor()
+      await page.reload()
+      const shared = (await saved(page)).profiles[0].characters
+      assert.equal(shared[1].items?.length ?? 0, 0)
+      assert.deepEqual(shared[2].items, [item])
+      return
+    }
     await pressPad(page, pad, 1)
     await page.locator('#inventory-dialog').waitFor({ state: 'hidden' })
     await page.locator('#arena-menu[open]').waitFor()
+  })
+})
+
+test('los cuatro legendarios modifican el combate con límites, duración y línea de visión', async () => {
+  const { createServer } = await import('vite')
+  const fixture = await createServer({ server: { host: '127.0.0.1', port: 0 } })
+  const page = await browser.newPage()
+  try {
+    await fixture.listen()
+    const blank = fixture.resolvedUrls.local[0] + 'legendary-probe.html'
+    await page.route(blank, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
+    await page.goto(blank)
+    const result = await page.evaluate(async () => (await import('/tests/fixtures/legendary-probe.mjs')).exerciseLegendary())
+    assert.equal(result.sword.length, 3)
+    assert.ok(Math.abs(result.sword[1] - result.sword[0] * 0.45) <= 1)
+    assert.equal(result.slow, 0.75)
+    assert.equal(result.expiredSlow, 1)
+    assert.equal(result.book.length, 2)
+    assert.ok(Math.abs(result.book[1] - result.book[0] * 0.45) <= 1)
+    assert.equal(result.blocked, 1)
+    assert.equal(result.summoned, 3)
+    assert.ok(result.replaced)
+    assert.equal(result.expired, 0)
+    assert.equal(result.higher, 4)
+  } finally {
+    await page.close()
+    await fixture.close()
+  }
+})
+
+test('la formación del grupo rechaza la transferencia desde una pestaña obsoleta', async () => {
+  await scenario(async page => {
+    await page.locator('#open-profiles').click()
+    await createProfile(page, 'Familia')
+    await createCharacter(page, 'Forja', 'panda', 'warrior')
+    await createCharacter(page, 'Viento', 'monkey', 'archer')
+    const data = await saved(page)
+    const members = data.profiles[0].characters
+    const piece = { id: 'colmillo', kind: 'sword', rarity: 'legendary', level: 1, affixes: { vitality: 1, defense: 1, energy: 1 } }
+    members[0].items = [piece]
+    await overwriteSave(page, data)
+    await page.reload()
+    const other = await page.context().newPage()
+    other.setDefaultTimeout(12000)
+    try {
+      await other.addInitScript(pads => {
+        Object.defineProperty(navigator, 'getGamepads', { value: () => pads })
+      }, await page.evaluate(() => window.devices))
+      await other.goto(url)
+      async function prepare(tab) {
+        await tab.waitForFunction(() => document.activeElement?.id === 'open-party')
+        await tab.locator('#open-party').click()
+        await tab.locator('#party-size').selectOption('2')
+        await tab.locator('#party-selectors').getByRole('button', { name: 'Inventario' }).first().click()
+        await tab.locator('#inventory-grid [data-item="colmillo"]').click()
+        await tab.locator('#inventory-recipient').selectOption(members[1].id)
+        await tab.locator('#inventory-send').click()
+      }
+      await prepare(page)
+      await prepare(other)
+      await page.locator('#inventory-send').click()
+      await page.locator('#inventory-status').getByText('Pieza transferida.').waitFor()
+      await other.locator('#inventory-send').click()
+      await other.locator('#inventory-status').getByText(/El cambio no se guardó/).waitFor()
+      await other.reload()
+      const shared = (await saved(other)).profiles[0].characters
+      assert.equal(shared[0].items?.length ?? 0, 0)
+      assert.deepEqual(shared[1].items, [piece])
+    } finally { await other.close() }
   })
 })
