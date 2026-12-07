@@ -1363,8 +1363,6 @@ test('un dúo y un trío recorren las cinco zonas, vencen al Guardián y liberan
 
 test('una aventura de nivel 1 da botín real y permite comparar, equipar, combatir y recargar', async () => {
   await scenario(async page => {
-    await page.evaluate(() => localStorage.setItem('wildverse.loot.automatic.v1', 'false'))
-    await page.reload()
     await page.locator('#open-profiles').click()
     await createProfile(page, 'Exploradores')
     await createCharacter(page, 'Forja', 'panda', 'warrior')
@@ -1394,29 +1392,37 @@ test('una aventura de nivel 1 da botín real y permite comparar, equipar, combat
     await page.locator('#enter-dungeon').click()
     await page.getByText('Listos para explorar', { exact: true }).waitFor()
 
-    const prompt = page.locator('#dungeon-prompt')
     for (const key of ['d', 'j', 'k']) await page.keyboard.down(key)
     let drop
-    for (let attempt = 0; attempt < 110 && !drop; attempt++) {
-      drop = (await saved(page)).dungeons[0]?.loot?.[0]
-      if (!drop) await page.waitForTimeout(140)
+    let collected
+    for (let attempt = 0; attempt < 110 && !drop && !collected; attempt++) {
+      const current = await saved(page)
+      drop = current.dungeons[0]?.loot?.[0]
+      collected = current.profiles[0].characters[0].items?.[0]
+      if (!drop && !collected) await page.waitForTimeout(140)
     }
     for (const key of ['d', 'j', 'k']) await page.keyboard.up(key)
-    assert.ok(drop, 'El primer enemigo derrotado debe conceder botín.')
-    for (let attempt = 0; attempt < 6 && !/para recoger/.test(await prompt.textContent()); attempt++) {
+    assert.ok(drop || collected, 'El primer enemigo derrotado debe conceder botín.')
+    for (let attempt = 0; attempt < 6 && !collected; attempt++) {
       await page.keyboard.press('Escape')
       await page.locator('#arena-menu[open]').waitFor()
       await page.waitForTimeout(150)
-      const state = (await saved(page)).dungeons[0].dungeon.players[0]
+      const current = await saved(page)
+      collected = current.profiles[0].characters[0].items?.[0]
+      const state = current.dungeons[0].dungeon.players[0]
       await page.locator('#arena-menu').getByRole('button', { name: 'Continuar' }).click()
+      if (collected) break
       const dx = drop.position.x - state.x, dy = drop.position.y - state.y
       const key = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'd' : 'a') : (dy > 0 ? 's' : 'w')
       await page.keyboard.press(key, { delay: Math.min(750, Math.max(100, Math.max(Math.abs(dx), Math.abs(dy)) * 4)) })
+      collected = (await saved(page)).profiles[0].characters[0].items?.[0]
     }
-    await prompt.getByText(/para recoger/).waitFor()
-    await page.keyboard.press('e', { delay: 120 })
-    await prompt.getByText(/Recogido:/).waitFor()
-    const item = (await saved(page)).profiles[0].characters[0].items[0]
+    let item = collected
+    for (let attempt = 0; attempt < 30 && !item; attempt++) {
+      item = (await saved(page)).profiles[0].characters[0].items?.[0]
+      if (!item) await page.waitForTimeout(100)
+    }
+    assert.ok(item, 'La primera pieza debe recogerse automáticamente.')
     assert.equal(item.level, 1)
     assert.match(item.id, /-enemy-/)
     assert.ok(!(await saved(page)).dungeons[0].loot?.some(drop => drop.item.id === item.id))

@@ -69,7 +69,7 @@ export class DungeonLoot {
         .sort((a, b) => distance(player.position, a.position) - distance(player.position, b.position))
       if (!eligible.length) { this.full.delete(id); continue }
       if (!claim && !(automatic && !won) && !(pressed && manualAllowed)) {
-        if (!automatic && (!notice || time >= notice.until)) hints.push(`J${index + 1} · E o △ para recoger`)
+        if (!automatic && manualAllowed && (!notice || time >= notice.until)) hints.push(`J${index + 1} · E o △ para recoger`)
         continue
       }
       if (this.collecting.has(id) || time < (this.blockedUntil.get(id) ?? 0)) continue
