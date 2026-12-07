@@ -1,0 +1,65 @@
+import Phaser from 'phaser'
+import { ENEMY_LIFE } from '../../src/game/arena.ts'
+import { Enemy } from '../../src/game/enemy.ts'
+import { Player } from '../../src/game/player.ts'
+import { Skills } from '../../src/game/skills.ts'
+
+export async function exerciseLegendary() {
+  const scene = new Phaser.Scene('legendary')
+  const ready = new Promise(resolve => { scene.create = resolve })
+  const game = new Phaser.Game({ type: Phaser.CANVAS, banner: false, scene: [scene], width: 960, height: 480,
+    physics: { default: 'arcade' }, input: { keyboard: false, mouse: false, touch: false } })
+  let clock = 0
+  const random = Math.random
+  try {
+    await ready
+    game.loop.sleep()
+    let seed = 169
+    Math.random = () => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+      return seed / 2 ** 32 * 0.2
+    }
+    const map = { width: 960, height: 480, cellSize: 30, obstacles: [], revision: 0 }
+    const enemy = (x, y, ally = false) => {
+      const actor = new Enemy(scene, { x, y, life: ENEMY_LIFE }, 8, ally)
+      actor.body.reset(x, y)
+      return actor
+    }
+    const cast = (role, kind, enemies, attack = 'basic', collision = map, level = 1, special) => {
+      const character = { id: role, name: role, role, species: 'panda', color: '#67edbc',
+        skills: { special }, equipment: { weapon: kind }, attributes: {}, progression: { level, xp: 0, points: 0 },
+        items: [{ id: kind, kind, rarity: 'legendary', level: 1, affixes: { vitality: 1, energy: 1, luck: 1 } }] }
+      const player = new Player(scene, { x: 100, y: 120, life: 100, mana: 100, heading: 0 }, 0xaaffff, 1, character)
+      player.body.reset(100, 120)
+      const hits = []
+      const skills = new Skills(scene, ({ x, y }) => enemy(x, y, true), () => {}, () => true, () => true,
+        undefined, (_, damage) => hits.push(damage), collision)
+      if (!skills.attack(player, enemies, attack, clock)) throw new Error('Ataque de prueba rechazado')
+      if (attack === 'basic') for (let frame = 0; frame < 20; frame++) skills.update(enemies, clock += 16, 16)
+      return { skills, player, hits }
+    }
+    const sword = cast('warrior', 'sword', [enemy(140, 120), enemy(140, 145)])
+    const slowed = enemy(170, 120)
+    cast('archer', 'bow', [slowed])
+    const slow = slowed.movementFactor
+    slowed.updateSlow(clock + 1400)
+    const book = cast('mage', 'spellbook', [enemy(170, 120), enemy(170, 187), enemy(170, 214)])
+    const blockedTarget = enemy(170, 187)
+    const wall = { ...map, obstacles: [{ x: 150, y: 150, width: 50, height: 12 }] }
+    const blocked = cast('mage', 'spellbook', [enemy(170, 120), blockedTarget], 'basic', wall)
+    const summoner = cast('summoner', 'scepter', [], 'special')
+    const summoned = summoner.skills.companions.length
+    const first = summoner.skills.companions[0]
+    summoner.skills.attack(summoner.player, [], 'special', clock + 2500)
+    const replaced = !summoner.skills.companions.includes(first) && summoner.skills.companions.length === summoned
+    summoner.skills.update([], clock + 2500 + 7200, 16)
+    const higher = cast('summoner', 'scepter', [], 'special', map, 40, 'spirit-army')
+    return { sword: sword.hits, slow, expiredSlow: slowed.movementFactor, book: book.hits,
+      blocked: blocked.hits.length, summoned, replaced, expired: summoner.skills.companions.length,
+      higher: higher.skills.companions.length }
+  } finally {
+    Math.random = random
+    game.destroy(true)
+    game.headlessStep(clock + 16, 16)
+  }
+}

@@ -1,4 +1,4 @@
-import { BACKPACK_CAPACITY, DROP_RARITIES, ITEMS, RARITIES, SLOTS, itemDefinition, type AvailableRarity, type ItemKind, type Slot } from '../content/items.ts'
+import { BACKPACK_CAPACITY, DROP_RARITIES, ITEMS, RARITIES, SLOTS, itemDefinition, GUARDIAN_SET, LEGENDARY, isLegendaryKind, type Rarity, type ItemKind, type Slot } from '../content/items.ts'
 import { ATTRIBUTES, PROGRESSION, type Attributes } from '../content/progression.ts'
 import type { Character, PlayerProfile } from './roster.ts'
 import { isRecord } from '../storage.ts'
@@ -6,10 +6,11 @@ import { isRecord } from '../storage.ts'
 export interface Item {
   id: string
   kind: ItemKind
-  rarity: AvailableRarity
+  rarity: Rarity
   level: number
   affixes: Attributes
   favorite?: true
+  set?: 'guardian'
 }
 
 export function validItemId(value: unknown): value is string {
@@ -18,11 +19,13 @@ export function validItemId(value: unknown): value is string {
 
 export function parseItem(value: unknown): Item | undefined {
   if (!isRecord(value) || !validItemId(value.id) || typeof value.kind !== 'string' || !Object.hasOwn(ITEMS, value.kind) ||
-      !DROP_RARITIES.includes(value.rarity as AvailableRarity) || typeof value.level !== 'number' ||
+      !DROP_RARITIES.includes(value.rarity as Rarity) || typeof value.level !== 'number' ||
       !Number.isInteger(value.level) || value.level < 1 || value.level > PROGRESSION.maxLevel ||
       !isRecord(value.affixes) || value.favorite !== undefined && value.favorite !== true) return
   const kind = value.kind as ItemKind
-  const rarity = value.rarity as AvailableRarity
+  const rarity = value.rarity as Rarity
+  if (rarity === 'legendary' && !isLegendaryKind(kind) ||
+      value.set !== undefined && (value.set !== 'guardian' || !GUARDIAN_SET.pieces.includes(kind))) return
   const affixes: Attributes = {}
   const entries = Object.entries(value.affixes)
   if (entries.length !== RARITIES[rarity].extras) return
@@ -31,7 +34,7 @@ export function parseItem(value: unknown): Item | undefined {
         typeof amount !== 'number' || !Number.isInteger(amount) || amount < 1 || amount > affixPower(value.level)) return
     affixes[attribute as keyof Attributes] = amount
   }
-  return { id: value.id, kind, rarity, level: value.level, affixes, ...(value.favorite ? { favorite: true } : {}) }
+  return { id: value.id, kind, rarity, level: value.level, affixes, ...(value.favorite ? { favorite: true } : {}), ...(value.set ? { set: value.set } : {}) }
 }
 
 export const affixPower = (level: number) => 2 + Math.floor((level - 1) / 8)
@@ -59,9 +62,9 @@ export function backpack(character: Character): Item[] {
   return (character.items ?? []).filter(item => !equipped.has(item.id))
 }
 
-export function equipmentModifiers(character: Character): Attributes {
+export function equipmentModifiers(character: Character, items = equippedItems(character)): Attributes {
   const modifiers: Attributes = {}
-  for (const item of equippedItems(character)) {
+  for (const item of items) {
     const bonus = itemModifiers(item)
     for (const key of ATTRIBUTES) if (bonus[key]) modifiers[key] = (modifiers[key] ?? 0) + bonus[key]
   }
@@ -105,4 +108,41 @@ export function characterById(profiles: readonly PlayerProfile[], id: string): C
 export function replaceCharacter(profiles: PlayerProfile[], character: Character): PlayerProfile[] {
   return profiles.map(profile => profile.characters.some(entry => entry.id === character.id) ?
     { ...profile, characters: profile.characters.map(entry => entry.id === character.id ? character : entry) } : profile)
+}
+
+export function itemName(item: Item): string {
+  if (item.rarity === 'legendary' && isLegendaryKind(item.kind)) return LEGENDARY[item.kind].name
+  return item.set ? `${ITEMS[item.kind].name} · ${GUARDIAN_SET.name}` : ITEMS[item.kind].name
+}
+
+export function guardianBonuses(items: readonly Item[]) {
+  const count = new Set(items.flatMap(item => item.set === 'guardian' ? [item.kind] : [])).size
+  return {
+    count,
+    life: count >= GUARDIAN_SET.lifePieces ? GUARDIAN_SET.life : 0,
+    defense: count >= GUARDIAN_SET.defensePieces ? GUARDIAN_SET.defense : 0,
+    recovery: count >= GUARDIAN_SET.recoveryPieces ? GUARDIAN_SET.recovery : 0,
+  }
+}
+
+export function transferItem(profiles: PlayerProfile[], party: readonly string[], sender: string, recipient: string, id: string): PlayerProfile[] {
+  const from = characterById(profiles, sender)
+  const to = characterById(profiles, recipient)
+  if (!from || !to || sender === recipient || !party.includes(sender) || !party.includes(recipient)) {
+    throw new Error('Elige otro participante del equipo.')
+  }
+  const item = from.items?.find(piece => piece.id === id)
+  if (!item || Object.values(from.equipment).includes(id) || to.items?.some(piece => piece.id === id)) {
+    throw new Error('La pieza ya no está disponible en la mochila.')
+  }
+  if (item.favorite) throw new Error('Quita la marca de favorito antes de transferir.')
+  if (backpack(to).length >= BACKPACK_CAPACITY) throw new Error('La mochila del destinatario está llena.')
+  return profiles.map(profile => {
+    if (!profile.characters.includes(from) && !profile.characters.includes(to)) return profile
+    return { ...profile, characters: profile.characters.map(character => {
+      if (character === from) return { ...from, items: from.items!.filter(piece => piece !== item) }
+      if (character === to) return { ...to, items: [...to.items ?? [], item] }
+      return character
+    }) }
+  })
 }

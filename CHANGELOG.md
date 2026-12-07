@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.5.2] — botín avanzado y cooperación
+
+- Cuatro armas legendarias funcionales y conjunto Guardián ancestral con bonos acumulativos.
+- Transferencia local de piezas de mochila entre participantes, con confirmación y guardado atómico. [Reglas y validación](docs/PLAYABLE_052.md)
+
 ## [0.5.1] — inventario, equipo y botín
 
 - Mochila personal de 30 espacios, nueve ranuras, restricciones, comparación, orden y favoritos en perfiles, selección y pausa.

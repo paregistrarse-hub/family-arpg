@@ -81,7 +81,7 @@ export class Player {
     if (!this.alive) return
     this.restoreMana(COMBAT.manaPerSecond * delta / 1000)
     if (this.stats && time >= this.recoveryAt) {
-      this.life = Math.min(this.maxLife, this.life + COMBAT.healthPerSecond * delta / 1000)
+      this.life = Math.min(this.maxLife, this.life + this.stats.recovery * delta / 1000)
     }
     const { x, y } = command
     const length = Math.hypot(x, y)
