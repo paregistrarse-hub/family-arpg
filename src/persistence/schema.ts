@@ -5,7 +5,8 @@ import { PROGRESSION } from '../content/progression.ts'
 import { forestXp, parseForest, type ForestState } from '../domain/forest.ts'
 import { deriveStats, shareXp } from '../domain/progression.ts'
 import { addToBackpack, characterById, parseItem, replaceCharacter } from '../domain/inventory.ts'
-import { adventureLoot, type LootDrop } from '../domain/loot.ts'
+import { adventureRewards, type LootDrop } from '../domain/loot.ts'
+import { availableStockIds, creditAdventure, stockId } from '../domain/village.ts'
 import { partyKey } from '../domain/party.ts'
 import { parseRoster, validId, type Character, type PlayerProfile } from '../domain/roster.ts'
 import { MAX_LIFE, MAX_MANA } from '../game/arena.ts'
@@ -15,7 +16,7 @@ import { isRecord, readLocal } from '../storage.ts'
 import { seal } from './immutable.ts'
 
 export const FORMAT = 'wildverse.save'
-export const SAVE_VERSION = 7
+export const SAVE_VERSION = 8
 export const LEGACY_CONTROLS_KEY = 'family-arpg.controls.v1'
 export const MAX_PASTE_BYTES = 4 * 1024 * 1024
 
@@ -77,7 +78,7 @@ export function legacySave(): GameSave {
 }
 
 function supportedVersion(version: unknown): boolean {
-  return version === SAVE_VERSION || version === 6 || version === 5 || version === 4 || version === 3 || version === 2
+  return version === SAVE_VERSION || version === 7 || version === 6 || version === 5 || version === 4 || version === 3 || version === 2
 }
 
 const sealedArenas = new WeakSet<Checkpoint>()
@@ -85,8 +86,9 @@ const sealedDungeons = new WeakSet<DungeonCheckpoint>()
 
 export function parseSave(value: unknown, reuse = false): GameSave | undefined {
   if (!isRecord(value) || value.format !== FORMAT || !supportedVersion(value.version) || !Array.isArray(value.arenas)) return
-  const inventory = value.version === SAVE_VERSION
-  const profiles = parseRoster(value.profiles, value.version === 2 || value.version === 3, inventory, reuse)
+  const economy = value.version === SAVE_VERSION
+  const inventory = economy || value.version === 7
+  const profiles = parseRoster(value.profiles, value.version === 2 || value.version === 3, inventory, reuse, economy)
   const calibrations = parseCalibrations(value.calibrations)
   const legacyRound = value.legacyRound === undefined ? undefined : parseRound(value.legacyRound)
   if (!profiles || !calibrations || (value.legacyRound !== undefined && legacyRound?.version !== 1)) return
@@ -148,7 +150,7 @@ export function parseSave(value: unknown, reuse = false): GameSave | undefined {
         const { geometry } = dungeonMap(dungeon.mapId)!
         for (const raw of entry.loot) {
           if (!isRecord(raw) || typeof raw.owner !== 'string' || !entry.characters.includes(raw.owner) || !isRecord(raw.position)) return
-          const item = parseItem(raw.item)
+          const item = parseItem(economy || !isRecord(raw.item) ? raw.item : { ...raw.item, upgrade: undefined })
           const { x, y } = raw.position
           if (!item || item.favorite || itemIds.has(item.id) || typeof x !== 'number' || typeof y !== 'number' ||
               !(x >= 0 && x < geometry.columns * geometry.tileSize && y >= 0 && y < geometry.rows * geometry.tileSize)) return
@@ -159,6 +161,11 @@ export function parseSave(value: unknown, reuse = false): GameSave | undefined {
       const parsed = { characters: [...entry.characters], dungeon, ...(loot.length ? { loot } : {}) }
       if (reuse) sealedDungeons.add(seal(parsed))
       dungeons.push(parsed)
+    }
+  }
+  for (const profile of profiles) for (const character of profile.characters) {
+    for (const index of availableStockIds(character)) {
+      if (itemIds.has(stockId(character.id, character.stock!.rotation, index))) return
     }
   }
   return { format: FORMAT, version: SAVE_VERSION, profiles, calibrations, arenas, legacyRound,
@@ -229,10 +236,16 @@ export function recordDungeon(data: GameSave, map: DungeonMap, characters: strin
   const checkpoint = findDungeonCheckpoint(data, map.id, characters)
   const prior = checkpoint?.dungeon
   const xp = Math.max(0, dungeonXp(map, dungeon) - (prior?.run === dungeon.run ? dungeonXp(map, prior) : 0))
-  const profiles = shareXp(data.profiles, characters, xp)
+  let profiles = shareXp(data.profiles, characters, xp)
   const members = characters.map(id => characterById(data.profiles, id))
-  const loot = members.every(member => member !== undefined)
-    ? adventureLoot(map, members, dungeon, prior, checkpoint?.loot ?? [], positions) : []
+  const rewards = members.every(member => member !== undefined)
+    ? adventureRewards(map, members, dungeon, prior, checkpoint?.loot ?? [], positions) : undefined
+  if (rewards && (rewards.gold || rewards.victory)) profiles = profiles.map(profile => {
+    if (!profile.characters.some(character => characters.includes(character.id))) return profile
+    return { ...profile, characters: profile.characters.map(character => characters.includes(character.id)
+      ? creditAdventure(character, rewards.gold, rewards.victory) : character) }
+  })
+  const loot = rewards?.loot ?? []
   return { ...data, profiles, dungeons: [{ characters, dungeon, ...(loot.length ? { loot } : {}) }, ...(data.dungeons ?? []).filter(entry =>
     dungeonKey(entry.dungeon.mapId, entry.characters) !== key)] }
 }

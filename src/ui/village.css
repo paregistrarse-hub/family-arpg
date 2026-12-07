@@ -1,0 +1,13 @@
+#village-stations { position: relative; aspect-ratio: 2; background: #193433 center / contain no-repeat; image-rendering: pixelated; }
+#village-stations button { position: absolute; transform: translate(-50%, -50%); }
+#village-party canvas { width: 52px; height: 52px; }
+.village-gold-icon { width: 1.15em; height: 1.15em; vertical-align: text-bottom; margin-inline-end: .3em; }
+#village-shop { width: min(660px, calc(100vw - 32px)); max-width: none; }
+#shop-detail { display: flex; flex-wrap: wrap; gap: .6rem; }
+#shop-detail section { flex: 1 1 10rem; }
+#shop-detail > p { flex: 1 0 100%; }
+#shop-status { min-height: 1.4em; }
+@media (max-width: 550px) {
+  #village-stations { aspect-ratio: auto; display: flex; flex-wrap: wrap; align-content: end; justify-content: center; gap: .4rem; min-height: 130px; }
+  #village-stations button { position: static; transform: none; }
+}

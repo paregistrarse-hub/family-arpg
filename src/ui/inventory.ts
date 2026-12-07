@@ -33,18 +33,18 @@ function icon(model: ItemKind, rarity?: Item['rarity']): HTMLElement {
   return tile
 }
 
-function display(item: Item): string {
-  return `${itemName(item)} · ${RARITIES[item.rarity].name} · Niv. ${item.level}`
+export function displayItem(item: Item): string {
+  return `${itemName(item)}${item.upgrade ? ` +${item.upgrade}` : ''} · ${RARITIES[item.rarity].name} · Niv. ${item.level}`
 }
 
-function detail(title: string, item?: Item): HTMLElement {
+export function itemDetail(title: string, item?: Item): HTMLElement {
   const section = element('section', '', 'item-detail-card')
   section.append(element('h4', title))
   if (!item) {
     section.append(element('p', 'Ranura vacía'))
     return section
   }
-  section.append(icon(item.kind, item.rarity), element('strong', display(item)))
+  section.append(icon(item.kind, item.rarity), element('strong', displayItem(item)))
   const bonuses = itemModifiers(item)
   const values = element('ul')
   for (const key of ATTRIBUTES) if (bonuses[key]) values.append(element('li', `+${bonuses[key]} ${ATTRIBUTE_LABELS[key]}`))
@@ -69,6 +69,13 @@ function stats(stat: ReturnType<typeof deriveStats>) {
     { name: 'Crítico', value: stat.critical, format: percent },
     { name: 'Recarga', value: stat.haste, format: percent },
   ]
+}
+
+export function statDifferences(before: Character, after: Character, baseline = stats(deriveStats(before))) {
+  return stats(deriveStats(after)).flatMap((stat, index) => {
+    const diff = stat.value - baseline[index]!.value
+    return Math.abs(diff) >= 0.00001 ? [`${stat.name} ${diff > 0 ? '+' : '−'}${stat.format(Math.abs(diff))}`] : []
+  })
 }
 
 export function setupInventory(saves: SaveSession, refreshCombat: (character: Character) => void) {
@@ -133,7 +140,7 @@ export function setupInventory(saves: SaveSession, refreshCombat: (character: Ch
       const control = element('button', '', 'inventory-slot')
       control.type = 'button'
       control.disabled = !item || busy
-      control.setAttribute('aria-label', `${SLOT_NAMES[id]}: ${item ? display(item) : 'vacío'}`)
+      control.setAttribute('aria-label', `${SLOT_NAMES[id]}: ${item ? displayItem(item) : 'vacío'}`)
       control.append(item ? icon(item.kind, item.rarity) : element('span', '·', 'item-icon empty-slot'), element('span', item?.set ? `◆ ${SLOT_NAMES[id]}` : SLOT_NAMES[id]))
       if (item) {
         control.dataset.item = item.id
@@ -155,8 +162,8 @@ export function setupInventory(saves: SaveSession, refreshCombat: (character: Ch
       control.disabled = busy
       control.dataset.item = item.id
       control.dataset.rarity = item.rarity
-      control.title = display(item)
-      control.setAttribute('aria-label', `${display(item)}${item.favorite ? ' · Favorito' : ''}`)
+      control.title = displayItem(item)
+      control.setAttribute('aria-label', `${displayItem(item)}${item.favorite ? ' · Favorito' : ''}`)
       control.setAttribute('aria-pressed', String(item.id === selected))
       control.append(icon(item.kind, item.rarity))
       if (item.set || item.favorite) control.append(element('span', `${item.set ? '◆' : ''}${item.favorite ? '★' : ''}`, 'favorite-star'))
@@ -179,16 +186,13 @@ export function setupInventory(saves: SaveSession, refreshCombat: (character: Ch
     send.disabled = busy || !recipient.value || !!item.favorite
     send.textContent = pendingTransfer ? 'Confirmar transferencia' : 'Transferir pieza'
     if (!trade.hidden && item.favorite) comparison.append(element('p', 'Quita la marca de favorito para transferir.'))
-    comparison.append(detail('Seleccionada', item))
-    if (!isEquipped) comparison.append(detail('Equipada', worn))
+    comparison.append(itemDetail('Seleccionada', item))
+    if (!isEquipped) comparison.append(itemDetail('Equipada', worn))
     const reason = isEquipped ? bag.length >= BACKPACK_CAPACITY ? 'Mochila llena' : undefined : reasonToEquip(member, item)
     if (reason) comparison.append(element('p', reason, 'inventory-restriction'))
     else if (!isEquipped) {
       const next = changeInventory(member, { kind: 'equip', id: item.id })
-      const deltas = stats(deriveStats(next)).flatMap((stat, index) => {
-        const diff = stat.value - baseline[index]!.value
-        return Math.abs(diff) >= 0.00001 ? [`${stat.name} ${diff > 0 ? '+' : '−'}${stat.format(Math.abs(diff))}`] : []
-      })
+      const deltas = statDifferences(member, next, baseline)
       if (deltas.length) comparison.append(element('p', deltas.join(' · '), 'inventory-impact'))
     }
     action.textContent = isEquipped ? 'Desequipar' : 'Equipar'

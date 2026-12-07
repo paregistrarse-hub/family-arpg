@@ -59,6 +59,7 @@ export function createHud(characters: readonly (Character | undefined)[]) {
   const message = find('#arena-message')
   const phaseTitle = find('#phase-title')
   const phaseText = find('#phase-text')
+  const village = find('#victory-village')
   const playAgain = find<HTMLButtonElement>('#play-again')
   const save = find('#save-status')
   const saveLabel = find('#save-label')
@@ -108,6 +109,7 @@ export function createHud(characters: readonly (Character | undefined)[]) {
       const finished = view.phase === 'victory' || view.phase === 'defeat' || view.phase === 'checkpoint'
       const justFinished = finished && playAgain.hidden
       playAgain.hidden = !finished
+      village.hidden = !view.dungeon || view.phase !== 'victory'
       if (justFinished && !document.querySelector('dialog[open]')) playAgain.focus({ preventScroll: true })
       setText(playAgain, view.phase === 'checkpoint' ? 'Siguiente encuentro' :
         view.phase === 'defeat' && characters.some(Boolean) ? 'Volver al punto de control' :
