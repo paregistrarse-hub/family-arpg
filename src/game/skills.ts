@@ -72,6 +72,7 @@ export class Skills {
     const origin = { ...player.position }
     const target = aim(origin, player.heading, skill.range, enemies)
     const angle = target ? Phaser.Math.Angle.BetweenPoints(origin, target.position) : player.heading
+    player.signal({ kind, heading: angle, cooldown: player.nextAttack - time, skill: skill.id })
     this.report(`${skill.name} · ${skill.cost ? `−${skill.cost} maná` : 'básico'}`)
 
     if (skill.shape === 'summon') {

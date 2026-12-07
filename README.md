@@ -1,4 +1,4 @@
-# Wildverse · v0.4
+# Wildverse · v0.4.1
 
 ARPG familiar para 1–3 jugadores en pantalla compartida. Crea tus perfiles y personajes, elige quién juega con cada dispositivo y entra en la arena. Wildverse usa Phaser 3, TypeScript y Vite. El sitio funciona en el navegador sin backend.
 
@@ -63,6 +63,8 @@ Mira hacia el enemigo para apuntar. El juego busca el objetivo visible más cerc
 Desde **Formar equipo**, entra en **Laboratorio de combate** con cualquier combinación de clase y especie. En la pausa puedes cargar el encuentro completo o un arquetipo aislado y activar críticos garantizados. Abre **Progresión de prueba** para elegir nivel, especie, clase, atributos y habilidades simulados de cada participante. Pulsa **Aplicar escenario** para probarlos. El panel registra daño, recuperación de maná por impacto, pasivas e invocaciones. También muestra el escalado del equipo y el maná actual de cada jugador. La práctica se ejecuta en una sesión separada.
 
 En la pausa del laboratorio puedes activar el **Monitor de rendimiento** y elegir una carga de **12, 30, 60 o 100 enemigos** en **Escenario de prueba**. El número de participantes se elige al formar el equipo. Sigue el [protocolo de medición a 1080p](docs/TECHNICAL_AUDIT.md#medición-con-gpu-real-a-1080p).
+
+En **Pausa → Laboratorio gráfico** puedes combinar especie y clase, reproducir poses, variar dirección y velocidad, e inspeccionar el hitbox y los anclajes. **Definitivos con respaldo** carga los recursos declarados en el manifiesto cuando están disponibles. Para comparar, aplica la misma carga y repite en ambos modos con el monitor activo. Consulta el [contrato del paquete gráfico](docs/GRAPHICS_ASSET_CONTRACT.md).
 
 ### Guardado y copias
 

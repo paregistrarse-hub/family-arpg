@@ -86,3 +86,14 @@ La validación de la interfaz y del recuento se realizó con Chromium automatiza
 - Se ejecutó axe-core 4.14.1 con reglas WCAG 2.0 y 2.1 A/AA sobre inicio, perfiles, progresión, importación y arena lista en Chromium. No reportó violaciones automáticas en esas cinco vistas. Quedaron comprobaciones manuales de contraste y coincidencia de nombre visible/accesible. El foco, las etiquetas y la navegación de teclado y mando se revisaron mediante los recorridos automatizados.
 - El build mantiene rutas relativas y ejecución bajo `/family-arpg/`. Los objetivos de sintaxis por defecto de Vite 8.4.1 son Chrome/Edge 111, Firefox 114 y Safari/iOS 16.4. Son objetivos de compilación. Se ejecutó Chromium 156. La descarga de Firefox y WebKit fue rechazada por el proxy HTTP 403. Quedan pendientes las pruebas de esos navegadores, los dos mandos USB PS3 físicos en Windows, la validación manual accesible y la publicación de la rama integrada.
 - GitHub Actions ejecuta instalación, auditoría de dependencias, `actionlint`, TypeScript, unitarias con informe de cobertura, compilación y Chromium. El job de compilación usa acceso de lectura. El artefacto y el despliegue de Pages siguen restringidos a `main`, con permisos de despliegue limitados a su job. El chunk JavaScript mide 351,35 kB gzip frente a 351,08 kB de la base y supera el umbral de aviso de Vite antes de comprimir. La división se aplaza hasta medir arranque y primera entrada en arena.
+
+## Comprobación de la integración gráfica de v0.4.1
+
+Se ejecutó `benchmark:arena` con tres participantes en la v0.4 integrada (`006244d`) y en la implementación v0.4.1 con gráficos provisionales. Chromium 156.0.8078.79 usó ANGLE/SwiftShader en el mismo entorno. Cada ejecución calentó 3 s y muestreó 15 s nominales de tiempo de Phaser.
+
+| Enemigos | FPS v0.4 / v0.4.1 | Fotograma p95 v0.4 / v0.4.1 | Heap activo v0.4 / v0.4.1 | Heap tras destruir v0.4 / v0.4.1 |
+| ---: | ---: | ---: | ---: | ---: |
+| 12 | 13,20 / 13,96 | 100,0 / 83,5 ms | 21,07 / 20,58 MiB | 18,91 / 19,87 MiB |
+| 60 | 11,45 / 12,65 | 116,7 / 100,1 ms | 20,84 / 21,98 MiB | 19,19 / 20,10 MiB |
+
+Estas dos sesiones son observaciones bajo renderizado por software. El heap mide JavaScript tras GC explícito y excluye memoria nativa y VRAM. El coste del paquete definitivo se medirá cuando se incorporen sus PNG al manifiesto y se pueda repetir la prueba con GPU real. La integración de Chromium ejercita las cuatro cargas, la comparación de modos, el aislamiento de guardados y la carga de atlas y hojas con texturas sintéticas.

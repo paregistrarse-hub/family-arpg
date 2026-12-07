@@ -16,6 +16,7 @@ export function attack(
   if (!player.alive || time < player.nextAttack || (special && player.mana < SPECIAL_COST)) return false
   const { range, damage, cooldown, arc } = ATTACKS[kind]
   player.nextAttack = time + cooldown
+  player.signal({ kind, heading: player.heading, cooldown })
   if (special) player.mana -= SPECIAL_COST
 
   const origin = player.position
