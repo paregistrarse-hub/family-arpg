@@ -238,6 +238,8 @@ test('migra la arena y la calibración v0.1 y conserva el combate del prototipo'
     assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('family-arpg.round.v1')).players[0].mana), 55)
 
     await page.getByRole('button', { name: 'Continuar', exact: true }).click()
+    await page.waitForFunction(() => document.activeElement?.id === 'game')
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
     await page.keyboard.down('k')
     await page.getByText('¡Arena despejada!').waitFor()
     await page.keyboard.up('k')
@@ -1042,4 +1044,29 @@ test('Bosque con tres dispositivos: Guardián, victoria, estadísticas, copia pr
     await page.locator('#menu-notice').getByText('Copia restaurada.').waitFor()
     assert.deepEqual(await saved(page), replay)
   })
+})
+
+test('un dúo supera todas las oleadas del Bosque y completa la aventura con ataques de Phaser', async () => {
+  const { createServer } = await import('vite')
+  const fixture = await createServer({ server: { host: '127.0.0.1', port: 0 } })
+  let page
+  try {
+    await fixture.listen()
+    const blank = fixture.resolvedUrls.local[0] + 'forest-probe.html'
+    page = await browser.newPage()
+    const errors = []
+    page.on('pageerror', error => errors.push(error.message))
+    await page.route(blank, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
+    await page.goto(blank)
+    const result = await page.evaluate(async () => (await import('/tests/fixtures/forest-probe.mjs')).exerciseForest())
+    assert.equal(result.phase, 'victory')
+    assert.deepEqual(result.waves, FOREST_ENCOUNTERS.flatMap(({ waves }, encounter) => waves.map((_, wave) => `${encounter}/${wave}`)))
+    assert.equal(result.invalid, 0)
+    assert.deepEqual(result.levels, [6, 6])
+    assert.equal(result.xp, 1385)
+    assert.deepEqual(errors, [])
+  } finally {
+    await page?.close()
+    await fixture.close()
+  }
 })

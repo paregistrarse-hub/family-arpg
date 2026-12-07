@@ -110,6 +110,17 @@
           <div class="arena-message" id="arena-message" aria-live="polite">
             <strong id="phase-title">Listos para jugar</strong>
             <span id="phase-text">Moved un personaje o atacad para empezar</span>
+            <section id="forest-results" class="forest-results" aria-labelledby="forest-results-title" hidden>
+              <h2 id="forest-results-title">Estadísticas de la aventura</h2>
+              <p id="forest-results-summary"></p>
+              <div class="forest-table">
+                <table>
+                  <thead><tr><th scope="col">Participante</th><th scope="col">Daño infligido</th><th scope="col">Daño recibido</th><th scope="col">Caídas</th><th scope="col">Resurrecciones</th></tr></thead>
+                  <tbody id="forest-results-players"></tbody>
+                  <tfoot id="forest-results-party"></tfoot>
+                </table>
+              </div>
+            </section>
             <button type="button" id="play-again" hidden>Volver a jugar</button>
           </div>
         </div>
@@ -120,17 +131,6 @@
         </div>
       </section>
 
-      <section id="forest-results" class="menu-panel forest-results" aria-labelledby="forest-results-title" hidden>
-        <h2 id="forest-results-title">Estadísticas de la aventura</h2>
-        <p id="forest-results-summary"></p>
-        <div class="forest-table">
-          <table>
-            <thead><tr><th scope="col">Participante</th><th scope="col">Daño infligido</th><th scope="col">Daño recibido</th><th scope="col">Caídas</th><th scope="col">Resurrecciones</th></tr></thead>
-            <tbody id="forest-results-players"></tbody>
-            <tfoot id="forest-results-party"></tfoot>
-          </table>
-        </div>
-      </section>
       <section id="party" class="party" aria-label="Estado de los jugadores"></section>
       <section id="laboratory-panel" class="menu-panel laboratory" aria-labelledby="laboratory-title" hidden>
         <h2 id="laboratory-title">Laboratorio de combate</h2>

@@ -409,7 +409,7 @@ export class ArenaScene extends Phaser.Scene {
 
   persist(): Promise<boolean> {
     if (this.options.laboratory) return Promise.resolve(true)
-    if (this.nextRound) return this.nextSnapshot ?? Promise.resolve(false)
+    if (this.forest && this.nextRound) return this.nextSnapshot ?? Promise.resolve(false)
     if (this.players.length !== this.options.characters.length) return Promise.resolve(false)
     const round: RoundState = {
       version: this.modern ? 2 : 1,
@@ -518,9 +518,9 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   restartRound(): void {
-    if (this.nextRound) return
     const forest = this.forest
     if (forest) {
+      if (this.nextRound) return
       if (this.phase === 'victory') this.forest = startForest(forest.players.length, crypto.randomUUID())
       else {
         if (this.phase === 'checkpoint') forest.encounter++

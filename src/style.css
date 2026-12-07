@@ -318,10 +318,25 @@ summary { color: #d3e2e8; font-size: 0.82rem; cursor: pointer; }
 .forest-boss meter { width: 100%; accent-color: #e88779; }
 .forest-boss meter::-webkit-meter-optimum-value { background: #e88779; }
 #forest-boss-tell { grid-column: 1 / -1; min-height: 1.15em; color: #ffbfa2; }
-.forest-results { margin-top: 14px; }
+.stage:has(#forest-results:not([hidden])) {
+  display: grid;
+  place-items: center;
+  min-height: 270px;
+}
+.arena-message:has(#forest-results:not([hidden])) {
+  position: relative;
+  inset: auto;
+  transform: none;
+  width: min(94%, 520px);
+  max-width: none;
+  padding: 12px clamp(8px, 2vw, 22px);
+}
+.forest-results { margin-top: 6px; }
+.forest-results h2 { font-size: 0.9rem; }
+
 #forest-results-summary { color: var(--muted); font-size: 0.85rem; }
 .forest-table { overflow-x: auto; }
-.forest-table table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.8rem; }
-.forest-table :is(th, td) { padding: 8px; border-bottom: 1px solid var(--border); text-align: right; }
-.forest-table th:first-child { text-align: left; }
+.forest-table table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: clamp(0.65rem, 1.4vw, 0.8rem); }
+.forest-table :is(th, td) { padding: 5px clamp(3px, 1vw, 8px); border-bottom: 1px solid var(--border); text-align: right; }
+.forest-table th:first-child { text-align: left; overflow-wrap: anywhere; }
 .forest-table tfoot { color: #a9e3cb; font-weight: 700; }

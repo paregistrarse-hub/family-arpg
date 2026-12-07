@@ -35,7 +35,7 @@ Puedes usar el **teclado en pantalla** para escribir los nombres con mando. El s
 
 ### Bosque encantado
 
-La aventura Alpha se juega en pantalla compartida con uno a tres participantes. Superad la Entrada al bosque, el Sendero de las criaturas y la Emboscada del bosque para llegar al nido de la Araña gigante y al claro del Guardián. El indicador de objetivo muestra el encuentro y la oleada. Las marcas del Guardián anticipan el pisotón, el barrido de espinas y las raíces emergentes. A media vida acorta los avisos y cubre más terreno.
+La aventura Alpha se juega en pantalla compartida con uno a tres participantes. Superad la Entrada al bosque, el Sendero de las criaturas y la Emboscada del bosque para llegar al nido de la Araña gigante y al claro del Guardián. El indicador de objetivo muestra el encuentro y la oleada. Las marcas del Guardián anticipan el pisotón, el barrido de espinas y las raíces emergentes. A media vida acorta los avisos y cubre más terreno. Si esquiváis los ataques durante una breve pausa, los personajes en pie empiezan a recuperar vida.
 
 Al limpiar la última oleada aparece **Siguiente encuentro**. El equipo recupera vida y maná al avanzar. Si todos caen, **Volver al punto de control** reinicia el encuentro actual y conserva la XP acreditada. **Continuar Bosque encantado** recupera el último equipo que jugó el modo. Podéis volver al menú entre encuentros para equipar las habilidades desbloqueadas y volver a entrar por **Bosque encantado**.
 

@@ -78,7 +78,7 @@ export function forestMessage(phase: Phase, encounterIndex: number): { heading: 
   }
   if (phase === 'victory') return {
     heading: '¡Bosque encantado liberado!',
-    detail: `+${FOREST.victoryXp} XP adicionales por la victoria. Las estadísticas están debajo del campo de juego.`,
+    detail: `+${FOREST.victoryXp} XP adicionales por la victoria.`,
   }
   if (phase === 'defeat') return {
     heading: 'El equipo ha caído',
