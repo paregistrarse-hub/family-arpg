@@ -1,0 +1,182 @@
+{
+  "sources": {
+    "idle": {
+      "name": "wildverse_forest_enemies_animation.png",
+      "sha256": "69f8ed0ec5d388b8cae2061eb15bb3071452b3f9430e6326b5329d9f018c2e6b",
+      "frames": 6
+    },
+    "move": {
+      "name": "animated_wildverse_forest_enemies.png",
+      "sha256": "ab8752a1f9e2cbaa9326a885b2b889ea448f8deaef1bb2e8ffb3c54ca8300c23",
+      "frames": 6
+    },
+    "attack": {
+      "name": "animated_forest_enemies_attack.png",
+      "sha256": "09445f01a05de5b978aca95dfe5ef8b4b69dddeb2cfa4959ed27b2d4b0558d7d",
+      "frames": 6
+    },
+    "death": {
+      "name": "forest_enemies_defeat_animation.png",
+      "sha256": "fe47461dbe1ae55e6d9f567f63751f83ecc6ac5f03b19429aef050ea56fbbcba",
+      "frames": 6
+    }
+  },
+  "replacements": [
+    {
+      "enemy": "ent",
+      "pose": "death",
+      "frame": 0,
+      "source": "normalized idle frame 0",
+      "reason": "touching silhouettes in source"
+    },
+    {
+      "enemy": "spider",
+      "pose": "death",
+      "frame": 0,
+      "source": "normalized idle frame 0",
+      "reason": "touching silhouettes in source"
+    }
+  ],
+  "textures": [
+    {
+      "file": "wolf.png",
+      "width": 768,
+      "height": 512,
+      "frames": 24,
+      "rgba_bytes": 1572864,
+      "unique_per_clip": {
+        "idle": 6,
+        "move": 6,
+        "attack": 6,
+        "death": 6
+      }
+    },
+    {
+      "file": "plant.png",
+      "width": 768,
+      "height": 512,
+      "frames": 24,
+      "rgba_bytes": 1572864,
+      "unique_per_clip": {
+        "idle": 6,
+        "move": 6,
+        "attack": 6,
+        "death": 6
+      }
+    },
+    {
+      "file": "shaman.png",
+      "width": 768,
+      "height": 512,
+      "frames": 24,
+      "rgba_bytes": 1572864,
+      "unique_per_clip": {
+        "idle": 6,
+        "move": 6,
+        "attack": 6,
+        "death": 6
+      }
+    },
+    {
+      "file": "ent.png",
+      "width": 960,
+      "height": 640,
+      "frames": 24,
+      "rgba_bytes": 2457600,
+      "unique_per_clip": {
+        "idle": 6,
+        "move": 6,
+        "attack": 6,
+        "death": 6
+      }
+    },
+    {
+      "file": "spider.png",
+      "width": 960,
+      "height": 640,
+      "frames": 24,
+      "rgba_bytes": 2457600,
+      "unique_per_clip": {
+        "idle": 6,
+        "move": 6,
+        "attack": 6,
+        "death": 6
+      }
+    },
+    {
+      "file": "guardian.png",
+      "width": 1152,
+      "height": 768,
+      "frames": 24,
+      "rgba_bytes": 3538944,
+      "unique_per_clip": {
+        "idle": 6,
+        "move": 6,
+        "attack": 6,
+        "death": 6
+      }
+    },
+    {
+      "file": "effects/shaman-heal.png",
+      "width": 768,
+      "height": 576,
+      "frames": 12,
+      "rgba_bytes": 1769472
+    },
+    {
+      "file": "effects/shaman-summon.png",
+      "width": 768,
+      "height": 576,
+      "frames": 12,
+      "rgba_bytes": 1769472
+    },
+    {
+      "file": "effects/ent-charge.png",
+      "width": 768,
+      "height": 576,
+      "frames": 12,
+      "rgba_bytes": 1769472
+    },
+    {
+      "file": "effects/spider-web.png",
+      "width": 768,
+      "height": 576,
+      "frames": 12,
+      "rgba_bytes": 1769472
+    },
+    {
+      "file": "effects/spider-impact.png",
+      "width": 768,
+      "height": 576,
+      "frames": 12,
+      "rgba_bytes": 1769472
+    },
+    {
+      "file": "effects/guardian-pulse.png",
+      "width": 768,
+      "height": 576,
+      "frames": 12,
+      "rgba_bytes": 1769472
+    },
+    {
+      "file": "effects/guardian-beam.png",
+      "width": 768,
+      "height": 576,
+      "frames": 12,
+      "rgba_bytes": 1769472
+    },
+    {
+      "file": "effects/guardian-roots.png",
+      "width": 768,
+      "height": 576,
+      "frames": 12,
+      "rgba_bytes": 1769472
+    }
+  ],
+  "warnings": [
+    "Lateral source art; mirror only when appropriate, no genuine north/south art.",
+    "Source attacks include some baked VFX.",
+    "Small detached pixels below 4 pixels removed; spider isolated to main connected component to remove neighboring leaf/crystal debris.",
+    "Native source resolution differs by pose; scale normalized from first usable frame."
+  ]
+}

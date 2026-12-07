@@ -47,6 +47,7 @@ export interface MapEncounter {
   zone: string
   position: Point
   enemies: readonly EnemyId[]
+  legacyEnemies?: readonly EnemyId[]
   boss?: MapBoss
   requires?: readonly string[]
 }
@@ -72,6 +73,7 @@ export interface MapChest {
 
 export interface DungeonMap {
   id: string
+  bestiary?: 'forest'
   name: string
   geometry: MapGeometry
   regions: readonly MapRegion[]

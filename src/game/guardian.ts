@@ -2,6 +2,7 @@ import type Phaser from 'phaser'
 import { GUARDIAN } from '../content/forest.ts'
 import { distance } from '../domain/combat.ts'
 import { guardianAttack, guardianHits, guardianPhase, GUARDIAN_LABELS, type GuardianAttack } from '../domain/guardian.ts'
+import type { EnemyEffects } from '../graphics/enemy-art.ts'
 import { ARENA_COLLISION } from './arena.ts'
 import { Enemy } from './enemy.ts'
 import { Navigation } from './navigation.ts'
@@ -16,7 +17,7 @@ export class Guardian {
   private intent?: { attack: GuardianAttack; ends: number; windup: number; amount: number }
 
   constructor(private scene: Phaser.Scene, private actor: Enemy, private scale: number,
-    private map = ARENA_COLLISION, private recoveryScale = 1) {
+    private map = ARENA_COLLISION, private recoveryScale = 1, private effects?: EnemyEffects) {
     this.navigation = new Navigation(map)
     this.warning = scene.add.graphics().setDepth(2)
   }
@@ -46,6 +47,13 @@ export class Guardian {
       if (time < ends) this.draw(attack, (ends - time) / windup)
       else {
         this.clear()
+        if (attack.kind === 'beam') this.effects?.play('guardian-beam', attack.origin, time, {
+          end: attack.marks[0], radius: attack.radius, duration: 680,
+        })
+        else for (const mark of attack.marks) {
+          this.effects?.play(attack.kind === 'pulse' ? 'guardian-pulse' : 'guardian-roots', mark, time,
+            { radius: attack.radius, duration: 750 })
+        }
         for (const target of [...players, ...allies]) {
           if (!target.alive || !guardianHits(attack, target.position, this.map)) continue
           const dealt = target instanceof Enemy ? target.hit(amount, time) : target.hurt(amount, time)
@@ -74,6 +82,7 @@ export class Guardian {
       this.actor.body.stop()
       const attack = guardianAttack(this.cycle++, phase, this.actor.position, targets.map(player => player.position), this.map)
       const windup = GUARDIAN.windup[index]!
+      this.actor.anticipate(targets[0]!.position, time)
       this.intent = { attack, ends: time + windup, windup, amount: attack.damage * this.scale * (phase === 2 ? 1.18 : 1) }
       this.draw(attack, 1)
     }

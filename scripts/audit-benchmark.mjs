@@ -92,10 +92,14 @@ try {
         input: { keyboard: false, mouse: false, touch: false },
       })
       const counts = () => {
-        const entries = Object.entries(game.textures.list).filter(([id]) => id.startsWith('map-'))
+        const textures = Object.entries(game.textures.list)
+        const terrain = textures.filter(([id]) => id.startsWith('map-'))
+        const enemies = textures.filter(([id]) => id.startsWith('forest-enemy-'))
+        const rgbaMiB = entries => Number((entries.flatMap(([, t]) => t.source)
+          .reduce((sum, source) => sum + source.width * source.height * 4, 0) / 2 ** 20).toFixed(2))
         return {
-          mapTextures: entries.length, mapMiB: Number((entries.flatMap(([, t]) => t.source)
-            .reduce((sum, source) => sum + source.width * source.height * 4, 0) / 2 ** 20).toFixed(2)),
+          mapTextures: terrain.length, mapMiB: rgbaMiB(terrain),
+          enemyTextures: enemies.length, enemyMiB: rgbaMiB(enemies),
           display: scene.children.list.length, colliders: scene.physics.world.colliders.getActive().length,
           jsonEntries: game.cache.json.getKeys().length,
         }

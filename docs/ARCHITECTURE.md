@@ -99,3 +99,11 @@ El gestor calcula las texturas activas a partir del equipo. Las variantes compue
 - `SaveSession` lee la revisión activa y la copia anterior a la importación en una transacción de lectura. Solo consulta `previous` si la revisión activa falla la validación. Las revisiones futuras desactivan la escritura antes de leer copias de recuperación.
 
 Los perfiles de rendimiento, el alcance automatizado y los riesgos pendientes figuran en la [auditoría de v0.4.3](TECHNICAL_AUDIT_043.md).
+
+## Implementación en v0.4.4
+
+- El mapa del Bosque selecciona perfiles de enemigo. `EnemyAI` usa las mismas rutinas de aviso, resolución, navegación y colisión con parámetros de proyectil, curación, invocación o embestida. Los IDs y tipos históricos se conservan en las rutas de arena y en las patrullas recuperadas.
+- `EnemyResources` normaliza el manifiesto del Bosque, descarga por escena y reutiliza hojas, sin conservar el JSON crudo. `EnemyView` toma posición y tiempo del combate. `EnemyEffects` reutiliza imágenes y recibe eventos resueltos de la IA y el jefe. La presentación puede fallar sin cambiar física ni daño.
+- `Dungeon` conserva la apariencia de un derrotado durante su animación breve y retira su colisionador al cerrar la patrulla. Prepara el arte de jefes en la zona anterior. El laboratorio inspecciona el mismo arte con una sesión de solo visualización.
+
+Consulta el [contrato, pruebas y métricas del bestiario](BESTIARY_044.md).

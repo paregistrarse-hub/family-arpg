@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#0c1219" />
-    <title>Wildverse v0.4.3 · Exploración y mazmorras</title>
+    <title>Wildverse v0.4.4 · Bestiario del Bosque encantado</title>
   </head>
   <body>
     <main id="app">
@@ -164,6 +164,19 @@
           <div class="toolbar">
             <button type="button" id="graphics-overlay" aria-pressed="false">Hitbox, anclajes y límites</button>
             <button type="button" id="graphics-play">Reproducir animación</button>
+          </div>
+        </details>
+        <details class="practice-editor">
+          <summary>Bestiario gráfico del Bosque</summary>
+          <div class="creator-fields">
+            <label class="field">Enemigo<select id="enemy-graphics-species"></select></label>
+            <label class="field">Animación del enemigo<select id="enemy-graphics-pose"></select></label>
+            <label class="field">Orientación del enemigo<select id="enemy-graphics-direction"></select></label>
+            <label class="field">Efecto del enemigo<select id="enemy-graphics-effect"></select></label>
+          </div>
+          <div class="toolbar">
+            <button type="button" id="enemy-graphics-overlay" aria-pressed="false">Cuerpo de colisión</button>
+            <button type="button" id="enemy-graphics-play">Reproducir enemigo</button>
           </div>
         </details>
         <details class="practice-editor">

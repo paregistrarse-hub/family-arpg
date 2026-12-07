@@ -32,13 +32,14 @@ export class ArenaRuntime {
   private stressSamples = new Map<number, Partial<Record<GraphicsMode, string>>>()
   private graphicsLab = setupGraphicsLab(options => {
     if (!this.laboratory) return
-    this.laboratory.preview = options
+    this.laboratory.preview = 'enemy' in options ? undefined : options
+    this.laboratory.enemyPreview = 'enemy' in options ? options : undefined
     this.laboratory.graphics = this.graphicsLab.mode()
     this.resetSample()
     this.comparison.hidden = true
     find('#arena-screen').dataset.graphicsPreview = 'true'
     find('#arena-title').textContent = 'Vista previa gráfica'
-    find('#graphics-preview-legend').hidden = !options.overlay
+    find('#graphics-preview-legend').hidden = 'enemy' in options || !options.overlay
     find('#arena-message').hidden = true
     find('#play-again').hidden = true
     this.arena?.restartRound()
@@ -64,6 +65,7 @@ export class ArenaRuntime {
       if (!this.laboratory) return
       const count = STRESS_ENEMY_COUNTS.find(count => enemy.value === `stress-${count}`)
       this.laboratory.preview = undefined
+      this.laboratory.enemyPreview = undefined
       this.laboratory.graphics = this.graphicsLab.mode()
       this.laboratory.stressEnemies = count
       this.hideGraphicsPreview()
@@ -86,7 +88,7 @@ export class ArenaRuntime {
     for (const selector of ['#restart', '#play-again']) {
       find(selector).addEventListener('click', () => {
         this.resetSample()
-        if (!this.laboratory?.preview) this.showLoading()
+        if (!this.laboratory?.preview && !this.laboratory?.enemyPreview) this.showLoading()
         this.arena?.restartRound()
         this.focus()
       })
@@ -266,7 +268,7 @@ export class ArenaRuntime {
 
   private showComparison(): void {
     const count = this.laboratory?.stressEnemies
-    const samples = count && !this.laboratory?.preview ? this.stressSamples.get(count) : undefined
+    const samples = count && !this.laboratory?.preview && !this.laboratory?.enemyPreview ? this.stressSamples.get(count) : undefined
     this.comparison.hidden = !samples
     if (!samples) return
     this.comparison.textContent = `Estrés con ${count} enemigos · Provisionales: ${samples.provisional ?? 'sin muestra'} · Definitivos solicitados: ${samples.final ?? 'sin muestra'}`

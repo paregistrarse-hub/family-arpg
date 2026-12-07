@@ -90,8 +90,9 @@ export function dungeonWalls(map: DungeonMap): readonly Rectangle[] {
   return walls
 }
 
-export function packArchetypes(pack: MapEncounter, count: number) {
-  const types = [...pack.enemies, ...pack.enemies.slice(0, count - 1)]
+export function packArchetypes(pack: MapEncounter, count: number, legacy = false) {
+  const entries = legacy ? pack.legacyEnemies ?? pack.enemies : pack.enemies
+  const types = [...entries, ...entries.slice(0, count - 1)]
   if (pack.boss) types.unshift(pack.boss.archetype)
   return types
 }
@@ -197,12 +198,17 @@ export function parseDungeon(value: unknown, count: number): DungeonSave | undef
     const definition = packs.get(entry.id)
     if (!definition || definition.index > unlocked || definition.pack.requires?.some(id => !cleared.includes(id)) ||
         !Array.isArray(entry.enemies)) return
-    const types = packArchetypes(definition.pack, count)
-    if (entry.enemies.length !== types.length) return
+    const stored = entry.enemies
+    const match = [false, true].map(legacy => packArchetypes(definition.pack, count, legacy))
+      .find(types => stored.length === types.length && types.every((id, index) => {
+        const enemy: unknown = stored[index]
+        return isRecord(enemy) && enemy.archetype === id
+      }))
+    if (!match) return
     const enemies: RoundState['enemies'] = []
-    for (const [index, enemy] of entry.enemies.entries()) {
-      if (!position(enemy, ENEMY_RADIUS, collision) || !numeric(enemy.life, ENEMY_LIFE) || enemy.archetype !== types[index]) return
-      enemies.push({ x: enemy.x, y: enemy.y, life: enemy.life, archetype: types[index] })
+    for (const [index, enemy] of stored.entries()) {
+      if (!position(enemy, ENEMY_RADIUS, collision) || !numeric(enemy.life, ENEMY_LIFE)) return
+      enemies.push({ x: enemy.x, y: enemy.y, life: enemy.life, archetype: match[index] })
     }
     if (enemies.every(enemy => enemy.life === 0)) return
     resultActive.push({ id: entry.id, enemies })

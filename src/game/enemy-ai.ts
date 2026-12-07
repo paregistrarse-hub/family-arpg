@@ -1,7 +1,8 @@
 import type Phaser from 'phaser'
 import { COMBAT, ENEMY_TUNING } from '../content/combat.ts'
 import { distance, traceFraction } from '../domain/combat.ts'
-import { ARENA_COLLISION, ENEMY_RADIUS, clearPath, clipPath, type Point } from './arena.ts'
+import { ARENA_COLLISION, ENEMY_RADIUS, PLAYER_RADIUS, clearPath, clipPath, type Point } from './arena.ts'
+import type { EnemyEffects } from '../graphics/enemy-art.ts'
 import { Enemy, nearest } from './enemy.ts'
 import { Navigation } from './navigation.ts'
 import type { Player } from './player.ts'
@@ -9,33 +10,51 @@ import { floatDamage } from './skills.ts'
 
 type Target = Player | Enemy
 interface Intent {
-  kind: 'strike' | 'beam' | 'area' | 'charge' | 'heal' | 'summon' | 'explode'
+  kind: 'strike' | 'beam' | 'projectile' | 'area' | 'charge' | 'heal' | 'summon' | 'explode'
   position: Point
   target?: Enemy
   ends: number
 }
 interface State {
   ready: number
+  summonReady?: number
+  chargeReady?: number
   intent?: Intent
   dash?: { goal: Point; previous: Point; until: number; hit: Set<Target> }
+}
+
+interface Projectile {
+  enemy: Enemy
+  image: Phaser.GameObjects.Arc
+  position: Point
+  direction: Point
+  remaining: number
+  speed: number
 }
 
 export class EnemyAI {
   private states = new WeakMap<Enemy, State>()
   private temporary: Enemy[] = []
+  private owners = new WeakMap<Enemy, Enemy>()
+  private projectiles: Projectile[] = []
   private navigation: Navigation
   private healingNavigation: Navigation
   private warning: Phaser.GameObjects.Graphics
 
   constructor(private scene: Phaser.Scene, private spawn: (near: Point, ally: boolean) => Enemy | undefined,
     private scale: number | ((enemy: Enemy) => number), private report: (message: string) => void,
-    private map = ARENA_COLLISION) {
+    private map = ARENA_COLLISION, private effects?: EnemyEffects) {
     this.navigation = new Navigation(map)
     this.healingNavigation = new Navigation(map)
     this.warning = this.scene.add.graphics().setDepth(2)
   }
 
   get reinforcements(): readonly Enemy[] { return this.temporary }
+
+  clearProjectiles(): void {
+    for (const projectile of this.projectiles) projectile.image.destroy()
+    this.projectiles.length = 0
+  }
 
   update(enemies: readonly Enemy[], players: readonly Player[], allies: readonly Enemy[], time: number, delta: number): void {
     this.warning.clear()
@@ -45,6 +64,7 @@ export class EnemyAI {
       return false
     })
     const targets = [...players, ...allies].filter(actor => actor.alive)
+    if (this.projectiles.length) this.projectiles = this.projectiles.filter(projectile => this.moveProjectile(projectile, targets, time, delta))
     if (!enemies.some(enemy => enemy.alive) && !this.temporary.length) return
     this.navigation.update(targets.map(actor => actor.position))
     const wounded = enemies.filter(enemy => enemy.alive && enemy.life < enemy.maxLife * 0.8)
@@ -79,12 +99,21 @@ export class EnemyAI {
         if (support && inRange(support, enemy.definition.range)) state.intent = {
           kind: 'heal', position: { ...support.position }, target: support, ends,
         }
-        else if (!support && target && inRange(target, enemy.definition.range)) {
-          const kind = ({
-            shooter: 'beam', tank: 'area', charger: 'charge', explosive: 'explode',
-            caller: this.temporary.length < COMBAT.enemySummon.limit ? 'summon' : 'beam',
-          } as const)[enemy.archetype as 'shooter' | 'tank' | 'charger' | 'explosive' | 'caller'] ?? 'strike'
-          if (enemy.archetype !== 'healer' || inRange(target, ENEMY_TUNING.supportReach)) {
+        else if (target) {
+          const summon = enemy.profile?.summon
+          const charge = enemy.profile?.charge
+          if (summon && time >= (state.summonReady ?? 0) && inRange(target, summon.range) && this.canSummon(enemy)) {
+            state.intent = { kind: 'summon', position: this.summonPoint(enemy), ends }
+          } else if (charge && time >= (state.chargeReady ?? 0) && inRange(target, charge.range) &&
+              distance(enemy.position, target.position) > enemy.definition.range * 0.8) {
+            const goal = clipPath(enemy.position, target.position, ENEMY_RADIUS, this.map)
+            if (distance(enemy.position, goal) >= 20) state.intent = { kind: 'charge', position: goal, ends }
+          }
+          if (!state.intent && !support && inRange(target, enemy.archetype === 'healer' ? ENEMY_TUNING.supportReach : enemy.definition.range)) {
+            const kind = ({
+              shooter: enemy.profile?.projectileSpeed ? 'projectile' : 'beam', tank: 'area', charger: 'charge', explosive: 'explode',
+              caller: this.canSummon(enemy) ? 'summon' : 'beam',
+            } as const)[enemy.archetype as 'shooter' | 'tank' | 'charger' | 'explosive' | 'caller'] ?? 'strike'
             const position = kind === 'charge' ? clipPath(enemy.position, target.position, ENEMY_RADIUS, this.map) : { ...target.position }
             state.intent = { kind, position, ends }
           }
@@ -92,6 +121,9 @@ export class EnemyAI {
       }
       if (state.intent) {
         enemy.body.stop()
+        const swing = enemy.profile?.visual === 'wolf' || enemy.profile?.visual === 'ent'
+        enemy.anticipate(state.intent.position, time,
+          swing && (state.intent.kind === 'strike' || state.intent.kind === 'area') ? enemy.definition.windup * 2 : undefined)
         this.warn(enemy, state.intent)
       } else if (support && !inRange(support, enemy.definition.range * 0.8)) {
         this.healingNavigation.update([support.position])
@@ -101,17 +133,20 @@ export class EnemyAI {
           (target && inRange(target, enemy.archetype === 'healer' ? ENEMY_TUNING.supportReach : enemy.definition.range * 0.78))) enemy.body.stop()
       else enemy.chase(targets, this.navigation, delta)
     }
-    for (const enemy of this.temporary) enemy.render(time)
+    for (const enemy of this.temporary) enemy.render(time, delta)
   }
 
   private warn(enemy: Enemy, intent: Intent): void {
     const origin = enemy.position
     const color = intent.kind === 'heal' ? 0x7dff99 : 0xff795b
     const g = this.warning
-    if (intent.kind === 'beam' || intent.kind === 'charge' || intent.kind === 'heal') {
+    if (intent.kind === 'beam' || intent.kind === 'projectile' || intent.kind === 'charge' || intent.kind === 'heal') {
       g.lineStyle(intent.kind === 'charge' ? 17 : 10, color, 0.26)
         .lineBetween(origin.x, origin.y, intent.position.x, intent.position.y)
       g.lineStyle(2, color, 0.95).lineBetween(origin.x, origin.y, intent.position.x, intent.position.y)
+    } else if (intent.kind === 'summon' && enemy.profile?.summon) {
+      g.fillStyle(0xc69cff, 0.25).fillCircle(intent.position.x, intent.position.y, 26)
+      g.lineStyle(2, 0xc69cff, 0.95).strokeCircle(intent.position.x, intent.position.y, 26)
     } else {
       const radius = intent.kind === 'strike' && enemy.archetype === 'healer' ? ENEMY_TUNING.supportReach : enemy.definition!.range
       g.fillStyle(color, 0.19).fillCircle(origin.x, origin.y, radius)
@@ -125,22 +160,42 @@ export class EnemyAI {
       const target = intent.target
       if (target?.alive && distance(origin, target.position) <= enemy.definition!.range && clearPath(origin, target.position, 0, this.map)) {
         target.life = Math.min(target.maxLife, target.life + ENEMY_TUNING.heal * this.damageScale(enemy))
+        if (enemy.profile?.visual === 'shaman') this.effects?.play('shaman-heal', target.position, time, { duration: 720 })
         this.report('Sanador: curación enemiga')
       }
       return
     }
     if (intent.kind === 'summon') {
-      if (this.temporary.length >= COMBAT.enemySummon.limit) return
-      const summon = this.spawn({ x: origin.x + 28, y: origin.y + 14 }, false)
+      if (!this.canSummon(enemy)) return
+      const summon = this.spawn(enemy.profile?.summon ? intent.position : this.summonPoint(enemy), false)
       if (summon) {
         summon.expiresAt = time + COMBAT.enemySummon.duration
         this.temporary.push(summon)
+        this.owners.set(summon, enemy)
+        if (enemy.profile?.summon) {
+          state.summonReady = time + enemy.profile.summon.interval
+          this.effects?.play('shaman-summon', summon.position, time, { duration: 890 })
+        }
         this.report('Invocador enemigo: refuerzo temporal')
       }
       return
     }
     if (intent.kind === 'charge') {
       state.dash = { goal: intent.position, previous: { ...origin }, until: time + 650, hit: new Set() }
+      if (enemy.profile?.charge) {
+        state.chargeReady = time + enemy.profile.charge.interval
+        this.effects?.play('ent-charge', origin, time, { end: intent.position, duration: 620 })
+      }
+      return
+    }
+    if (intent.kind === 'projectile') {
+      const distanceToMark = distance(origin, intent.position)
+      if (distanceToMark > 0) {
+        const direction = { x: (intent.position.x - origin.x) / distanceToMark, y: (intent.position.y - origin.y) / distanceToMark }
+        const image = this.scene.add.circle(origin.x, origin.y, 6, 0xacf270).setStrokeStyle(2, 0x243b27).setDepth(5)
+        this.projectiles.push({ enemy, image, position: { ...origin }, direction,
+          remaining: distanceToMark, speed: enemy.profile!.projectileSpeed! })
+      }
       return
     }
     const beam = intent.kind === 'beam'
@@ -158,7 +213,8 @@ export class EnemyAI {
     for (const target of targets) {
       if (!dash.hit.has(target) && traceFraction(dash.previous, enemy.position, target.position, ENEMY_TUNING.chargeWidth) !== undefined) {
         dash.hit.add(target)
-        this.damage(enemy, target, time)
+        const dealt = this.damage(enemy, target, time)
+        if (dealt && enemy.profile?.visual === 'spider') this.effects?.play('spider-impact', target.position, time, { duration: 620 })
       }
     }
     if (time >= dash.until || distance(enemy.position, dash.goal) < 3) {
@@ -170,15 +226,52 @@ export class EnemyAI {
     }
   }
 
+  private summonPoint(enemy: Enemy): Point {
+    return { x: enemy.position.x + 28, y: enemy.position.y + 14 }
+  }
+
+  private canSummon(enemy: Enemy): boolean {
+    const config = enemy.profile?.summon
+    return config ? this.temporary.filter(actor => actor.alive && this.owners.get(actor) === enemy).length < config.limit :
+      this.temporary.length < COMBAT.enemySummon.limit
+  }
+
+  private moveProjectile(projectile: Projectile, targets: readonly Target[], time: number, delta: number): boolean {
+    const { enemy, image, position, direction } = projectile
+    const step = Math.min(projectile.remaining, projectile.speed * delta / 1000)
+    const goal = { x: position.x + direction.x * step, y: position.y + direction.y * step }
+    const end = clipPath(position, goal, 4, this.map)
+    let impact: Target | undefined
+    let first = Infinity
+    for (const target of targets) {
+      if (!target.alive) continue
+      const fraction = traceFraction(position, end, target.position, (target instanceof Enemy ? ENEMY_RADIUS : PLAYER_RADIUS) + 4)
+      if (fraction !== undefined && fraction < first && clearPath(position, target.position, 0, this.map)) {
+        first = fraction
+        impact = target
+      }
+    }
+    if (impact) this.damage(enemy, impact, time, position)
+    projectile.remaining -= step
+    if (impact || end !== goal || projectile.remaining <= 0) {
+      image.destroy()
+      return false
+    }
+    projectile.position = end
+    image.setPosition(end.x, end.y)
+    return true
+  }
+
   private damageScale(enemy: Enemy): number {
     return typeof this.scale === 'number' ? this.scale : this.scale(enemy)
   }
 
-  private damage(enemy: Enemy, target: Target, time: number): void {
-    if (!target.alive || !clearPath(enemy.position, target.position, 0, this.map)) return
+  private damage(enemy: Enemy, target: Target, time: number, origin = enemy.position): number {
+    if (!target.alive || !clearPath(origin, target.position, 0, this.map)) return 0
     const amount = enemy.definition!.damage * this.damageScale(enemy)
     const dealt = target instanceof Enemy ? target.hit(amount, time) : target.hurt(amount, time)
     floatDamage(this.scene, target.position, dealt, false, true)
     if (dealt > 0) this.report(`${enemy.definition!.name}: ${dealt.toFixed(1)} daño recibido${!(target instanceof Enemy) && target.species === 'panda' ? ' · Fortaleza' : ''}`)
+    return dealt
   }
 }
