@@ -25,6 +25,9 @@ test('las paredes bloquean el paso y los ataques en línea recta', () => {
   assert.equal(clearPath({ x: 75, y: 75 }, { x: 75, y: 195 }, ENEMY_RADIUS), true)
   assert.equal(clearPath({ x: 114, y: 75 }, { x: 114, y: 195 }), true)
   assert.equal(clearPath({ x: 114, y: 75 }, { x: 114, y: 195 }, ENEMY_RADIUS), false)
+  assert.equal(clearPath({ x: 75, y: 120 }, { x: 300, y: 120 }), false)
+  assert.equal(clearPath({ x: 75, y: 119 }, { x: 300, y: 119 }), true)
+  assert.equal(clearPath({ x: 75, y: 75 }, { x: 120, y: 120 }), false)
 })
 
 test('un salto puede salir del borde de una pared e impide atravesarla', () => {
@@ -64,6 +67,22 @@ test('la navegación encuentra un camino alrededor de una barrera', () => {
   assert.equal(clearPath(position, target, ENEMY_RADIUS), true)
   navigation.update([])
   assert.equal(navigation.waypoint(position), undefined)
+})
+
+test('la navegación amplía el campo al consultar actores más lejanos y descarta rutas al cambiar de objetivo', () => {
+  const nav = new Navigation({ width: 210, height: 90, cellSize: 30, obstacles: [] })
+  const target = { x: 15, y: 45 }
+  const near = { x: 45, y: 45 }
+  const far = { x: 195, y: 45 }
+  const farStep = { x: 165, y: 45 }
+  nav.update([target])
+  assert.deepEqual(nav.waypoint(near), target)
+  nav.update([target])
+  assert.deepEqual(nav.waypoint(far), farStep)
+  assert.deepEqual(nav.waypoint(near), target)
+  nav.update([far])
+  assert.deepEqual(nav.waypoint(near), { x: 75, y: 45 })
+  assert.equal(nav.waypoint(far), undefined)
 })
 
 test('las cargas de diagnóstico tienen apariciones válidas y reproducibles para uno a tres jugadores', () => {

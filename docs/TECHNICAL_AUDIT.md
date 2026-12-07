@@ -1,5 +1,7 @@
 # Auditoría técnica de Wildverse v0.4
 
+La [auditoría de v0.4.3](TECHNICAL_AUDIT_043.md) continúa esta revisión antes del inventario y los nuevos recursos gráficos.
+
 6 de diciembre de 2026
 
 La revisión de referencia es `0882e706af786ae7d9360b27e09bcb17ea7f1eab` en `codex/wildverse-v0.4`, con base `main` en `7f7161b`. Se revisaron las capas y el historial acumulado de v0.1 a v0.4, las instrucciones del repositorio, README, changelog, arquitectura, diseño, balance, roadmap, catálogo y publicación. [PR #4](https://github.com/paregistrarse-hub/family-arpg/pull/4)

@@ -51,7 +51,8 @@ function grass(ctx: CanvasRenderingContext2D, x: number, y: number, palette: Map
   }
 }
 
-function drawChunk(scene: Phaser.Scene, map: DungeonMap, startX: number, startY: number): void {
+function drawChunk(scene: Phaser.Scene, map: DungeonMap, startX: number, startY: number):
+  { key: string; image: Phaser.GameObjects.Image } | undefined {
   const { columns, rows, tileSize } = map.geometry
   const side = Math.min(60, Math.floor(tileSize / 2))
   const scale = tileSize / side
@@ -59,9 +60,12 @@ function drawChunk(scene: Phaser.Scene, map: DungeonMap, startX: number, startY:
   const height = Math.min(CHUNK, rows - startY) * side
   const key = `map-${map.id}-${startX}-${startY}`
   if (!scene.textures.exists(key)) {
-    const texture = scene.textures.createCanvas(key, width, height)
-    if (!texture) return
-    const ctx = texture.getContext()
+    const canvas = Phaser.Display.Canvas.CanvasPool.create2D(scene, width, height)
+    const ctx = canvas.getContext('2d')
+    if (!ctx) {
+      Phaser.Display.Canvas.CanvasPool.remove(canvas)
+      return
+    }
     ctx.imageSmoothingEnabled = false
     ctx.translate(-startX * side, -startY * side)
     ctx.fillStyle = '#13232b'
@@ -114,11 +118,18 @@ function drawChunk(scene: Phaser.Scene, map: DungeonMap, startX: number, startY:
         }
       }
     }
+    // The terrain is immutable. Register the finished canvas to upload it once, without a pixel readback.
+    const texture = scene.textures.create(key, canvas)
+    if (!texture) {
+      Phaser.Display.Canvas.CanvasPool.remove(canvas)
+      return
+    }
+    texture.add('__BASE', 0, 0, 0, width, height)
     texture.setFilter(Phaser.Textures.FilterMode.NEAREST)
-    texture.refresh()
   }
-  scene.add.image(startX * tileSize, startY * tileSize, key).setOrigin(0)
+  const image = scene.add.image(startX * tileSize, startY * tileSize, key).setOrigin(0)
     .setDisplaySize(width * scale, height * scale).setDepth(-4)
+  return { key, image }
 }
 
 function sign(scene: Phaser.Scene, zone: MapZone): void {
@@ -164,12 +175,81 @@ function landmarkArt(scene: Phaser.Scene, { kind, position, color }: MapLandmark
   }
 }
 
-export function paintDungeon(scene: Phaser.Scene, map: DungeonMap): void {
-  for (let row = 0; row < map.geometry.rows; row += CHUNK) {
-    for (let col = 0; col < map.geometry.columns; col += CHUNK) drawChunk(scene, map, col, row)
+export class DungeonTerrain {
+  private views = new Map<number, NonNullable<ReturnType<typeof drawChunk>>>()
+  private pending: number[] = []
+  private lastView?: string
+  private readonly columns: number
+  private readonly rows: number
+  private readonly size: number
+
+  constructor(private scene: Phaser.Scene, private map: DungeonMap) {
+    this.columns = Math.ceil(map.geometry.columns / CHUNK)
+    this.rows = Math.ceil(map.geometry.rows / CHUNK)
+    this.size = map.geometry.tileSize * CHUNK
+    for (const landmark of map.landmarks) landmarkArt(scene, landmark)
+    for (const zone of map.zones) sign(scene, zone)
+    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, this.release)
+    scene.events.once(Phaser.Scenes.Events.DESTROY, this.release)
   }
-  for (const landmark of map.landmarks) landmarkArt(scene, landmark)
-  for (const zone of map.zones) sign(scene, zone)
+
+  update(camera: Phaser.Cameras.Scene2D.Camera): void {
+    const halfWidth = camera.width / (2 * camera.zoom)
+    const halfHeight = camera.height / (2 * camera.zoom)
+    const x = camera.scrollX + camera.width / 2
+    const y = camera.scrollY + camera.height / 2
+    const left = this.column(x - halfWidth)
+    const right = this.column(x + halfWidth)
+    const top = this.row(y - halfHeight)
+    const bottom = this.row(y + halfHeight)
+    const view = `${left}/${right}/${top}/${bottom}`
+
+    if (view !== this.lastView) {
+      this.lastView = view
+      this.pending = []
+      const keep = new Set<number>()
+      for (let row = Math.max(0, top - 1); row <= Math.min(this.rows - 1, bottom + 1); row++) {
+        for (let col = Math.max(0, left - 1); col <= Math.min(this.columns - 1, right + 1); col++) {
+          const index = row * this.columns + col
+          keep.add(index)
+          if (row >= top && row <= bottom && col >= left && col <= right) this.load(index)
+          else if (!this.views.has(index)) this.pending.push(index)
+        }
+      }
+      for (const [index, chunk] of this.views) if (!keep.has(index)) this.unload(index, chunk)
+    }
+
+    // Fill one neighboring chunk per update so scrolling usually meets a prepared texture.
+    const next = this.pending.shift()
+    if (next !== undefined) this.load(next)
+  }
+
+  private column(x: number): number {
+    return Math.max(0, Math.min(this.columns - 1, Math.floor(x / this.size)))
+  }
+
+  private row(y: number): number {
+    return Math.max(0, Math.min(this.rows - 1, Math.floor(y / this.size)))
+  }
+
+  private load(index: number): void {
+    if (this.views.has(index)) return
+    const chunk = drawChunk(this.scene, this.map, index % this.columns * CHUNK, Math.floor(index / this.columns) * CHUNK)
+    if (chunk) this.views.set(index, chunk)
+  }
+
+  private unload(index: number, chunk: NonNullable<ReturnType<typeof drawChunk>>): void {
+    chunk.image.destroy()
+    if (this.scene.textures.exists(chunk.key)) this.scene.textures.remove(chunk.key)
+    this.views.delete(index)
+  }
+
+  private release = (): void => {
+    this.scene.events.off(Phaser.Scenes.Events.SHUTDOWN, this.release)
+    this.scene.events.off(Phaser.Scenes.Events.DESTROY, this.release)
+    for (const [index, chunk] of this.views) this.unload(index, chunk)
+    this.pending.length = 0
+  }
 }
 
 export function gateArt(scene: Phaser.Scene, gate: Rectangle): Phaser.GameObjects.Graphics {

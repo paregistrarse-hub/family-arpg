@@ -70,8 +70,8 @@ export class EnemyAI {
       }
 
       const support = enemy.archetype === 'healer' ? nearest(enemy.position, wounded.filter(ally => ally !== enemy)) : undefined
-      const decoys = allies.filter(ally => ally.alive && distance(ally.position, enemy.position) <= COMBAT.ally.notice)
-      const target = nearest(enemy.position, decoys, true, this.map) ?? nearest(enemy.position, targets, true, this.map)
+      const target = nearest(enemy.position, allies, true, this.map, COMBAT.ally.notice) ??
+        nearest(enemy.position, targets, true, this.map)
       const inRange = (actor: Target, radius: number) => distance(enemy.position, actor.position) <= radius &&
         clearPath(enemy.position, actor.position, 0, this.map)
       if (time >= state.ready) {

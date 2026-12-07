@@ -84,6 +84,7 @@ export class ArenaScene extends Phaser.Scene {
   private ordinaryEnemies: Enemy[] = []
   private forest?: ForestState
   private dungeon?: Dungeon
+  private dungeonXpTotal = 0
   private nextDungeon?: DungeonSave
   private boss?: Enemy
   private guardian?: Guardian
@@ -129,6 +130,7 @@ export class ArenaScene extends Phaser.Scene {
     const config = this.options.dungeon
     const dungeon = config && new Dungeon(this, config.map, this.nextDungeon ?? config.state)
     this.dungeon = dungeon
+    this.dungeonXpTotal = dungeon ? dungeonXp(dungeon.map, dungeon.state) : 0
     this.nextDungeon = undefined
     const collision = dungeon?.collision ?? ARENA_COLLISION
     this.physics.world.setBounds(0, 0, collision.width, collision.height)
@@ -254,7 +256,6 @@ export class ArenaScene extends Phaser.Scene {
     this.elapsed += delta
     if (this.forest) this.forest.elapsed += delta
     const dungeon = this.dungeon
-    const previousXp = dungeon ? dungeonXp(dungeon.map, dungeon.state) : 0
     let dungeonChanged = false
     if (dungeon) {
       dungeon.state.elapsed += delta
@@ -262,6 +263,8 @@ export class ArenaScene extends Phaser.Scene {
       if (dungeonChanged) this.refreshDungeonEnemies(dungeon)
       dungeon.camera(this.players, delta)
     }
+    const reinforcements = this.enemyAI?.reinforcements
+    const opponents = reinforcements?.length ? [...this.enemies, ...reinforcements] : this.enemies
     for (const [index, player] of this.players.entries()) {
       const command = commands[index]
       player.move(command ?? { x: 0, y: 0, basic: false, special: false, interact: false }, delta, this.elapsed)
@@ -270,7 +273,7 @@ export class ArenaScene extends Phaser.Scene {
       }
       if (!command || (command.interact && this.modern)) continue
       const strike = (kind: 'basic' | 'special') => this.skills
-        ? this.skills.attack(player, [...this.enemies, ...this.enemyAI!.reinforcements], kind, this.elapsed)
+        ? this.skills.attack(player, opponents, kind, this.elapsed)
         : attack(this, player, this.enemies, kind, this.elapsed)
       if (command.special && strike('special')) continue
       if (command.basic) strike('basic')
@@ -284,7 +287,7 @@ export class ArenaScene extends Phaser.Scene {
       for (const [index, velocity] of limitSeparation(positions, velocities, seconds).entries()) {
         activePlayers[index]!.body.setVelocity(velocity.x, velocity.y)
       }
-      this.skills.update([...this.enemies, ...this.enemyAI.reinforcements], this.elapsed, delta)
+      this.skills.update(opponents, this.elapsed, delta)
       this.enemyAI.update(this.ordinaryEnemies, activePlayers, this.skills.companions, this.elapsed, delta)
       this.guardian?.update(activePlayers, this.skills.companions, this.elapsed, delta)
       if (dungeon?.afterCombat(activePlayers, this.skills.companions, this.elapsed, delta)) {
@@ -304,7 +307,9 @@ export class ArenaScene extends Phaser.Scene {
     }
 
     if (dungeon && dungeonChanged) {
-      const gained = dungeonXp(dungeon.map, dungeon.state) - previousXp
+      const total = dungeonXp(dungeon.map, dungeon.state)
+      const gained = total - this.dungeonXpTotal
+      this.dungeonXpTotal = total
       if (gained > 0) this.awardExperience(gained)
       this.nextSave = this.elapsed
       this.nextView = this.elapsed

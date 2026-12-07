@@ -15,8 +15,8 @@ Al cruzar una piedra de control nueva, el equipo se recupera. Al caer todos, el 
 | Capa | Datos y uso |
 | --- | --- |
 | Geometría y colisiones | Cuadrícula, rectángulos transitables, obstáculos y puertas. Cada puerta referencia el objetivo de zona que la abre. `map-geometry.ts` agrupa los bloqueos en rectángulos para Arcade. La misma geometría se usa para navegación, visibilidad, disparos, saltos y guardado. |
-| Ambientación | Regiones con paleta y trazados de sendero. La escena dibuja por bloques con textura de píxel entero. Los detalles de fondo se pintan sobre el plano fijo y carecen de efectos en las colisiones. |
-| Patrullas | ID, zona, posición, arquetipos, dependencias de activación y jefe opcional. Se generan los cuerpos cuando un jugador se acerca por una línea visible. La navegación reconstruye su cuadrícula cuando se abre una puerta. |
+| Ambientación | Regiones con paleta y trazados de sendero. La escena mantiene texturas de píxel entero para los bloques de cinco por cinco casillas que cubren la cámara y prepara un bloque vecino por actualización. Libera bloques al alejarse y al cerrar o reiniciar la escena. El terreno visual y las colisiones tienen ciclos independientes. |
+| Patrullas | ID, zona, posición, arquetipos, dependencias de activación y jefe opcional. Se generan los cuerpos cuando un jugador se acerca por una línea visible. La navegación expande el campo bajo demanda y vuelve a preparar sus celdas transitables al abrir una puerta. |
 | Objetivos | ID, patrullas requeridas, punto de control, balance de zona y recompensa. Los cofres son objetivos opcionales con ubicación y XP propias. |
 
 Para declarar otro mundo, define un plano transitable, paletas, objetivos y patrullas con referencias válidas. Las reglas de cámara, activación, navegación y recuperación son comunes. Las estrategias especiales de jefe se incorporan al motor y luego se eligen desde el catálogo del mundo. Conserva los IDs de los mapas, patrullas y cofres publicados o añade una migración.
@@ -46,3 +46,5 @@ Con estadísticas de combate normales y dirección automatizada, el Guerrero sol
 | Exploración, 60 enemigos | 199,9 / 283,4 / 316,6 | 9,9 | 22,79 / 20,69 |
 
 El p95 de fotograma quedó igual con 12 enemigos y subió 16,8 ms con 60. Este benchmark mide la arena clásica. Queda por medir el Bosque en GPU real a 1080p.
+
+La [auditoría posterior de v0.4.3](TECHNICAL_AUDIT_043.md) compara también el Bosque y documenta sus costes de memoria, renderizado y guardado.

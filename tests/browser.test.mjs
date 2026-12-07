@@ -287,6 +287,18 @@ test('exporta JSON, valida y restaura una copia y recupera la versión anterior 
     assert.equal(restored.profiles[0].characters[0].species, 'tiger')
     assert.equal((await saved(page, 'before-import')).profiles[0].name, 'Copia A')
 
+    await page.addInitScript(() => {
+      window.startupReads = []
+      const get = IDBObjectStore.prototype.get
+      IDBObjectStore.prototype.get = function (key) {
+        if (this.name === 'saves') window.startupReads.push(key)
+        return get.call(this, key)
+      }
+    })
+    await page.reload()
+    await page.waitForFunction(() => document.activeElement?.id === 'open-party')
+    assert.deepEqual(await page.evaluate(() => window.startupReads), ['current', 'before-import'])
+
     await page.evaluate(() => new Promise((resolve, reject) => {
       const open = indexedDB.open('wildverse', 1)
       open.onsuccess = () => {
@@ -299,6 +311,7 @@ test('exporta JSON, valida y restaura una copia y recupera la versión anterior 
     }))
     await page.reload()
     await page.getByText('Se recuperó el último guardado válido.').waitFor()
+    assert.ok((await page.evaluate(() => window.startupReads)).includes('previous'))
     assert.equal((await saved(page)).profiles[0].name, 'Copia A')
 
     await page.evaluate(() => new Promise((resolve, reject) => {
@@ -314,6 +327,12 @@ test('exporta JSON, valida y restaura una copia y recupera la versión anterior 
     await page.reload()
     await page.getByText('Se recuperó el último guardado válido.').waitFor()
     assert.equal((await saved(page)).profiles[0].name, 'Copia A')
+
+    await overwriteSave(page, { ...restored, version: 99 })
+    await page.reload()
+    await page.getByText('Hay una partida de una versión posterior. No se sobrescribirá.').waitFor()
+    assert.deepEqual(await page.evaluate(() => window.startupReads), ['current'])
+    assert.deepEqual(await saved(page), { ...restored, version: 99 })
   })
 })
 
@@ -1173,7 +1192,7 @@ test('la mazmorra desplaza cámara y minimapa, activa al explorar y restaura un 
   })
 })
 
-test('un dúo recorre físicamente las cinco zonas, abre sus pasos y vence al Guardián', async () => {
+test('un dúo y un trío recorren las cinco zonas, vencen al Guardián y liberan el terreno al salir', async () => {
   const { createServer } = await import('vite')
   const fixture = await createServer({ server: { host: '127.0.0.1', port: 0 } })
   let page
@@ -1185,14 +1204,23 @@ test('un dúo recorre físicamente las cinco zonas, abre sus pasos y vence al Gu
     page.on('pageerror', error => errors.push(error.message))
     await page.route(blank, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
     await page.goto(blank)
-    const result = await page.evaluate(async () => (await import('/tests/fixtures/dungeon-probe.mjs')).exerciseDungeon())
-    assert.equal(result.phase, 'victory', JSON.stringify(result))
-    assert.deepEqual(result.checkpoints, [0, 1, 2, 3, 4])
-    assert.equal(result.invalid, 0)
-    assert.ok(result.visited > 100)
-    assert.ok(result.finalPosition.x > 8800 && result.maxScroll > 8000)
-    assert.ok(result.xp >= 1385)
-    assert.ok(result.packs.includes('nido-4') && result.packs.includes('santuario-4'))
+    for (const party of [['warrior', 'archer'], ['warrior', 'mage', 'archer']]) {
+      const result = await page.evaluate(async party => (await import('/tests/fixtures/dungeon-probe.mjs')).exerciseDungeon(party), party)
+      assert.equal(result.phase, 'victory', JSON.stringify(result))
+      assert.deepEqual(result.checkpoints, [0, 1, 2, 3, 4])
+      assert.equal(result.invalid, 0)
+      assert.ok(result.visited > 100)
+      assert.ok(result.finalPosition.x > 8800 && result.maxScroll > 8000)
+      assert.ok(result.xp >= 1385)
+      assert.ok(result.packs.includes('nido-4') && result.packs.includes('santuario-4'))
+      assert.ok(result.initialTerrain.length > 0 && result.maxTerrain < 24)
+      assert.ok(result.finalTerrain.length > 0 && result.finalTerrain.every(key => !result.initialTerrain.includes(key)))
+      assert.equal(result.terrainPainted, true)
+      assert.deepEqual(result.terrainAfterShutdown, [])
+      assert.deepEqual(result.rawArtMetadata, [])
+      assert.equal(result.party.length, party.length)
+      assert.ok(result.party.every(player => player.x > 8500 && player.level > 1), JSON.stringify(result.party))
+    }
     assert.deepEqual(errors, [])
   } finally {
     await page?.close()

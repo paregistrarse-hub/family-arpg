@@ -1,5 +1,12 @@
 # Changelog
 
+## Auditoría de v0.4.3
+
+- Carga del terreno por bloques visibles y vecinos, con liberación al alejarse, salir o reiniciar. Los atlas conservan los datos de animación preparados y liberan el JSON de carga.
+- Navegación bajo demanda y descarte temprano de paredes fuera de la línea consultada. Menos cálculos por patrulla y fotograma de combate.
+- La apertura de IndexedDB evita leer la copia de recuperación ordinaria cuando la partida actual es válida. El formato v6 y la rotación transaccional se conservan.
+- Mediciones de Canvas y WebGL por software, guardados sintéticos y ciclos de reinicio en la [auditoría técnica](docs/TECHNICAL_AUDIT_043.md).
+
 ## [0.4.3] — exploración y mazmorras
 
 - Bosque continuo con cámara cooperativa dinámica, cinco zonas conectadas, patrullas de proximidad, bifurcaciones y cuatro cofres de XP.
