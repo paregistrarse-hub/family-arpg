@@ -12,6 +12,8 @@ import { startDungeon, type DungeonSave } from '../domain/dungeon.ts'
 import { FOREST } from '../content/forest.ts'
 import { startForest, type ForestState } from '../domain/forest.ts'
 import { collectDungeonLoot, findCheckpoint, findDungeonCheckpoint, recordDungeon, recordRound } from '../persistence/schema.ts'
+import { characterById } from '../domain/inventory.ts'
+import { goldOf } from '../domain/village.ts'
 import type { Character } from '../domain/roster.ts'
 import type { LootDrop } from '../domain/loot.ts'
 import type { SaveSession } from '../persistence/repository.ts'
@@ -27,6 +29,7 @@ export class ArenaRuntime {
   private game?: Phaser.Game
   private arena?: ArenaScene
   private timer?: number
+  private goldNotice?: number
   private laboratory?: LaboratoryOptions
   private roster: string[] = []
   private monitor = find('#laboratory-monitor')
@@ -108,7 +111,7 @@ export class ArenaRuntime {
   get inventoryCharacters(): readonly string[] { return this.roster }
   setEquipment(character: Character): void { this.arena?.setEquipment(character) }
 
-  start(participants?: readonly Participant[], mode: GameMode = 'arena'): void {
+  start(participants?: readonly Participant[], mode: GameMode = 'arena', fresh = false): void {
     if (this.active) return
     const characters = participants ? participants.map(({ character }) => character) : [undefined, undefined, undefined]
     const ids = participants?.map(({ character }) => character.id) ?? []
@@ -117,12 +120,37 @@ export class ArenaRuntime {
     const forestMode = mode === 'forest'
     const dungeonMode = mode === 'dungeon'
     const dungeonCheckpoint = dungeonMode ? findDungeonCheckpoint(this.saves.data, FOREST_DUNGEON.id, ids) : undefined
+    const gold = find('#dungeon-gold')
+    gold.hidden = !dungeonMode
+    const balances = () => ids.map(id => {
+      const current = characterById(this.saves.committed.profiles, id)
+      return current ? goldOf(current) : 0
+    })
+    let lastGold = dungeonMode ? balances() : []
+    const showGold = (next: number[], previous?: number[]) => {
+      gold.textContent = next.map((amount, index) => {
+        const gain = amount - (previous?.[index] ?? amount)
+        return `J${index + 1} · ${amount} oro${gain > 0 ? ` (+${gain})` : ''}`
+      }).join(' / ')
+    }
+    showGold(lastGold)
     const dungeon = dungeonMode ? {
       map: FOREST_DUNGEON,
-      state: dungeonCheckpoint?.dungeon ?? startDungeon(FOREST_DUNGEON, ids.length, crypto.randomUUID()),
-      recovered: !!dungeonCheckpoint,
-      save: (snapshot: DungeonSave, positions: ReadonlyMap<string, Point>) =>
-        this.saves.progress(data => recordDungeon(data, FOREST_DUNGEON, ids, snapshot, positions)),
+      state: (!fresh && dungeonCheckpoint?.dungeon) || startDungeon(FOREST_DUNGEON, ids.length, crypto.randomUUID()),
+      recovered: !!dungeonCheckpoint && !fresh,
+      save: async (snapshot: DungeonSave, positions: ReadonlyMap<string, Point>) => {
+        const saved = await this.saves.confirm(data => recordDungeon(data, FOREST_DUNGEON, ids, snapshot, positions))
+        if (saved) {
+          const next = balances()
+          if (next.some((amount, index) => amount !== lastGold[index])) {
+            showGold(next, lastGold)
+            window.clearTimeout(this.goldNotice)
+            this.goldNotice = window.setTimeout(() => showGold(lastGold), 2400)
+          }
+          lastGold = next
+        }
+        return saved
+      },
       loot: {
         visible: (run: string) => {
           const checkpoint = findDungeonCheckpoint(this.saves.committed, FOREST_DUNGEON.id, ids)
@@ -144,6 +172,7 @@ export class ArenaRuntime {
     find('#dungeon-prompt').hidden = !dungeonMode
     find('#forest-boss').hidden = true
     find('#forest-results').hidden = true
+    find('#victory-village').hidden = true
     this.messages = []
     this.stressSamples.clear()
     this.hideGraphicsPreview()
@@ -320,14 +349,16 @@ export class ArenaRuntime {
     }
   }
 
-  async stop(): Promise<void> {
-    if (!this.game || !this.arena) return
+  async stop(requireSave = false): Promise<boolean> {
+    if (!this.game || !this.arena) return false
     const game = this.game
     this.setMonitor(false)
     this.controls.suspend(true)
     this.arena.scene?.pause()
-    await this.arena.persist()
+    const saved = await this.arena.persist()
+    if (!saved && requireSave) return false
     window.clearInterval(this.timer)
+    window.clearTimeout(this.goldNotice)
     this.game = undefined
     this.arena = undefined
     this.roster = []
@@ -335,5 +366,6 @@ export class ArenaRuntime {
       game.events.once(Phaser.Core.Events.DESTROY, () => queueMicrotask(resolve))
       game.destroy(true)
     })
+    return true
   }
 }

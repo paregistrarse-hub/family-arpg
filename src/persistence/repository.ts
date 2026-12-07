@@ -157,7 +157,9 @@ export class SaveSession {
           !active && current !== undefined ? 'El guardado dañado se conservó para su recuperación.' : '',
         db, versionOf(current), backup, active !== undefined, backupRefs, archivedParts,
       )
-      if (active) session.parts = cacheParts(active, current)
+      if (active && isRecord(current) && isRecord(current.data) && current.data.version === SAVE_VERSION) {
+        session.parts = cacheParts(active, current)
+      }
       if (!active && !await session.update(session.data)) {
         session.startupNotice = 'No se pudo guardar en IndexedDB. Puedes exportar una copia.'
       }

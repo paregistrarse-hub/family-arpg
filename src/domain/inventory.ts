@@ -1,3 +1,4 @@
+import { VILLAGE_ALPHA } from '../content/village-alpha.ts'
 import { BACKPACK_CAPACITY, DROP_RARITIES, ITEMS, RARITIES, SLOTS, itemDefinition, GUARDIAN_SET, LEGENDARY, isLegendaryKind, type Rarity, type ItemKind, type Slot } from '../content/items.ts'
 import { ATTRIBUTES, PROGRESSION, type Attributes } from '../content/progression.ts'
 import type { Character, PlayerProfile } from './roster.ts'
@@ -11,6 +12,7 @@ export interface Item {
   affixes: Attributes
   favorite?: true
   set?: 'guardian'
+  upgrade?: number
 }
 
 export function validItemId(value: unknown): value is string {
@@ -26,6 +28,8 @@ export function parseItem(value: unknown): Item | undefined {
   const rarity = value.rarity as Rarity
   if (rarity === 'legendary' && !isLegendaryKind(kind) ||
       value.set !== undefined && (value.set !== 'guardian' || !GUARDIAN_SET.pieces.includes(kind))) return
+  if (value.upgrade !== undefined && (typeof value.upgrade !== 'number' || !Number.isInteger(value.upgrade) ||
+      value.upgrade < 1 || value.upgrade > VILLAGE_ALPHA.forge.maxUpgrade)) return
   const affixes: Attributes = {}
   const entries = Object.entries(value.affixes)
   if (entries.length !== RARITIES[rarity].extras) return
@@ -34,13 +38,13 @@ export function parseItem(value: unknown): Item | undefined {
         typeof amount !== 'number' || !Number.isInteger(amount) || amount < 1 || amount > affixPower(value.level)) return
     affixes[attribute as keyof Attributes] = amount
   }
-  return { id: value.id, kind, rarity, level: value.level, affixes, ...(value.favorite ? { favorite: true } : {}), ...(value.set ? { set: value.set } : {}) }
+  return { id: value.id, kind, rarity, level: value.level, affixes, ...(value.favorite ? { favorite: true } : {}), ...(value.set ? { set: value.set } : {}), ...(value.upgrade ? { upgrade: value.upgrade } : {}) }
 }
 
 export const affixPower = (level: number) => 2 + Math.floor((level - 1) / 8)
 
 export function itemModifiers(item: Item): Attributes {
-  return { ...item.affixes, [ITEMS[item.kind].attribute]: 2 + Math.floor((item.level - 1) / 4) }
+  return { ...item.affixes, [ITEMS[item.kind].attribute]: 2 + Math.floor((item.level - 1) / 4) + (item.upgrade ?? 0) }
 }
 
 export function reasonToEquip(character: Character, item: Item): string | undefined {

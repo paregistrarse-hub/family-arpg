@@ -282,7 +282,7 @@ test('exporta JSON, valida y restaura una copia y recupera la versión anterior 
     const { readFile } = await import('node:fs/promises')
     const exported = JSON.parse(await readFile(await download.path(), 'utf8'))
     assert.equal(exported.profiles[0].characters[0].name, 'Luz')
-    assert.equal(exported.version, 7)
+    assert.equal(exported.version, 8)
     assert.equal(exported.profiles[0].characters[0].species, 'dragon')
 
     await page.locator('#import-save').click()
@@ -1173,6 +1173,9 @@ test('la mazmorra desplaza cámara y minimapa, activa al explorar y restaura un 
     await page.keyboard.press('Escape')
     await page.locator('#open-party').click()
     assert.ok(await page.locator('#enter-forest').isHidden())
+    await page.locator('#enter-village').focus()
+    await page.keyboard.press('Enter')
+    await page.locator('#village-screen').waitFor()
     await page.locator('#enter-dungeon').focus()
     await page.keyboard.press('Enter')
     await page.getByText('Listos para explorar', { exact: true }).waitFor()
@@ -1202,7 +1205,9 @@ test('la mazmorra desplaza cámara y minimapa, activa al explorar y restaura un 
     await overwriteSave(page, explored)
     await page.reload()
     await page.locator('#resume-dungeon').click()
-    assert.equal(await page.evaluate(() => document.activeElement?.id), 'enter-dungeon')
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'enter-village')
+    await page.keyboard.press('Enter')
+    await page.locator('#village-screen').waitFor()
     await page.keyboard.press('Enter')
     await page.getByText('Listos para explorar', { exact: true }).waitFor()
 
@@ -1219,13 +1224,21 @@ test('la mazmorra desplaza cámara y minimapa, activa al explorar y restaura un 
     await page.locator('#save-label').getByText('Guardado local no disponible').waitFor()
     const rejected = await saved(page)
     assert.deepEqual(rejected.dungeons[0].dungeon.chests, [])
+    assert.equal(rejected.profiles[0].characters[0].gold ?? 0, character.gold ?? 0)
     assert.deepEqual(rejected.profiles[0].characters[0].progression, { level: 2, xp: 10, points: 2 })
 
+    await page.keyboard.press('Escape')
+    await page.locator('#pause-village').click()
+    await page.locator('#confirm-village-return').click()
+    await page.locator('#village-return-status').getByText(/No se pudo guardar la expedición/).waitFor()
+    assert.ok(await page.locator('#village-screen').isHidden())
     await page.evaluate(() => { IDBObjectStore.prototype.put = window.originalDungeonPut })
+    await page.locator('#arena-menu').getByRole('button', { name: 'Continuar', exact: true }).click()
     await page.keyboard.press('Escape')
     await page.locator('#save-label').getByText('Guardado local activo').waitFor()
     const restored = await saved(page)
     assert.deepEqual(restored.dungeons[0].dungeon.chests, ['helechos'])
+    assert.equal(restored.profiles[0].characters[0].gold, (character.gold ?? 0) + 10)
     assert.deepEqual(restored.profiles[0].characters[0].progression, { level: 2, xp: 85, points: 2 })
     assert.ok(restored.dungeons[0].dungeon.seen.length > 0)
 
@@ -1234,6 +1247,7 @@ test('la mazmorra desplaza cámara y minimapa, activa al explorar y restaura un 
     await page.reload()
     await page.locator('#resume-dungeon').click()
     await page.keyboard.press('Enter')
+    await page.locator('#enter-dungeon').click()
     await page.locator('#play-again').getByText('Volver al punto de control').click()
     await page.getByText('Listos para explorar', { exact: true }).waitFor()
     await page.locator('#save-label').getByText('Guardado local activo').waitFor()
@@ -1358,7 +1372,7 @@ test('una aventura de nivel 1 da botín real y permite comparar, equipar, combat
     await page.locator('#apply-import').click()
     await page.locator('#menu-notice').getByText('Copia restaurada.').waitFor()
     const migrated = await saved(page)
-    assert.equal(migrated.version, 7)
+    assert.equal(migrated.version, 8)
     assert.equal(migrated.profiles[0].characters[0].legacyEquipment.helmet, 'referencia-v06')
     await page.keyboard.press('Escape')
     await page.locator('#open-party').click()
@@ -1367,6 +1381,7 @@ test('una aventura de nivel 1 da botín real y permite comparar, equipar, combat
     await page.locator('#inventory-capacity').getByText('Mochila · 0/30').waitFor()
     await page.keyboard.press('Escape')
     await page.waitForFunction(() => document.activeElement?.textContent === 'Inventario')
+    await page.locator('#enter-village').click()
     await page.locator('#enter-dungeon').click()
     await page.getByText('Listos para explorar', { exact: true }).waitFor()
 
@@ -1436,6 +1451,7 @@ test('una aventura de nivel 1 da botín real y permite comparar, equipar, combat
     await page.keyboard.up('j')
     await page.reload()
     await page.locator('#resume-dungeon').click()
+    await page.locator('#enter-village').click()
     await page.locator('#enter-dungeon').click()
     await page.getByText('Listos para explorar', { exact: true }).waitFor()
     assert.deepEqual((await saved(page)).profiles[0].characters[0].equipment, equipped.equipment)
@@ -1468,6 +1484,7 @@ for (const size of [2, 3]) test(`${size} participantes reciben botín de cofre i
     await overwriteSave(page, data)
     await page.reload()
     await page.locator('#resume-dungeon').click()
+    await page.locator('#enter-village').click()
     await page.locator('#enter-dungeon').click()
     await page.getByText('Listos para explorar', { exact: true }).waitFor()
     await page.keyboard.press('e', { delay: 120 })
@@ -1605,5 +1622,176 @@ test('la formación del grupo rechaza la transferencia desde una pestaña obsole
       assert.equal(shared[0].items?.length ?? 0, 0)
       assert.deepEqual(shared[1].items, [piece])
     } finally { await other.close() }
+  })
+})
+
+test('Aldea del Umbral: portal, botín, regreso, comercio, herrero y reanudación', async () => {
+  await scenario(async page => {
+    await page.locator('#open-profiles').click()
+    await createProfile(page, 'Familia')
+    await createCharacter(page, 'Forja', 'panda', 'warrior')
+    const initial = await saved(page)
+    initial.profiles[0].characters[0].gold = 100
+    await overwriteSave(page, initial)
+    await page.reload()
+    await page.locator('#open-party').click()
+    await page.locator('#enter-village').focus()
+    await pressPad(page, 0, 0)
+    const hub = page.locator('#village-screen')
+    await hub.waitFor()
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'enter-dungeon')
+    await hub.getByText('100 oro').waitFor()
+    const output = process.env.WILDVERSE_VISUAL_OUT
+    if (output) {
+      await mkdir(output, { recursive: true })
+      await hub.screenshot({ path: join(output, 'aldea-real.png'), animations: 'disabled' })
+    }
+    await page.keyboard.press('Enter')
+    await page.getByText('Listos para explorar', { exact: true }).waitFor()
+    const prompt = page.locator('#dungeon-prompt')
+    for (const key of ['d', 'j', 'k']) await page.keyboard.down(key)
+    let drop
+    for (let attempt = 0; attempt < 110 && !drop; attempt++) {
+      drop = (await saved(page)).dungeons?.[0]?.loot?.[0]
+      if (!drop) await page.waitForTimeout(140)
+    }
+    for (const key of ['d', 'j', 'k']) await page.keyboard.up(key)
+    assert.ok(drop)
+    for (let attempt = 0; attempt < 6 && !/para recoger/.test(await prompt.textContent()); attempt++) {
+      await page.keyboard.press('Escape')
+      await page.locator('#arena-menu[open]').waitFor()
+      await page.locator('#save-label').getByText('Guardado local activo').waitFor()
+      const state = (await saved(page)).dungeons[0].dungeon.players[0]
+      await page.locator('#arena-menu').getByRole('button', { name: 'Continuar' }).click()
+      const dx = drop.position.x - state.x, dy = drop.position.y - state.y
+      const key = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'd' : 'a') : (dy > 0 ? 's' : 'w')
+      await page.keyboard.press(key, { delay: Math.min(750, Math.max(100, Math.max(Math.abs(dx), Math.abs(dy)) * 4)) })
+    }
+    await prompt.getByText(/para recoger/).waitFor()
+    await page.keyboard.press('e', { delay: 120 })
+    await prompt.getByText(/Recogido:/).waitFor()
+    await page.keyboard.press('Escape')
+    await page.locator('#pause-village').click()
+    await page.locator('#confirm-village-return').click()
+    await hub.waitFor()
+    const afterForest = await saved(page)
+    const [hero] = afterForest.profiles[0].characters
+    assert.ok(hero.gold >= 102)
+    const item = hero.items[0]
+
+    await hub.getByRole('button', { name: 'Mercader' }).click()
+    const shop = page.locator('#village-shop')
+    const balance = shop.locator('#shop-balance')
+    const listing = shop.locator('#shop-item')
+    await listing.locator('option').nth(5).waitFor({ state: 'attached' })
+    if (output) await shop.screenshot({ path: join(output, 'mercader-real.png'), animations: 'disabled' })
+    await shop.locator('#shop-mode').selectOption('sell')
+    await listing.selectOption(item.id)
+    await shop.locator('#shop-commit').click()
+    if (['rare', 'epic', 'legendary'].includes(item.rarity)) await shop.getByRole('button', { name: 'Confirmar venta' }).click()
+    await shop.getByText('Pieza vendida.').waitFor()
+    await shop.locator('#shop-mode').selectOption('buy')
+    const chosen = await listing.inputValue()
+    assert.ok(chosen)
+    await balance.getByText(/→/).waitFor()
+    await shop.locator('#shop-commit').click()
+    await shop.getByText('Pieza comprada.').waitFor()
+    assert.equal(await listing.locator('option').count(), 5)
+    assert.ok(!(await listing.locator('option').allTextContents()).some(text => text.includes('Espada ·')))
+    await shop.locator('#close-village-shop').click()
+
+    await hub.getByRole('button', { name: 'Inventario' }).click()
+    await page.locator(`#inventory-grid [data-item="${chosen}"]`).click()
+    await page.locator('#inventory-action').click()
+    await page.locator('#inventory-status').getByText('Pieza equipada.').waitFor()
+    await page.locator('#inventory-close').click()
+    await hub.getByRole('button', { name: 'Herrero' }).click()
+    await shop.locator('#shop-commit').click()
+    await shop.getByText('Pieza mejorada.').waitFor()
+    await shop.locator('#close-village-shop').click()
+    const villageSave = await saved(page)
+    const upgraded = villageSave.profiles[0].characters[0]
+    assert.equal(upgraded.equipment.weapon, chosen)
+    assert.equal(upgraded.items[0].upgrade, 1)
+    assert.equal(upgraded.items.length, 1)
+    await page.reload()
+    await page.locator('#resume-dungeon').click()
+    await page.locator('#enter-village').click()
+    await hub.getByRole('button', { name: 'Mercader' }).click()
+    await shop.waitFor()
+    assert.equal(await listing.locator('option').count(), 5)
+    await shop.locator('#close-village-shop').click()
+    await hub.getByRole('button', { name: /Portal al Bosque · Continuar/ }).click()
+    await page.getByText('Listos para explorar', { exact: true }).waitFor()
+    const resumed = await saved(page)
+    assert.deepEqual(resumed.dungeons, villageSave.dungeons)
+    assert.deepEqual(resumed.profiles[0].characters[0].items, upgraded.items)
+    assert.equal(resumed.profiles[0].characters[0].gold, upgraded.gold)
+  })
+})
+
+test('dos pestañas del mercader compran como máximo una instancia y conservan el saldo', async () => {
+  await scenario(async page => {
+    await page.locator('#open-profiles').click()
+    await createProfile(page, 'Familia')
+    await createCharacter(page, 'Forja', 'panda', 'warrior')
+    const data = await saved(page)
+    data.profiles[0].characters[0].gold = 100
+    await overwriteSave(page, data)
+    await page.reload()
+    async function market(tab) {
+      await tab.waitForFunction(() => document.activeElement?.id === 'open-party')
+      await tab.locator('#open-party').click()
+      await tab.locator('#enter-village').click()
+      await tab.getByRole('button', { name: 'Mercader' }).click()
+      await tab.locator('#shop-item option').nth(5).waitFor({ state: 'attached' })
+    }
+    await market(page)
+    const other = await page.context().newPage()
+    other.setDefaultTimeout(12000)
+    try {
+      await other.goto(url)
+      await market(other)
+      assert.equal(await other.locator('#shop-item').inputValue(), await page.locator('#shop-item').inputValue())
+      await page.locator('#shop-commit').click()
+      await page.locator('#shop-status').getByText('Pieza comprada.').waitFor()
+      const winner = await saved(page)
+      await other.locator('#shop-commit').click()
+      await other.locator('#shop-status').getByText(/No se guardó/).waitFor()
+      assert.deepEqual(await saved(other), winner)
+      assert.equal(winner.profiles[0].characters[0].items.length, 1)
+    } finally { await other.close() }
+  })
+})
+
+test('la victoria permite regresar a la aldea y otra expedición conserva el botín pendiente', async () => {
+  await scenario(async page => {
+    await page.locator('#open-profiles').click()
+    await createProfile(page, 'Familia')
+    await createCharacter(page, 'Forja', 'panda', 'warrior')
+    const data = await saved(page)
+    const hero = data.profiles[0].characters[0]
+    const last = FOREST_DUNGEON.zones.at(-1)
+    const victory = { ...startDungeon(FOREST_DUNGEON, 1, 'ganada'), checkpoint: FOREST_DUNGEON.zones.length - 1,
+      cleared: FOREST_DUNGEON.zones.flatMap(zone => zone.required), players: dungeonParty(last.checkpoint, 1) }
+    const loot = { owner: hero.id, item: { id: 'pendiente', kind: 'helmet', rarity: 'common', level: 1, affixes: {} },
+      position: last.checkpoint }
+    hero.gold = 25
+    data.dungeons = [{ characters: [hero.id], dungeon: victory, loot: [loot] }]
+    await overwriteSave(page, data)
+    await page.reload()
+    await page.locator('#resume-dungeon').click()
+    await page.locator('#enter-village').click()
+    await page.locator('#village-victory').click()
+    await page.locator('#victory-village').click()
+    await page.locator('#village-screen').getByText('25 oro').waitFor()
+    await page.getByRole('button', { name: /Portal al Bosque · Nueva expedición/ }).click()
+    await page.getByText('Listos para explorar', { exact: true }).waitFor()
+    await page.locator('#save-label').getByText('Guardado local activo').waitFor()
+    const next = await saved(page)
+    assert.notEqual(next.dungeons[0].dungeon.run, victory.run)
+    assert.deepEqual(next.dungeons[0].loot[0].item, loot.item)
+    assert.deepEqual(next.dungeons[0].loot[0].position, FOREST_DUNGEON.zones[0].checkpoint)
+    assert.equal(next.profiles[0].characters[0].gold, 25)
   })
 })

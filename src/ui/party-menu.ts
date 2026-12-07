@@ -21,15 +21,15 @@ function field(title: string, control: HTMLSelectElement): HTMLLabelElement {
 }
 
 export function setupParty(controls: Controls, saves: SaveSession, start: (participants: Participant[], mode: GameMode) => void,
-  openInventory: (ids: string[], source: HTMLElement, initial?: string) => void) {
+  openVillage: (party: Participant[]) => void, openInventory: (ids: string[], source: HTMLElement, initial?: string) => void) {
   const size = find<HTMLSelectElement>('#party-size')
   const container = find('#party-selectors')
   const status = find('#party-status')
   const launch = find<HTMLButtonElement>('#enter-arena')
   const laboratory = find<HTMLButtonElement>('#enter-laboratory')
   const forest = find<HTMLButtonElement>('#enter-forest')
-  const dungeon = find<HTMLButtonElement>('#enter-dungeon')
-  const launches = [[dungeon, 'dungeon'], [launch, 'arena'], [forest, 'forest'], [laboratory, 'laboratory']] as const
+  const village = find<HTMLButtonElement>('#enter-village')
+  const launches = [[launch, 'arena'], [forest, 'forest'], [laboratory, 'laboratory']] as const
   let deviceSignature = ''
   let cards: ReturnType<typeof card>[] = []
 
@@ -104,6 +104,7 @@ export function setupParty(controls: Controls, saves: SaveSession, start: (parti
       !validParty(party) ? 'Cada jugador necesita un personaje y un dispositivo distintos.' : ''
     if (status.textContent !== message) status.textContent = message
     for (const [button] of launches) button.disabled = !!message
+    village.disabled = !!message
     forest.hidden = !!message || !findCheckpoint(saves.data, party.map(p => p.character.id), true)
     for (const card of cards) {
       const { character } = selected(card)
@@ -134,6 +135,12 @@ export function setupParty(controls: Controls, saves: SaveSession, start: (parti
     validate()
   }
 
+  village.addEventListener('click', () => {
+    controls.poll()
+    const party = participants()
+    if (party.length === cards.length && validParty(party)) openVillage(party)
+    else validate()
+  })
   size.addEventListener('change', () => render())
   for (const [button, mode] of launches) {
     button.addEventListener('click', () => {
@@ -150,7 +157,7 @@ export function setupParty(controls: Controls, saves: SaveSession, start: (parti
       controls.poll()
       if (ids?.length) size.value = String(ids.length)
       render(ids)
-      if (resumeMode === 'dungeon' && !dungeon.disabled) dungeon.focus()
+      if (resumeMode === 'dungeon' && !village.disabled) village.focus()
       else if (resumeMode === 'forest' && !forest.hidden) forest.focus()
       else size.focus()
     },

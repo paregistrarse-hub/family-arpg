@@ -1,3 +1,5 @@
+import { VILLAGE_ALPHA as V } from '../content/village-alpha.ts'
+import type { MerchantStock } from './village.ts'
 import { CLASSES, SPECIES, type ClassId, type SpeciesId } from '../content/characters.ts'
 import { BACKPACK_CAPACITY, SLOTS, type Slot } from '../content/items.ts'
 import { ATTRIBUTES, PROGRESSION, type Attributes } from '../content/progression.ts'
@@ -24,6 +26,8 @@ export interface Character {
   skills: { basic?: string; special?: string }
   equipment: Partial<Record<Slot, string>>
   items?: Item[]
+  gold?: number
+  stock?: MerchantStock
   legacyEquipment?: Partial<Record<Slot, string>>
 }
 
@@ -59,7 +63,7 @@ function dict<T extends string, V>(value: unknown, keys: readonly T[], check: (f
   return { ...value } as Partial<Record<T, V>>
 }
 
-function parseCharacter(value: unknown, legacy: boolean, inventory: boolean): Character | undefined {
+function parseCharacter(value: unknown, legacy: boolean, inventory: boolean, economy: boolean): Character | undefined {
   if (!isRecord(value) || !validId(value.id)) return
   // Early v0.2 saves used these IDs. Normalize only when reading a saved character.
   const speciesId = value.species === 'wolf' ? 'tiger' : value.species === 'fox' ? 'monkey' : value.species
@@ -103,6 +107,17 @@ function parseCharacter(value: unknown, legacy: boolean, inventory: boolean): Ch
     character.equipment = {}
     return character
   }
+  if (economy && value.gold !== undefined) {
+    if (!nonNegativeInt(value.gold) || value.gold > V.maxGold) return
+    if (value.gold) character.gold = value.gold
+  }
+  if (economy && value.stock !== undefined) {
+    const { stock } = value
+    if (!isRecord(stock) || !nonNegativeInt(stock.rotation) || !Number.isSafeInteger(stock.rotation) ||
+        !nonNegativeInt(stock.level) || stock.level < 1 || stock.level > level ||
+        !nonNegativeInt(stock.bought) || stock.bought >= 1 << V.merchant.stockSize) return
+    character.stock = { rotation: stock.rotation, level: stock.level, bought: stock.bought }
+  }
   if (value.legacyEquipment !== undefined) {
     const archived = dict(value.legacyEquipment, SLOTS, validId)
     if (!archived) return
@@ -113,7 +128,7 @@ function parseCharacter(value: unknown, legacy: boolean, inventory: boolean): Ch
     const items: Item[] = []
     const ids = new Set<string>()
     for (const raw of value.items) {
-      const item = parseItem(raw)
+      const item = parseItem(economy || !isRecord(raw) ? raw : { ...raw, upgrade: undefined })
       if (!item || ids.has(item.id)) return
       ids.add(item.id)
       items.push(item)
@@ -127,7 +142,7 @@ function parseCharacter(value: unknown, legacy: boolean, inventory: boolean): Ch
 
 const sealedProfiles = new WeakSet<PlayerProfile>()
 
-export function parseRoster(value: unknown, legacy = false, inventory = false, reuse = false): PlayerProfile[] | undefined {
+export function parseRoster(value: unknown, legacy = false, inventory = false, reuse = false, economy = false): PlayerProfile[] | undefined {
   if (!Array.isArray(value)) return
   const profiles: PlayerProfile[] = []
   const ids = new Set<string>()
@@ -136,11 +151,11 @@ export function parseRoster(value: unknown, legacy = false, inventory = false, r
   for (const profile of value as unknown[]) {
     if (!isRecord(profile) || !validId(profile.id) || ids.has(profile.id) || !validName(profile.name) ||
         !Array.isArray(profile.characters) || profile.characters.length > MAX_CHARACTERS) return
-    const sealed = reuse && inventory && sealedProfiles.has(profile as unknown as PlayerProfile)
+    const sealed = reuse && economy && sealedProfiles.has(profile as unknown as PlayerProfile)
       ? profile as unknown as PlayerProfile : undefined
     const characters: Character[] = []
     for (const entry of profile.characters) {
-      const character: Character | undefined = sealed ? entry : parseCharacter(entry, legacy, inventory)
+      const character: Character | undefined = sealed ? entry : parseCharacter(entry, legacy, inventory, economy)
       if (!character || characterIds.has(character.id)) return
       for (const item of character.items ?? []) {
         if (instanceIds.has(item.id)) return
@@ -151,7 +166,7 @@ export function parseRoster(value: unknown, legacy = false, inventory = false, r
     }
     ids.add(profile.id)
     const parsed = sealed ?? { id: profile.id, name: profile.name, characters }
-    if (reuse && !sealed) sealedProfiles.add(seal(parsed))
+    if (reuse && economy && !sealed) sealedProfiles.add(seal(parsed))
     profiles.push(parsed)
   }
   return profiles
