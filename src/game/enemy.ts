@@ -2,7 +2,7 @@ import Phaser from 'phaser'
 import { ENEMIES, type EnemyId } from '../content/combat.ts'
 import type { ForestBossId } from '../content/forest.ts'
 import { distance } from '../domain/combat.ts'
-import { ENEMY_LIFE, ENEMY_RADIUS, clearPath, type Point } from './arena.ts'
+import { ARENA_COLLISION, ENEMY_LIFE, ENEMY_RADIUS, clearPath, type Point } from './arena.ts'
 import { drawForestBoss } from './forest-art.ts'
 import type { Navigation } from './navigation.ts'
 import type { RoundState } from './save.ts'
@@ -15,13 +15,13 @@ export interface BodyTarget {
 const outline = [{ x: 0, y: -15 }, { x: 15, y: 0 }, { x: 0, y: 15 }, { x: -15, y: 0 }]
 const fallenOutline = [{ x: 0, y: -7 }, { x: 7, y: 0 }, { x: 0, y: 7 }, { x: -7, y: 0 }]
 
-export function nearest<T extends BodyTarget>(origin: Point, actors: readonly T[], visible = false): T | undefined {
+export function nearest<T extends BodyTarget>(origin: Point, actors: readonly T[], visible = false, map = ARENA_COLLISION): T | undefined {
   let target: T | undefined
   let best = Infinity
   for (const actor of actors) {
     if (!actor.alive) continue
     const range = distance(origin, actor.position)
-    if (range < best && (!visible || clearPath(origin, actor.position))) {
+    if (range < best && (!visible || clearPath(origin, actor.position, 0, map))) {
       best = range
       target = actor
     }
@@ -58,7 +58,7 @@ export class Enemy {
   collider?: Phaser.Physics.Arcade.Collider
 
   constructor(scene: Phaser.Scene, initial: RoundState['enemies'][number], scale = 1, readonly ally = false,
-    private tint?: number, private boss?: ForestBossId) {
+    private tint?: number, private boss?: ForestBossId, private map = ARENA_COLLISION) {
     this.archetype = initial.archetype
     this.maxLife = (this.definition?.life ?? ENEMY_LIFE) * scale
     this.sprite = scene.add.circle(initial.x, initial.y, ENEMY_RADIUS).setVisible(false)
@@ -76,7 +76,7 @@ export class Enemy {
 
   chase(targets: readonly BodyTarget[], navigation: Navigation, delta: number, speed = this.definition?.speed ?? 68): void {
     const closest = nearest(this.position, targets)
-    const target = closest && clearPath(this.position, closest.position, ENEMY_RADIUS)
+    const target = closest && clearPath(this.position, closest.position, ENEMY_RADIUS, this.map)
       ? closest.position
       : navigation.waypoint(this.position)
     if (target) this.moveToward(target, speed, delta)

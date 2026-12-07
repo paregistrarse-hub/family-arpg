@@ -340,3 +340,17 @@ summary { color: #d3e2e8; font-size: 0.82rem; cursor: pointer; }
 .forest-table :is(th, td) { padding: 5px clamp(3px, 1vw, 8px); border-bottom: 1px solid var(--border); text-align: right; }
 .forest-table th:first-child { text-align: left; overflow-wrap: anywhere; }
 .forest-table tfoot { color: #a9e3cb; font-weight: 700; }
+
+.dungeon-minimap {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  width: min(220px, 30%);
+  padding: 4px 7px;
+  border: 1px solid #6b9b8c;
+  border-radius: 6px;
+  background: #101f27e6;
+  pointer-events: none;
+}
+.dungeon-minimap canvas { display: block; width: 100%; }
+#dungeon-prompt { color: #b6d9cd; max-width: 62ch; }

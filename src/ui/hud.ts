@@ -5,6 +5,7 @@ import { xpToNext } from '../domain/progression.ts'
 import { CLASSES, SPECIES } from '../content/characters.ts'
 import type { Character } from '../domain/roster.ts'
 import { find } from './dom.ts'
+import { createDungeonHud } from './dungeon-hud.ts'
 import { createForestHud, forestMessage } from './forest-hud.ts'
 
 const LABELS: Record<SaveStatus, string> = {
@@ -62,6 +63,7 @@ export function createHud(characters: readonly (Character | undefined)[]) {
   const save = find('#save-status')
   const saveLabel = find('#save-label')
   const restart = find('#restart')
+  const dungeonHud = createDungeonHud()
   const forestHud = createForestHud(characters.map((character, index) => character?.name ?? `Jugador ${index + 1}`))
 
   return {
@@ -109,11 +111,23 @@ export function createHud(characters: readonly (Character | undefined)[]) {
       if (justFinished && !document.querySelector('dialog[open]')) playAgain.focus({ preventScroll: true })
       setText(playAgain, view.phase === 'checkpoint' ? 'Siguiente encuentro' :
         view.phase === 'defeat' && characters.some(Boolean) ? 'Volver al punto de control' :
-        view.forest ? 'Repetir aventura' : 'Volver a jugar')
-      restart.hidden = !!view.forest && finished
-      setText(restart, view.forest ? 'Reiniciar encuentro' : 'Reiniciar partida')
-      if (view.forest) {
-        forestHud(view)
+        view.forest || view.dungeon ? 'Repetir aventura' : 'Volver a jugar')
+      restart.hidden = !!(view.forest || view.dungeon) && finished
+      setText(restart, view.dungeon ? 'Volver al punto de control' : view.forest ? 'Reiniciar encuentro' : 'Reiniciar partida')
+      if (view.forest || view.dungeon) forestHud(view)
+      if (view.dungeon) {
+        dungeonHud(view.dungeon, view.phase === 'victory')
+        if (view.phase === 'ready') {
+          setText(phaseTitle, 'Listos para explorar')
+          setText(phaseText, 'Moveos por el sendero. Usad E o △ cerca de un cofre para abrirlo.')
+        } else if (view.phase === 'victory') {
+          setText(phaseTitle, '¡Bosque encantado liberado!')
+          setText(phaseText, 'El Guardián ha caído.')
+        } else if (view.phase === 'defeat') {
+          setText(phaseTitle, 'El equipo ha caído')
+          setText(phaseText, 'Volved al último punto de control con la experiencia y los secretos descubiertos.')
+        }
+      } else if (view.forest) {
         if (view.phase !== 'playing') {
           const message = forestMessage(view.phase, view.forest.encounter)
           setText(phaseTitle, message.heading)

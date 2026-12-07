@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.4.3] — exploración y mazmorras
+
+- Bosque continuo con cámara cooperativa dinámica, cinco zonas conectadas, patrullas de proximidad, bifurcaciones y cuatro cofres de XP.
+- Minimapa que se revela al caminar, puntos de control físicos y recuperación de posiciones, patrullas, progreso y descubrimientos.
+- Definiciones de mapa prediseñadas que separan geometría, ambientación, patrullas y objetivos. El esquema v6 conserva partidas anteriores, incluida la aventura Alpha.
+
 ## [0.4.2 Alpha] — primera aventura jugable
 
 - Bosque encantado en pantalla compartida para uno a tres jugadores. Cinco encuentros de oleadas con escenarios originales de pixel art, la Araña gigante y el Guardián del bosque.

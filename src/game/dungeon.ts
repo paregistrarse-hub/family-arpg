@@ -1,0 +1,287 @@
+import Phaser from 'phaser'
+import { COMBAT, ENEMIES } from '../content/combat.ts'
+import type { DungeonMap, MapEncounter, MapZone, Point } from '../content/maps/types.ts'
+import { adventureScale, distance } from '../domain/combat.ts'
+import {
+  DUNGEON, activeGates, dungeonWalls, dungeonXp, encounterSpawn, tileIndex, unlockedZone, visibleTiles,
+  zoneCleared, type DungeonSave,
+} from '../domain/dungeon.ts'
+import { dungeonCollision, sharedView } from '../domain/map-geometry.ts'
+import type { Command } from '../input/controls.ts'
+import { HEIGHT, WIDTH, clearPath, type CollisionMap } from './arena.ts'
+import { chestArt, gateArt, paintDungeon } from './dungeon-art.ts'
+import { Enemy } from './enemy.ts'
+import { Guardian } from './guardian.ts'
+import type { Player } from './player.ts'
+import { floatText } from './skills.ts'
+
+interface EncounterDefinition {
+  pack: MapEncounter
+  zone: MapZone
+  zoneIndex: number
+  optional: boolean
+}
+
+interface ActivePack extends EncounterDefinition {
+  enemies: Enemy[]
+  guardian?: Guardian
+}
+
+export interface DungeonView {
+  map: DungeonMap
+  zone: number
+  completed: number
+  cleared: number
+  required: number
+  xp: number
+  seen: ReadonlySet<number>
+  chests: readonly string[]
+  players: readonly Point[]
+  goal?: Point
+  prompt?: string
+  boss?: { name: string; life: number; maximum: number; phase?: number; tell?: string }
+  result?: DungeonSave
+}
+
+export class Dungeon {
+  readonly state: DungeonSave
+  readonly collision: CollisionMap
+  readonly walls: Phaser.Physics.Arcade.StaticGroup
+  private readonly gates: ReturnType<typeof activeGates>
+  private gateViews = new Map<number, { body: Phaser.GameObjects.Rectangle; art: Phaser.GameObjects.Graphics }>()
+  private chestViews = new Map<string, Phaser.GameObjects.Graphics>()
+  private definitions: EncounterDefinition[]
+  private active: ActivePack[] = []
+  private scales = new WeakMap<Enemy, number>()
+  private readonly discovered: Set<number>
+  private nextPack = 0
+  private lastReveal = ''
+  private notice?: { message: string; until: number }
+  private hint?: string
+  private objective = 0
+  private entranceMarker: Phaser.GameObjects.Graphics
+
+  constructor(private scene: Phaser.Scene, readonly map: DungeonMap, save: DungeonSave) {
+    this.state = structuredClone(save)
+    this.discovered = new Set(save.seen)
+    this.gates = activeGates(map, this.state)
+    this.objective = unlockedZone(map, this.state)
+    this.collision = dungeonCollision(map.geometry, [...dungeonWalls(map), ...this.gates.values()])
+    this.walls = scene.physics.add.staticGroup()
+    this.definitions = map.encounters.map(pack => {
+      const zoneIndex = map.zones.findIndex(zone => zone.id === pack.zone)
+      const zone = map.zones[zoneIndex]!
+      return { pack, zone, zoneIndex, optional: !zone.required.includes(pack.id) }
+    })
+    paintDungeon(scene, map)
+    for (const rect of dungeonWalls(map)) {
+      this.walls.add(scene.add.rectangle(rect.x, rect.y, rect.width, rect.height).setVisible(false))
+    }
+    for (const [index, gate] of this.gates) {
+      const body = scene.add.rectangle(gate.x, gate.y, gate.width, gate.height).setVisible(false)
+      this.walls.add(body)
+      this.gateViews.set(index, { body, art: gateArt(scene, gate) })
+    }
+    for (const chest of map.chests) {
+      const opened = save.chests.includes(chest.id)
+      this.chestViews.set(chest.id, chestArt(scene, chest, opened).setVisible(opened))
+    }
+    this.entranceMarker = scene.add.graphics().setDepth(1)
+    for (const entry of save.active) {
+      this.addPack(this.definitions.find(({ pack }) => pack.id === entry.id)!, entry.enemies)
+    }
+  }
+
+  get enemies(): Enemy[] { return this.active.flatMap(pack => pack.enemies) }
+  get ordinaryEnemies(): Enemy[] { return this.active.flatMap(pack => pack.guardian ? pack.enemies.slice(1) : pack.enemies) }
+  get won(): boolean { return zoneCleared(this.map.zones.at(-1)!, this.state) }
+
+  private scale(zone: MapZone) {
+    return adventureScale(zone.life, zone.damage, this.state.players.length)
+  }
+
+  private addPack(definition: EncounterDefinition, states = encounterSpawn(definition.pack, this.state.players.length, this.collision)): void {
+    const { pack, zone } = definition
+    const scale = this.scale(zone)
+    const enemies = states.map((state, index) => {
+      const boss = index === 0 ? pack.boss : undefined
+      const lifeScale = boss ? boss.life * scale.bossLife / ENEMIES[boss.archetype].life : scale.life
+      const tint = boss?.appearance === 'spider' ? 0xd887be : boss ? 0x88ba87 : undefined
+      const enemy = new Enemy(this.scene, state, lifeScale, false, tint, boss?.appearance, this.collision)
+      enemy.collider = this.scene.physics.add.collider(enemy.sprite, this.walls)
+      this.scales.set(enemy, scale.damage)
+      return enemy
+    })
+    const guardian = pack.boss?.strategy === 'guardian'
+      ? new Guardian(this.scene, enemies[0]!, scale.damage, this.collision,
+        this.state.players.length === 1 ? pack.boss.soloRecovery : undefined) : undefined
+    this.active.push({ ...definition, enemies, guardian })
+  }
+
+  enemyDamage(enemy: Enemy): number {
+    return this.scales.get(enemy) ?? this.scale(this.map.zones[this.state.checkpoint]!).damage
+  }
+
+  reinforcementLife(): number {
+    return this.scale(this.map.zones[this.state.checkpoint]!).life
+  }
+
+  reveal(players: readonly Player[]): void {
+    const size = this.map.geometry.tileSize / 2
+    const signature = `${this.collision.revision}:${players.filter(player => player.alive).map(player =>
+      `${Math.floor(player.position.x / size)},${Math.floor(player.position.y / size)}`).join('/')}`
+    if (signature === this.lastReveal) return
+    this.lastReveal = signature
+    for (const player of players) {
+      if (!player.alive) continue
+      for (const tile of visibleTiles(this.map.geometry, player.position, this.collision)) this.discovered.add(tile)
+    }
+  }
+
+  private reachable(origin: Point, at: Point, range: number): boolean {
+    return distance(origin, at) <= range && clearPath(origin, at, 0, this.collision)
+  }
+
+  beforeCombat(players: readonly Player[], commands: readonly (Command | undefined)[], time: number): boolean {
+    const living = players.filter(player => player.alive)
+    this.reveal(living)
+    let changed = false
+    this.hint = undefined
+
+    const nextCheckpoint = this.state.checkpoint + 1
+    const checkpoint = this.map.zones[nextCheckpoint]
+    if (checkpoint && nextCheckpoint <= this.objective &&
+        living.some(player => this.reachable(player.position, checkpoint.checkpoint, DUNGEON.checkpointRange))) {
+      this.state.checkpoint = nextCheckpoint
+      for (const [index, player] of players.entries()) {
+        if (!player.alive) {
+          player.revive(time)
+          player.body.reset(checkpoint.checkpoint.x - index * 30, checkpoint.checkpoint.y + 26)
+        }
+        player.life = player.maxLife
+        player.mana = player.maxMana
+      }
+      this.notice = { message: `Punto de control · ${checkpoint.name}`, until: time + 3800 }
+      changed = true
+    }
+
+    for (const chest of this.map.chests) {
+      if (this.state.chests.includes(chest.id)) continue
+      this.chestViews.get(chest.id)?.setVisible(living.some(player => this.reachable(player.position, chest.position, 218)))
+      for (const [index, player] of players.entries()) {
+        if (!player.alive || !this.reachable(player.position, chest.position, DUNGEON.interactionRange)) continue
+        this.hint = `${chest.name} · E o △ para abrir`
+        const command = commands[index]
+        if (!command?.interact || command.x || command.y || players.some(other => !other.alive &&
+            this.reachable(player.position, other.position, COMBAT.reviveRange))) continue
+        this.state.chests.push(chest.id)
+        this.chestViews.get(chest.id)?.destroy()
+        this.chestViews.set(chest.id, chestArt(this.scene, chest, true))
+        this.notice = { message: `${chest.name} · +${chest.xp} XP para cada jugador`, until: time + 4200 }
+        this.hint = undefined
+        changed = true
+        break
+      }
+    }
+
+    if (this.active.length < DUNGEON.activeLimit && time >= this.nextPack) {
+      const nearby = this.definitions.filter(({ pack, optional, zoneIndex }) => zoneIndex <= this.objective &&
+        !this.state.cleared.includes(pack.id) && !this.active.some(active => active.pack.id === pack.id) &&
+        (!optional || !this.active.some(active => active.optional)) &&
+        (!pack.requires || pack.requires.every(id => this.state.cleared.includes(id))) &&
+        living.some(player => this.reachable(player.position, pack.position, DUNGEON.activationRange)))
+      const range = ({ pack }: EncounterDefinition) => Math.min(...living.map(player => distance(player.position, pack.position)))
+      nearby.sort((a, b) => range(a) - range(b))
+      const encounter = nearby[0]
+      if (encounter) {
+        this.addPack(encounter)
+        this.nextPack = time + DUNGEON.packDelay
+        floatText(this.scene, encounter.pack.position, encounter.pack.boss?.name ?? '¡Patrulla!', '#ffd991')
+        changed = true
+      }
+    }
+    return changed
+  }
+
+  afterCombat(players: readonly Player[], allies: readonly Enemy[], time: number, delta: number): boolean {
+    for (const pack of this.active) pack.guardian?.update(players, allies, time, delta)
+    const cleared = this.active.filter(pack => pack.enemies.every(enemy => !enemy.alive))
+    if (!cleared.length) return false
+    const previousObjective = this.objective
+    for (const pack of cleared) {
+      this.state.cleared.push(pack.pack.id)
+      for (const enemy of pack.enemies) enemy.destroy()
+      pack.guardian?.destroy()
+    }
+    this.active = this.active.filter(pack => !cleared.includes(pack))
+    this.objective = unlockedZone(this.map, this.state)
+
+    if (this.objective > previousObjective) {
+      this.notice = { message: 'Paso abierto · sigue el sendero al próximo punto de control', until: time + 5200 }
+      for (const [index, gate] of this.gateViews) {
+        if (!zoneCleared(this.map.zones[index]!, this.state)) continue
+        this.walls.remove(gate.body, true, true)
+        gate.art.destroy()
+        this.gateViews.delete(index)
+        this.gates.delete(index)
+      }
+      this.collision.obstacles = [...dungeonWalls(this.map), ...this.gates.values()]
+      this.collision.revision!++
+    }
+    return true
+  }
+
+  camera(players: readonly Player[], delta: number, snap = false): void {
+    const living = players.filter(player => player.alive)
+    const active = living.length ? living : players
+    const nearFallen = players.filter(player => !player.alive &&
+      active.some(other => distance(player.position, other.position) < 280))
+    const { center, zoom } = sharedView([...active, ...nearFallen].map(player => player.position), WIDTH, HEIGHT)
+    const camera = this.scene.cameras.main
+    const blend = snap ? 1 : 1 - Math.exp(-delta / 135)
+    camera.setZoom(Phaser.Math.Linear(camera.zoom, zoom, blend))
+    camera.centerOn(Phaser.Math.Linear(camera.scrollX + WIDTH / 2, center.x, blend),
+      Phaser.Math.Linear(camera.scrollY + HEIGHT / 2, center.y, blend))
+  }
+
+  private goal(players: readonly Player[]): Point | undefined {
+    if (this.won) return
+    if (this.objective > this.state.checkpoint) return this.map.zones[this.state.checkpoint + 1]!.checkpoint
+    const targets = this.definitions.filter(({ pack, zoneIndex, optional }) => zoneIndex === this.objective &&
+      !optional && !this.state.cleared.includes(pack.id) && (!pack.requires || pack.requires.every(id => this.state.cleared.includes(id))))
+      .map(({ pack }) => pack)
+    const origin = players.find(player => player.alive)?.position ?? players[0]!.position
+    const positions = targets.flatMap(pack => this.active.find(entry => entry.pack === pack)?.enemies
+      .filter(enemy => enemy.alive).map(enemy => enemy.position) ?? [pack.position])
+    return positions.sort((a, b) => distance(a, origin) - distance(b, origin))[0]
+  }
+
+  view(players: readonly Player[], time: number, victory: boolean): DungeonView {
+    const zone = this.map.zones[this.objective]!
+    const necessary = zone.required
+    const boss = this.active.find(({ pack, enemies }) => pack.boss && enemies[0]?.alive)
+    const target = this.goal(players)
+    const hint = this.hint ?? (this.notice && this.notice.until > time ? this.notice.message : undefined)
+    const marking = target && this.discovered.has(tileIndex(this.map.geometry, target))
+    this.entranceMarker.clear()
+    if (marking) {
+      this.entranceMarker.setPosition(target.x, target.y)
+      this.entranceMarker.lineStyle(2, 0xffdd9d, 0.78).strokeCircle(0, 0, 27)
+    }
+    return {
+      map: this.map, zone: this.objective, completed: this.map.zones.filter(zone => zoneCleared(zone, this.state)).length,
+      cleared: necessary.filter(id => this.state.cleared.includes(id)).length, required: necessary.length,
+      xp: dungeonXp(this.map, this.state), seen: this.discovered, chests: this.state.chests, goal: target, prompt: hint,
+      players: players.map(player => player.position), result: victory ? this.snapshot(players) : undefined,
+      boss: boss && { name: boss.pack.boss!.name, life: boss.enemies[0]!.life, maximum: boss.enemies[0]!.maxLife,
+        phase: boss.guardian?.phase, tell: boss.guardian?.tell },
+    }
+  }
+
+  snapshot(players: readonly Player[]): DungeonSave {
+    return structuredClone({
+      ...this.state, seen: [...this.discovered], players: players.map(player => player.snapshot()),
+      active: this.active.map(({ pack, enemies }) => ({ id: pack.id, enemies: enemies.map(enemy => enemy.snapshot()) })),
+    })
+  }
+}

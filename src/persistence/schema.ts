@@ -1,3 +1,5 @@
+import type { DungeonMap } from '../content/maps/types.ts'
+import { dungeonXp, parseDungeon, type DungeonSave } from '../domain/dungeon.ts'
 import { PROGRESSION } from '../content/progression.ts'
 import { forestXp, parseForest, type ForestState } from '../domain/forest.ts'
 import { shareXp } from '../domain/progression.ts'
@@ -8,7 +10,7 @@ import { parseProfile, type Profile } from '../input/bindings.ts'
 import { isRecord, readLocal } from '../storage.ts'
 
 export const FORMAT = 'wildverse.save'
-export const SAVE_VERSION = 5
+export const SAVE_VERSION = 6
 export const LEGACY_CONTROLS_KEY = 'family-arpg.controls.v1'
 export const MAX_PASTE_BYTES = 4 * 1024 * 1024
 
@@ -20,12 +22,18 @@ export interface Checkpoint {
   forest?: ForestState
 }
 
+export interface DungeonCheckpoint {
+  characters: string[]
+  dungeon: DungeonSave
+}
+
 export interface GameSave {
   format: typeof FORMAT
   version: typeof SAVE_VERSION
   profiles: PlayerProfile[]
   calibrations: Calibrations
   arenas: Checkpoint[]
+  dungeons?: DungeonCheckpoint[]
   legacyRound?: RoundState
 }
 
@@ -63,7 +71,7 @@ export function legacySave(): GameSave {
 }
 
 function supportedVersion(version: unknown): boolean {
-  return version === SAVE_VERSION || version === 4 || version === 3 || version === 2
+  return version === SAVE_VERSION || version === 5 || version === 4 || version === 3 || version === 2
 }
 
 export function parseSave(value: unknown): GameSave | undefined {
@@ -74,23 +82,39 @@ export function parseSave(value: unknown): GameSave | undefined {
   if (!profiles || !calibrations || (value.legacyRound !== undefined && legacyRound?.version !== 1)) return
 
   const ids = new Set(profiles.flatMap(profile => profile.characters.map(character => character.id)))
+  const validCharacters = (characters: unknown): characters is string[] => Array.isArray(characters) &&
+    characters.length >= 1 && characters.length <= 3 && new Set(characters).size === characters.length &&
+    Array.from(characters).every(id => validId(id) && ids.has(id))
   const keys = new Set<string>()
   const arenas: Checkpoint[] = []
   for (const entry of value.arenas as unknown[]) {
-    if (!isRecord(entry) || !Array.isArray(entry.characters)) return
-    const characters = entry.characters as unknown[]
-    if (characters.length < 1 || characters.length > 3 || new Set(characters).size !== characters.length ||
-        !characters.every((id): id is string => validId(id) && ids.has(id))) return
+    if (!isRecord(entry) || !validCharacters(entry.characters)) return
+    const characters = entry.characters
     const round = parseRound(entry.round, characters.length)
     if (!round) return
-    const forest = value.version === SAVE_VERSION && entry.forest !== undefined ? parseForest(entry.forest, round) : undefined
-    if (value.version === SAVE_VERSION && entry.forest !== undefined && !forest) return
+    const supportsForest = value.version === 5 || value.version === SAVE_VERSION
+    const forest = supportsForest && entry.forest !== undefined ? parseForest(entry.forest, round) : undefined
+    if (supportsForest && entry.forest !== undefined && !forest) return
     const key = checkpointKey(characters, !!forest)
     if (keys.has(key)) return
     keys.add(key)
     arenas.push({ characters, round, ...(forest ? { forest } : {}) })
   }
-  return { format: FORMAT, version: SAVE_VERSION, profiles, calibrations, arenas, legacyRound }
+  const dungeons: DungeonCheckpoint[] = []
+  if (value.version === SAVE_VERSION && value.dungeons !== undefined) {
+    if (!Array.isArray(value.dungeons)) return
+    for (const entry of value.dungeons as unknown[]) {
+      if (!isRecord(entry) || !validCharacters(entry.characters)) return
+      const dungeon = parseDungeon(entry.dungeon, entry.characters.length)
+      if (!dungeon) return
+      const key = dungeonKey(dungeon.mapId, entry.characters)
+      if (keys.has(key)) return
+      keys.add(key)
+      dungeons.push({ characters: entry.characters, dungeon })
+    }
+  }
+  return { format: FORMAT, version: SAVE_VERSION, profiles, calibrations, arenas, legacyRound,
+    ...(dungeons.length ? { dungeons } : {}) }
 }
 
 export function parseImport(text: string, current: GameSave): { data: GameSave; legacy: boolean } {
@@ -140,4 +164,22 @@ export function recordRound(data: GameSave, characters: string[], round: RoundSt
   const checkpoint = { characters, round, ...(forest ? { forest } : {}) }
   return { ...data, profiles, arenas: [checkpoint, ...data.arenas.filter(entry =>
     checkpointKey(entry.characters, !!entry.forest) !== key)] }
+}
+
+function dungeonKey(mapId: string, characters: string[]): string {
+  return `dungeon:${mapId}:${partyKey(characters)}`
+}
+
+export function findDungeonCheckpoint(data: GameSave, mapId: string, characters: string[]): DungeonCheckpoint | undefined {
+  const key = dungeonKey(mapId, characters)
+  return data.dungeons?.find(entry => dungeonKey(entry.dungeon.mapId, entry.characters) === key)
+}
+
+export function recordDungeon(data: GameSave, map: DungeonMap, characters: string[], dungeon: DungeonSave): GameSave {
+  const key = dungeonKey(map.id, characters)
+  const prior = findDungeonCheckpoint(data, map.id, characters)?.dungeon
+  const xp = Math.max(0, dungeonXp(map, dungeon) - (prior?.run === dungeon.run ? dungeonXp(map, prior) : 0))
+  const profiles = shareXp(data.profiles, characters, xp)
+  return { ...data, profiles, dungeons: [{ characters, dungeon }, ...(data.dungeons ?? []).filter(entry =>
+    dungeonKey(entry.dungeon.mapId, entry.characters) !== key)] }
 }

@@ -6,9 +6,11 @@ import { ArenaScene, type LaboratoryOptions } from './arena-scene.ts'
 import type { Device, GameMode, Participant } from '../domain/party.ts'
 import { STRESS_ENEMY_COUNTS, type RoundState } from './save.ts'
 import type { Controls } from '../input/controls.ts'
+import { FOREST_DUNGEON } from '../content/maps/forest.ts'
+import { startDungeon, type DungeonSave } from '../domain/dungeon.ts'
 import { FOREST } from '../content/forest.ts'
 import { startForest, type ForestState } from '../domain/forest.ts'
-import { findCheckpoint, recordRound } from '../persistence/schema.ts'
+import { findCheckpoint, findDungeonCheckpoint, recordDungeon, recordRound } from '../persistence/schema.ts'
 import type { SaveSession } from '../persistence/repository.ts'
 import { createHud } from '../ui/hud.ts'
 import { mountProgression } from '../ui/progression.ts'
@@ -101,14 +103,24 @@ export class ArenaRuntime {
     const ids = participants?.map(({ character }) => character.id) ?? []
     const laboratory = mode === 'laboratory'
     const forestMode = mode === 'forest'
+    const dungeonMode = mode === 'dungeon'
+    const dungeonCheckpoint = dungeonMode ? findDungeonCheckpoint(this.saves.data, FOREST_DUNGEON.id, ids) : undefined
+    const dungeon = dungeonMode ? {
+      map: FOREST_DUNGEON,
+      state: dungeonCheckpoint?.dungeon ?? startDungeon(FOREST_DUNGEON, ids.length, crypto.randomUUID()),
+      recovered: !!dungeonCheckpoint,
+      save: (snapshot: DungeonSave) => this.saves.update(recordDungeon(this.saves.data, FOREST_DUNGEON, ids, snapshot)),
+    } : undefined
     const checkpoint = findCheckpoint(this.saves.data, ids, forestMode)
     const forest = forestMode ? checkpoint?.forest ?? startForest(ids.length, crypto.randomUUID()) : undefined
-    const round = laboratory ? undefined : participants ? checkpoint?.round : this.saves.data.legacyRound
+    const round = laboratory || dungeon ? undefined : participants ? checkpoint?.round : this.saves.data.legacyRound
     find('#laboratory-panel').hidden = !laboratory
     find('#laboratory-options').hidden = !laboratory
-    find('#arena-title').textContent = forestMode ? FOREST.title : laboratory ? 'Arena de diagnóstico' : 'Arena cooperativa'
-    find('#arena-description').hidden = forestMode
-    find('#forest-objective').hidden = !forestMode
+    find('#arena-title').textContent = forestMode || dungeonMode ? FOREST.title : laboratory ? 'Arena de diagnóstico' : 'Arena cooperativa'
+    find('#arena-description').hidden = forestMode || dungeonMode
+    find('#forest-objective').hidden = !forestMode && !dungeonMode
+    find('#dungeon-minimap').hidden = !dungeonMode
+    find('#dungeon-prompt').hidden = !dungeonMode
     find('#forest-boss').hidden = true
     find('#forest-results').hidden = true
     this.messages = []
@@ -156,7 +168,7 @@ export class ArenaRuntime {
     const scale = cooperativeScale(characters.length)
     this.controls.suspend(false)
     this.arena = new ArenaScene({
-      characters, round, forest, save, laboratory: this.laboratory, commands: () => devices().map(device => this.controls.command(device)),
+      characters, round, forest, dungeon, save, laboratory: this.laboratory, commands: () => devices().map(device => this.controls.command(device)),
     }, view => {
       hud.show(view)
       if (this.laboratory) {

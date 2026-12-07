@@ -84,3 +84,10 @@ El gestor calcula las texturas activas a partir del equipo. Las variantes compue
 - El esquema exportable v5 usa el mismo almacén y las mismas revisiones de IndexedDB. El equipo ordenado puede tener una entrada clásica y otra con metadatos de Bosque. Los metadatos guardan el ID de la aventura, encuentro, oleada, último punto de control acreditado, tiempo de combate y estadísticas por posición de equipo. La XP acreditada se calcula desde ese progreso y se escribe con los perfiles en la misma transacción. Las partidas v2–v4 se leen sin cambiar sus rondas. La arena v0.1 conserva su punto de entrada y formato interno.
 - Al recargar el Bosque se restauran participantes, enemigos y proporciones de vida/maná de la oleada guardada. Los avisos y temporizadores de ataques transitorios vuelven a empezar. La derrota vuelve a la primera oleada del encuentro sin restar XP. Al superar la última oleada de cada encuentro se acredita la recompensa y se habilita el siguiente punto de control. Repetir tras la victoria genera otro ID y reinicia las estadísticas de aventura.
 - Consulta el [balance, la verificación y los cruces con v0.4.1](BOSQUE_ALPHA.md).
+
+
+## Implementación en v0.4.3
+
+- El contrato `DungeonMap` separa la geometría transitable y las puertas, las paletas y caminos visuales, las patrullas con identificadores estables y los objetivos de zona. Las puertas se abren al cumplir objetivos y actualizan la física y el campo de navegación compartido.
+- `Dungeon` administra activación, interacción con cofres, cámara, exploración y puntos de control dentro de la misma escena. `ArenaScene` conserva la entrada, los actores, los gráficos aprobados, el combate y la progresión. Apuntado, invocaciones, proyectiles, resurrección y jefe usan la geometría de su sesión.
+- El esquema v6 agrega registros por mapa y equipo ordenado. El progreso de mazmorra y su XP se confirman juntos. Las rondas de Arena y Bosque Alpha conservan su propio registro. Consulta el [contrato de mapas y la verificación](MAZMORRAS.md).

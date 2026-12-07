@@ -1,6 +1,7 @@
 import { CLASSES, SPECIES } from '../content/characters.ts'
 import { deviceKey, matchesDevice, validParty, type GameMode, type Participant } from '../domain/party.ts'
 import type { Controls } from '../input/controls.ts'
+import { findCheckpoint } from '../persistence/schema.ts'
 import type { SaveSession } from '../persistence/repository.ts'
 import { find } from './dom.ts'
 import { drawPortrait } from './portraits.ts'
@@ -26,7 +27,8 @@ export function setupParty(controls: Controls, saves: SaveSession, start: (parti
   const launch = find<HTMLButtonElement>('#enter-arena')
   const laboratory = find<HTMLButtonElement>('#enter-laboratory')
   const forest = find<HTMLButtonElement>('#enter-forest')
-  const launches = [[launch, 'arena'], [forest, 'forest'], [laboratory, 'laboratory']] as const
+  const dungeon = find<HTMLButtonElement>('#enter-dungeon')
+  const launches = [[dungeon, 'dungeon'], [launch, 'arena'], [forest, 'forest'], [laboratory, 'laboratory']] as const
   let deviceSignature = ''
   let cards: ReturnType<typeof card>[] = []
 
@@ -93,6 +95,7 @@ export function setupParty(controls: Controls, saves: SaveSession, start: (parti
       !validParty(party) ? 'Cada jugador necesita un personaje y un dispositivo distintos.' : ''
     if (status.textContent !== message) status.textContent = message
     for (const [button] of launches) button.disabled = !!message
+    forest.hidden = !!message || !findCheckpoint(saves.data, party.map(p => p.character.id), true)
     for (const card of cards) {
       const { character } = selected(card)
       const name = character?.id ?? ''
@@ -137,7 +140,8 @@ export function setupParty(controls: Controls, saves: SaveSession, start: (parti
       controls.poll()
       if (ids?.length) size.value = String(ids.length)
       render(ids)
-      if (resumeMode === 'forest' && !forest.disabled) forest.focus()
+      if (resumeMode === 'dungeon' && !dungeon.disabled) dungeon.focus()
+      else if (resumeMode === 'forest' && !forest.hidden) forest.focus()
       else size.focus()
     },
     refresh() {

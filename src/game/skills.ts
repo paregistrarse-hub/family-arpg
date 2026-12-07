@@ -1,7 +1,7 @@
 import Phaser from 'phaser'
 import { COMBAT, type AttackKind, type Skill } from '../content/combat.ts'
 import { aim, distance, effectiveCast, outgoingDamage, payForSkill, traceFraction, type Cast } from '../domain/combat.ts'
-import { ENEMY_RADIUS, PLAYER_RADIUS, clearPath, clipPath, type Point } from './arena.ts'
+import { ARENA_COLLISION, ENEMY_RADIUS, PLAYER_RADIUS, clearPath, clipPath, type Point } from './arena.ts'
 import { Enemy, nearest } from './enemy.ts'
 import { Navigation } from './navigation.ts'
 import type { Player } from './player.ts'
@@ -49,12 +49,14 @@ export class Skills {
   private projectiles: Projectile[] = []
   private areas: Area[] = []
   private allies: Ally[] = []
-  private navigation = new Navigation()
+  private navigation: Navigation
 
   constructor(private scene: Phaser.Scene, private spawn: (near: Point, ally: boolean, life?: number, color?: number) => Enemy | undefined,
     private report: (event: string) => void, private forceCritical: () => boolean,
     private canLand: (player: Player, at: Point) => boolean, private resources?: CharacterResources,
-    private onDamage?: (player: Player, amount: number) => void) {}
+    private onDamage?: (player: Player, amount: number) => void, private map = ARENA_COLLISION) {
+    this.navigation = new Navigation(map)
+  }
 
   get activeEntities(): number {
     return this.projectiles.length + this.areas.length + this.companions.length
@@ -73,7 +75,7 @@ export class Skills {
     const buff = kind === 'basic' && player.buff && player.buff.until > time ? player.buff.damage : 1
     const cast: Execution = { player, skill, kind, effective: false, damage: skill.damage * player.stats!.damage[kind] * buff }
     const origin = { ...player.position }
-    const target = aim(origin, player.heading, skill.range, enemies)
+    const target = aim(origin, player.heading, skill.range, enemies, undefined, this.map)
     const angle = target ? Phaser.Math.Angle.BetweenPoints(origin, target.position) : player.heading
     player.signal({ kind, heading: angle, cooldown: player.nextAttack - time, skill: skill.id })
     this.report(`${skill.name} · ${skill.cost ? `−${skill.cost} maná` : 'básico'}`)
@@ -107,7 +109,7 @@ export class Skills {
       const fallback = { x: origin.x + Math.cos(angle) * skill.range * 0.65,
         y: origin.y + Math.sin(angle) * skill.range * 0.65 }
       const center = target ? { ...target.position } : fallback
-      const position = clipPath(origin, center, skill.shape === 'leap' ? PLAYER_RADIUS : 0)
+      const position = clipPath(origin, center, skill.shape === 'leap' ? PLAYER_RADIUS : 0, this.map)
       const art = this.scene.add.graphics().setDepth(2)
       art.fillStyle(skill.color, 0.12).fillCircle(position.x, position.y, skill.radius!)
       art.lineStyle(2, skill.color, 0.75).strokeCircle(position.x, position.y, skill.radius!)
@@ -137,7 +139,7 @@ export class Skills {
             area.art?.destroy()
             return false
           }
-          const landing = clipPath(cast.player.position, center, PLAYER_RADIUS)
+          const landing = clipPath(cast.player.position, center, PLAYER_RADIUS, this.map)
           if (this.canLand(cast.player, landing)) cast.player.body.reset(landing.x, landing.y)
           center = { ...cast.player.position }
         }
@@ -159,7 +161,7 @@ export class Skills {
         return false
       }
       const inReach = enemies.filter(enemy => enemy.alive && distance(cast.player.position, enemy.position) <= cast.skill.range)
-      const target = nearest(actor.position, inReach, true)
+      const target = nearest(actor.position, inReach, true, this.map)
       if (target && distance(actor.position, target.position) <= ally.summon.range) {
         actor.body.stop()
         if (time >= ally.readyAt) {
@@ -184,8 +186,8 @@ export class Skills {
     const arc = skill.shape === 'arc'
     const halfAngle = skill.halfAngle ?? COMBAT.targetHalfAngle
     for (const enemy of enemies) {
-      if (!enemy.alive || distance(origin, enemy.position) > skill.range || !clearPath(origin, enemy.position)) continue
-      if (!arc || aim(origin, angle, skill.range, [enemy], halfAngle)) this.hit(cast, enemy, time)
+      if (!enemy.alive || distance(origin, enemy.position) > skill.range || !clearPath(origin, enemy.position, 0, this.map)) continue
+      if (!arc || aim(origin, angle, skill.range, [enemy], halfAngle, this.map)) this.hit(cast, enemy, time)
     }
     const effect = this.scene.add.graphics().setPosition(origin.x, origin.y).setDepth(5)
     effect.lineStyle(4, skill.color, 0.9)
@@ -207,7 +209,7 @@ export class Skills {
       this.hit(cast, target, time, jumps.falloff ** index)
       struck.add(target)
       from = end
-      target = nearest(end, enemies.filter(enemy => !struck.has(enemy) && distance(end, enemy.position) <= jumps.radius), true)
+      target = nearest(end, enemies.filter(enemy => !struck.has(enemy) && distance(end, enemy.position) <= jumps.radius), true, this.map)
     }
     this.fade(art, 260)
   }
@@ -216,13 +218,13 @@ export class Skills {
     const { cast, position, direction, art } = projectile
     const travel = Math.min(projectile.remaining, cast.skill.speed! * delta / 1000)
     const wanted = { x: position.x + direction.x * travel, y: position.y + direction.y * travel }
-    const end = clipPath(position, wanted)
+    const end = clipPath(position, wanted, 0, this.map)
     const allowance = (cast.skill.pierce ?? 0) + 1
     const hits = []
     for (const enemy of enemies) {
       if (!enemy.alive || projectile.hit.has(enemy)) continue
       const fraction = traceFraction(position, end, enemy.position, ENEMY_RADIUS + (cast.skill.projectileRadius ?? 3))
-      if (fraction !== undefined && clearPath(position, enemy.position)) hits.push({ enemy, fraction })
+      if (fraction !== undefined && clearPath(position, enemy.position, 0, this.map)) hits.push({ enemy, fraction })
     }
     hits.sort((left, right) => left.fraction - right.fraction)
     for (const { enemy } of hits) {
@@ -246,7 +248,7 @@ export class Skills {
     const radius = cast.skill.radius!
     for (const enemy of enemies) {
       if (enemy !== skip && enemy.alive && distance(position, enemy.position) <= radius &&
-          clearPath(position, enemy.position)) this.hit(cast, enemy, time)
+          clearPath(position, enemy.position, 0, this.map)) this.hit(cast, enemy, time)
     }
     const art = this.scene.add.graphics().setPosition(position.x, position.y).setDepth(5)
     art.fillStyle(cast.skill.color, 0.24).fillCircle(0, 0, radius)

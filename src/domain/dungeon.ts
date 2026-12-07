@@ -1,0 +1,211 @@
+import type { DungeonMap, MapEncounter, MapGeometry, MapZone, Point, Rectangle } from '../content/maps/types.ts'
+import { dungeonMap } from '../content/maps/index.ts'
+import { distance, type CombatStats } from './combat.ts'
+import { dungeonCollision, mapWalls, tileRectangle } from './map-geometry.ts'
+import { ENEMY_LIFE, ENEMY_RADIUS, MAX_LIFE, MAX_MANA, PLAYER_RADIUS, canOccupy, clearPath, type CollisionMap } from '../game/arena.ts'
+import type { RoundState } from '../game/save.ts'
+import { isRecord } from '../storage.ts'
+
+export interface DungeonProgress {
+  mapId: string
+  run: string
+  checkpoint: number
+  cleared: string[]
+  chests: string[]
+  seen: number[]
+  elapsed: number
+  stats: CombatStats[]
+}
+
+export interface SavedPack {
+  id: string
+  enemies: RoundState['enemies']
+}
+
+export interface DungeonSave extends DungeonProgress {
+  players: RoundState['players']
+  active: SavedPack[]
+}
+
+export const DUNGEON = {
+  revealRadius: 2,
+  activationRange: 325,
+  activeLimit: 2,
+  packDelay: 2200,
+  checkpointRange: 218,
+  interactionRange: 68,
+} as const
+
+export function dungeonParty(at: Point, count: number): RoundState['players'] {
+  return Array.from({ length: count }, (_, index) => ({
+    x: at.x - index * 30, y: at.y + (index === 2 ? 26 : 0), life: MAX_LIFE, mana: MAX_MANA, heading: 0,
+  }))
+}
+
+export function startDungeon(map: DungeonMap, count: number, run: string): DungeonSave {
+  return {
+    mapId: map.id, run, checkpoint: 0, cleared: [], chests: [], seen: [], elapsed: 0, active: [],
+    stats: Array.from({ length: count }, () => ({ damage: 0, received: 0, downs: 0, revives: 0 })),
+    players: dungeonParty(map.zones[0]!.checkpoint, count),
+  }
+}
+
+export function zoneCleared(zone: MapZone, progress: DungeonProgress): boolean {
+  return zone.required.every(id => progress.cleared.includes(id))
+}
+
+export function unlockedZone(map: DungeonMap, progress: DungeonProgress): number {
+  const index = map.zones.findIndex(zone => !zoneCleared(zone, progress))
+  return index < 0 ? map.zones.length - 1 : index
+}
+
+export function dungeonWon(map: DungeonMap, progress: DungeonProgress): boolean {
+  return map.zones.every(zone => zoneCleared(zone, progress))
+}
+
+export function dungeonXp(map: DungeonMap, progress: DungeonProgress): number {
+  let total = dungeonWon(map, progress) ? map.victoryXp : 0
+  for (const zone of map.zones) if (zoneCleared(zone, progress)) total += zone.xp
+  for (const chest of map.chests) if (progress.chests.includes(chest.id)) total += chest.xp
+  return total
+}
+
+export function activeGates(map: DungeonMap, progress: DungeonProgress): Map<number, Rectangle> {
+  const gates = new Map<number, Rectangle>()
+  for (const { after, tiles } of map.geometry.gates) {
+    const index = map.zones.findIndex(zone => zone.id === after)
+    if (!zoneCleared(map.zones[index]!, progress)) gates.set(index, tileRectangle(tiles, map.geometry.tileSize))
+  }
+  return gates
+}
+
+const cachedWalls = new WeakMap<DungeonMap, readonly Rectangle[]>()
+
+export function dungeonWalls(map: DungeonMap): readonly Rectangle[] {
+  let walls = cachedWalls.get(map)
+  if (!walls) {
+    walls = mapWalls(map.geometry)
+    cachedWalls.set(map, walls)
+  }
+  return walls
+}
+
+export function packArchetypes(pack: MapEncounter, count: number) {
+  const types = [...pack.enemies, ...pack.enemies.slice(0, count - 1)]
+  if (pack.boss) types.unshift(pack.boss.archetype)
+  return types
+}
+
+const spawnOffsets = [
+  [0,0], [52,0], [-52,0], [0,52], [0,-52], [52,52], [-52,52], [52,-52], [-52,-52],
+  [105,0], [-105,0], [0,105], [0,-105], [105,52], [-105,52], [105,-52], [-105,-52],
+  [52,105], [-52,105], [52,-105], [-52,-105], [105,105], [-105,105], [105,-105], [-105,-105],
+] as const
+
+export function encounterSpawn(pack: MapEncounter, count: number, collision: CollisionMap): RoundState['enemies'] {
+  const positions = spawnOffsets.map(([x, y]) => ({ x: pack.position.x + x * 1.3, y: pack.position.y + y * 1.3 }))
+    .filter(point => canOccupy(point, ENEMY_RADIUS, collision) && clearPath(pack.position, point, 0, collision))
+  return packArchetypes(pack, count).map((archetype, index) => ({
+    ...(positions[index] ?? pack.position), life: ENEMY_LIFE, archetype,
+  }))
+}
+
+export function visibleTiles(geometry: MapGeometry, from: Point, collision: CollisionMap): number[] {
+  const { columns, rows, tileSize } = geometry
+  const x = Math.floor(from.x / tileSize)
+  const y = Math.floor(from.y / tileSize)
+  const radius = DUNGEON.revealRadius
+  const visible: number[] = []
+  for (let row = Math.max(0, y - radius); row <= Math.min(rows - 1, y + radius); row++) {
+    for (let col = Math.max(0, x - radius); col <= Math.min(columns - 1, x + radius); col++) {
+      const center = { x: (col + 0.5) * tileSize, y: (row + 0.5) * tileSize }
+      if (clearPath(from, center, 0, collision) && distance(from, center) <= tileSize * (radius + 0.7)) {
+        visible.push(row * columns + col)
+      }
+    }
+  }
+  return visible
+}
+
+export function tileIndex(geometry: MapGeometry, at: Point): number {
+  return Math.floor(at.y / geometry.tileSize) * geometry.columns + Math.floor(at.x / geometry.tileSize)
+}
+
+export function retryDungeon(map: DungeonMap, save: DungeonSave): DungeonSave {
+  return { ...save, players: dungeonParty(map.zones[save.checkpoint]!.checkpoint, save.players.length), active: [] }
+}
+
+function numeric(n: unknown, maximum: number, minimum = 0): n is number {
+  return typeof n === 'number' && n >= minimum && n <= maximum
+}
+
+function integer(n: unknown, maximum: number): n is number {
+  return numeric(n, maximum) && Number.isInteger(n)
+}
+
+function ids(value: unknown, valid: ReadonlySet<string>): value is string[] {
+  return Array.isArray(value) && value.length <= valid.size && new Set(value).size === value.length &&
+    Array.from(value).every(id => typeof id === 'string' && valid.has(id))
+}
+
+function position(value: unknown, radius: number, collision: CollisionMap): value is Point & Record<string, unknown> {
+  return isRecord(value) && typeof value.x === 'number' && typeof value.y === 'number' &&
+    canOccupy({ x: value.x, y: value.y }, radius - 1, collision)
+}
+
+export function parseDungeon(value: unknown, count: number): DungeonSave | undefined {
+  if (!isRecord(value) || typeof value.mapId !== 'string') return
+  const map = dungeonMap(value.mapId)
+  if (!map) return
+  const { run, checkpoint, cleared, chests, seen, elapsed, stats, players, active } = value
+  const packs = new Map(map.encounters.map(pack => [pack.id, { pack, index: map.zones.findIndex(zone => zone.id === pack.zone) }]))
+  const totalTiles = map.geometry.rows * map.geometry.columns
+  if (typeof run !== 'string' || !/^[a-z0-9-]{1,60}$/i.test(run) ||
+      !integer(checkpoint, map.zones.length - 1) || !numeric(elapsed, Number.MAX_SAFE_INTEGER) ||
+      !ids(cleared, new Set(packs.keys())) || !ids(chests, new Set(map.chests.map(chest => chest.id))) ||
+      !Array.isArray(seen) || seen.length > totalTiles || new Set(seen).size !== seen.length ||
+      !Array.from(seen).every(tile => integer(tile, totalTiles - 1)) ||
+      !Array.isArray(stats) || stats.length !== count ||
+      !Array.isArray(players) || players.length !== count || !Array.isArray(active) || active.length > DUNGEON.activeLimit) return
+
+  const resultStats: CombatStats[] = []
+  for (const row of stats) {
+    if (!isRecord(row) || !numeric(row.damage, Number.MAX_SAFE_INTEGER) || !numeric(row.received, Number.MAX_SAFE_INTEGER) ||
+        !integer(row.downs, Number.MAX_SAFE_INTEGER) || !integer(row.revives, Number.MAX_SAFE_INTEGER)) return
+    const { damage, received, downs, revives } = row
+    resultStats.push({ damage, received, downs, revives })
+  }
+  const progress: DungeonProgress = { mapId: map.id, run, checkpoint, cleared: [...cleared], chests: [...chests],
+    seen: [...seen], elapsed, stats: resultStats }
+  const unlocked = unlockedZone(map, progress)
+  if (checkpoint > unlocked || cleared.some(id => packs.get(id)!.index > unlocked ||
+      packs.get(id)!.pack.requires?.some(dependency => !cleared.includes(dependency))) ||
+      chests.some(id => map.zones.findIndex(zone => zone.id === map.chests.find(chest => chest.id === id)!.zone) > unlocked)) return
+  const collision = dungeonCollision(map.geometry, [...dungeonWalls(map), ...activeGates(map, progress).values()])
+  const resultPlayers: RoundState['players'] = []
+  for (const player of players) {
+    if (!position(player, PLAYER_RADIUS, collision) || !numeric(player.life, MAX_LIFE) ||
+        !numeric(player.mana, MAX_MANA) || !numeric(player.heading, Math.PI, -Math.PI)) return
+    const { x, y, life, mana, heading } = player
+    resultPlayers.push({ x, y, life, mana, heading })
+  }
+
+  const resultActive: SavedPack[] = []
+  for (const entry of active) {
+    if (!isRecord(entry) || typeof entry.id !== 'string' || cleared.includes(entry.id) ||
+        resultActive.some(pack => pack.id === entry.id)) return
+    const definition = packs.get(entry.id)
+    if (!definition || definition.index > unlocked || definition.pack.requires?.some(id => !cleared.includes(id)) ||
+        !Array.isArray(entry.enemies)) return
+    const types = packArchetypes(definition.pack, count)
+    if (entry.enemies.length !== types.length) return
+    const enemies: RoundState['enemies'] = []
+    for (const [index, enemy] of entry.enemies.entries()) {
+      if (!position(enemy, ENEMY_RADIUS, collision) || !numeric(enemy.life, ENEMY_LIFE) || enemy.archetype !== types[index]) return
+      enemies.push({ x: enemy.x, y: enemy.y, life: enemy.life, archetype: types[index] })
+    }
+    if (enemies.every(enemy => enemy.life === 0)) return
+    resultActive.push({ id: entry.id, enemies })
+  }
+  return { ...progress, players: resultPlayers, active: resultActive }
+}
