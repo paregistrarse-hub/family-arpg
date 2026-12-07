@@ -73,3 +73,7 @@ Importación valida estructura, versión, IDs, límites, referencias, coordenada
 - `CharacterAnimation` resuelve prioridad y duración en TypeScript puro. `CharacterResources` carga y valida el paquete antes de crear la arena, filtra texturas con nearest-neighbor y comparte los clips de Phaser y los retratos provisionales durante la vida de un juego. Las texturas se cargan una vez aunque se reinicie la escena. La escena elimina sus vistas y el juego libera las texturas al salir de la arena.
 - El laboratorio usa la misma vista y recursos para una previsualización aislada. El modo de comparación usa el monitor v0.4 y conserva una ventana local por carga y modo. El formato de guardado continúa en v4.
 - La ubicación y las convenciones del paquete están en el [contrato técnico de recursos gráficos](GRAPHICS_ASSET_CONTRACT.md).
+
+### Paquete gráfico definitivo de v0.4.1
+
+El gestor calcula las texturas activas a partir del equipo. Las variantes compuestas de combate se cargan únicamente para la inspección lateral seleccionada en el laboratorio. La arena usa capas modulares y conserva la física y el guardado. `projectile-art.ts` usa las imágenes aprobadas para los proyectiles iniciales compatibles y el dibujo procedural para las demás habilidades. [Informe](ART_INTEGRATION_REPORT.md)

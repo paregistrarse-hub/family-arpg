@@ -7,7 +7,6 @@ import { setupDiagnostics } from './ui/diagnostics.ts'
 import { find } from './ui/dom.ts'
 import { setupNavigation } from './ui/navigation.ts'
 import { setupParty } from './ui/party-menu.ts'
-import { paintHome } from './ui/portraits.ts'
 import { setupProfiles } from './ui/profiles.ts'
 import { setupSaveMenu } from './ui/save-menu.ts'
 import { setupScreenKeyboard } from './ui/screen-keyboard.ts'
@@ -127,6 +126,5 @@ document.addEventListener('fullscreenchange', () => {
   fullscreenLabel.textContent = document.fullscreenElement ? 'Salir de pantalla completa' : 'Pantalla completa'
 })
 
-paintHome(find<HTMLCanvasElement>('#home-art'))
 show('home')
 announce(saves.startupNotice)

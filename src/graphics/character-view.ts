@@ -38,10 +38,13 @@ export class CharacterView {
     this.resolve(pose, direction)?.body.duration ?? provisionalDuration[pose]
 
   get source(): GraphicsMode { return this.artwork ? 'final' : 'provisional' }
+  get variant(): string {
+    return this.artwork?.composed ? 'reference' : this.artwork?.modular ? 'modular' : this.source
+  }
   get frame(): string | number { return this.frameLabel }
 
   constructor(private scene: Phaser.Scene, private resources: CharacterResources, private mode: GraphicsMode,
-    private outfit: Outfit | undefined, private color: number, private number: number, heading: number, alive: boolean) {
+    private outfit: Outfit | undefined, private color: number, private number: number, heading: number, alive: boolean, private reference = false) {
     this.animation = new CharacterAnimation(directionOf(heading), alive)
     this.ground = scene.add.graphics().setDepth(4)
     if (outfit) {
@@ -52,11 +55,16 @@ export class CharacterView {
 
   signal(signal: PlayerSignal): void {
     this.animation.signal(signal)
-    if ('skill' in signal && signal.skill && this.mode === 'final') {
-      const clip = this.resources.effect(signal.skill)
-      this.effect = clip ? { clip, elapsed: 0 } : undefined
+    if (this.mode === 'final') {
+      const clip = 'skill' in signal && signal.skill ? this.resources.effect(signal.skill) : this.resources.actionEffect(signal.kind)
+      if (clip) this.effect = { clip, elapsed: 0 }
     }
     if (signal.kind === 'fall') this.effect = undefined
+  }
+
+  previewEffect(id: string): void {
+    const clip = this.resources.namedEffect(id)
+    if (clip) this.effect = { clip, elapsed: 0 }
   }
 
   render(actor: ActorView, delta: number, speed = 1, overlay = false): void {
@@ -91,7 +99,7 @@ export class CharacterView {
       this.place(this.layer(layer), clip, index, this.worldAnchor(metadata, layer))
     }
 
-    if (this.effect) {
+    if (this.effect && !artwork?.composed) {
       const { clip } = this.effect
       const index = frameStep(this.effect.elapsed, clip.duration, clip.frames.length, false)
       this.place(this.layer('effect'), clip, index, metadata?.anchors.effect ? this.worldAnchor(metadata, 'effect') : actor.position)
@@ -107,7 +115,7 @@ export class CharacterView {
     if (pose !== this.pose || direction !== this.direction) {
       this.pose = pose
       this.direction = direction
-      this.artwork = this.outfit && this.mode === 'final' ? this.resources.resolve(this.outfit, pose, direction) : undefined
+      this.artwork = this.outfit && this.mode === 'final' ? this.resources.resolve(this.outfit, pose, direction, this.reference) : undefined
     }
     return this.artwork
   }

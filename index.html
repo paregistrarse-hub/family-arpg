@@ -32,7 +32,7 @@
             <button type="button" id="open-legacy" hidden>Arena del prototipo v0.1</button>
           </div>
         </div>
-        <canvas id="home-art" width="510" height="330" aria-hidden="true"></canvas>
+        <img id="home-art" src="./assets/wildverse/logo.png" alt="">
       </section>
 
       <section id="profiles-screen" class="menu-panel" aria-labelledby="profiles-title" hidden>
@@ -140,6 +140,8 @@
             <label class="field">Orientación<select id="graphics-direction"></select></label>
             <label class="field">Velocidad de reproducción<select id="graphics-speed"><option value="0.25">0,25×</option><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="1.5">1,5×</option><option value="2">2×</option></select></label>
             <label class="field">Recursos gráficos<select id="graphics-mode"><option value="final">Definitivos con respaldo</option><option value="provisional">Provisionales</option></select></label>
+            <label class="field">Diseño de ataque<select id="graphics-design"><option value="modular">Modular (arena)</option><option value="reference">Variante compuesta de referencia</option></select></label>
+            <label class="field">Efecto de muestra<select id="graphics-effect"><option value="">Sin efecto adicional</option></select></label>
           </div>
           <div class="toolbar">
             <button type="button" id="graphics-overlay" aria-pressed="false">Hitbox, anclajes y límites</button>

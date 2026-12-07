@@ -69,6 +69,7 @@ export class ArenaRuntime {
       this.resetSample()
       this.messages = []
       find('#combat-log').replaceChildren()
+      this.showLoading()
       this.arena?.restartRound()
       find<HTMLDialogElement>('#arena-menu').close()
     })
@@ -81,6 +82,7 @@ export class ArenaRuntime {
     for (const selector of ['#restart', '#play-again']) {
       find(selector).addEventListener('click', () => {
         this.resetSample()
+        if (!this.laboratory?.preview) this.showLoading()
         this.arena?.restartRound()
         this.focus()
       })
@@ -103,9 +105,11 @@ export class ArenaRuntime {
     this.messages = []
     this.stressSamples.clear()
     this.hideGraphicsPreview()
+    this.showLoading()
     this.comparison.hidden = true
     this.laboratory = laboratory ? {
       critical: false, report: event => this.report(event), showPreview: sample => this.graphicsLab.show(sample),
+      showEffects: ids => this.graphicsLab.effects(ids),
     } : undefined
     if (laboratory) {
       const editor = find('#laboratory-characters')
@@ -224,6 +228,13 @@ export class ArenaRuntime {
     this.sampleInCombat = this.arena.combatRunning
     this.sampleStart = time
     this.sampleFrames = 0
+  }
+
+  private showLoading(): void {
+    find('#phase-title').textContent = 'Cargando arena…'
+    find('#phase-text').textContent = 'Preparando personajes y escenario'
+    find('#play-again').hidden = true
+    find('#arena-message').hidden = false
   }
 
   private hideGraphicsPreview(): void {

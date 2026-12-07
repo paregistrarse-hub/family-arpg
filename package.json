@@ -14,7 +14,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "test:integration": "node --test tests/browser.test.mjs",
-    "benchmark:arena": "node scripts/arena-benchmark.mjs"
+    "benchmark:arena": "node scripts/arena-benchmark.mjs",
+    "test:visual": "node scripts/verify-art.mjs"
   },
   "dependencies": {
     "phaser": "3.90.0"

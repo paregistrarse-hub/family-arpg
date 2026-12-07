@@ -1,6 +1,6 @@
 # Contrato de recursos gráficos de Wildverse v0.4.1
 
-El paquete definitivo se incorpora en `public/art/characters/`. Sustituye el `manifest.json` vacío y añade los archivos que referencia. El proyecto ya contiene el cargador y el laboratorio. Los retratos provisionales proceden de los píxeles existentes de Wildverse. Los cuerpos, armas y efectos de producción requieren sus PNG y créditos de autoría y licencia.
+El paquete definitivo se incorpora en `public/art/characters/`. El `manifest.json` incluido lista el paquete integrado. Para actualizarlo, modifica el manifiesto y añade los archivos que referencia. El proyecto ya contiene el cargador y el laboratorio. Los retratos provisionales proceden de los píxeles existentes de Wildverse. Los cuerpos, armas y efectos de producción requieren sus PNG y créditos de autoría y licencia.
 
 ## Estructura y archivos
 
@@ -140,3 +140,9 @@ Este ejemplo ilustra el formato. Completa las direcciones, poses y especies para
 2. Forma un equipo y abre **Laboratorio de combate → Pausa → Laboratorio gráfico**. Elige especie, clase, pose, orientación y velocidad. Activa **Hitbox, anclajes y límites**. Pulsa **Reproducir animación**. Comprueba los apoyos, armas y encuadres con el zoom de inspección. Para la caída, espera al texto **Derribado** y confirma que se sostiene el fotograma final. Reproduce **Resurrección** para revisar la transición inversa.
 3. Comprueba la lectura **Definitivo** para las poses entregadas y **Provisional** para clips incompletos. El respaldo usa el retrato existente y sus transformaciones de prueba. Una textura ausente o un fotograma inválido no impiden iniciar la arena. Al comparar cuerpos y armas, verifica las 16 combinaciones y revisa que el recurso corresponda a la especie y al arma por separado.
 4. Activa el monitor, elige 12, 30, 60 o 100 enemigos y usa **Aplicar escenario** para volver al combate. Repite con el mismo equipo y el mismo guion alternando el selector de recursos. La comparación conserva la última ventana completa de combate por modo y carga en la sesión. La lectura «personajes con recursos definitivos» cuenta cuerpos definitivos en el instante de muestreo y ayuda a detectar pruebas con respaldo. Para medir hardware, aplica el [protocolo reproducible a 1080p](TECHNICAL_AUDIT.md#medición-con-gpu-real-a-1080p).
+
+## Extensión del paquete integrado
+
+`combatVariants[species][weapon][basic|special][east|west]` usa los mismos campos que un clip de cuerpo. Son imágenes compuestas con arma incluida. El laboratorio las carga por selección y las muestra sin una segunda arma ni un segundo efecto. Los ataques verticales conservan el respaldo modular suministrado. Las poses compuestas quedan fuera de la carga normal de arena.
+
+El logotipo y los retratos están en `public/assets/wildverse/`. Los GIF y láminas originales quedan en `art-reference/`. El catálogo de efectos original se conserva como referencia. Las tres imágenes de proyectil activadas viajan con las entidades del juego. Consulta el [informe de integración](ART_INTEGRATION_REPORT.md) y la [entrega del paquete](art-package-v041/LEEME.md).

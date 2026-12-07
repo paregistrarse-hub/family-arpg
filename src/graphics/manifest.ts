@@ -30,6 +30,7 @@ export type TextureSpec =
 
 export interface GraphicsManifest {
   textures: Record<string, TextureSpec>
+  combatVariants: Partial<Record<SpeciesId, Partial<Record<Weapon, ClipSet>>>>
   bodies: Partial<Record<SpeciesId, ClipSet>>
   weapons: Partial<Record<Weapon, ClipSet>>
   armor: Partial<Record<SpeciesId, ClipSet>>
@@ -113,6 +114,9 @@ export function readGraphicsManifest(input: unknown): GraphicsManifest | undefin
   const speciesSet = (entry: unknown, key: string) => Object.hasOwn(SPECIES, key) ? readSet(entry) : undefined
   return {
     textures: dictionary(input.textures, readTexture),
+    combatVariants: dictionary(input.combatVariants, (entry, key) => Object.hasOwn(SPECIES, key)
+      ? dictionary(entry, (set, weapon) => Object.values(WEAPONS).some(id => id === weapon) ? readSet(set) : undefined)
+      : undefined),
     bodies: dictionary(input.bodies, speciesSet),
     weapons: dictionary(input.weapons, (entry, key) => Object.values(WEAPONS).some(weapon => weapon === key) ? readSet(entry) : undefined),
     armor: dictionary(input.armor, speciesSet),

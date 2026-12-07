@@ -36,7 +36,7 @@
   right: 0;
   width: 61%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   image-rendering: pixelated;
 }
 button.primary { border-color: #9ee7bf; background: #a5eac4; color: #12282a; }

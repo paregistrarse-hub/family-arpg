@@ -66,6 +66,8 @@ En la pausa del laboratorio puedes activar el **Monitor de rendimiento** y elegi
 
 En **Pausa → Laboratorio gráfico** puedes combinar especie y clase, reproducir poses, variar dirección y velocidad, e inspeccionar el hitbox y los anclajes. **Definitivos con respaldo** carga los recursos declarados en el manifiesto cuando están disponibles. Para comparar, aplica la misma carga y repite en ambos modos con el monitor activo. Consulta el [contrato del paquete gráfico](docs/GRAPHICS_ASSET_CONTRACT.md).
 
+El [paquete gráfico integrado](docs/ART_INTEGRATION_REPORT.md) incluye retratos, poses comunes y armas. En el laboratorio gráfico, **Diseño de ataque** permite inspeccionar los clips laterales compuestos. El selector **Efecto de muestra** muestra los efectos entregados.
+
 ### Guardado y copias
 
 Los perfiles, personajes, calibraciones y rondas se guardan automáticamente en IndexedDB. Cada equipo ordenado tiene su propia ronda. **Continuar partida** preselecciona el último equipo registrado. Si el mismo navegador conserva la ronda v0.1, **Arena del prototipo v0.1** permite continuarla con sus personajes genéricos. Los datos originales de `localStorage` permanecen disponibles. Los personajes de copias tempranas de v0.2 se convierten de lobo a tigre y de zorro a mono, conservando el resto de sus datos.

@@ -409,7 +409,18 @@ test('reparte la XP íntegra al caer un enemigo y al completar la arena, reanuda
     await overwriteSave(page, data)
     await page.reload()
     await page.locator('#resume-party').click()
+    let releaseArt
+    const artReady = new Promise(resolve => { releaseArt = resolve })
+    await page.route('**/art/characters/manifest.json', async route => {
+      await artReady
+      await route.continue()
+    })
     await page.locator('#enter-arena').click()
+    try {
+      await page.locator('#phase-title').getByText('Cargando arena…').waitFor()
+    } finally {
+      releaseArt()
+    }
     await ready(page)
     await page.keyboard.down('j')
     await page.getByText('¡Arena despejada!').waitFor()

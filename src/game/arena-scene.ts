@@ -42,6 +42,7 @@ export interface LaboratoryOptions {
   critical: boolean
   graphics?: GraphicsMode
   preview?: PreviewOptions
+  showEffects?: (ids: string[]) => void
   showPreview?: (sample: string) => void
   report: (event: string) => void
 }
@@ -95,12 +96,14 @@ export class ArenaScene extends Phaser.Scene {
 
   preload(): void {
     this.resources ??= new CharacterResources(this)
-    if (this.modern) this.resources.preload()
+    if (this.modern) this.resources.preload(this.sessionCharacters.filter(character => character !== undefined),
+      this.options.laboratory?.preview, this.options.laboratory?.graphics)
   }
 
   create(): void {
     this.physics.world.setBounds(0, 0, WIDTH, HEIGHT)
     this.walls = drawArena(this)
+    this.options.laboratory?.showEffects?.(this.resources!.effects)
     const graphics = this.options.laboratory?.graphics ?? 'final'
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.playerViews = []
@@ -144,7 +147,8 @@ export class ArenaScene extends Phaser.Scene {
     if (this.modern) {
       this.skills = new Skills(this, this.spawn.bind(this), this.report, () => !!this.options.laboratory?.critical, (player, at) =>
         this.players.every(other => other === player || !other.alive ||
-          distance(at, other.position) <= Math.max(COMBAT.separation, distance(player.position, other.position))))
+          distance(at, other.position) <= Math.max(COMBAT.separation, distance(player.position, other.position))),
+      graphics === 'final' ? this.resources : undefined)
       this.enemyAI = new EnemyAI(this, this.spawn.bind(this), scale.damage, this.report)
     }
 
