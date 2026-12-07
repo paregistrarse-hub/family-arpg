@@ -5,6 +5,8 @@ import { ENEMY_RADIUS, PLAYER_RADIUS, clearPath, clipPath, type Point } from './
 import { Enemy, nearest } from './enemy.ts'
 import { Navigation } from './navigation.ts'
 import type { Player } from './player.ts'
+import { projectileArt, type ProjectileArt } from '../graphics/projectile-art.ts'
+import type { CharacterResources } from '../graphics/resources.ts'
 
 type Execution = Cast & { player: Player; skill: Skill; damage: number }
 interface Projectile {
@@ -13,7 +15,7 @@ interface Projectile {
   direction: Point
   remaining: number
   hit: Set<Enemy>
-  art: Phaser.GameObjects.Graphics
+  art: ProjectileArt
 }
 interface Area {
   cast: Execution
@@ -51,7 +53,7 @@ export class Skills {
 
   constructor(private scene: Phaser.Scene, private spawn: (near: Point, ally: boolean, life?: number, color?: number) => Enemy | undefined,
     private report: (event: string) => void, private forceCritical: () => boolean,
-    private canLand: (player: Player, at: Point) => boolean) {}
+    private canLand: (player: Player, at: Point) => boolean, private resources?: CharacterResources) {}
 
   get activeEntities(): number {
     return this.projectiles.length + this.areas.length + this.companions.length
@@ -72,6 +74,7 @@ export class Skills {
     const origin = { ...player.position }
     const target = aim(origin, player.heading, skill.range, enemies)
     const angle = target ? Phaser.Math.Angle.BetweenPoints(origin, target.position) : player.heading
+    player.signal({ kind, heading: angle, cooldown: player.nextAttack - time, skill: skill.id })
     this.report(`${skill.name} · ${skill.cost ? `−${skill.cost} maná` : 'básico'}`)
 
     if (skill.shape === 'summon') {
@@ -94,11 +97,7 @@ export class Skills {
       for (let index = 0; index < count; index++) {
         const heading = angle + (count > 1 ? spread * (index / (count - 1) - 0.5) : 0)
         const direction = { x: Math.cos(heading), y: Math.sin(heading) }
-        const fast = skill.speed! >= 550
-        const art = this.scene.add.graphics().setDepth(5).setPosition(origin.x, origin.y)
-        art.lineStyle(skill.projectileRadius ?? (fast ? 2 : 5), skill.color, 0.95)
-          .lineBetween(-direction.x * 17, -direction.y * 17, 0, 0)
-        if (!fast) art.fillStyle(skill.color).fillCircle(0, 0, skill.projectileRadius ?? 5)
+        const art = projectileArt(this.scene, this.resources, skill, origin, heading, direction, time)
         this.projectiles.push({ cast, position: origin, direction, remaining: skill.range, hit: new Set(), art })
       }
     } else if (skill.shape === 'chain') {
@@ -238,7 +237,7 @@ export class Skills {
     }
     projectile.remaining -= travel
     projectile.position = end
-    art.setPosition(end.x, end.y)
+    art.move(end, time)
     return true
   }
 

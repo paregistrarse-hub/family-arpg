@@ -1,5 +1,5 @@
 import Phaser from 'phaser'
-import { portraitPixels } from '../content/characters.ts'
+import type { PlayerSignal } from '../domain/player-signal.ts'
 import type { Character } from '../domain/roster.ts'
 import { COMBAT } from '../content/combat.ts'
 import { deriveStats, grantXp } from '../domain/progression.ts'
@@ -14,13 +14,11 @@ const LEGACY_HURT_COOLDOWN = 720
 export class Player {
   readonly body: Phaser.Physics.Arcade.Body
   readonly sprite: Phaser.GameObjects.Arc
-  readonly visual: Phaser.GameObjects.Graphics
   life: number
   mana: number
   heading: number
   nextAttack = 0
   private safeUntil = 0
-  private readonly portrait: { x: number; y: number; color: number }[] = []
   recoveryAt = 0
   hurtAt = -1
   effectiveBasics = 0
@@ -34,15 +32,14 @@ export class Player {
   get maxLife() { return this.stats?.life ?? MAX_LIFE }
   get maxMana() { return this.stats?.mana ?? MAX_MANA }
 
-  constructor(scene: Phaser.Scene, initial: RoundState['players'][number], readonly color: number, readonly number: number, private character?: Character) {
+  constructor(scene: Phaser.Scene, initial: RoundState['players'][number],
+    readonly color: number, readonly number: number, private character?: Character,
+    readonly signal: (event: PlayerSignal) => void = () => {},
+  ) {
     this.sprite = scene.add.circle(initial.x, initial.y, PLAYER_RADIUS, color).setVisible(false)
     scene.physics.add.existing(this.sprite)
     this.body = this.sprite.body as Phaser.Physics.Arcade.Body
     this.body.setCircle(PLAYER_RADIUS).setCollideWorldBounds()
-    this.visual = scene.add.graphics().setDepth(4)
-    if (character) portraitPixels(character.species, character.color, (x, y, fill) => {
-      this.portrait.push({ x: x * 2 - 10, y: y * 2 - 10, color: Number.parseInt(fill.slice(1), 16) })
-    })
     this.stats = character ? deriveStats(character) : undefined
     this.life = initial.life * this.maxLife / MAX_LIFE
     this.mana = initial.mana * this.maxMana / MAX_MANA
@@ -88,6 +85,8 @@ export class Player {
     this.body.setVelocity(speed * x / length, speed * y / length)
   }
 
+  protectedAt(time: number): boolean { return time < this.safeUntil }
+
   restoreMana(mana: number): void {
     this.mana = Math.min(this.maxMana, this.mana + mana)
   }
@@ -103,6 +102,7 @@ export class Player {
       this.body.stop()
       this.body.enable = false
     }
+    this.signal({ kind: this.alive ? 'hurt' : 'fall' })
     return amount
   }
 
@@ -112,38 +112,7 @@ export class Player {
     this.safeUntil = time + COMBAT.hurtCooldown
     this.recoveryAt = time + COMBAT.recoveryDelay
     this.reviveRatio = 0
-  }
-
-  render(time: number): void {
-    const { x, y } = this.position
-    const g = this.visual.clear().setPosition(x, y)
-    if (!this.alive) {
-      g.lineStyle(2, this.color, 0.32).strokeCircle(0, 0, 12)
-      g.lineBetween(-4, -4, 4, 4).lineBetween(-4, 4, 4, -4)
-      if (this.reviveRatio > 0) {
-        g.lineStyle(3, 0x7dffd0).beginPath().arc(0, 0, 18, -Math.PI / 2,
-          -Math.PI / 2 + this.reviveRatio * Math.PI * 2).strokePath()
-      }
-      return
-    }
-
-    const color = this.safeUntil > time && Math.floor(time / 80) % 2 === 0 ? 0xf8fafc : this.color
-    g.fillStyle(0x040a0f, 0.75).fillEllipse(1, 11, 38, 17)
-    g.lineStyle(1, color, 0.34).strokeCircle(0, 0, 22)
-    if (this.buff && this.buff.until > time) g.lineStyle(2, 0xffb073, 0.8).strokeCircle(0, 0, 26)
-    g.fillStyle(0x12252b).fillCircle(0, 0, 16)
-    g.lineStyle(2, color, 0.93).strokeCircle(0, 0, 16)
-    if (this.character) {
-      for (const pixel of this.portrait) g.fillStyle(pixel.color).fillRect(pixel.x, pixel.y, 2, 2)
-    } else g.fillStyle(color).fillCircle(0, 0, 9)
-    g.fillStyle(this.character ? color : 0x15252e)
-    for (let index = 0; index < this.number; index++) {
-      g.fillCircle((index - (this.number - 1) / 2) * 4.5, this.character ? 13 : 0, 1.5)
-    }
-    const dx = Math.cos(this.heading)
-    const dy = Math.sin(this.heading)
-    g.fillStyle(color).fillTriangle(dx * 24, dy * 24, dx * 17 - dy * 4, dy * 17 + dx * 4,
-      dx * 17 + dy * 4, dy * 17 - dx * 4)
+    this.signal({ kind: 'revive' })
   }
 
   snapshot(): RoundState['players'][number] {

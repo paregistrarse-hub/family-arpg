@@ -409,7 +409,18 @@ test('reparte la XP íntegra al caer un enemigo y al completar la arena, reanuda
     await overwriteSave(page, data)
     await page.reload()
     await page.locator('#resume-party').click()
+    let releaseArt
+    const artReady = new Promise(resolve => { releaseArt = resolve })
+    await page.route('**/art/characters/manifest.json', async route => {
+      await artReady
+      await route.continue()
+    })
     await page.locator('#enter-arena').click()
+    try {
+      await page.locator('#phase-title').getByText('Cargando arena…').waitFor()
+    } finally {
+      releaseArt()
+    }
     await ready(page)
     await page.keyboard.down('j')
     await page.getByText('¡Arena despejada!').waitFor()
@@ -721,6 +732,20 @@ test('el monitor y las cuatro cargas de estrés se limitan al laboratorio', asyn
       await page.keyboard.up('j')
     }
 
+    const comparison = page.locator('#graphics-comparison')
+    await comparison.filter({ hasText: /Definitivos solicitados: [\d,]+ FPS/ }).waitFor()
+    await page.keyboard.press('Escape')
+    await page.getByText('Laboratorio gráfico', { exact: true }).click()
+    await page.locator('#graphics-mode').selectOption('provisional')
+    await page.locator('#laboratory-apply').click()
+    await ready(page)
+    await page.keyboard.down('j')
+    try {
+      await comparison.filter({ hasText: /Provisionales: [\d,]+ FPS .* Definitivos solicitados: [\d,]+ FPS/ }).waitFor()
+    } finally {
+      await page.keyboard.up('j')
+    }
+
     await page.keyboard.press('Escape')
     await monitor.click()
     assert.ok(await output.isHidden())
@@ -737,5 +762,109 @@ test('el monitor y las cuatro cargas de estrés se limitan al laboratorio', asyn
     assert.ok(await monitor.isHidden())
     assert.ok(await output.isHidden())
     assert.equal(await monitor.getAttribute('aria-pressed'), 'false')
+  })
+})
+
+test('el laboratorio gráfico carga hojas y atlas, sostiene la caída y ofrece respaldo por fotograma', async () => {
+  await scenario(async page => {
+    const png = Buffer.from(await page.evaluate(() => {
+      const canvas = document.createElement('canvas')
+      canvas.width = 4
+      canvas.height = 2
+      const ctx = canvas.getContext('2d')
+      ctx.fillStyle = '#ff00ff'
+      ctx.fillRect(0, 0, 2, 2)
+      ctx.fillStyle = '#008800'
+      ctx.fillRect(2, 0, 2, 2)
+      return canvas.toDataURL().split(',')[1]
+    }), 'base64')
+    const requests = []
+    const clip = (texture, ids, fps = 10) => ({
+      texture, fps, frames: ids.map(id => ({ id, pivot: [1, 1], anchors: { weapon: [2, 1] } })),
+    })
+    await page.route('**/art/characters/**', async route => {
+      const file = new URL(route.request().url()).pathname.split('/').at(-1)
+      requests.push(file)
+      if (file === 'manifest.json') return route.fulfill({ json: {
+        version: 1,
+        textures: {
+          body: { kind: 'sheet', image: 'body.png', width: 2, height: 2 },
+          atlas: { kind: 'atlas', image: 'equipment.png', data: 'equipment.json' },
+          missing: { kind: 'sheet', image: 'missing.png', width: 2, height: 2 },
+        },
+        bodies: { tiger: {
+          idle: { all: clip('body', [0]), north: clip('missing', [0]) },
+          fall: { all: clip('body', [0, 1], 5) },
+          revive: { all: clip('body', [999]) },
+          special: { all: clip('atlas', ['staff']) },
+        } },
+        weapons: { spellbook: { idle: { all: clip('atlas', ['staff']) } } },
+      } })
+      if (file === 'equipment.json') return route.fulfill({ json: { frames: {
+        staff: { frame: { x: 2, y: 0, w: 2, h: 2 } }, ignored: {},
+      } } })
+      if (file === 'missing.png') return route.abort()
+      return route.fulfill({ contentType: 'image/png', body: png })
+    })
+    await page.locator('#open-profiles').click()
+    await createProfile(page, 'Arte de prueba')
+    await createCharacter(page, 'Guía', 'tiger', 'warrior')
+    const original = await saved(page)
+    await page.keyboard.press('Escape')
+    await page.locator('#open-party').click()
+    await page.locator('#enter-laboratory').click()
+    await ready(page)
+
+    const panel = page.getByText('Laboratorio gráfico', { exact: true })
+    const status = page.locator('#graphics-preview-status')
+    async function openEditor() {
+      await page.keyboard.press('Escape')
+      await panel.waitFor()
+      if (!await panel.evaluate(el => el.parentElement.open)) await panel.click()
+    }
+    await openEditor()
+    assert.equal(await page.locator('#graphics-species option').count(), 4)
+    assert.equal(await page.locator('#graphics-class option').count(), 4)
+    assert.equal(await page.locator('#graphics-pose option').count(), 9)
+    await page.locator('#graphics-class').selectOption('mage')
+    await page.locator('#graphics-direction').selectOption('north')
+    await page.locator('#graphics-overlay').click()
+    await page.locator('#graphics-play').click()
+    await status.filter({ hasText: 'Reposo y respiración · Fotograma 0 · Definitivo' }).waitFor()
+
+    await openEditor()
+    await page.locator('#graphics-pose').selectOption('special')
+    await page.locator('#graphics-speed').selectOption('0.25')
+    await page.locator('#graphics-play').click()
+    await status.filter({ hasText: 'Ataque especial · Fotograma staff · Definitivo' }).waitFor()
+
+    await openEditor()
+    await page.locator('#graphics-pose').selectOption('fall')
+    await page.locator('#graphics-speed').selectOption('2')
+    await page.locator('#graphics-play').click()
+    await status.filter({ hasText: 'Derribado · Fotograma 1 · Definitivo' }).waitFor()
+    await page.waitForTimeout(500)
+    assert.equal(await status.textContent(), 'Derribado · Fotograma 1 · Definitivo')
+
+    await openEditor()
+    await page.locator('#graphics-pose').selectOption('revive')
+    await page.locator('#graphics-speed').selectOption('0.25')
+    await page.locator('#graphics-play').click()
+    await status.filter({ hasText: /Resurrección .* Provisional/ }).waitFor()
+
+    await openEditor()
+    await page.locator('#graphics-mode').selectOption('provisional')
+    await page.locator('#graphics-pose').selectOption('idle')
+    await page.locator('#graphics-play').click()
+    await status.filter({ hasText: /Reposo y respiración .* Provisional/ }).waitFor()
+    for (const file of ['manifest.json', 'body.png', 'equipment.png', 'equipment.json', 'missing.png']) {
+      assert.equal(requests.filter(request => request === file).length, 1, file)
+    }
+    assert.deepEqual(await saved(page), original)
+
+    await openEditor()
+    await page.locator('#laboratory-apply').click()
+    await ready(page)
+    assert.ok(await status.isHidden())
   })
 })

@@ -32,7 +32,7 @@
             <button type="button" id="open-legacy" hidden>Arena del prototipo v0.1</button>
           </div>
         </div>
-        <canvas id="home-art" width="510" height="330" aria-hidden="true"></canvas>
+        <img id="home-art" src="./assets/wildverse/logo.png" alt="">
       </section>
 
       <section id="profiles-screen" class="menu-panel" aria-labelledby="profiles-title" hidden>
@@ -120,6 +120,9 @@
         <h2 id="laboratory-title">Laboratorio de combate</h2>
         <p id="laboratory-scale"></p>
         <p id="laboratory-state"></p>
+        <p id="graphics-preview-status" hidden></p>
+        <p id="graphics-preview-legend" hidden>Cian: hitbox · Amarillo: sprite · Blanco: pivote · Naranja: armadura · Rosa: arma · Lila: accesorio · Verde: efecto</p>
+        <p id="graphics-comparison" hidden></p>
         <ol id="combat-log" aria-label="Eventos recientes de combate"></ol>
       </section>
       </div>
@@ -128,6 +131,23 @@
     <dialog id="arena-menu" aria-labelledby="pause-title">
       <div class="diagnostics-heading"><div><h2 id="pause-title">Partida en pausa</h2><p>El equipo retomará la partida al continuar.</p></div></div>
       <div id="laboratory-options" class="laboratory" hidden>
+        <details class="practice-editor">
+          <summary>Laboratorio gráfico</summary>
+          <div class="creator-fields">
+            <label class="field">Especie<select id="graphics-species"></select></label>
+            <label class="field">Clase<select id="graphics-class"></select></label>
+            <label class="field">Animación<select id="graphics-pose"></select></label>
+            <label class="field">Orientación<select id="graphics-direction"></select></label>
+            <label class="field">Velocidad de reproducción<select id="graphics-speed"><option value="0.25">0,25×</option><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="1.5">1,5×</option><option value="2">2×</option></select></label>
+            <label class="field">Recursos gráficos<select id="graphics-mode"><option value="final">Definitivos con respaldo</option><option value="provisional">Provisionales</option></select></label>
+            <label class="field">Diseño de ataque<select id="graphics-design"><option value="modular">Modular (arena)</option><option value="reference">Variante compuesta de referencia</option></select></label>
+            <label class="field">Efecto de muestra<select id="graphics-effect"><option value="">Sin efecto adicional</option></select></label>
+          </div>
+          <div class="toolbar">
+            <button type="button" id="graphics-overlay" aria-pressed="false">Hitbox, anclajes y límites</button>
+            <button type="button" id="graphics-play">Reproducir animación</button>
+          </div>
+        </details>
         <details class="practice-editor">
           <summary>Progresión de prueba</summary>
           <label class="field">Personaje de prueba<select id="laboratory-character" aria-label="Personaje de prueba"></select></label>

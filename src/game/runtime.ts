@@ -11,6 +11,8 @@ import type { SaveSession } from '../persistence/repository.ts'
 import { createHud } from '../ui/hud.ts'
 import { mountProgression } from '../ui/progression.ts'
 import { find } from '../ui/dom.ts'
+import { setupGraphicsLab } from '../ui/graphics-lab.ts'
+import type { GraphicsMode } from '../graphics/resources.ts'
 
 export class ArenaRuntime {
   private game?: Phaser.Game
@@ -21,6 +23,23 @@ export class ArenaRuntime {
   private performanceReadout = find('#laboratory-performance')
   private sampleStart?: number
   private sampleFrames = 0
+  private sampleInCombat = false
+  private comparison = find('#graphics-comparison')
+  private stressSamples = new Map<number, Partial<Record<GraphicsMode, string>>>()
+  private graphicsLab = setupGraphicsLab(options => {
+    if (!this.laboratory) return
+    this.laboratory.preview = options
+    this.laboratory.graphics = this.graphicsLab.mode()
+    this.resetSample()
+    this.comparison.hidden = true
+    find('#arena-screen').dataset.graphicsPreview = 'true'
+    find('#arena-title').textContent = 'Vista previa gráfica'
+    find('#graphics-preview-legend').hidden = !options.overlay
+    find('#arena-message').hidden = true
+    find('#play-again').hidden = true
+    this.arena?.restartRound()
+    find<HTMLDialogElement>('#arena-menu').close()
+  })
   private messages: string[] = []
   private host = find('#game')
 
@@ -40,11 +59,17 @@ export class ArenaRuntime {
     find('#laboratory-apply').addEventListener('click', () => {
       if (!this.laboratory) return
       const count = STRESS_ENEMY_COUNTS.find(count => enemy.value === `stress-${count}`)
+      this.laboratory.preview = undefined
+      this.laboratory.graphics = this.graphicsLab.mode()
       this.laboratory.stressEnemies = count
+      this.hideGraphicsPreview()
+      find('#arena-title').textContent = 'Arena de diagnóstico'
+      this.showComparison()
       this.laboratory.archetype = ENEMY_ORDER.find(id => id === enemy.value)
       this.resetSample()
       this.messages = []
       find('#combat-log').replaceChildren()
+      this.showLoading()
       this.arena?.restartRound()
       find<HTMLDialogElement>('#arena-menu').close()
     })
@@ -57,6 +82,7 @@ export class ArenaRuntime {
     for (const selector of ['#restart', '#play-again']) {
       find(selector).addEventListener('click', () => {
         this.resetSample()
+        if (!this.laboratory?.preview) this.showLoading()
         this.arena?.restartRound()
         this.focus()
       })
@@ -77,7 +103,14 @@ export class ArenaRuntime {
     find('#laboratory-options').hidden = !laboratory
     find('#arena-title').textContent = laboratory ? 'Arena de diagnóstico' : 'Arena cooperativa'
     this.messages = []
-    this.laboratory = laboratory ? { critical: false, report: event => this.report(event) } : undefined
+    this.stressSamples.clear()
+    this.hideGraphicsPreview()
+    this.showLoading()
+    this.comparison.hidden = true
+    this.laboratory = laboratory ? {
+      critical: false, report: event => this.report(event), showPreview: sample => this.graphicsLab.show(sample),
+      showEffects: ids => this.graphicsLab.effects(ids),
+    } : undefined
     if (laboratory) {
       const editor = find('#laboratory-characters')
       const characterSelect = find<HTMLSelectElement>('#laboratory-character')
@@ -89,6 +122,8 @@ export class ArenaRuntime {
         if (character) mountProgression(editor, character, next => {
           characters[index] = next
           this.arena?.configurePractice(characters)
+          this.stressSamples.clear()
+          this.showComparison()
         }, true)
       }
       characterSelect.onchange = mount
@@ -172,6 +207,7 @@ export class ArenaRuntime {
     if (!this.arena?.scene.isActive() || document.hidden) return
     if (this.sampleStart === undefined) {
       this.sampleStart = time
+      this.sampleInCombat = this.arena.combatRunning
       return
     }
     const duration = time - this.sampleStart
@@ -179,10 +215,40 @@ export class ArenaRuntime {
     if (duration < 1000) return
     const ms = duration / this.sampleFrames
     const format = (value: number) => value.toLocaleString('es', { maximumFractionDigits: 1 })
-    this.performanceReadout.textContent =
-      `${format(1000 / ms)} FPS medios · ${format(ms)} ms/fotograma · ${this.arena.activeEntities} entidades activas`
+    const timing = `${format(1000 / ms)} FPS medios · ${format(ms)} ms/fotograma`
+    this.performanceReadout.textContent = `${timing} · ${this.arena.activeEntities} entidades activas`
+    const count = this.laboratory?.stressEnemies
+    if (count && this.sampleInCombat && this.arena.combatRunning) {
+      const mode = this.laboratory?.graphics ?? 'final'
+      const samples = this.stressSamples.get(count) ?? {}
+      samples[mode] = `${timing} · ${this.arena.finalCharacters} personajes con recursos definitivos`
+      this.stressSamples.set(count, samples)
+      this.showComparison()
+    }
+    this.sampleInCombat = this.arena.combatRunning
     this.sampleStart = time
     this.sampleFrames = 0
+  }
+
+  private showLoading(): void {
+    find('#phase-title').textContent = 'Cargando arena…'
+    find('#phase-text').textContent = 'Preparando personajes y escenario'
+    find('#play-again').hidden = true
+    find('#arena-message').hidden = false
+  }
+
+  private hideGraphicsPreview(): void {
+    this.graphicsLab.hide()
+    delete find('#arena-screen').dataset.graphicsPreview
+    find('#graphics-preview-legend').hidden = true
+  }
+
+  private showComparison(): void {
+    const count = this.laboratory?.stressEnemies
+    const samples = count && !this.laboratory?.preview ? this.stressSamples.get(count) : undefined
+    this.comparison.hidden = !samples
+    if (!samples) return
+    this.comparison.textContent = `Estrés con ${count} enemigos · Provisionales: ${samples.provisional ?? 'sin muestra'} · Definitivos solicitados: ${samples.final ?? 'sin muestra'}`
   }
 
   private report(event: string): void {

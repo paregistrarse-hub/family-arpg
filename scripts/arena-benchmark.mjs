@@ -1,6 +1,8 @@
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
 
+const cases = process.env.WILDVERSE_BENCHMARK_ALL ? [12, 30, 60, 100] : [12, 60]
+const modes = process.env.WILDVERSE_BENCHMARK_ALL ? ['provisional', 'final'] : ['final']
 const entry = '/__wildverse_benchmark'
 const server = await createServer({
   server: { host: '127.0.0.1', port: 0 },
@@ -19,15 +21,15 @@ try {
     executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
     args: ['--enable-unsafe-swiftshader'],
   })
-  console.log(JSON.stringify({ chromium: browser.version(), cases: [12, 60], warmupMs: 3000, sampleMs: 15000 }))
-  for (const count of [12, 60]) {
+  console.log(JSON.stringify({ chromium: browser.version(), cases, modes, warmupMs: 3000, sampleMs: 15000 }))
+  for (const [mode, count] of modes.flatMap(mode => cases.map(count => [mode, count]))) {
     const page = await browser.newPage({ viewport: { width: 1366, height: 768 } })
     await page.route(url + 'benchmark.html', route => route.fulfill({
       contentType: 'text/html',
       body: '<!doctype html><meta charset="utf-8"><div id="game"></div>',
     }))
     await page.goto(url + 'benchmark.html')
-    const result = await page.evaluate(async ({ count, entry }) => {
+    const result = await page.evaluate(async ({ count, entry, mode }) => {
       const { default: Phaser } = await import(entry)
       const { ArenaScene } = await import('/src/game/arena-scene.ts')
       const { combatRound } = await import('/src/game/save.ts')
@@ -60,7 +62,7 @@ try {
       let activity = 0
       const scene = new ArenaScene({
         characters, round, save: async () => { throw new Error('El benchmark debe estar aislado') },
-        laboratory: { critical: false, report: () => { activity++ } },
+        laboratory: { critical: false, graphics: mode, report: () => { activity++ } },
         commands: () => characters.map((_, index) => ({
           x: Math.cos(tick / 1300 + index * 2), y: Math.sin(tick / 1300 + index * 2),
           basic: tick > 0, special: tick > 0 && tick % 3300 < 1700, interact: false,
@@ -78,6 +80,13 @@ try {
         }
         update(time, delta)
         updateMs = performance.now() - start
+      }
+      const started = performance.now()
+      let readyMs
+      const create = scene.create.bind(scene)
+      scene.create = () => {
+        create()
+        readyMs = performance.now() - started
       }
       const game = new Phaser.Game({
         type: Phaser.WEBGL, parent: 'game', width: 960, height: 480,
@@ -115,7 +124,12 @@ try {
       const debugRenderer = gl.getExtension('WEBGL_debug_renderer_info')
       const hardware = gl.getParameter(debugRenderer?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER)
       const summary = {
-        actors: count + characters.length, activity, peaks, hardware, frames: samples.length,
+        mode, actors: count + characters.length, activity, peaks, hardware, frames: samples.length,
+        readyMs: round2(readyMs),
+        artPngs: Object.keys(game.textures.list).filter(id => id.startsWith('wildverse-art-')).length,
+        referencePngs: Object.keys(game.textures.list).filter(id => id.startsWith('wildverse-art-approved-')).length,
+        rgbaMiB: round2(Object.entries(game.textures.list).filter(([id]) => id.startsWith('wildverse-art-'))
+          .flatMap(([, texture]) => texture.source).reduce((sum, source) => sum + source.width * source.height * 4, 0) / 2 ** 20),
         fps: round2(1000 * samples.length / samples.reduce((sum, sample) => sum + sample.frame, 0)),
         frameP50: percentile('frame', 0.5), frameP95: percentile('frame', 0.95),
         frameP99: percentile('frame', 0.99), updateP95: percentile('update', 0.95), renderP95: percentile('render', 0.95),
@@ -126,12 +140,15 @@ try {
         game.destroy(true)
       })
       return summary
-    }, { count, entry })
+    }, { count, entry, mode })
     const session = await page.context().newCDPSession(page)
     async function heap() {
       await session.send('HeapProfiler.collectGarbage')
       const { usedSize } = await session.send('Runtime.getHeapUsage')
       return Math.round(usedSize / 1024 / 1024 * 100) / 100
+    }
+    if (result.referencePngs !== 0 || mode === 'provisional' && result.artPngs !== 0) {
+      throw new Error('Se cargaron texturas ajenas al modo de combate')
     }
     result.heapActiveMiB = await heap()
     await page.evaluate(async () => {

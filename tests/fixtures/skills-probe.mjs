@@ -63,7 +63,6 @@ export function exerciseSkills() {
         }
         for (const enemy of [...enemies, ...spawned]) if (enemy.sprite.scene) enemy.destroy()
         player.sprite.destroy()
-        player.visual.destroy()
         return result
       }
     }

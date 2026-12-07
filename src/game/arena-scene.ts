@@ -14,6 +14,9 @@ import { Player } from './player.ts'
 import { combatRound, freshRound, stressRound, type RoundRewards, type RoundState, type StressEnemyCount } from './save.ts'
 import type { Command } from '../input/controls.ts'
 import type { Character } from '../domain/roster.ts'
+import { CharacterResources, type GraphicsMode } from '../graphics/resources.ts'
+import { CharacterView } from '../graphics/character-view.ts'
+import { GraphicsPreview, type PreviewOptions } from '../graphics/preview.ts'
 
 export type Phase = 'ready' | 'playing' | 'victory' | 'defeat'
 export type SaveStatus = 'pending' | 'saved' | 'recovered' | 'unavailable' | 'laboratory'
@@ -37,6 +40,10 @@ export interface LaboratoryOptions {
   archetype?: EnemyId
   stressEnemies?: StressEnemyCount
   critical: boolean
+  graphics?: GraphicsMode
+  preview?: PreviewOptions
+  showEffects?: (ids: string[]) => void
+  showPreview?: (sample: string) => void
   report: (event: string) => void
 }
 
@@ -54,6 +61,9 @@ const SAVE_INTERVAL = 3000
 
 export class ArenaScene extends Phaser.Scene {
   private players: Player[] = []
+  private playerViews: CharacterView[] = []
+  private resources?: CharacterResources
+  private preview?: GraphicsPreview
   private enemies: Enemy[] = []
   private navigation = new Navigation()
   private phase: Phase = 'ready'
@@ -84,9 +94,33 @@ export class ArenaScene extends Phaser.Scene {
       ? combatRound(options.characters.length, undefined, options.round) : options.round
   }
 
+  preload(): void {
+    this.resources ??= new CharacterResources(this)
+    if (this.modern) this.resources.preload(this.sessionCharacters.filter(character => character !== undefined),
+      this.options.laboratory?.preview, this.options.laboratory?.graphics)
+  }
+
   create(): void {
     this.physics.world.setBounds(0, 0, WIDTH, HEIGHT)
     this.walls = drawArena(this)
+    this.options.laboratory?.showEffects?.(this.resources!.effects)
+    const graphics = this.options.laboratory?.graphics ?? 'final'
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.playerViews = []
+      this.preview = undefined
+    })
+    if (this.options.laboratory?.preview) {
+      this.players = []
+      this.enemies = []
+      this.skills = undefined
+      this.enemyAI = undefined
+      this.revives.clear()
+      this.cameras.main.setZoom(3).centerOn(WIDTH / 2, HEIGHT / 2)
+      this.preview = new GraphicsPreview(this, this.resources!, this.options.laboratory.preview, graphics)
+      this.showGraphicsPreview(0)
+      return
+    }
+    this.cameras.main.setZoom(1).setScroll(0, 0)
     const recovered = this.generation === 0 && this.nextRound !== undefined
     const round = this.nextRound ?? this.checkpoint()
     this.generation++
@@ -100,7 +134,9 @@ export class ArenaScene extends Phaser.Scene {
     this.players = round.players.map((state, index) => {
       const character = this.sessionCharacters[index]
       const color = character ? Number.parseInt(character.color.slice(1), 16) : PARTY[index]!.color
-      const player = new Player(this, state, color, index + 1, character)
+      const view = new CharacterView(this, this.resources!, graphics, character, color, index + 1, state.heading, state.life > 0)
+      this.playerViews.push(view)
+      const player = new Player(this, state, color, index + 1, character, signal => view.signal(signal))
       if (character && recovered) player.recoveryAt = COMBAT.recoveryDelay
       return player
     })
@@ -111,7 +147,8 @@ export class ArenaScene extends Phaser.Scene {
     if (this.modern) {
       this.skills = new Skills(this, this.spawn.bind(this), this.report, () => !!this.options.laboratory?.critical, (player, at) =>
         this.players.every(other => other === player || !other.alive ||
-          distance(at, other.position) <= Math.max(COMBAT.separation, distance(player.position, other.position))))
+          distance(at, other.position) <= Math.max(COMBAT.separation, distance(player.position, other.position))),
+      graphics === 'final' ? this.resources : undefined)
       this.enemyAI = new EnemyAI(this, this.spawn.bind(this), scale.damage, this.report)
     }
 
@@ -124,19 +161,30 @@ export class ArenaScene extends Phaser.Scene {
     this.nextSnapshot = undefined
     this.blockHeldInputs()
     this.saveStatus = this.options.laboratory ? 'laboratory' : recovered ? 'recovered' : 'pending'
-    this.drawActors()
+    this.drawActors(0)
     if (!recovered) this.persist()
     this.updateView()
   }
 
   update(_time: number, delta: number): void {
-    if (this.phase === 'victory' || this.phase === 'defeat') return
+    const visualDelta = Math.min(delta, 50)
+    if (this.preview) {
+      this.showGraphicsPreview(visualDelta)
+      return
+    }
+    if (this.phase === 'victory' || this.phase === 'defeat') {
+      if (this.modern) this.drawPlayers(visualDelta)
+      return
+    }
     const commands = this.options.commands().map((command, index) => {
       if (!this.hasInput(command)) this.blocked.delete(index)
       return this.blocked.has(index) ? undefined : command
     })
     if (this.phase === 'ready') {
-      if (!commands.some((command, index) => command && this.players[index]?.alive && this.hasInput(command))) return
+      if (!commands.some((command, index) => command && this.players[index]?.alive && this.hasInput(command))) {
+        if (this.modern) this.drawPlayers(visualDelta)
+        return
+      }
       this.phase = 'playing'
     }
 
@@ -179,6 +227,9 @@ export class ArenaScene extends Phaser.Scene {
     if (this.collectExperience(result === 'victory')) void this.persist()
     if (result) {
       this.phase = result
+      if (result === 'victory') for (const player of this.players) {
+        if (player.alive) player.signal({ kind: 'celebrate' })
+      }
       for (const actor of [...this.players, ...this.enemies, ...(this.skills?.companions ?? []),
         ...(this.enemyAI?.reinforcements ?? [])]) actor.body.stop()
       this.persist()
@@ -194,7 +245,7 @@ export class ArenaScene extends Phaser.Scene {
       }
     }
 
-    this.drawActors()
+    this.drawActors(visualDelta)
   }
 
   private collectExperience(victory: boolean): boolean {
@@ -238,8 +289,33 @@ export class ArenaScene extends Phaser.Scene {
     if (this.players.every(player => !player.alive)) return 'defeat'
   }
 
-  private drawActors(): void {
-    for (const actor of [...this.players, ...this.enemies]) actor.render(this.elapsed)
+  private drawActors(delta: number): void {
+    this.drawPlayers(delta)
+    for (const enemy of this.enemies) enemy.render(this.elapsed)
+  }
+
+  private drawPlayers(delta: number): void {
+    for (const [index, player] of this.players.entries()) {
+      this.playerViews[index]!.render({
+        position: player.position, heading: player.heading, alive: player.alive,
+        moving: player.alive && (player.body.velocity.x !== 0 || player.body.velocity.y !== 0),
+        flash: player.protectedAt(this.elapsed) && Math.floor(this.elapsed / 80) % 2 === 0,
+        buffed: Boolean(player.buff && player.buff.until > this.elapsed), reviveRatio: player.reviveRatio,
+      }, delta)
+    }
+  }
+
+  private showGraphicsPreview(delta: number): void {
+    const sample = this.preview!.update(delta)
+    this.options.laboratory?.showPreview?.(sample)
+  }
+
+  get combatRunning(): boolean {
+    return !this.preview && this.phase === 'playing'
+  }
+
+  get finalCharacters(): number {
+    return this.playerViews.filter(view => view.source === 'final').length
   }
 
   private updateView(): void {

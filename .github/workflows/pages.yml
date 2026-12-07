@@ -39,6 +39,14 @@ jobs:
       - run: npm run build
       - run: npx playwright-core install --with-deps chromium
       - run: npm run test:integration
+      - run: npm run test:visual
+        env:
+          WILDVERSE_VISUAL_OUT: artifacts/wildverse-visual
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wildverse-visual
+          path: artifacts/wildverse-visual
+          if-no-files-found: error
       - uses: actions/upload-pages-artifact@v5
         if: github.ref == 'refs/heads/main'
         with:

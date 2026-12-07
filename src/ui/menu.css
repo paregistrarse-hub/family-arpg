@@ -36,7 +36,7 @@
   right: 0;
   width: 61%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   image-rendering: pixelated;
 }
 button.primary { border-color: #9ee7bf; background: #a5eac4; color: #12282a; }
@@ -152,7 +152,12 @@ button.primary:hover:enabled { border-color: #cbf8dd; background: #c4f4d8; }
 .attribute-controls > button { justify-self: start; }
 .loadout-controls { display: flex; flex-wrap: wrap; gap: 8px; }
 .loadout-controls > label { flex: 1 1 11rem; }
-.laboratory .progression-panel select { min-width: 0; }
+.laboratory .progression-panel select, .laboratory .creator-fields select { min-width: 0; }
 .practice-editor { margin-bottom: 12px; }
 .xp-resource { grid-template-columns: 2rem minmax(2rem, 1fr) auto; }
 .xp-resource meter { --fill: #f0c97a; }
+
+
+#arena-screen[data-graphics-preview] :is(#party, #laboratory-scale, #laboratory-state, #combat-log, .enemy-count, .arena-header p) {
+  display: none;
+}

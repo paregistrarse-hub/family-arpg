@@ -140,7 +140,7 @@ h1, h2, h3, p { margin: 0; }
 }
 #game { position: absolute; inset: 0; overflow: hidden; }
 #game:focus-visible { outline-offset: -2px; }
-#game canvas { display: block; }
+#game canvas { display: block; image-rendering: pixelated; }
 .arena-message {
   position: absolute;
   left: 50%;

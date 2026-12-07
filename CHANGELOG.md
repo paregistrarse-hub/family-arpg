@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.1] — integración gráfica de personajes
+
+- Presentación de jugadores separada de colisiones, progreso y coordenadas. Carga de spritesheets y atlas por manifiesto con respaldo mediante el retrato provisional existente.
+- Estados de reposo, desplazamiento, ataque, daño, caída, derribo, resurrección y celebración. Capas visuales y anclajes para armas, armadura, accesorios y efectos.
+- Laboratorio gráfico con vista previa y comparación de rendimiento por carga. [Contrato técnico de recursos](docs/GRAPHICS_ASSET_CONTRACT.md).
+- Paquete aprobado con logotipo, retratos, cuerpo y armas, efectos de proyectil y clips de referencia inspeccionables. [Informe y créditos](docs/ART_INTEGRATION_REPORT.md).
+
 ## [0.4] — progresión
 
 - Experiencia íntegra para el equipo por bajas y victoria, niveles 1–50 y registro de recompensas que evita duplicados al reanudar o reintentar un encuentro.

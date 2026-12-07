@@ -1,0 +1,13 @@
+{
+  "texturas": 143,
+  "clips": 231,
+  "variantes_combate": 64,
+  "fotogramas_variantes": 448,
+  "habilidades_catalogadas": 32,
+  "errores_estructurales": [],
+  "phaser_ejecutado": false,
+  "nota": "Validacion de archivos, indices y manifiesto; no prueba de motor ni de GPU. Los ataques compuestos no son capas separadas.",
+  "celdas_vacias": 0,
+  "celdas_con_contenido_en_borde": 0,
+  "memoria_rgba_teorica_mib": 87.9375
+}
