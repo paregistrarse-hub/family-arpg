@@ -1,13 +1,15 @@
 import Phaser from 'phaser'
 import { COMBAT, ENEMIES } from '../content/combat.ts'
+import { forestProfile, type ForestEnemy } from '../content/forest-enemies.ts'
 import type { DungeonMap, MapEncounter, MapZone, Point } from '../content/maps/types.ts'
 import { adventureScale, distance } from '../domain/combat.ts'
 import {
-  DUNGEON, activeGates, dungeonWalls, dungeonXp, encounterSpawn, tileIndex, unlockedZone, visibleTiles,
+  DUNGEON, activeGates, dungeonWalls, dungeonXp, encounterSpawn, packArchetypes, tileIndex, unlockedZone, visibleTiles,
   zoneCleared, type DungeonSave,
 } from '../domain/dungeon.ts'
 import { dungeonCollision, sharedView } from '../domain/map-geometry.ts'
 import type { Command } from '../input/controls.ts'
+import type { EnemyEffects, EnemyResources } from '../graphics/enemy-art.ts'
 import { HEIGHT, WIDTH, clearPath, type CollisionMap } from './arena.ts'
 import { chestArt, gateArt, DungeonTerrain } from './dungeon-art.ts'
 import { Enemy } from './enemy.ts'
@@ -25,6 +27,11 @@ interface EncounterDefinition {
 interface ActivePack extends EncounterDefinition {
   enemies: Enemy[]
   guardian?: Guardian
+}
+
+export function upcomingBosses(map: DungeonMap, objective: number, cleared: readonly string[]): ForestEnemy[] {
+  return map.encounters.flatMap(({ id, boss, zone }) =>
+    boss && !cleared.includes(id) && map.zones.findIndex(candidate => candidate.id === zone) <= objective + 1 ? [boss.appearance] : [])
 }
 
 export interface DungeonView {
@@ -53,6 +60,7 @@ export class Dungeon {
   private chestViews = new Map<string, Phaser.GameObjects.Graphics>()
   private definitions: EncounterDefinition[]
   private active: ActivePack[] = []
+  private fallen: Enemy[] = []
   private scales = new WeakMap<Enemy, number>()
   private readonly discovered: Set<number>
   private nextPack = 0
@@ -62,7 +70,8 @@ export class Dungeon {
   private objective = 0
   private entranceMarker: Phaser.GameObjects.Graphics
 
-  constructor(private scene: Phaser.Scene, readonly map: DungeonMap, save: DungeonSave) {
+  constructor(private scene: Phaser.Scene, readonly map: DungeonMap, save: DungeonSave,
+    private resources?: EnemyResources, private effects?: EnemyEffects) {
     this.state = structuredClone(save)
     this.discovered = new Set(save.seen)
     this.gates = activeGates(map, this.state)
@@ -104,18 +113,21 @@ export class Dungeon {
   private addPack(definition: EncounterDefinition, states = encounterSpawn(definition.pack, this.state.players.length, this.collision)): void {
     const { pack, zone } = definition
     const scale = this.scale(zone)
+    const current = packArchetypes(pack, this.state.players.length)
+    const legacy = states.some((state, index) => state.archetype !== current[index])
     const enemies = states.map((state, index) => {
       const boss = index === 0 ? pack.boss : undefined
       const lifeScale = boss ? boss.life * scale.bossLife / ENEMIES[boss.archetype].life : scale.life
       const tint = boss?.appearance === 'spider' ? 0xd887be : boss ? 0x88ba87 : undefined
-      const enemy = new Enemy(this.scene, state, lifeScale, false, tint, boss?.appearance, this.collision)
+      const profile = this.map.bestiary === 'forest' && state.archetype ? forestProfile(state.archetype, boss?.appearance, legacy) : undefined
+      const enemy = new Enemy(this.scene, state, lifeScale, false, tint, boss?.appearance, this.collision, profile, this.resources)
       enemy.collider = this.scene.physics.add.collider(enemy.sprite, this.walls)
       this.scales.set(enemy, scale.damage)
       return enemy
     })
     const guardian = pack.boss?.strategy === 'guardian'
       ? new Guardian(this.scene, enemies[0]!, scale.damage, this.collision,
-        this.state.players.length === 1 ? pack.boss.soloRecovery : undefined) : undefined
+        this.state.players.length === 1 ? pack.boss.soloRecovery : undefined, this.effects) : undefined
     this.active.push({ ...definition, enemies, guardian })
   }
 
@@ -229,13 +241,23 @@ export class Dungeon {
     const previousObjective = this.objective
     for (const pack of cleared) {
       this.state.cleared.push(pack.pack.id)
-      for (const enemy of pack.enemies) enemy.destroy()
+      for (const enemy of pack.enemies) {
+        if (enemy.deathFinished(time)) enemy.destroy()
+        else {
+          enemy.releaseCollider()
+          this.fallen.push(enemy)
+        }
+      }
       pack.guardian?.destroy()
     }
     this.active = this.active.filter(pack => !cleared.includes(pack))
     this.objective = unlockedZone(this.map, this.state)
 
     if (this.objective > previousObjective) {
+      if (this.resources) {
+        const loaded = upcomingBosses(this.map, previousObjective, this.state.cleared)
+        for (const id of upcomingBosses(this.map, this.objective, this.state.cleared)) if (!loaded.includes(id)) this.resources.warm(id)
+      }
       this.notice = { message: 'Paso abierto · sigue el sendero al próximo punto de control', until: time + 5200 }
       for (const [index, gate] of this.gateViews) {
         if (!zoneCleared(this.map.zones[index]!, this.state)) continue
@@ -248,6 +270,16 @@ export class Dungeon {
       this.collision.revision!++
     }
     return true
+  }
+
+  drawFallen(time: number, delta: number): void {
+    for (let index = this.fallen.length - 1; index >= 0; index--) {
+      const enemy = this.fallen[index]!
+      if (enemy.deathFinished(time)) {
+        this.fallen.splice(index, 1)
+        enemy.destroy()
+      } else enemy.render(time, delta)
+    }
   }
 
   camera(players: readonly Player[], delta: number, snap = false): void {

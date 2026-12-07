@@ -1,4 +1,5 @@
 import { FOREST, FOREST_BOSSES, FOREST_ENCOUNTERS } from '../forest.ts'
+import { forestArchetype } from '../forest-enemies.ts'
 import type { DungeonMap, MapBoss, MapEncounter, MapZone, Point } from './types.ts'
 
 const tileSize = 180
@@ -43,6 +44,7 @@ const required = FOREST_ENCOUNTERS.map(({ waves }, zone) => waves.flatMap((_, pa
 
 export const FOREST_DUNGEON: DungeonMap = {
   id: 'bosque-encantado',
+  bestiary: 'forest',
   name: 'Bosque encantado',
   geometry: {
     columns: 58, rows: 21, tileSize,
@@ -83,7 +85,8 @@ export const FOREST_DUNGEON: DungeonMap = {
   })),
   encounters: FOREST_ENCOUNTERS.flatMap(({ waves }, index) => waves.map(({ enemies, boss }, pack): MapEncounter => ({
     id: packId(index, pack), zone: ids[index]!,
-    position: point(positions[index]![pack]![0], positions[index]![pack]![1]), enemies,
+    position: point(positions[index]![pack]![0], positions[index]![pack]![1]),
+    enemies: enemies.map(id => forestArchetype[id]), legacyEnemies: enemies,
     boss: boss && bosses[boss], requires: boss ? required[index]!.filter(id => id !== packId(index, pack)) : undefined,
   }))),
   chests: [

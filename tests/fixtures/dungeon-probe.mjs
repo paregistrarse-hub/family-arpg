@@ -56,12 +56,15 @@ export async function exerciseDungeon(party = ['warrior', 'archer']) {
   const delta = 1000 / 60
   const tick = () => game.headlessStep(time += delta, delta)
   const terrain = () => Object.keys(game.textures.list).filter(key => key.startsWith(`map-${map.id}-`))
+  const bestiary = () => Object.keys(game.textures.list ?? {}).filter(key => key.startsWith('forest-enemy-')).sort()
+  let destroyed = false
   try {
     for (let attempt = 0; !view && attempt < 1600; attempt++) await wait()
     if (!view) throw new Error('La mazmorra no terminó de cargar')
     game.loop.sleep()
 
     const initialTerrain = terrain()
+    const initialBestiary = bestiary()
     paths = characters.map(() => new Navigation(scene.dungeon.collision))
     for (let step = 0; step < 30000 && !['victory', 'defeat'].includes(view.phase); step++) {
       const dungeon = scene.dungeon
@@ -79,6 +82,7 @@ export async function exerciseDungeon(party = ['warrior', 'archer']) {
       }
       focus = view.dungeon.goal ?? map.zones.at(-1).checkpoint
       tick()
+      if (step % 30 === 0 && scene.load.isLoading()) await wait()
       if (step % 30 === 0) maxTerrain = Math.max(maxTerrain, terrain().length)
     }
     await scene.persist()
@@ -88,6 +92,7 @@ export async function exerciseDungeon(party = ['warrior', 'archer']) {
       finalPosition: { ...scene.players[0].position }, goal: view.dungeon.goal, cleared: saved.cleared,
       party: scene.players.map(player => ({ x: player.position.x, level: player.progression.level })),
       initialTerrain, finalTerrain, maxTerrain, rawArtMetadata: game.cache.json.getKeys(),
+      initialBestiary, finalBestiary: bestiary(),
       terrainPainted: finalTerrain.every(key => {
         const texture = game.textures.get(key)
         const frame = texture.get('__BASE')
@@ -95,9 +100,15 @@ export async function exerciseDungeon(party = ['warrior', 'archer']) {
       }) }
     scene.scene.stop()
     tick()
-    return { ...result, terrainAfterShutdown: terrain() }
-  } finally {
+    const terrainAfterShutdown = terrain()
     game.destroy(true)
     tick()
+    destroyed = true
+    return { ...result, terrainAfterShutdown, bestiaryAfterDestroy: bestiary() }
+  } finally {
+    if (!destroyed) {
+      game.destroy(true)
+      tick()
+    }
   }
 }

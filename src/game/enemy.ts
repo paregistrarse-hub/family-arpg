@@ -1,7 +1,9 @@
 import Phaser from 'phaser'
 import { ENEMIES, type EnemyId } from '../content/combat.ts'
 import type { ForestBossId } from '../content/forest.ts'
+import type { ForestEnemyProfile, ForestPose } from '../content/forest-enemies.ts'
 import { distance } from '../domain/combat.ts'
+import { EnemyView, type EnemyResources } from '../graphics/enemy-art.ts'
 import { ARENA_COLLISION, ENEMY_LIFE, ENEMY_RADIUS, clearPath, type Point } from './arena.ts'
 import { drawForestBoss } from './forest-art.ts'
 import type { Navigation } from './navigation.ts'
@@ -14,6 +16,7 @@ export interface BodyTarget {
 
 const outline = [{ x: 0, y: -15 }, { x: 15, y: 0 }, { x: 0, y: 15 }, { x: -15, y: 0 }]
 const fallenOutline = [{ x: 0, y: -7 }, { x: 7, y: 0 }, { x: 0, y: 7 }, { x: -7, y: 0 }]
+const DEATH_HOLD = 1360
 
 export function nearest<T extends BodyTarget>(origin: Point, actors: readonly T[], visible = false, map = ARENA_COLLISION, maximum = Infinity): T | undefined {
   let target: T | undefined
@@ -40,6 +43,13 @@ export class Enemy {
   private drawnLife = -1
   private drawnColor?: number
   private drawnSlowed = false
+  private drawnArt = false
+  private art?: EnemyView
+  private pose?: ForestPose
+  private poseTime = 0
+  private diedAt?: number
+  private swing?: { start: number; duration: number }
+  private facing = 1
   expiresAt = Infinity
   private slows: { until: number; factor: number }[] = []
   movementFactor = 1
@@ -58,7 +68,8 @@ export class Enemy {
   collider?: Phaser.Physics.Arcade.Collider
 
   constructor(scene: Phaser.Scene, initial: RoundState['enemies'][number], scale = 1, readonly ally = false,
-    private tint?: number, private boss?: ForestBossId, private map = ARENA_COLLISION) {
+    private tint?: number, private boss?: ForestBossId, private map = ARENA_COLLISION,
+    readonly profile?: ForestEnemyProfile, resources?: EnemyResources) {
     this.archetype = initial.archetype
     this.maxLife = (this.definition?.life ?? ENEMY_LIFE) * scale
     this.sprite = scene.add.circle(initial.x, initial.y, ENEMY_RADIUS).setVisible(false)
@@ -66,11 +77,15 @@ export class Enemy {
     this.body = this.sprite.body as Phaser.Physics.Arcade.Body
     this.body.setCircle(ENEMY_RADIUS).setCollideWorldBounds()
     this.visual = scene.add.graphics().setDepth(3)
+    if (profile && resources) {
+      this.art = new EnemyView(scene, resources, profile.visual)
+      this.visual.setDepth(3.1)
+    }
     this.life = initial.life / ENEMY_LIFE * this.maxLife
     if (!this.alive) this.body.enable = false
   }
 
-  get definition() { return this.archetype ? ENEMIES[this.archetype] : undefined }
+  get definition() { return this.profile?.definition ?? (this.archetype ? ENEMIES[this.archetype] : undefined) }
   get alive(): boolean { return this.life > 0 }
   get position(): Point { return this.body.center }
 
@@ -100,25 +115,44 @@ export class Enemy {
     this.life -= dealt
     this.flashUntil = time + 130
     if (!this.alive) {
+      this.diedAt ??= time
       this.body.stop()
       this.body.enable = false
     }
     return dealt
   }
 
-  render(time: number): void {
+  anticipate(target: Point, time: number, swingDuration?: number): void {
+    const dx = target.x - this.position.x
+    if (dx) this.facing = Math.sign(dx)
+    if (swingDuration) this.swing = { start: time, duration: swingDuration }
+  }
+
+  render(time: number, delta = 0): void {
     const { x, y } = this.position
     const color = this.alive ? (time < this.flashUntil ? 0xffffff :
       this.tint ?? (this.ally ? 0x64f3dc : this.definition?.color ?? 0xff8a82)) : undefined
     const slowed = this.alive && this.movementFactor < 1
     this.visual.setPosition(x, y)
-    if (this.drawnLife === this.life && this.drawnColor === color && this.drawnSlowed === slowed) return
+    const drawnArt = this.drawArt(time, delta)
+    if (this.art && !this.alive && this.deathFinished(time)) this.visual.setVisible(false)
+    if (this.drawnLife === this.life && this.drawnColor === color && this.drawnSlowed === slowed && this.drawnArt === drawnArt) return
     this.drawnLife = this.life
     this.drawnColor = color
     this.drawnSlowed = slowed
+    this.drawnArt = drawnArt
     const g = this.visual.clear()
     if (color === undefined) {
-      g.lineStyle(1, 0xa6575b, 0.42).strokePoints(fallenOutline, true)
+      if (!drawnArt && (!this.art || !this.deathFinished(time))) g.lineStyle(1, 0xa6575b, 0.42).strokePoints(fallenOutline, true)
+      return
+    }
+
+    if (drawnArt) {
+      if (slowed) g.lineStyle(1, 0xa2e9ff, 0.9).strokeCircle(0, 0, 19)
+      if (this.life < this.maxLife && !this.boss) {
+        g.fillStyle(0x192125).fillRect(-12, -60, 24, 3)
+        g.fillStyle(color).fillRect(-12, -60, 24 * this.life / this.maxLife, 3)
+      }
       return
     }
 
@@ -148,9 +182,40 @@ export class Enemy {
       ...(this.archetype ? { archetype: this.archetype } : {}) }
   }
 
-  destroy(): void {
+  private drawArt(time: number, delta: number): boolean {
+    if (!this.art) return false
+    if (!this.alive) {
+      this.diedAt ??= time
+      if (this.deathFinished(time)) {
+        this.art.hide()
+        return false
+      }
+      return this.art.draw(this.position, 'death', time - this.diedAt, this.facing, false)
+    }
+    const swing = this.swing
+    const attacking = swing && time < swing.start + swing.duration
+    const moving = this.body.velocity.lengthSq() > 25
+    if (!attacking && Math.abs(this.body.velocity.x) > 5) this.facing = Math.sign(this.body.velocity.x)
+    const pose = attacking ? 'attack' : moving ? 'move' : 'idle'
+    this.poseTime = this.pose === pose ? this.poseTime + delta : 0
+    this.pose = pose
+    return this.art.draw(this.position, pose, attacking ? time - swing.start : this.poseTime,
+      this.facing, time < this.flashUntil, attacking ? swing.duration : undefined)
+  }
+
+  deathFinished(time: number): boolean {
+    return !this.art || this.diedAt !== undefined && time - this.diedAt >= DEATH_HOLD
+  }
+
+  releaseCollider(): void {
     this.collider?.destroy()
+    this.collider = undefined
+  }
+
+  destroy(): void {
+    this.releaseCollider()
     this.sprite.destroy()
     this.visual.destroy()
+    this.art?.destroy()
   }
 }

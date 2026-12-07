@@ -1,9 +1,10 @@
 import Phaser from 'phaser'
 import type { DungeonMap } from '../content/maps/types.ts'
-import { dungeonXp, retryDungeon, startDungeon, type DungeonSave } from '../domain/dungeon.ts'
-import { Dungeon, type DungeonView } from './dungeon.ts'
+import { dungeonXp, retryDungeon, startDungeon, unlockedZone, type DungeonSave } from '../domain/dungeon.ts'
+import { Dungeon, upcomingBosses, type DungeonView } from './dungeon.ts'
 import { PROGRESSION } from '../content/progression.ts'
 import { FOREST, FOREST_BOSSES, FOREST_ENCOUNTERS } from '../content/forest.ts'
+import { FOREST_BODIES, FOREST_BESTIARY } from '../content/forest-enemies.ts'
 import { forestRound, forestScale, startForest, type ForestState } from '../domain/forest.ts'
 import type { Progression } from '../domain/progression.ts'
 import { SKILL_LEVELS, COMBAT, ENEMIES, type EnemyId } from '../content/combat.ts'
@@ -24,6 +25,8 @@ import type { Character } from '../domain/roster.ts'
 import { CharacterResources, type GraphicsMode } from '../graphics/resources.ts'
 import { CharacterView } from '../graphics/character-view.ts'
 import { GraphicsPreview, type PreviewOptions } from '../graphics/preview.ts'
+import { EnemyEffects, EnemyResources } from '../graphics/enemy-art.ts'
+import { EnemyPreview, type EnemyPreviewOptions } from '../graphics/enemy-preview.ts'
 
 export type Phase = 'ready' | 'playing' | 'respite' | 'checkpoint' | 'victory' | 'defeat'
 export type SaveStatus = 'pending' | 'saved' | 'recovered' | 'unavailable' | 'laboratory'
@@ -56,6 +59,7 @@ export interface LaboratoryOptions {
   critical: boolean
   graphics?: GraphicsMode
   preview?: PreviewOptions
+  enemyPreview?: EnemyPreviewOptions
   showEffects?: (ids: string[]) => void
   showPreview?: (sample: string) => void
   report: (event: string) => void
@@ -79,7 +83,10 @@ export class ArenaScene extends Phaser.Scene {
   private players: Player[] = []
   private playerViews: CharacterView[] = []
   private resources?: CharacterResources
-  private preview?: GraphicsPreview
+  private preview?: GraphicsPreview | EnemyPreview
+  private enemyResources?: EnemyResources
+  private enemyEffects?: EnemyEffects
+  private afterResult = 0
   private enemies: Enemy[] = []
   private ordinaryEnemies: Enemy[] = []
   private forest?: ForestState
@@ -120,18 +127,33 @@ export class ArenaScene extends Phaser.Scene {
 
   preload(): void {
     this.resources ??= new CharacterResources(this)
-    if (this.modern) this.resources.preload(this.sessionCharacters.filter(character => character !== undefined),
+    const preview = this.options.laboratory?.enemyPreview
+    if (preview) this.resources.preload([], undefined, 'provisional')
+    else if (this.modern) this.resources.preload(this.sessionCharacters.filter(character => character !== undefined),
       this.options.laboratory?.preview, this.options.laboratory?.graphics)
     if (this.forest) loadForest(this, this.forest.encounter)
+    const config = this.options.dungeon
+    if (config?.map.bestiary === 'forest') {
+      this.enemyResources ??= new EnemyResources(this)
+      const progress = this.nextDungeon ?? config.state
+      const objective = unlockedZone(config.map, progress)
+      this.enemyResources.preload([...FOREST_BODIES, ...upcomingBosses(config.map, objective, progress.cleared)])
+    } else if (preview) {
+      this.enemyResources ??= new EnemyResources(this)
+      this.enemyResources.preload([preview.enemy], true)
+    } else this.enemyResources?.preload([])
   }
 
   create(): void {
     const forest = this.forest
     const config = this.options.dungeon
-    const dungeon = config && new Dungeon(this, config.map, this.nextDungeon ?? config.state)
+    const enemyArt = config?.map.bestiary === 'forest' ? this.enemyResources : undefined
+    this.enemyEffects = enemyArt && new EnemyEffects(this, enemyArt)
+    const dungeon = config && new Dungeon(this, config.map, this.nextDungeon ?? config.state, enemyArt, this.enemyEffects)
     this.dungeon = dungeon
     this.dungeonXpTotal = dungeon ? dungeonXp(dungeon.map, dungeon.state) : 0
     this.nextDungeon = undefined
+    this.afterResult = 0
     const collision = dungeon?.collision ?? ARENA_COLLISION
     this.physics.world.setBounds(0, 0, collision.width, collision.height)
     this.walls = dungeon?.walls ?? (forest ? drawForest(this, forest.encounter) : drawArena(this))
@@ -141,15 +163,19 @@ export class ArenaScene extends Phaser.Scene {
       this.playerViews = []
       this.preview = undefined
       this.dungeon = undefined
+      this.enemyEffects = undefined
     })
-    if (this.options.laboratory?.preview) {
+    const heroPreview = this.options.laboratory?.preview
+    const enemyPreview = this.options.laboratory?.enemyPreview
+    if (heroPreview || enemyPreview) {
       this.players = []
       this.enemies = []
       this.skills = undefined
       this.enemyAI = undefined
       this.revives.clear()
-      this.cameras.main.setZoom(3).centerOn(WIDTH / 2, HEIGHT / 2)
-      this.preview = new GraphicsPreview(this, this.resources!, this.options.laboratory.preview, graphics)
+      this.cameras.main.setZoom(enemyPreview ? 2 : 3).centerOn(WIDTH / 2, HEIGHT / 2)
+      this.preview = enemyPreview ? new EnemyPreview(this, this.enemyResources!, enemyPreview) :
+        new GraphicsPreview(this, this.resources!, heroPreview!, graphics)
       this.showGraphicsPreview(0)
       return
     }
@@ -202,7 +228,7 @@ export class ArenaScene extends Phaser.Scene {
         stats.damage += amount
       }), collision)
       this.enemyAI = new EnemyAI(this, this.spawn.bind(this),
-        dungeon ? enemy => dungeon.enemyDamage(enemy) : scale.damage, this.report, collision)
+        dungeon ? enemy => dungeon.enemyDamage(enemy) : scale.damage, this.report, collision, this.enemyEffects)
     }
 
     this.navigation = new Navigation()
@@ -237,7 +263,10 @@ export class ArenaScene extends Phaser.Scene {
       return
     }
     if (this.phase !== 'ready' && this.phase !== 'playing') {
-      if (this.modern) this.drawPlayers(visualDelta)
+      if (this.dungeon) {
+        this.afterResult += visualDelta
+        this.drawActors(visualDelta, this.elapsed + this.afterResult)
+      } else if (this.modern) this.drawPlayers(visualDelta)
       return
     }
     const commands = this.options.commands().map((command, index) => {
@@ -246,7 +275,8 @@ export class ArenaScene extends Phaser.Scene {
     })
     if (this.phase === 'ready') {
       if (!commands.some((command, index) => command && this.players[index]?.alive && this.hasInput(command))) {
-        if (this.modern) this.drawPlayers(visualDelta)
+        if (this.dungeon) this.drawActors(visualDelta)
+        else if (this.modern) this.drawPlayers(visualDelta)
         return
       }
       this.phase = 'playing'
@@ -326,6 +356,7 @@ export class ArenaScene extends Phaser.Scene {
       }
       this.nextView = this.elapsed + FOREST.respiteMs
       this.guardian?.clear()
+      this.enemyAI?.clearProjectiles()
       if (this.phase === 'victory') for (const player of this.players) {
         if (player.alive) player.signal({ kind: 'celebrate' })
       }
@@ -400,9 +431,11 @@ export class ArenaScene extends Phaser.Scene {
     if (wiped) return 'defeat'
   }
 
-  private drawActors(delta: number): void {
+  private drawActors(delta: number, time = this.elapsed): void {
     this.drawPlayers(delta)
-    for (const enemy of this.enemies) enemy.render(this.elapsed)
+    for (const enemy of this.enemies) enemy.render(time, delta)
+    this.dungeon?.drawFallen(time, delta)
+    this.enemyEffects?.update(time)
   }
 
   private drawPlayers(delta: number): void {
@@ -517,7 +550,8 @@ export class ArenaScene extends Phaser.Scene {
     const lifeScale = this.dungeon?.reinforcementLife() ?? (this.forest ? forestScale(this.forest.encounter, this.players.length).life :
       cooperativeScale(this.players.length).life)
     const actor = new Enemy(this, { ...point, life: ENEMY_LIFE, archetype: 'basic' },
-      ally ? life / ENEMIES.basic.life : lifeScale, ally, color, undefined, map)
+      ally ? life / ENEMIES.basic.life : lifeScale, ally, color, undefined, map,
+      !ally && this.dungeon?.map.bestiary === 'forest' ? FOREST_BESTIARY.basic : undefined, this.enemyResources)
     actor.collider = this.physics.add.collider(actor.sprite, this.walls!)
     return actor
   }
