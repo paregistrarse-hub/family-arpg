@@ -2255,9 +2255,10 @@ test('doce enemigos cruzan un cuello de botella y despliegan roles con uno y tre
 
 test('Reino de las mareas completa las cinco fases con combate normal, tres jugadores y los siete avisos de jefe', async () => {
   const { createServer } = await import('vite')
-  const { legacySave, recordDungeon } = await import('../src/persistence/schema.ts')
+  const { legacySave, recordDungeon, recordMastery } = await import('../src/persistence/schema.ts')
   const { campaignUnlocked, nextCampaignMap } = await import('../src/domain/campaign.ts')
   const { WATER_PHASES } = await import('../src/content/water/catalog.ts')
+  const { waterChallengeMap } = await import('../src/content/water/rules.ts')
   const fixture = await createServer({ server: { host: '127.0.0.1', port: 0 } })
   let page
   try {
@@ -2323,8 +2324,44 @@ test('Reino de las mareas completa las cinco fases con combate normal, tres juga
       assert.equal(result.phase, 'victory', JSON.stringify({ mapId, goal: result.goal, cleared: result.cleared }))
       assert.equal(result.snapshot.chests.length, 2)
     }
+    const trials = [
+      { mapId: 'agua-fase-1-veteran', level: 15 },
+      { mapId: 'agua-fase-1-heroic', level: 18 },
+      { mapId: 'agua-fase-1-legendary', level: 22 },
+      ...['agua-equipo', 'agua-sin-dano', 'agua-dominio'].map(star => ({ mapId: waterChallengeMap(star), star })),
+    ]
+    const timings = []
+    for (const { mapId, level = 16, star } of trials) {
+      const characters = roster(roles, level).map(character => ({ ...character,
+        attributes: { vitality: 8, defense: 4, strength: 8, power: 8 },
+        progression: { ...character.progression, points: 2 * (level - 1) - 28 },
+      }))
+      const result = await page.evaluate(async ({ mapId, roles, characters, star }) => {
+        const { exerciseDungeon } = await import('/tests/fixtures/dungeon-probe.mjs')
+        return exerciseDungeon(roles, { mapId, normal: true, characters,
+          chests: !star || star === 'agua-equipo', challenge: !!star, star })
+      }, { mapId, roles, characters, star })
+      assert.equal(result.phase, 'victory', JSON.stringify({ mapId, goal: result.goal, cleared: result.cleared }))
+      assert.equal(result.invalid, 0)
+      if (star) {
+        const map = dungeonMap(mapId)
+        const passed = star !== 'agua-sin-dano' || result.snapshot.stats.every(player => player.received === 0)
+        assert.equal(challengePassed(star, map, result.snapshot), passed)
+        const previous = campaign
+        const earned = recordMastery(previous, ids, star, map, result.snapshot)
+        assert.equal(!!earned, passed)
+        if (earned) {
+          assert.ok(earned.profiles[0].waterStars.includes(star))
+          assert.deepEqual(earned.dungeons, previous.dungeons)
+          assert.equal(recordMastery(earned, ids, star, map, result.snapshot), earned)
+          campaign = earned
+        }
+      }
+      timings.push([star ?? mapId, Math.round(result.snapshot.elapsed / 1000)])
+    }
     assert.deepEqual(errors, [])
     console.log('Reino de las mareas · segundos activos y nivel al salir', JSON.stringify(times))
+    console.log('Dificultades y maestrías acuáticas · segundos activos', JSON.stringify(timings))
   } finally { await page?.close(); await fixture.close() }
 })
 
@@ -2344,11 +2381,13 @@ test('portal de Agua migra v10, reanuda el punto de control y permite volver al 
     await page.locator('#open-party').click()
     await page.locator('#enter-village').click()
     await page.locator('#campaign-world').focus()
-    await page.keyboard.press('End')
+    await setButton(page, 0, 15, true)
     await page.waitForFunction(() => document.querySelector('#campaign-world').value === 'water')
+    await setButton(page, 0, 15, false)
     assert.equal(await page.locator('#campaign-cards button').count(), 5)
     assert.equal(await page.locator('#campaign-cards button[data-state=locked]').count(), 4)
-    await page.getByRole('button', { name: /Portal a las Mareas/ }).click()
+    await page.getByRole('button', { name: /Portal a las Mareas/ }).focus()
+    await page.keyboard.press('Enter')
     await page.getByText('Listos para explorar', { exact: true }).waitFor()
     await page.locator('#save-label').getByText('Guardado local activo').waitFor()
     const current = await saved(page)

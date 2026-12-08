@@ -3,7 +3,7 @@
 ## [0.9.0] — Reino de las mareas
 
 - Segundo mundo prediseñado con cinco fases, cuatro dificultades, 45 encuentros, diez cofres, minimapa y puntos de control.
-- Corrientes, algas, géiseres, campos de medusas y remolinos. Cinco apariencias de patrulla y criaturas invocadas, dos minijefes y el Kraken. Atlas, animaciones y banda sonora originales.
+- Corrientes, algas, géiseres, campos de medusas y remolinos. Cuatro apariencias de patrulla y una de criatura invocada, dos minijefes y el Kraken. Atlas, animaciones y banda sonora originales.
 - Cuatro armas legendarias, conjunto Arrecife ancestral y tres desafíos de maestría con +5 % de velocidad de ataque permanente.
 - Nuevo catálogo compartido de campaña, selector de mundo y migración a v11 con progreso por perfil y partidas independientes del Bosque y el Agua. [Entrega y evidencias](docs/PLAYABLE_090.md)
 

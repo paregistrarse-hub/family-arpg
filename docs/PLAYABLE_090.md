@@ -27,7 +27,8 @@ El guardado v11 migra los perfiles y victorias anteriores, conserva el Bosque, a
 ## Pruebas y evidencias
 
 - Recorrido de combate con tres jugadores desde el nivel 8, las cinco victorias, los diez cofres, los tres puntos de control de cada fase y los siete avisos de jefe. Los tiempos activos automatizados fueron 90, 110, 142, 170 y 196 segundos y los niveles al salir fueron 9, 10, 12, 13 y 14. La costa se completó además en solitario y el puerto en dúo. Son tiempos de simulación, útiles para comparar ejecuciones.
-- Las pruebas de dominio cubren las 20 variantes, la geometría y puertas, las condiciones de maestría y su asignación, los límites del daño ambiental, la migración y el equipo exclusivo. Las pruebas del motor comprueban los cuatro efectos legendarios. La prueba del portal recarga el punto de control acuático y vuelve a una expedición anterior del Bosque.
+- Las pruebas de dominio cubren las 20 variantes, la geometría y puertas, las condiciones de maestría y su asignación, los límites del daño ambiental, la migración y el equipo exclusivo. Las pruebas del motor comprueban los cuatro efectos legendarios. La prueba del portal cambia de mundo con mando simulado, entra con teclado y recarga el punto de control acuático. También se exportó desde el build real de v0.8, se importó el JSON en v0.9 y se reanudó la misma partida del Bosque con el perfil y personaje intactos.
+- Hubo victorias en la costa en Veterano, Heroico y Legendario en 93, 95 y 103 segundos activos. Con la carga de maestría, se cumplieron las condiciones de Tripulación invencible en 170 s y Dominio abisal en 220 s. El trío venció al Tiburón en 213 s con daño recibido y Danzarín de las mareas denegó la estrella correctamente.
 - **24 capturas reales** a 1366 × 768 y 1920 × 1080 muestran el portal, las cinco fases, un aviso y una erupción, los tres jefes y los resultados. La secuencia de diez fotogramas muestra el combate contra el Kraken. [Galería](evidence/water-090/README.md)
 
 ## Rendimiento
@@ -68,4 +69,4 @@ WILDVERSE_AUDIT_AUDIO=on npm run benchmark:audit
 
 ## Prueba familiar pendiente
 
-Probar la campaña con teclado y mandos físicos, escuchar las transiciones y avisos en altavoces reales y revisar el tiempo de juego, la legibilidad y el balance de las últimas fases. Las 20 variantes y las tres maestrías están verificadas por reglas y recompensas. El recorrido automatizado completo se hizo en Aventurero. Quedan pendientes victorias instrumentadas en las dificultades altas y en cada reto, trazas de memoria nativa tras sesiones largas, y una comparación equivalente en GPU física.
+Probar la campaña con teclado y mandos físicos, escuchar las transiciones y avisos en altavoces reales y revisar el tiempo de juego, la legibilidad y el balance de las últimas fases. El recorrido automatizado completo se hizo en Aventurero. Quedan pendientes un recorrido sin daño de Danzarín de las mareas, recorridos de principio a fin en las dificultades altas, trazas de memoria nativa tras sesiones largas y una comparación equivalente en GPU física.
