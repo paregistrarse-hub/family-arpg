@@ -461,7 +461,10 @@ export class Dungeon {
       const boss = pack.enemies[0]
       if (!pack.pack.boss || !boss?.alive || !boss.extraReach) return true
       const radius = boss.hitRadius + PLAYER_RADIUS
-      if (distance(from, boss.position) <= radius) return distance(to, boss.position) > radius
+      if (distance(from, boss.position) <= radius) {
+        const outward = (from.x - boss.position.x) * (to.x - from.x) + (from.y - boss.position.y) * (to.y - from.y)
+        return outward >= 0 && distance(to, boss.position) > radius
+      }
       return traceFraction(from, to, boss.position, radius) === undefined
     })
   }

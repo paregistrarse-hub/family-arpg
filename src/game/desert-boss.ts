@@ -54,10 +54,11 @@ export class DesertBoss implements BossBehavior {
         const { id, fx, shape } = this.pattern!
         sound(id === 'storm' ? 'desert-pharaoh-storm' : id === 'hatch' ? 'desert-queen-swarm' :
           this.kind === 'desert-pharaoh' ? 'desert-sun-strike' : 'desert-guardian-strike', { priority: 4, gain: .5 })
-        const effectAt = shape === 'lane' ? { x: (origin.x + this.target!.x) / 2, y: (origin.y + this.target!.y) / 2 } : this.target!
-        this.effect = desertImage(this.scene, effectAt, fx, shape === 'sector' ? 350 : 170)
-          ?.setDepth(2.6).setAlpha(.68)
-        if (shape === 'lane') this.effect?.setRotation(Math.atan2(this.target!.y - origin.y, this.target!.x - origin.x))
+        const direction = Math.atan2(this.target!.y - origin.y, this.target!.x - origin.x)
+        const effectAt = shape === 'lane' ? { x: (origin.x + this.target!.x) / 2, y: (origin.y + this.target!.y) / 2 } :
+          shape === 'sector' || shape === 'cone' ? { x: origin.x + 120 * Math.cos(direction), y: origin.y + 120 * Math.sin(direction) } : this.target!
+        this.effect = desertImage(this.scene, effectAt, fx, shape === 'sector' ? 280 : 170)?.setDepth(2.6).setAlpha(.58)
+        if (shape === 'lane' || shape === 'cone') this.effect?.setRotation(direction)
         if (id === 'hatch') this.hatch(origin)
       } else {
         const opponent = nearest(origin, players, true, this.map, 435)
@@ -81,16 +82,24 @@ export class DesertBoss implements BossBehavior {
     if (this.stage === 'rest' || !this.pattern || !this.target) return
     const { shape } = this.pattern
     const target = this.target
-    const width = shape === 'lane' ? 37 : shape === 'sector' ? 155 : shape === 'arc' ? 122 : 92
+    const width = shape === 'lane' ? 37 : shape === 'sector' ? 244 : shape === 'cone' ? 171 : shape === 'arc' ? 122 : 92
+    const direction = Math.atan2(target.y - origin.y, target.x - origin.x)
+    const aperture = shape === 'sector' ? 1.15 : shape === 'cone' ? .61 : 0
     const active = this.stage === 'active'
     this.cue.lineStyle(3, active ? 0xff8167 : 0xffdb87, .92)
     if (shape === 'lane') this.cue.lineStyle(width * 2, 0xffbd66, active ? .49 : .26).lineBetween(origin.x, origin.y, target.x, target.y)
       .lineStyle(2, 0xffdf99, .95).lineBetween(origin.x, origin.y, target.x, target.y)
-    else this.cue.strokeCircle(target.x, target.y, width)
+    else if (aperture) {
+      this.cue.beginPath().moveTo(origin.x, origin.y).arc(origin.x, origin.y, width, direction - aperture, direction + aperture)
+        .closePath().fillStyle(active ? 0xf57b4e : 0xfbd36e, .18).fillPath().strokePath()
+    } else this.cue.strokeCircle(target.x, target.y, width)
     if (!active || shape === 'summon') return
     for (const actor of [...players, ...allies]) {
       if (!actor.alive || this.hit.has(actor) || !clearPath(origin, actor.position, 0, this.map)) continue
-      const inside = shape === 'lane' ? traceFraction(origin, target, actor.position, width) !== undefined : distance(target, actor.position) <= width
+      const inside = shape === 'lane' ? traceFraction(origin, target, actor.position, width) !== undefined :
+        aperture ? distance(origin, actor.position) <= width &&
+          Math.cos(Math.atan2(actor.position.y - origin.y, actor.position.x - origin.x) - direction) >= Math.cos(aperture) :
+          distance(target, actor.position) <= width
       if (!inside) continue
       this.hit.add(actor)
       const amount = this.damage * (this.phase === 2 ? 31 : 26)
