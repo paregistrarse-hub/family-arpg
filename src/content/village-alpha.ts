@@ -13,7 +13,7 @@ export const VILLAGE_ALPHA = {
     stockRarities: ['common', 'uncommon'],
   },
   forge: { maxUpgrade: 5, basePrice: 12, levelPrice: 3, stepMultiplier: 2 },
-  background: { path: 'art/village/umbral.png', width: 960, height: 480 },
+  background: { path: 'art/enrichment/village.webp', width: 960, height: 480 },
   goldIcon: 'art/village/gold.svg',
   stations: [
     { id: 'merchant', label: 'Mercader', x: 222, y: 310 },

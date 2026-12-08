@@ -14,7 +14,7 @@ import type { Command } from '../input/controls.ts'
 import type { EnemyEffects, EnemyResources } from '../graphics/enemy-art.ts'
 import { HEIGHT, WIDTH, clearPath, type CollisionMap } from './arena.ts'
 import { gateArt, DungeonTerrain } from './dungeon-art.ts'
-import { checkpointArt, chestArt, openChestArt } from './forest-props.ts'
+import { checkpointArt, chestArt, openChestArt, type ForestProp } from './forest-props.ts'
 import { Enemy } from './enemy.ts'
 import { Guardian } from './guardian.ts'
 import type { Player } from './player.ts'
@@ -64,8 +64,8 @@ export class Dungeon {
   private readonly terrain: DungeonTerrain
   private readonly gates: ReturnType<typeof activeGates>
   private gateViews = new Map<number, { body: Phaser.GameObjects.Rectangle; art: Phaser.GameObjects.Graphics }>()
-  private readonly shrines: Phaser.GameObjects.Graphics[]
-  private chestViews = new Map<string, Phaser.GameObjects.Graphics>()
+  private readonly shrines: ForestProp[]
+  private chestViews = new Map<string, ForestProp>()
   private definitions: EncounterDefinition[]
   private active: ActivePack[] = []
   private residents = new Map<string, ActivePack>()
@@ -382,13 +382,13 @@ export class Dungeon {
     this.loot?.update(players, commands, time, undefined, true, claim)
   }
 
-  drawFallen(time: number, delta: number): void {
+  drawFallen(time: number, delta: number, visible: (enemy: Enemy) => boolean): void {
     for (let index = this.fallen.length - 1; index >= 0; index--) {
       const enemy = this.fallen[index]!
       if (enemy.deathFinished(time)) {
         this.fallen.splice(index, 1)
         enemy.destroy()
-      } else enemy.render(time, delta)
+      } else enemy.render(time, delta, visible(enemy))
     }
   }
 

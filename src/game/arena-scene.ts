@@ -1,3 +1,4 @@
+import { preloadEnrichment } from '../graphics/enrichment.ts'
 import Phaser from 'phaser'
 import type { DungeonMap } from '../content/maps/types.ts'
 import { dungeonXp, retryDungeon, startDungeon, unlockedZone, type DungeonSave } from '../domain/dungeon.ts'
@@ -136,6 +137,7 @@ export class ArenaScene extends Phaser.Scene {
       this.options.laboratory?.preview, this.options.laboratory?.graphics)
     if (this.forest) loadForest(this, this.forest.encounter)
     const config = this.options.dungeon
+    preloadEnrichment(this, !!config, this.sessionCharacters.some(character => character?.role === 'summoner'))
     if (config?.loot) preloadLoot(this)
     if (config?.map.bestiary === 'forest') {
       this.enemyResources ??= new EnemyResources(this)
@@ -467,7 +469,7 @@ export class ArenaScene extends Phaser.Scene {
       Math.abs(enemy.position.y - camera.scrollY - HEIGHT / 2) <= vertical
     for (const enemy of this.enemies) enemy.render(time, delta, !this.dungeon || visible(enemy))
     this.dungeon?.drawWaiting(time, delta, visible)
-    this.dungeon?.drawFallen(time, delta)
+    this.dungeon?.drawFallen(time, delta, visible)
     this.enemyEffects?.update(time)
   }
 

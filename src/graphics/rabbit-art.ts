@@ -1,3 +1,4 @@
+import { rabbitAtlas } from './enrichment.ts'
 import Phaser from 'phaser'
 import { actorDepth } from './animation.ts'
 
@@ -47,18 +48,24 @@ function makeTexture(scene: Phaser.Scene): void {
 }
 
 export class RabbitView {
+  private readonly enriched: boolean
   private readonly image: Phaser.GameObjects.Image
 
   constructor(scene: Phaser.Scene) {
-    makeTexture(scene)
-    this.image = scene.add.image(0, 0, key, '0').setScale(1.7)
+    this.enriched = scene.textures.exists(rabbitAtlas)
+    if (!this.enriched) makeTexture(scene)
+    this.image = this.enriched
+      ? scene.add.image(0, 0, rabbitAtlas, 0).setOrigin(0.5, 0.78)
+      : scene.add.image(0, 0, key, '0').setScale(1.7)
+    this.image.texture.setFilter(Phaser.Textures.FilterMode.NEAREST)
   }
 
   draw(x: number, y: number, time: number, speed: number, facing: number, hit: boolean, strike?: number): void {
     const frame = strike !== undefined ? (time - strike < 105 ? '3' : '4') :
       speed > 25 ? hop[Math.floor(time / 95) % 4]! : '0'
-    this.image.setPosition(x, y - 6).setFlipX(facing < 0).setVisible(true)
-    if (this.image.frame.name !== frame) this.image.setFrame(frame)
+    this.image.setPosition(x, this.enriched ? y + 6 : y - 6).setFlipX(facing < 0).setVisible(true)
+    const index = this.enriched ? Number(frame) : frame
+    if (this.image.frame.name !== index) this.image.setFrame(index)
     if (hit && !this.image.isTinted) this.image.setTintFill(0xffe6cc)
     else if (!hit && this.image.isTinted) this.image.clearTint()
     const depth = actorDepth(y)

@@ -178,7 +178,11 @@ export class Skills {
         this.navigation.update([cast.player.position])
         actor.chase([cast.player], this.navigation, delta, ally.summon.speed)
       } else actor.body.stop()
-      actor.render(time)
+      const camera = this.scene.cameras.main
+      const { x, y } = actor.position
+      const visible = Math.abs(x - camera.scrollX - camera.width / 2) <= camera.width / (2 * camera.zoom) + 32 &&
+        Math.abs(y - camera.scrollY - camera.height / 2) <= camera.height / (2 * camera.zoom) + 32
+      actor.render(time, 0, visible)
       return true
     })
   }

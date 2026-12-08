@@ -3,6 +3,7 @@ import { CELL, ENEMY_SPAWNS, HEIGHT, OBSTACLES, PARTY, WIDTH } from './arena.ts'
 
 export function drawArena(scene: Phaser.Scene): Phaser.Physics.Arcade.StaticGroup {
   const floor = scene.add.graphics().setDepth(-1)
+  floor.fillStyle(0x121f2b).fillRect(0, 0, WIDTH, HEIGHT)
   if (scene.renderer.type === Phaser.WEBGL) {
     floor.fillGradientStyle(0x121f2b, 0x121f2b, 0x0e1821, 0x0e1821)
   } else floor.fillStyle(0x121f2b)
@@ -39,7 +40,7 @@ export function drawArena(scene: Phaser.Scene): Phaser.Physics.Arcade.StaticGrou
   }
 
   const solids = scene.physics.add.staticGroup()
-  const walls = scene.add.graphics().setDepth(1)
+  const walls = floor
   for (const { x, y, width, height } of OBSTACLES) {
     solids.add(scene.add.rectangle(x, y, width, height).setVisible(false))
 
@@ -54,6 +55,12 @@ export function drawArena(scene: Phaser.Scene): Phaser.Physics.Arcade.StaticGrou
     for (const boltX of [left + 9, left + width - 9]) {
       for (const boltY of [top + 9, top + height - 9]) walls.fillCircle(boltX, boltY, 1.5)
     }
+  }
+  if (scene.game.renderer) {
+    const key = 'arena-static'
+    if (!scene.textures.exists(key)) floor.generateTexture(key, WIDTH, HEIGHT)
+    scene.add.image(0, 0, key).setOrigin(0).setDepth(-1)
+    floor.destroy()
   }
   return solids
 }

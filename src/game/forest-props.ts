@@ -1,9 +1,18 @@
+import { forestAtlas } from '../graphics/enrichment.ts'
 import type Phaser from 'phaser'
 import type { Point } from '../content/maps/types.ts'
 import { actorDepth } from '../graphics/animation.ts'
 
-export function checkpointArt(scene: Phaser.Scene, position: Point, active: boolean, art?: Phaser.GameObjects.Graphics) {
-  const g = art?.clear() ?? scene.add.graphics(position).setDepth(actorDepth(position.y) - 0.02)
+export type ForestProp = Phaser.GameObjects.Graphics | Phaser.GameObjects.Image
+
+export function checkpointArt(scene: Phaser.Scene, position: Point, active: boolean, art?: ForestProp): ForestProp {
+  const frame = active ? 'checkpoint-on' : 'checkpoint-off'
+  if (art?.type === 'Image') return (art as Phaser.GameObjects.Image).setFrame(frame)
+  if (scene.textures.exists(forestAtlas)) {
+    return scene.add.image(position.x, position.y, forestAtlas, frame).setOrigin(0.5, 0.85)
+      .setDepth(actorDepth(position.y) - 0.02)
+  }
+  const g = (art as Phaser.GameObjects.Graphics | undefined)?.clear() ?? scene.add.graphics(position).setDepth(actorDepth(position.y) - 0.02)
   const glow = active ? 0xb8ffb4 : 0x879a91
   g.fillStyle(0x0b161b, 0.57).fillEllipse(0, 10, 87, 30)
   g.fillStyle(0x3e5551).fillPoints([
@@ -57,13 +66,25 @@ export function paintChest(g: Phaser.GameObjects.Graphics, openness: number): vo
   g.fillStyle(0x604735).fillRect(-1, front, 2, 4)
 }
 
-export function chestArt(scene: Phaser.Scene, position: Point, opened: boolean): Phaser.GameObjects.Graphics {
+export function chestArt(scene: Phaser.Scene, position: Point, opened: boolean): ForestProp {
+  if (scene.textures.exists(forestAtlas)) {
+    return scene.add.image(position.x, position.y, forestAtlas, opened ? 'chest-3' : 'chest-0')
+      .setOrigin(0.5, 0.77).setDepth(actorDepth(position.y) - 0.01)
+  }
   const g = scene.add.graphics(position).setDepth(actorDepth(position.y) - 0.01)
   paintChest(g, Number(opened))
   return g
 }
 
-export function openChestArt(scene: Phaser.Scene, g: Phaser.GameObjects.Graphics): void {
+export function openChestArt(scene: Phaser.Scene, art: ForestProp): void {
+  if (art.type === 'Image') {
+    const image = art as Phaser.GameObjects.Image
+    for (let frame = 1; frame < 4; frame++) {
+      scene.time.delayedCall(frame * 75, () => image.setFrame(`chest-${frame}`))
+    }
+    return
+  }
+  const g = art as Phaser.GameObjects.Graphics
   const lid = { openness: 0 }
   scene.tweens.add({
     targets: lid, openness: 1, duration: 230, ease: 'Cubic.easeOut',

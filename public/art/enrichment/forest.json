@@ -1,0 +1,194 @@
+{
+  "frames": {
+    "tree-oak": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 58,
+        "h": 50
+      },
+      "rotated": false,
+      "trimmed": false
+    },
+    "tree-autumn": {
+      "frame": {
+        "x": 80,
+        "y": 0,
+        "w": 58,
+        "h": 56
+      },
+      "rotated": false,
+      "trimmed": false
+    },
+    "tree-dead": {
+      "frame": {
+        "x": 160,
+        "y": 0,
+        "w": 54,
+        "h": 56
+      },
+      "rotated": false,
+      "trimmed": false
+    },
+    "tree-mushroom": {
+      "frame": {
+        "x": 240,
+        "y": 0,
+        "w": 58,
+        "h": 56
+      },
+      "rotated": false,
+      "trimmed": false
+    },
+    "tree-pine": {
+      "frame": {
+        "x": 320,
+        "y": 0,
+        "w": 44,
+        "h": 56
+      },
+      "rotated": false,
+      "trimmed": false
+    },
+    "tree-wisteria": {
+      "frame": {
+        "x": 0,
+        "y": 80,
+        "w": 58,
+        "h": 50
+      },
+      "rotated": false,
+      "trimmed": false
+    },
+    "fern-wide": {
+      "frame": {
+        "x": 80,
+        "y": 80,
+        "w": 58,
+        "h": 41
+      },
+      "rotated": false,
+      "trimmed": false
+    },
+    "flowers-yellow": {
+      "frame": {
+        "x": 160,
+        "y": 80,
+        "w": 58,
+        "h": 51
+      },
+      "rotated": false,
+      "trimmed": false
+    },
+    "mushrooms-purple": {
+      "frame": {
+        "x": 240,
+        "y": 80,
+        "w": 58,
+        "h": 45
+      },
+      "rotated": false,
+      "trimmed": false
+    },
+    "crystal": {
+      "frame": {
+        "x": 320,
+        "y": 80,
+        "w": 58,
+        "h": 55
+      },
+      "rotated": false,
+      "trimmed": false
+    },
+    "roots": {
+      "frame": {
+        "x": 0,
+        "y": 160,
+        "w": 58,
+        "h": 32
+      },
+      "rotated": false,
+      "trimmed": false
+    },
+    "rock-moss": {
+      "frame": {
+        "x": 80,
+        "y": 160,
+        "w": 58,
+        "h": 37
+      },
+      "rotated": false,
+      "trimmed": false
+    },
+    "bush-green": {
+      "frame": {
+        "x": 160,
+        "y": 160,
+        "w": 58,
+        "h": 43
+      },
+      "rotated": false,
+      "trimmed": false
+    },
+    "checkpoint-off": {
+      "frame": {
+        "x": 240,
+        "y": 160,
+        "w": 68,
+        "h": 69
+      },
+      "rotated": false,
+      "trimmed": false
+    },
+    "checkpoint-on": {
+      "frame": {
+        "x": 320,
+        "y": 160,
+        "w": 67,
+        "h": 70
+      },
+      "rotated": false,
+      "trimmed": false
+    },
+    "chest-0": {
+      "frame": {
+        "x": 0,
+        "y": 240,
+        "w": 50,
+        "h": 42
+      },
+      "rotated": false,
+      "trimmed": false
+    },
+    "chest-1": {
+      "frame": {
+        "x": 80,
+        "y": 240,
+        "w": 50,
+        "h": 42
+      },
+      "rotated": false,
+      "trimmed": false
+    },
+    "chest-2": {
+      "frame": {
+        "x": 160,
+        "y": 240,
+        "w": 50,
+        "h": 42
+      },
+      "rotated": false,
+      "trimmed": false
+    },
+    "chest-3": {
+      "frame": {
+        "x": 240,
+        "y": 240,
+        "w": 50,
+        "h": 42
+      },
+      "rotated": false,
+      "trimmed": false
+    }
+  }
+}

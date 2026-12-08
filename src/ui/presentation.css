@@ -50,7 +50,7 @@ dialog:is(#inventory-dialog, #arena-menu, #village-shop, #character-progression)
 #arena-menu:not(:has(#laboratory-options:not([hidden]))) {
   background:
     linear-gradient(90deg, #132827 20%, #132827c9 55%, #13282758),
-    url('/art/village/umbral.png') center / cover;
+    url('/art/enrichment/village.webp') center / cover;
 }
 #arena-menu > :is(.diagnostics-heading, details, .saves-actions) { max-width: 860px; }
 #arena-menu .diagnostics-heading h2, #village-shop .menu-heading h2, #inventory-dialog h2 {
@@ -112,12 +112,12 @@ dialog:is(#inventory-dialog, #arena-menu, #village-shop, #character-progression)
   padding: 18px;
   border: 1px solid #658878;
   border-radius: 10px;
-  background-image: linear-gradient(90deg, #162e2ff0 2%, #172b31a6 40%, transparent 83%), url('/art/village/umbral.png');
+  background-image: linear-gradient(90deg, #162e2ff0 2%, #172b31a6 40%, transparent 83%), url('/art/enrichment/village.webp');
   background-size: cover;
   background-position: center, center 44%;
   image-rendering: pixelated;
 }
-#village-shop[data-station="forge"] .menu-heading { background-image: linear-gradient(90deg, #322622eb 3%, #241c1980 44%, transparent 82%), url('/art/village/umbral.png'); }
+#village-shop[data-station="forge"] .menu-heading { background-image: linear-gradient(90deg, #322622eb 3%, #241c1980 44%, transparent 82%), url('/art/enrichment/village.webp'); }
 #village-shop .loadout-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); max-width: 920px; }
 #village-shop #shop-detail { max-width: 1050px; margin-block: 12px; }
 
@@ -235,3 +235,17 @@ dialog:is(#inventory-dialog, #arena-menu, #village-shop, #character-progression)
 
 .compact-play #arena-screen:has(#arena-message:is([data-phase="victory"], [data-phase="defeat"], [data-phase="checkpoint"]))
   :is(.arena-header, #party, .dungeon-minimap, .forest-boss) { visibility: hidden; }
+
+.arena-message:is([data-phase="victory"], [data-phase="defeat"], [data-phase="checkpoint"]) .result-emblem {
+  background: url('/art/enrichment/badge-leaf.png') center / contain no-repeat;
+  clip-path: none;
+}
+#village-screen .menu-heading::after {
+  content: "";
+  align-self: center;
+  flex: 0 1 124px;
+  height: 18px;
+  order: 0;
+  background: url('/art/enrichment/divider-leaf.png') center / contain no-repeat;
+}
+#village-screen .menu-heading button { order: 1; }

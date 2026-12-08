@@ -1,3 +1,4 @@
+import { forestAtlas } from '../graphics/enrichment.ts'
 import Phaser from 'phaser'
 import type { DungeonMap, MapLandmark, Rectangle } from '../content/maps/types.ts'
 import { forestEdge, plant, stone, terrainSeed } from './forest-landscape.ts'
@@ -21,6 +22,16 @@ function drawChunk(scene: Phaser.Scene, map: DungeonMap, startX: number, startY:
       return
     }
     ctx.imageSmoothingEnabled = false
+    const atlas = scene.textures.exists(forestAtlas) ? scene.textures.get(forestAtlas) : undefined
+    const trees = { glade: ['tree-oak', 'tree-autumn'], trail: ['tree-oak', 'tree-pine'],
+      hollow: ['tree-mushroom', 'tree-dead'], silk: ['tree-dead', 'tree-pine'], runes: ['tree-wisteria', 'tree-pine'] }
+    function stamp(name: string, x: number, y: number, size = 1): void {
+      const frame = atlas?.get(name)
+      if (!frame) return
+      ctx!.drawImage(frame.source.image as CanvasImageSource, frame.cutX, frame.cutY, frame.cutWidth, frame.cutHeight,
+        Math.round(x - frame.cutWidth * size / 2), Math.round(y - frame.cutHeight * size),
+        Math.round(frame.cutWidth * size), Math.round(frame.cutHeight * size))
+    }
     ctx.translate(-startX * side, -startY * side)
     ctx.fillStyle = '#13232b'
     ctx.fillRect(startX * side, startY * side, width, height)
@@ -39,7 +50,12 @@ function drawChunk(scene: Phaser.Scene, map: DungeonMap, startX: number, startY:
         ctx.rect(x, y, side, side)
         ctx.clip()
         if (!open) {
-          if (edges.some(edge => !edge) || seed % 5 < 3) forestEdge(ctx, palette, x, y, side, seed, motif)
+          if (edges.some(edge => !edge) || seed % 5 < 3) {
+            if (atlas) {
+              stamp(trees[motif][seed % 2]!, x + side / 2, y + side - 4, 0.85 + seed % 4 * 0.04)
+              stamp(seed % 2 ? 'rock-moss' : 'bush-green', x + 12, y + side - 3, 0.34)
+            } else forestEdge(ctx, palette, x, y, side, seed, motif)
+          }
           ctx.restore()
           continue
         }
@@ -102,7 +118,9 @@ function drawChunk(scene: Phaser.Scene, map: DungeonMap, startX: number, startY:
           const px = x + 17 + (seed >>> 9) % 26
           const py = y + 15 + (seed >>> 15) % 29
           ctx.globalAlpha = 0.55
-          plant(ctx, palette, px, py, motif, seed)
+          if (atlas) stamp({ glade: 'flowers-yellow', trail: 'fern-wide', hollow: 'mushrooms-purple',
+            silk: 'roots', runes: 'crystal' }[motif], px, py, 0.31)
+          else plant(ctx, palette, px, py, motif, seed)
         }
         ctx.restore()
       }
