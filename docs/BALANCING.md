@@ -29,6 +29,10 @@ La v0.4 interpola linealmente entre estos hitos y redondea a la unidad. Medir XP
 
 Evaluar DPS sostenido y especial, supervivencia, alcance real, tiempo de regeneración, escalado de invocaciones y utilidad cooperativa. Pasivas raciales y tasas de rareza en GDD.
 
+## Progresión acuática v0.9
+
+Los cinco premios de victoria de Aventurero dan 740, 990, 1 240, 1 490 y 1 740 XP. Desde nivel 8 sin XP acumulada, completar las cinco fases entrega 11 281 XP sin cofres y alcanza el nivel 16. Cada punto de control, cofre y recompensa ganada conserva su registro. Consulta la comparación con equipo común y poco común para las cuatro dificultades. [Calibración](PLAYABLE_090_PORTALS.md#calibración)
+
 ## Otros parámetros a validar
 - Reparto de multiplicadores de vida y cantidad de enemigos para no multiplicar excesivamente el esfuerzo del grupo.
 - Escalado de botín por dificultad: ponderar rarezas y normalizar, no multiplicar probabilidades de forma que sumen más de 100%.
@@ -107,3 +111,5 @@ Las oleadas normales añaden un arquetipo por participante adicional. La vida po
 El recorrido principal conserva las recompensas de zona y victoria de v0.4.2. Los cuatro cofres de exploración reparten 75, 90, 110 y 125 XP a cada participante. El recorrido principal suma 1.385 XP y una vuelta con los cuatro cofres suma 1.785 XP. Las recompensas se acreditan una vez por vuelta. Las patrullas opcionales tienen función táctica y de exploración.
 
 Las patrullas se activan al entrar en línea de visión a 325 px. Hay hasta dos activas a la vez, con un intervalo de entrada de 2,2 s y como máximo una opcional activa. El siguiente punto de control restaura al equipo. La mazmorra mantiene el escalado cooperativo de la Alpha y aumenta gradualmente la vida de las patrullas de exploración. El Guardián usa 3.600 PV base y conserva sus dos fases. En solitario, su recuperación entre ataques dura un 50 % más. [Pruebas y duración](MAZMORRAS.md)
+
+El contraste normalizado de v0.9 abarca un trío con Guerrero, Arquero e Invocador, un dúo con Arquero y Mago y la costa con cada clase en solitario. Se mantuvo el balance del Bosque y se redujeron la vida y el daño de las patrullas de la costa para mejorar la transición. [Datos y metodología](PLAYABLE_090_PORTALS.md#calibración)

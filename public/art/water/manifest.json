@@ -1,0 +1,1508 @@
+{
+  "version": 1,
+  "world": "water",
+  "source": "Original generated Wildverse artwork; derived crops, transforms and synthesis",
+  "atlases": {
+    "floor": {
+      "image": "floor.png",
+      "data": "floor.json",
+      "width": 512,
+      "height": 552
+    },
+    "fx": {
+      "image": "fx.png",
+      "data": "fx.json",
+      "width": 512,
+      "height": 309
+    },
+    "interactives": {
+      "image": "interactives.png",
+      "data": "interactives.json",
+      "width": 512,
+      "height": 247
+    },
+    "items": {
+      "image": "items.png",
+      "data": "items.json",
+      "width": 512,
+      "height": 348
+    },
+    "terrain": {
+      "image": "terrain.png",
+      "data": "terrain.json",
+      "width": 512,
+      "height": 632
+    },
+    "ui": {
+      "image": "ui.png",
+      "data": "ui.json",
+      "width": 768,
+      "height": 552
+    }
+  },
+  "assets": {
+    "floor-abyss": {
+      "atlas": "floor",
+      "frame": "floor-abyss",
+      "width": 180,
+      "height": 180,
+      "origin": [
+        0.5,
+        0.5
+      ]
+    },
+    "floor-kelp": {
+      "atlas": "floor",
+      "frame": "floor-kelp",
+      "width": 180,
+      "height": 180,
+      "origin": [
+        0.5,
+        0.5
+      ]
+    },
+    "floor-ruins": {
+      "atlas": "floor",
+      "frame": "floor-ruins",
+      "width": 180,
+      "height": 180,
+      "origin": [
+        0.5,
+        0.5
+      ]
+    },
+    "floor-sand": {
+      "atlas": "floor",
+      "frame": "floor-sand",
+      "width": 180,
+      "height": 180,
+      "origin": [
+        0.5,
+        0.5
+      ]
+    },
+    "floor-temple": {
+      "atlas": "floor",
+      "frame": "floor-temple",
+      "width": 180,
+      "height": 180,
+      "origin": [
+        0.5,
+        0.5
+      ]
+    },
+    "geyser-active": {
+      "atlas": "fx",
+      "frame": "geyser-active",
+      "width": 62,
+      "height": 88,
+      "origin": [
+        0.5,
+        0.5
+      ]
+    },
+    "geyser-idle": {
+      "atlas": "fx",
+      "frame": "geyser-idle",
+      "width": 57,
+      "height": 65,
+      "origin": [
+        0.5,
+        0.5
+      ]
+    },
+    "geyser-build": {
+      "atlas": "fx",
+      "frame": "geyser-build",
+      "width": 58,
+      "height": 60,
+      "origin": [
+        0.5,
+        0.5
+      ]
+    },
+    "whirlpool-active": {
+      "atlas": "fx",
+      "frame": "whirlpool-active",
+      "width": 112,
+      "height": 60,
+      "origin": [
+        0.5,
+        0.5
+      ]
+    },
+    "summon-ring": {
+      "atlas": "fx",
+      "frame": "summon-ring",
+      "width": 73,
+      "height": 59,
+      "origin": [
+        0.5,
+        0.5
+      ]
+    },
+    "reward-glow": {
+      "atlas": "fx",
+      "frame": "reward-glow",
+      "width": 112,
+      "height": 52,
+      "origin": [
+        0.5,
+        0.5
+      ]
+    },
+    "bubbles-large": {
+      "atlas": "fx",
+      "frame": "bubbles-large",
+      "width": 29,
+      "height": 50,
+      "origin": [
+        0.5,
+        0.5
+      ]
+    },
+    "crystal-burst": {
+      "atlas": "fx",
+      "frame": "crystal-burst",
+      "width": 79,
+      "height": 50,
+      "origin": [
+        0.5,
+        0.5
+      ]
+    },
+    "heal-ring": {
+      "atlas": "fx",
+      "frame": "heal-ring",
+      "width": 91,
+      "height": 50,
+      "origin": [
+        0.5,
+        0.5
+      ]
+    },
+    "jelly-warning": {
+      "atlas": "fx",
+      "frame": "jelly-warning",
+      "width": 108,
+      "height": 50,
+      "origin": [
+        0.5,
+        0.5
+      ]
+    },
+    "bubbles-medium": {
+      "atlas": "fx",
+      "frame": "bubbles-medium",
+      "width": 17,
+      "height": 47,
+      "origin": [
+        0.5,
+        0.5
+      ]
+    },
+    "danger-ring": {
+      "atlas": "fx",
+      "frame": "danger-ring",
+      "width": 112,
+      "height": 47,
+      "origin": [
+        0.5,
+        0.5
+      ]
+    },
+    "jelly-active": {
+      "atlas": "fx",
+      "frame": "jelly-active",
+      "width": 108,
+      "height": 47,
+      "origin": [
+        0.5,
+        0.5
+      ]
+    },
+    "wave": {
+      "atlas": "fx",
+      "frame": "wave",
+      "width": 153,
+      "height": 47,
+      "origin": [
+        0.5,
+        0.5
+      ]
+    },
+    "splash-large": {
+      "atlas": "fx",
+      "frame": "splash-large",
+      "width": 89,
+      "height": 46,
+      "origin": [
+        0.5,
+        0.5
+      ]
+    },
+    "warning-ring": {
+      "atlas": "fx",
+      "frame": "warning-ring",
+      "width": 112,
+      "height": 46,
+      "origin": [
+        0.5,
+        0.5
+      ]
+    },
+    "water-impact": {
+      "atlas": "fx",
+      "frame": "water-impact",
+      "width": 40,
+      "height": 45,
+      "origin": [
+        0.5,
+        0.5
+      ]
+    },
+    "bubbles-small": {
+      "atlas": "fx",
+      "frame": "bubbles-small",
+      "width": 13,
+      "height": 41,
+      "origin": [
+        0.5,
+        0.5
+      ]
+    },
+    "splash-medium": {
+      "atlas": "fx",
+      "frame": "splash-medium",
+      "width": 65,
+      "height": 40,
+      "origin": [
+        0.5,
+        0.5
+      ]
+    },
+    "whirlpool-idle": {
+      "atlas": "fx",
+      "frame": "whirlpool-idle",
+      "width": 92,
+      "height": 40,
+      "origin": [
+        0.5,
+        0.5
+      ]
+    },
+    "bubble-cluster": {
+      "atlas": "fx",
+      "frame": "bubble-cluster",
+      "width": 49,
+      "height": 34,
+      "origin": [
+        0.5,
+        0.5
+      ]
+    },
+    "algae-patch": {
+      "atlas": "fx",
+      "frame": "algae-patch",
+      "width": 125,
+      "height": 32,
+      "origin": [
+        0.5,
+        0.5
+      ]
+    },
+    "bubble-fast": {
+      "atlas": "fx",
+      "frame": "bubble-fast",
+      "width": 67,
+      "height": 32,
+      "origin": [
+        0.5,
+        0.5
+      ]
+    },
+    "current-arrow": {
+      "atlas": "fx",
+      "frame": "current-arrow",
+      "width": 34,
+      "height": 32,
+      "origin": [
+        0.5,
+        0.5
+      ]
+    },
+    "star-glow": {
+      "atlas": "fx",
+      "frame": "star-glow",
+      "width": 85,
+      "height": 32,
+      "origin": [
+        0.5,
+        0.5
+      ]
+    },
+    "splash-small": {
+      "atlas": "fx",
+      "frame": "splash-small",
+      "width": 36,
+      "height": 28,
+      "origin": [
+        0.5,
+        0.5
+      ]
+    },
+    "current-weak": {
+      "atlas": "fx",
+      "frame": "current-weak",
+      "width": 160,
+      "height": 26,
+      "origin": [
+        0.5,
+        0.5
+      ]
+    },
+    "current-strong": {
+      "atlas": "fx",
+      "frame": "current-strong",
+      "width": 160,
+      "height": 25,
+      "origin": [
+        0.5,
+        0.5
+      ]
+    },
+    "bubble-shot": {
+      "atlas": "fx",
+      "frame": "bubble-shot",
+      "width": 25,
+      "height": 23,
+      "origin": [
+        0.5,
+        0.5
+      ]
+    },
+    "portal": {
+      "atlas": "interactives",
+      "frame": "portal",
+      "width": 125,
+      "height": 97,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "gate-open": {
+      "atlas": "interactives",
+      "frame": "gate-open",
+      "width": 85,
+      "height": 96,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "gate-closed": {
+      "atlas": "interactives",
+      "frame": "gate-closed",
+      "width": 92,
+      "height": 91,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "shrine-active": {
+      "atlas": "interactives",
+      "frame": "shrine-active",
+      "width": 102,
+      "height": 85,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "shrine-cleared": {
+      "atlas": "interactives",
+      "frame": "shrine-cleared",
+      "width": 102,
+      "height": 84,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "shrine-inactive": {
+      "atlas": "interactives",
+      "frame": "shrine-inactive",
+      "width": 102,
+      "height": 82,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "sign-current": {
+      "atlas": "interactives",
+      "frame": "sign-current",
+      "width": 54,
+      "height": 65,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "chest-open": {
+      "atlas": "interactives",
+      "frame": "chest-open",
+      "width": 78,
+      "height": 60,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "sign-arrow": {
+      "atlas": "interactives",
+      "frame": "sign-arrow",
+      "width": 54,
+      "height": 60,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "sign-rune": {
+      "atlas": "interactives",
+      "frame": "sign-rune",
+      "width": 54,
+      "height": 57,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "chest-closed": {
+      "atlas": "interactives",
+      "frame": "chest-closed",
+      "width": 78,
+      "height": 54,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "clam-open": {
+      "atlas": "interactives",
+      "frame": "clam-open",
+      "width": 43,
+      "height": 45,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "clam-closed": {
+      "atlas": "interactives",
+      "frame": "clam-closed",
+      "width": 53,
+      "height": 42,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "legend-abyss-grimoire": {
+      "atlas": "items",
+      "frame": "legend-abyss-grimoire",
+      "width": 112,
+      "height": 112,
+      "origin": [
+        0.5,
+        0.5
+      ]
+    },
+    "legend-coral-bow": {
+      "atlas": "items",
+      "frame": "legend-coral-bow",
+      "width": 112,
+      "height": 112,
+      "origin": [
+        0.5,
+        0.5
+      ]
+    },
+    "legend-current-scepter": {
+      "atlas": "items",
+      "frame": "legend-current-scepter",
+      "width": 112,
+      "height": 112,
+      "origin": [
+        0.5,
+        0.5
+      ]
+    },
+    "legend-tide-sword": {
+      "atlas": "items",
+      "frame": "legend-tide-sword",
+      "width": 112,
+      "height": 112,
+      "origin": [
+        0.5,
+        0.5
+      ]
+    },
+    "reef-amulet": {
+      "atlas": "items",
+      "frame": "reef-amulet",
+      "width": 112,
+      "height": 112,
+      "origin": [
+        0.5,
+        0.5
+      ]
+    },
+    "reef-armor": {
+      "atlas": "items",
+      "frame": "reef-armor",
+      "width": 112,
+      "height": 112,
+      "origin": [
+        0.5,
+        0.5
+      ]
+    },
+    "reef-boots": {
+      "atlas": "items",
+      "frame": "reef-boots",
+      "width": 112,
+      "height": 112,
+      "origin": [
+        0.5,
+        0.5
+      ]
+    },
+    "reef-gloves": {
+      "atlas": "items",
+      "frame": "reef-gloves",
+      "width": 112,
+      "height": 112,
+      "origin": [
+        0.5,
+        0.5
+      ]
+    },
+    "reef-helmet": {
+      "atlas": "items",
+      "frame": "reef-helmet",
+      "width": 112,
+      "height": 112,
+      "origin": [
+        0.5,
+        0.5
+      ]
+    },
+    "temple-gate": {
+      "atlas": "terrain",
+      "frame": "temple-gate",
+      "width": 165,
+      "height": 92,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "temple-crystal-cluster": {
+      "atlas": "terrain",
+      "frame": "temple-crystal-cluster",
+      "width": 68,
+      "height": 90,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "ruin-arch": {
+      "atlas": "terrain",
+      "frame": "ruin-arch",
+      "width": 94,
+      "height": 89,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "abyss-arch": {
+      "atlas": "terrain",
+      "frame": "abyss-arch",
+      "width": 151,
+      "height": 88,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "column-gold": {
+      "atlas": "terrain",
+      "frame": "column-gold",
+      "width": 42,
+      "height": 88,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "statue-seahorse": {
+      "atlas": "terrain",
+      "frame": "statue-seahorse",
+      "width": 57,
+      "height": 88,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "temple-crystal-blue": {
+      "atlas": "terrain",
+      "frame": "temple-crystal-blue",
+      "width": 35,
+      "height": 85,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "temple-crystal-purple": {
+      "atlas": "terrain",
+      "frame": "temple-crystal-purple",
+      "width": 37,
+      "height": 85,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "ruin-portal": {
+      "atlas": "terrain",
+      "frame": "ruin-portal",
+      "width": 145,
+      "height": 83,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "abyss-spires": {
+      "atlas": "terrain",
+      "frame": "abyss-spires",
+      "width": 56,
+      "height": 82,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "column-broken": {
+      "atlas": "terrain",
+      "frame": "column-broken",
+      "width": 42,
+      "height": 78,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "temple-banner": {
+      "atlas": "terrain",
+      "frame": "temple-banner",
+      "width": 42,
+      "height": 76,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "abyss-crystal": {
+      "atlas": "terrain",
+      "frame": "abyss-crystal",
+      "width": 71,
+      "height": 75,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "column-moss": {
+      "atlas": "terrain",
+      "frame": "column-moss",
+      "width": 40,
+      "height": 75,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "kelp-medium": {
+      "atlas": "terrain",
+      "frame": "kelp-medium",
+      "width": 47,
+      "height": 75,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "reef-ledge": {
+      "atlas": "terrain",
+      "frame": "reef-ledge",
+      "width": 90,
+      "height": 75,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "kelp-tall": {
+      "atlas": "terrain",
+      "frame": "kelp-tall",
+      "width": 84,
+      "height": 73,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "statue-fish": {
+      "atlas": "terrain",
+      "frame": "statue-fish",
+      "width": 76,
+      "height": 73,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "kelp-arch": {
+      "atlas": "terrain",
+      "frame": "kelp-arch",
+      "width": 144,
+      "height": 71,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "reef-arch": {
+      "atlas": "terrain",
+      "frame": "reef-arch",
+      "width": 142,
+      "height": 70,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "abyss-ledge": {
+      "atlas": "terrain",
+      "frame": "abyss-ledge",
+      "width": 88,
+      "height": 67,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "lantern": {
+      "atlas": "terrain",
+      "frame": "lantern",
+      "width": 55,
+      "height": 65,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "bones": {
+      "atlas": "terrain",
+      "frame": "bones",
+      "width": 85,
+      "height": 61,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "seaweed-bubbles": {
+      "atlas": "terrain",
+      "frame": "seaweed-bubbles",
+      "width": 42,
+      "height": 61,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "temple-dais": {
+      "atlas": "terrain",
+      "frame": "temple-dais",
+      "width": 120,
+      "height": 60,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "pearl-fountain": {
+      "atlas": "terrain",
+      "frame": "pearl-fountain",
+      "width": 41,
+      "height": 57,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "kelp-small": {
+      "atlas": "terrain",
+      "frame": "kelp-small",
+      "width": 37,
+      "height": 56,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "crystal-blue": {
+      "atlas": "terrain",
+      "frame": "crystal-blue",
+      "width": 38,
+      "height": 52,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "seaweed-round": {
+      "atlas": "terrain",
+      "frame": "seaweed-round",
+      "width": 40,
+      "height": 51,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "rock-stack": {
+      "atlas": "terrain",
+      "frame": "rock-stack",
+      "width": 88,
+      "height": 50,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "seaweed-small": {
+      "atlas": "terrain",
+      "frame": "seaweed-small",
+      "width": 32,
+      "height": 49,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "rock-moss": {
+      "atlas": "terrain",
+      "frame": "rock-moss",
+      "width": 75,
+      "height": 47,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "plant-leaves": {
+      "atlas": "terrain",
+      "frame": "plant-leaves",
+      "width": 40,
+      "height": 46,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "ruin-balustrade": {
+      "atlas": "terrain",
+      "frame": "ruin-balustrade",
+      "width": 83,
+      "height": 43,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "coral-red": {
+      "atlas": "terrain",
+      "frame": "coral-red",
+      "width": 51,
+      "height": 42,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "temple-steps": {
+      "atlas": "terrain",
+      "frame": "temple-steps",
+      "width": 88,
+      "height": 39,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "rune-stone": {
+      "atlas": "terrain",
+      "frame": "rune-stone",
+      "width": 41,
+      "height": 38,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "coral-pink": {
+      "atlas": "terrain",
+      "frame": "coral-pink",
+      "width": 48,
+      "height": 37,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "coral-yellow": {
+      "atlas": "terrain",
+      "frame": "coral-yellow",
+      "width": 51,
+      "height": 37,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "pot": {
+      "atlas": "terrain",
+      "frame": "pot",
+      "width": 28,
+      "height": 37,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "tube-orange": {
+      "atlas": "terrain",
+      "frame": "tube-orange",
+      "width": 47,
+      "height": 37,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "abyss-coral": {
+      "atlas": "terrain",
+      "frame": "abyss-coral",
+      "width": 51,
+      "height": 36,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "barrel": {
+      "atlas": "terrain",
+      "frame": "barrel",
+      "width": 34,
+      "height": 36,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "crate": {
+      "atlas": "terrain",
+      "frame": "crate",
+      "width": 39,
+      "height": 36,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "ruin-rubble": {
+      "atlas": "terrain",
+      "frame": "ruin-rubble",
+      "width": 57,
+      "height": 36,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "abyss-mushrooms": {
+      "atlas": "terrain",
+      "frame": "abyss-mushrooms",
+      "width": 65,
+      "height": 35,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "coral-brain": {
+      "atlas": "terrain",
+      "frame": "coral-brain",
+      "width": 54,
+      "height": 35,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "tube-purple": {
+      "atlas": "terrain",
+      "frame": "tube-purple",
+      "width": 33,
+      "height": 34,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "crystal-purple": {
+      "atlas": "terrain",
+      "frame": "crystal-purple",
+      "width": 49,
+      "height": 32,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "debris": {
+      "atlas": "terrain",
+      "frame": "debris",
+      "width": 32,
+      "height": 30,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "kelp-border": {
+      "atlas": "terrain",
+      "frame": "kelp-border",
+      "width": 150,
+      "height": 30,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "coral-small": {
+      "atlas": "terrain",
+      "frame": "coral-small",
+      "width": 37,
+      "height": 29,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "reef-border": {
+      "atlas": "terrain",
+      "frame": "reef-border",
+      "width": 150,
+      "height": 29,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "abyss-border": {
+      "atlas": "terrain",
+      "frame": "abyss-border",
+      "width": 150,
+      "height": 28,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "abyss-boulders": {
+      "atlas": "terrain",
+      "frame": "abyss-boulders",
+      "width": 56,
+      "height": 28,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "ruin-border": {
+      "atlas": "terrain",
+      "frame": "ruin-border",
+      "width": 150,
+      "height": 28,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "abyss-flora": {
+      "atlas": "terrain",
+      "frame": "abyss-flora",
+      "width": 48,
+      "height": 26,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "shell-pink": {
+      "atlas": "terrain",
+      "frame": "shell-pink",
+      "width": 31,
+      "height": 26,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "temple-border": {
+      "atlas": "terrain",
+      "frame": "temple-border",
+      "width": 150,
+      "height": 26,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "shell-fan": {
+      "atlas": "terrain",
+      "frame": "shell-fan",
+      "width": 31,
+      "height": 24,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "shell-conch": {
+      "atlas": "terrain",
+      "frame": "shell-conch",
+      "width": 32,
+      "height": 22,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "plant-rosette": {
+      "atlas": "terrain",
+      "frame": "plant-rosette",
+      "width": 44,
+      "height": 21,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "plant-blue": {
+      "atlas": "terrain",
+      "frame": "plant-blue",
+      "width": 44,
+      "height": 20,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "starfish": {
+      "atlas": "terrain",
+      "frame": "starfish",
+      "width": 28,
+      "height": 20,
+      "origin": [
+        0.5,
+        1
+      ]
+    },
+    "phase-card-1": {
+      "atlas": "ui",
+      "frame": "phase-card-1",
+      "width": 256,
+      "height": 180,
+      "origin": [
+        0.5,
+        0.5
+      ]
+    },
+    "phase-card-2": {
+      "atlas": "ui",
+      "frame": "phase-card-2",
+      "width": 256,
+      "height": 180,
+      "origin": [
+        0.5,
+        0.5
+      ]
+    },
+    "phase-card-3": {
+      "atlas": "ui",
+      "frame": "phase-card-3",
+      "width": 256,
+      "height": 180,
+      "origin": [
+        0.5,
+        0.5
+      ]
+    },
+    "phase-card-4": {
+      "atlas": "ui",
+      "frame": "phase-card-4",
+      "width": 256,
+      "height": 180,
+      "origin": [
+        0.5,
+        0.5
+      ]
+    },
+    "phase-card-5": {
+      "atlas": "ui",
+      "frame": "phase-card-5",
+      "width": 256,
+      "height": 180,
+      "origin": [
+        0.5,
+        0.5
+      ]
+    },
+    "world-banner": {
+      "atlas": "ui",
+      "frame": "world-banner",
+      "width": 51,
+      "height": 85,
+      "origin": [
+        0.5,
+        0.5
+      ]
+    },
+    "ui-divider": {
+      "atlas": "ui",
+      "frame": "ui-divider",
+      "width": 260,
+      "height": 37,
+      "origin": [
+        0.5,
+        0.5
+      ]
+    }
+  },
+  "sequences": {
+    "current": [
+      "current-weak",
+      "current-strong"
+    ],
+    "whirlpool": [
+      "whirlpool-idle",
+      "whirlpool-active"
+    ],
+    "geyser": [
+      "geyser-idle",
+      "geyser-build",
+      "geyser-active"
+    ],
+    "splash": [
+      "splash-small",
+      "splash-medium",
+      "splash-large"
+    ],
+    "bubbles": [
+      "bubbles-small",
+      "bubbles-medium",
+      "bubbles-large"
+    ],
+    "chest": [
+      "chest-closed",
+      "chest-open"
+    ],
+    "shrine": [
+      "shrine-inactive",
+      "shrine-active",
+      "shrine-cleared"
+    ]
+  },
+  "biomes": {
+    "reef": {
+      "floor": "floor-sand",
+      "edge": "reef-border",
+      "blocked": [
+        "reef-arch",
+        "reef-ledge",
+        "coral-pink",
+        "coral-brain",
+        "coral-yellow"
+      ],
+      "small": [
+        "shell-fan",
+        "shell-conch",
+        "starfish",
+        "coral-small",
+        "tube-orange"
+      ]
+    },
+    "kelp": {
+      "floor": "floor-kelp",
+      "edge": "kelp-border",
+      "blocked": [
+        "kelp-arch",
+        "kelp-tall",
+        "kelp-medium",
+        "rock-stack",
+        "rock-moss"
+      ],
+      "small": [
+        "plant-rosette",
+        "plant-blue",
+        "seaweed-small",
+        "seaweed-round",
+        "debris"
+      ]
+    },
+    "ruins": {
+      "floor": "floor-ruins",
+      "edge": "ruin-border",
+      "blocked": [
+        "ruin-arch",
+        "column-broken",
+        "ruin-balustrade",
+        "statue-fish",
+        "ruin-rubble"
+      ],
+      "small": [
+        "rune-stone",
+        "pot",
+        "barrel",
+        "crate",
+        "debris"
+      ]
+    },
+    "abyss": {
+      "floor": "floor-abyss",
+      "edge": "abyss-border",
+      "blocked": [
+        "abyss-arch",
+        "abyss-crystal",
+        "abyss-ledge",
+        "abyss-spires",
+        "bones"
+      ],
+      "small": [
+        "abyss-mushrooms",
+        "abyss-coral",
+        "abyss-flora",
+        "abyss-boulders",
+        "crystal-purple"
+      ]
+    },
+    "temple": {
+      "floor": "floor-temple",
+      "edge": "temple-border",
+      "blocked": [
+        "temple-gate",
+        "temple-crystal-blue",
+        "temple-crystal-purple",
+        "temple-crystal-cluster",
+        "statue-seahorse"
+      ],
+      "small": [
+        "crystal-blue",
+        "temple-banner",
+        "temple-steps",
+        "shell-pink",
+        "pearl-fountain"
+      ]
+    }
+  },
+  "roleArt": {
+    "basic": "axolotl",
+    "shooter": "archerfish",
+    "healer": "jelly-shaman",
+    "tank": "crab",
+    "summoned": "jellyling"
+  },
+  "bossArt": {
+    "crab-captain": "crab-captain",
+    "shark": "shark",
+    "kraken": "kraken"
+  },
+  "hazardArt": {
+    "current": {
+      "active": "current-strong"
+    },
+    "algae": {
+      "active": "algae-patch"
+    },
+    "geyser": {
+      "idle": "geyser-idle",
+      "warning": "geyser-build",
+      "active": "geyser-active"
+    },
+    "whirlpool": {
+      "idle": "whirlpool-idle",
+      "warning": "warning-ring",
+      "active": "whirlpool-active"
+    },
+    "jelly": {
+      "idle": "jelly-warning",
+      "warning": "jelly-warning",
+      "active": "jelly-active"
+    }
+  },
+  "bossEffects": {
+    "claw-sweep": "splash-medium",
+    "shell-charge": "wave",
+    "tidal-charge": "wave",
+    "trident-strike": "water-impact",
+    "tentacle-slam": "splash-large",
+    "abyss-beam": "wave",
+    "abyss-whirlpool": "whirlpool-active"
+  },
+  "audioMapping": {
+    "current": "water-current",
+    "algae": "water-algae",
+    "geyser-warning": "water-geyser-warning",
+    "geyser": "water-geyser",
+    "whirlpool-warning": "water-whirlpool-warning",
+    "whirlpool": "water-whirlpool",
+    "jelly-warning": "water-jelly-warning",
+    "jelly": "water-jelly-zap",
+    "basic": "water-axolotl",
+    "shooter": "water-fish-shot",
+    "healer": "water-shaman-heal",
+    "summon": "water-shaman-summon",
+    "tank": "water-crab-charge",
+    "crab-captain": "water-captain-warning",
+    "shark": "water-shark-charge",
+    "kraken-warning": "water-kraken-warning",
+    "kraken-impact": "water-kraken-slam",
+    "kraken-beam": "water-kraken-beam",
+    "chest": "water-chest",
+    "checkpoint": "water-checkpoint",
+    "portal": "water-portal"
+  }
+}

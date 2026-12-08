@@ -1,4 +1,4 @@
-import type { MapPalette, MapRegion } from '../content/maps/types.ts'
+import type { ForestMotif, MapPalette } from '../content/maps/types.ts'
 
 type Ink = MapPalette
 const leaf = [
@@ -28,7 +28,7 @@ const pine = [
   '.smmmmmmmmmmmmms..',
   'sssssssssssssssss.',
 ]
-export type Motif = NonNullable<MapRegion['motif']>
+export type Motif = ForestMotif
 
 function rect(ctx: CanvasRenderingContext2D, color: string, x: number, y: number, width: number, height: number) {
   ctx.fillStyle = color

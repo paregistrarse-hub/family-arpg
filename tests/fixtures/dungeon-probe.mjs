@@ -1,10 +1,11 @@
 import Phaser from 'phaser'
 import { FOREST_DUNGEON } from '../../src/content/maps/forest.ts'
 import { challengeCharacter, challengeDungeon } from '../../src/domain/campaign.ts'
+import { hazardState, insideHazard, waterHazards, waterMotion } from '../../src/content/water/rules.ts'
 import { dungeonMap } from '../../src/content/maps/index.ts'
 import { distance } from '../../src/domain/combat.ts'
-import { parseDungeon, startDungeon } from '../../src/domain/dungeon.ts'
-import { clearPath } from '../../src/game/arena.ts'
+import { DUNGEON, parseDungeon, startDungeon } from '../../src/domain/dungeon.ts'
+import { clearPath, canOccupy } from '../../src/game/arena.ts'
 import { ArenaScene } from '../../src/game/arena-scene.ts'
 import { Navigation } from '../../src/game/navigation.ts'
 
@@ -15,7 +16,9 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
     id: role, name: role, role, species: 'panda', color: '#67edbc', skills: {}, attributes: {}, equipment: {},
     progression: { level: 1, xp: 0, points: 0 },
   }))
-  const characters = options.challenge ? roster.map(challengeCharacter) : roster
+  const water = map.bestiary === 'water'
+  const hazards = waterHazards(map.id)
+  const characters = options.challenge ? roster.map(member => challengeCharacter(member, options.star)) : roster
   const idle = { x: 0, y: 0, basic: false, special: false, interact: false }
   const checkpoints = new Set([0])
   const activated = new Set()
@@ -26,12 +29,14 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
   let invalid = 0
   let time = 0
   let focus
+  let chestGoal
+  const tells = new Set()
   let maxScroll = 0
   let maxTerrain = 0
   const scene = new ArenaScene({
     characters,
     dungeon: {
-      map, inhabited: !options.challenge, state: startDungeon(map, characters.length, 'expedition-probe'), recovered: false,
+      map, inhabited: !options.challenge || water, state: startDungeon(map, characters.length, 'expedition-probe'), recovered: false,
       save: async snapshot => {
         if (!parseDungeon(snapshot, characters.length)) invalid++
         saved = snapshot
@@ -44,16 +49,60 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
       const collision = scene.dungeon.collision
       // The ranged characters follow the warrior through corners to stay within the shared camera.
       const lead = scene.players.find(member => member.alive) ?? scene.players[0]
+      if (water) {
+        const partner = scene.players.find(member => !member.alive && distance(origin, member.position) <= 68 &&
+          clearPath(origin, member.position, 0, collision))
+        if (partner && (index === 0 || !lead.alive || lead === player)) return { ...idle, interact: true }
+        const boss = scene.dungeon.active.find(pack => pack.behavior?.tell)?.behavior
+        const strike = boss?.strike
+        if (strike) {
+          const { origin: from, end, target, pattern } = strike
+          const length = Math.max(1, distance(from, end))
+          const dx = (end.x - from.x) / length, dy = (end.y - from.y) / length
+          const forward = (origin.x - from.x) * dx + (origin.y - from.y) * dy
+          const lateral = (origin.x - from.x) * dy - (origin.y - from.y) * dx
+          const distanceToMark = distance(origin, target)
+          const line = 'width' in pattern
+          if (line ? forward > -15 && forward < length + 15 && Math.abs(lateral) < pattern.width / 2 + 20
+            : distanceToMark < pattern.radius + 22) {
+            const angle = line ? Math.atan2(-dx, dy) + (lateral < 0 ? Math.PI : 0) :
+              Math.atan2(origin.y - target.y, origin.x - target.x)
+            for (const turn of [0, Math.PI / 3, -Math.PI / 3, Math.PI]) {
+              const x = Math.cos(angle + turn), y = Math.sin(angle + turn)
+              const escape = { x: origin.x + 82 * x, y: origin.y + 82 * y }
+              if (canOccupy(escape, 15, collision) && clearPath(origin, escape, 12, collision)) return { ...idle, x, y, basic: true }
+            }
+          }
+        }
+      }
       const visibleEnemy = options.normal && scene.enemies.find(enemy => enemy.alive &&
         distance(origin, enemy.position) <= player.stats.basic.range && clearPath(origin, enemy.position, 0, collision))
-      const destination = visibleEnemy?.position ?? (lead === player ? focus : lead.position)
+      if (chestGoal && distance(origin, chestGoal) <= DUNGEON.interactionRange && clearPath(origin, chestGoal, 0, collision)) {
+        return { ...idle, interact: true }
+      }
+      const destination = visibleEnemy?.position ?? (lead === player || water && distance(lead.position, focus) < 280 ? focus : lead.position)
       let target = destination
       if (!clearPath(origin, destination, 15, collision)) {
         paths[index].update([destination])
         target = paths[index].waypoint(origin) ?? destination
       }
       const close = distance(origin, destination) < 15
-      return { ...idle, x: close ? 0 : target.x - origin.x, y: close ? 0 : target.y - origin.y, basic: true, special: !!options.normal }
+      if (water && target !== destination && distance(origin, target) < 7) {
+        const centered = { x: Math.round(origin.x / 5) * 5, y: Math.round(origin.y / 5) * 5 }
+        const farther = paths[index].waypoint(target)
+        if (farther && clearPath(centered, farther, 13, collision)) target = farther
+      }
+      let x = close ? 0 : target.x - origin.x
+      let y = close ? 0 : target.y - origin.y
+      if (water && !close) {
+        const length = Math.max(1, Math.hypot(x, y))
+        const speed = player.stats.speed
+        const still = { x: 0, y: 0 }
+        const { velocity } = waterMotion(hazards, origin, still, still, scene.elapsed, 1000 / 60, speed)
+        x = x * speed / length - velocity.x
+        y = y * speed / length - velocity.y
+      }
+      return { ...idle, x, y, basic: true, special: !!options.normal }
     }),
     save: async () => { throw new Error('La mazmorra debe guardar su propia partida') },
   }, current => { view = current })
@@ -65,7 +114,7 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
   const delta = 1000 / 60
   const tick = () => game.headlessStep(time += delta, delta)
   const terrain = () => Object.keys(game.textures.list).filter(key => key.startsWith(`map-${map.id}-`))
-  const bestiary = () => Object.keys(game.textures.list ?? {}).filter(key => key.startsWith('forest-enemy-')).sort()
+  const bestiary = () => Object.keys(game.textures.list ?? {}).filter(key => key.startsWith(water ? 'water-enemy-' : 'forest-enemy-')).sort()
   let destroyed = false
   const random = Math.random
   try {
@@ -86,17 +135,52 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
     const initialTerrain = terrain()
     const initialBestiary = bestiary()
     paths = characters.map(() => new Navigation(scene.dungeon.collision))
+    const telemetry = options.metrics && {
+      maxLife: scene.players.map(player => player.maxLife), basic: 0, special: 0, combatMs: 0,
+      enemies: 0, bosses: {}, activeHazardMs: {}, warningThenClear: {},
+    }
+    const warnings = new Set()
+    if (telemetry) {
+      const attack = scene.skills.attack.bind(scene.skills)
+      scene.skills.attack = (player, enemies, kind, elapsed) => {
+        const executed = attack(player, enemies, kind, elapsed)
+        if (executed) telemetry[kind]++
+        return executed
+      }
+    }
     for (let step = 0; step < 30000 && !['victory', 'defeat'].includes(view.phase); step++) {
       const dungeon = scene.dungeon
       checkpoints.add(dungeon.state.checkpoint)
       maxScroll = Math.max(maxScroll, scene.cameras.main.scrollX)
       const warrior = scene.players[0]
+      if (telemetry) {
+        if (dungeon.active.some(pack => pack.enemies.some(enemy => enemy.alive))) telemetry.combatMs += delta
+        for (const { pack, enemies } of dungeon.active) if (pack.boss && enemies[0]?.alive) {
+          const entry = telemetry.bosses[pack.id] ??= { life: enemies[0].maxLife, activeMs: 0 }
+          entry.activeMs += delta
+        }
+        for (const hazard of hazards) for (const player of scene.players) {
+          if (!player.alive) continue
+          const state = hazardState(hazard, scene.elapsed)
+          const inside = insideHazard(hazard, player.position)
+          const key = `${player.number}/${hazard.id}`
+          if (state === 'warning' && inside) warnings.add(key)
+          if (state === 'idle') warnings.delete(key)
+          if (state === 'active' && warnings.delete(key) && !inside) {
+            telemetry.warningThenClear[hazard.kind] = (telemetry.warningThenClear[hazard.kind] ?? 0) + 1
+          }
+          if (state === 'active' && inside) {
+            telemetry.activeHazardMs[hazard.kind] = (telemetry.activeHazardMs[hazard.kind] ?? 0) + delta
+          }
+        }
+      }
       for (const { pack, enemies } of dungeon.active) {
         if (activated.has(pack.id)) continue
         if (enemies.some(enemy => enemy.alive && (!enemy.body.enable || !enemy.collider))) {
           throw new Error('Un enemigo activo perdió sus colisiones')
         }
         activated.add(pack.id)
+        if (telemetry) telemetry.enemies += enemies.length
         if (pack.boss) highestBossLife = Math.max(highestBossLife, enemies[0].maxLife)
         if (options.normal) continue
         // Keep real activation and damage. Shorten fights so the test focuses on the physical route.
@@ -105,19 +189,24 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
           enemy.life = 1
         }
       }
-      focus = view.dungeon.goal ?? map.zones.at(-1).checkpoint
+      chestGoal = options.chests ? map.chests.find(chest => !dungeon.state.chests.includes(chest.id) &&
+        map.zones.findIndex(zone => zone.id === chest.zone) <= view.dungeon.zone)?.position : undefined
+      focus = chestGoal ?? view.dungeon.goal ?? map.zones.at(-1).checkpoint
+      if (view.dungeon.boss?.tell) tells.add(view.dungeon.boss.tell)
       tick()
       if (step % 30 === 0 && (scene.load.isLoading() || options.audio && step % 120 === 0)) await wait()
       if (step % 30 === 0) maxTerrain = Math.max(maxTerrain, terrain().length)
     }
     await scene.persist()
     const finalTerrain = terrain()
-    const result = { phase: view.phase, initialResidents, snapshot: saved, characters: scene.players.map(player => player.loadout), highestBossLife, checkpoints: [...checkpoints], packs: [...activated],
+    const result = { phase: view.phase, initialResidents, telemetry, snapshot: saved, characters: scene.players.map(player => player.loadout), highestBossLife, checkpoints: [...checkpoints], packs: [...activated],
       visited: saved.seen.length, invalid, xp: view.dungeon.xp, maxScroll,
       finalPosition: { ...scene.players[0].position }, goal: view.dungeon.goal, cleared: saved.cleared,
       party: scene.players.map(player => ({ x: player.position.x, level: player.progression.level })),
       initialTerrain, finalTerrain, maxTerrain, rawArtMetadata: game.cache.json.getKeys(),
       initialBestiary, finalBestiary: bestiary(),
+      inputAtEnd: options.debug ? scene.options.commands() : undefined,
+      actualPositions: options.debug ? scene.players.map(player => ({ ...player.position })) : undefined,
       terrainPainted: finalTerrain.every(key => {
         const texture = game.textures.get(key)
         const frame = texture.get('__BASE')
@@ -129,7 +218,7 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
     game.destroy(true)
     tick()
     destroyed = true
-    return { ...result, terrainAfterShutdown, bestiaryAfterDestroy: bestiary() }
+    return { ...result, tells: [...tells], terrainAfterShutdown, bestiaryAfterDestroy: bestiary() }
   } finally {
     Math.random = random
     if (!destroyed) {

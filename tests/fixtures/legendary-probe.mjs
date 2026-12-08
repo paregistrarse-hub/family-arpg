@@ -25,10 +25,10 @@ export async function exerciseLegendary() {
       actor.body.reset(x, y)
       return actor
     }
-    const cast = (role, kind, enemies, attack = 'basic', collision = map, level = 1, special) => {
+    const cast = (role, kind, enemies, attack = 'basic', collision = map, level = 1, special, variant) => {
       const character = { id: role, name: role, role, species: 'panda', color: '#67edbc',
         skills: { special }, equipment: { weapon: kind }, attributes: {}, progression: { level, xp: 0, points: 0 },
-        items: [{ id: kind, kind, rarity: 'legendary', level: 1, affixes: { vitality: 1, energy: 1, luck: 1 } }] }
+        items: [{ id: kind, kind, rarity: 'legendary', level: 1, variant, affixes: { vitality: 1, energy: 1, luck: 1 } }] }
       const player = new Player(scene, { x: 100, y: 120, life: 100, mana: 100, heading: 0 }, 0xaaffff, 1, character)
       player.body.reset(100, 120)
       const hits = []
@@ -54,7 +54,15 @@ export async function exerciseLegendary() {
     const replaced = !summoner.skills.companions.includes(first) && summoner.skills.companions.length === summoned
     summoner.skills.update([], clock + 2500 + 7200, 16)
     const higher = cast('summoner', 'scepter', [], 'special', map, 40, 'spirit-army')
-    return { sword: sword.hits, slow, expiredSlow: slowed.movementFactor, book: book.hits,
+    const tideSword = cast('warrior', 'sword', [enemy(140, 120), enemy(99, 179)], 'basic', map, 16, undefined, 'tide-sword')
+    const coralBow = cast('archer', 'bow', [enemy(150, 120), enemy(200, 120), enemy(240, 120)], 'basic', map, 16, undefined, 'coral-bow')
+    const grimoire = cast('mage', 'spellbook', [enemy(170, 120), enemy(170, 175), enemy(170, 188)], 'basic', map, 16, undefined, 'abyss-grimoire')
+    const reefBlock = cast('mage', 'spellbook', [enemy(170, 120), enemy(170, 175)], 'basic', wall, 16, undefined, 'abyss-grimoire')
+    const currentScepter = cast('summoner', 'scepter', [], 'special', map, 16, undefined, 'current-scepter')
+    const waterSummon = currentScepter.skills.allies[0].summon
+    return { tideSword: tideSword.hits, coralBow: coralBow.hits, grimoire: grimoire.hits, reefBlock: reefBlock.hits.length,
+      waterSummon: { count: currentScepter.skills.companions.length, speed: waterSummon.speed, interval: waterSummon.interval, duration: waterSummon.duration },
+      sword: sword.hits, slow, expiredSlow: slowed.movementFactor, book: book.hits,
       blocked: blocked.hits.length, summoned, replaced, expired: summoner.skills.companions.length,
       higher: higher.skills.companions.length }
   } finally {

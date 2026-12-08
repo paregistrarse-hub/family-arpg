@@ -1,0 +1,305 @@
+{
+  "assets": {
+    "floor": {
+      "frames": 5,
+      "dimensions": [
+        512,
+        552
+      ],
+      "rgbaBytes": 1130496
+    },
+    "fx": {
+      "frames": 29,
+      "dimensions": [
+        512,
+        309
+      ],
+      "rgbaBytes": 632832
+    },
+    "interactives": {
+      "frames": 13,
+      "dimensions": [
+        512,
+        247
+      ],
+      "rgbaBytes": 505856
+    },
+    "items": {
+      "frames": 9,
+      "dimensions": [
+        512,
+        348
+      ],
+      "rgbaBytes": 712704
+    },
+    "terrain": {
+      "frames": 64,
+      "dimensions": [
+        512,
+        632
+      ],
+      "rgbaBytes": 1294336
+    },
+    "ui": {
+      "frames": 7,
+      "dimensions": [
+        768,
+        552
+      ],
+      "rgbaBytes": 1695744
+    }
+  },
+  "enemies": {
+    "axolotl": {
+      "frames": 24,
+      "dimensions": [
+        768,
+        512
+      ],
+      "rgbaBytes": 1572864
+    },
+    "archerfish": {
+      "frames": 24,
+      "dimensions": [
+        768,
+        512
+      ],
+      "rgbaBytes": 1572864
+    },
+    "jelly-shaman": {
+      "frames": 24,
+      "dimensions": [
+        768,
+        512
+      ],
+      "rgbaBytes": 1572864
+    },
+    "crab": {
+      "frames": 24,
+      "dimensions": [
+        768,
+        512
+      ],
+      "rgbaBytes": 1572864
+    },
+    "jellyling": {
+      "frames": 24,
+      "dimensions": [
+        576,
+        384
+      ],
+      "rgbaBytes": 884736
+    },
+    "crab-captain": {
+      "frames": 24,
+      "dimensions": [
+        960,
+        640
+      ],
+      "rgbaBytes": 2457600
+    },
+    "shark": {
+      "frames": 24,
+      "dimensions": [
+        1152,
+        768
+      ],
+      "rgbaBytes": 3538944
+    },
+    "kraken": {
+      "frames": 24,
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "rgbaBytes": 6291456
+    }
+  },
+  "audio": {
+    "water-reef": {
+      "duration": 41.739,
+      "peak": 0.6796,
+      "rms": 0.1766,
+      "channels": 2,
+      "decodedLoopBoundaryJump": 0.011
+    },
+    "water-kelp": {
+      "duration": 38.4,
+      "peak": 0.6847,
+      "rms": 0.1784,
+      "channels": 2,
+      "decodedLoopBoundaryJump": 0.00382
+    },
+    "water-ruins": {
+      "duration": 46.829,
+      "peak": 0.6824,
+      "rms": 0.1785,
+      "channels": 2,
+      "decodedLoopBoundaryJump": 0.00541
+    },
+    "water-abyss": {
+      "duration": 50.526,
+      "peak": 0.6821,
+      "rms": 0.1665,
+      "channels": 2,
+      "decodedLoopBoundaryJump": 0.00354
+    },
+    "water-temple": {
+      "duration": 40.0,
+      "peak": 0.6845,
+      "rms": 0.1702,
+      "channels": 2,
+      "decodedLoopBoundaryJump": 0.00871
+    },
+    "water-boss": {
+      "duration": 29.091,
+      "peak": 0.6856,
+      "rms": 0.1508,
+      "channels": 2,
+      "decodedLoopBoundaryJump": 0.00401
+    },
+    "water-current": {
+      "duration": 0.36,
+      "peak": 0.6072,
+      "rms": 0.2032,
+      "channels": 1
+    },
+    "water-algae": {
+      "duration": 0.28,
+      "peak": 0.6189,
+      "rms": 0.1761,
+      "channels": 1
+    },
+    "water-geyser-warning": {
+      "duration": 0.56,
+      "peak": 0.6207,
+      "rms": 0.1999,
+      "channels": 1
+    },
+    "water-geyser": {
+      "duration": 0.65,
+      "peak": 0.6388,
+      "rms": 0.1535,
+      "channels": 1
+    },
+    "water-whirlpool-warning": {
+      "duration": 0.72,
+      "peak": 0.6419,
+      "rms": 0.1408,
+      "channels": 1
+    },
+    "water-whirlpool": {
+      "duration": 0.7,
+      "peak": 0.6524,
+      "rms": 0.1776,
+      "channels": 1
+    },
+    "water-jelly-warning": {
+      "duration": 0.78,
+      "peak": 0.6282,
+      "rms": 0.1692,
+      "channels": 1
+    },
+    "water-jelly-zap": {
+      "duration": 0.31,
+      "peak": 0.6099,
+      "rms": 0.1431,
+      "channels": 1
+    },
+    "water-axolotl": {
+      "duration": 0.24,
+      "peak": 0.6089,
+      "rms": 0.141,
+      "channels": 1
+    },
+    "water-fish-shot": {
+      "duration": 0.25,
+      "peak": 0.5869,
+      "rms": 0.1907,
+      "channels": 1
+    },
+    "water-shaman-heal": {
+      "duration": 0.78,
+      "peak": 0.6182,
+      "rms": 0.1653,
+      "channels": 1
+    },
+    "water-shaman-summon": {
+      "duration": 0.78,
+      "peak": 0.6133,
+      "rms": 0.1767,
+      "channels": 1
+    },
+    "water-crab-charge": {
+      "duration": 0.42,
+      "peak": 0.6274,
+      "rms": 0.2229,
+      "channels": 1
+    },
+    "water-captain-warning": {
+      "duration": 0.9,
+      "peak": 0.6197,
+      "rms": 0.1635,
+      "channels": 1
+    },
+    "water-shark-charge": {
+      "duration": 0.63,
+      "peak": 0.5897,
+      "rms": 0.1164,
+      "channels": 1
+    },
+    "water-kraken-warning": {
+      "duration": 0.9,
+      "peak": 0.612,
+      "rms": 0.1523,
+      "channels": 1
+    },
+    "water-kraken-slam": {
+      "duration": 0.71,
+      "peak": 0.5876,
+      "rms": 0.183,
+      "channels": 1
+    },
+    "water-kraken-beam": {
+      "duration": 0.65,
+      "peak": 0.6541,
+      "rms": 0.1417,
+      "channels": 1
+    },
+    "water-chest": {
+      "duration": 0.99,
+      "peak": 0.6084,
+      "rms": 0.1524,
+      "channels": 1
+    },
+    "water-checkpoint": {
+      "duration": 0.89,
+      "peak": 0.6237,
+      "rms": 0.1533,
+      "channels": 1
+    },
+    "water-portal": {
+      "duration": 1.01,
+      "peak": 0.6187,
+      "rms": 0.1198,
+      "channels": 1
+    }
+  },
+  "tests": {
+    "node": "TAP version 13\n# (node:4544) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time\n# (Use `node --trace-warnings ...` to show where the warning was created)\n# Subtest: agua-fase-1 geometr\u00eda, rutas, cierre de puertas, cofres y patrullas\nok 1 - agua-fase-1 geometr\u00eda, rutas, cierre de puertas, cofres y patrullas\n  ---\n  duration_ms: 11.893239\n  type: 'test'\n  ...\n# Subtest: agua-fase-2 geometr\u00eda, rutas, cierre de puertas, cofres y patrullas\nok 2 - agua-fase-2 geometr\u00eda, rutas, cierre de puertas, cofres y patrullas\n  ---\n  duration_ms: 8.572315\n  type: 'test'\n  ...\n# Subtest: agua-fase-3 geometr\u00eda, rutas, cierre de puertas, cofres y patrullas\nok 3 - agua-fase-3 geometr\u00eda, rutas, cierre de puertas, cofres y patrullas\n  ---\n  duration_ms: 2.761265\n  type: 'test'\n  ...\n# Subtest: agua-fase-4 geometr\u00eda, rutas, cierre de puertas, cofres y patrullas\nok 4 - agua-fase-4 geometr\u00eda, rutas, cierre de puertas, cofres y patrullas\n  ---\n  duration_ms: 2.299719\n  type: 'test'\n  ...\n# Subtest: agua-fase-5 geometr\u00eda, rutas, cierre de puertas, cofres y patrullas\nok 5 - agua-fase-5 geometr\u00eda, rutas, cierre de puertas, cofres y patrullas\n  ---\n  duration_ms: 2.233853\n  type: 'test'\n  ...\n# Subtest: 20 variantes independientes, desbloqueo por mundo/dificultad, no mezcla de IDs\nok 6 - 20 variantes independientes, desbloqueo por mundo/dificultad, no mezcla de IDs\n  ---\n  duration_ms: 1.338089\n  type: 'test'\n  ...\n# Subtest: mec\u00e1nicas acu\u00e1ticas acotadas, pausa y peligro telegr\u00e1fico\nok 7 - mec\u00e1nicas acu\u00e1ticas acotadas, pausa y peligro telegr\u00e1fico\n  ---\n  duration_ms: 1.604595\n  type: 'test'\n  ...\n# Subtest: tres desaf\u00edos, cooperaci\u00f3n y premio independiente\nok 8 - tres desaf\u00edos, cooperaci\u00f3n y premio independiente\n  ---\n  duration_ms: 1.68612\n  type: 'test'\n  ...\n# Subtest: patrones de jefes: objetivo fijo, aviso antes de da\u00f1o, recuperaci\u00f3n y fase dos\nok 9 - patrones de jefes: objetivo fijo, aviso antes de da\u00f1o, recuperaci\u00f3n y fase dos\n  ---\n  duration_ms: 0.760544\n  type: 'test'\n  ...\n1..9\n# tests 9\n# suites 0\n# pass 9\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 373.02424\n",
+    "tsc": "passed (isolated strict TypeScript)"
+  },
+  "limitations": [
+    "Standalone data and source checks, not integrated Phaser game CI.",
+    "Generated/cropped key poses with procedural interpolation, not six unique hand-drawn poses per clip.",
+    "Actual browser, sound listening, GPU and physical controller checks remain integration acceptance."
+  ],
+  "totals": {
+    "atlasFrames": 127,
+    "atlasRGBABytes": 5971968,
+    "enemyFrames": 192,
+    "enemyRGBABytes": 19464192,
+    "music": 6,
+    "sfx": 21
+  }
+}

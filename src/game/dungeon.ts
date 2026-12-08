@@ -1,10 +1,15 @@
+import { DIFFICULTIES, campaignIdentity } from '../content/worlds.ts'
+import { audioMapping } from '../content/water/assets.ts'
+import { waterEnemyProfile } from '../content/water/bestiary.ts'
+import { WaterBoss, type BossBehavior } from './water-boss.ts'
+import { WaterHazards } from './water-hazards.ts'
+import { openWaterChest, waterChest, waterGate, waterShrine } from './water-props.ts'
 import { sound } from '../audio/game-audio.ts'
-import { forestResidents } from '../domain/residents.ts'
-import { FOREST_DIFFICULTIES, forestMapIdentity } from '../content/forest-campaign.ts'
+import { dungeonResidents } from '../domain/residents.ts'
 import Phaser from 'phaser'
 import { COMBAT, ENEMIES } from '../content/combat.ts'
-import { forestProfile, type ForestEnemy } from '../content/forest-enemies.ts'
-import type { DungeonMap, MapEncounter, MapZone, Point } from '../content/maps/types.ts'
+import { forestProfile } from '../content/forest-enemies.ts'
+import type { BossAppearance, DungeonMap, MapEncounter, MapZone, Point } from '../content/maps/types.ts'
 import { adventureScale, distance } from '../domain/combat.ts'
 import {
   DUNGEON, activeGates, dungeonWalls, dungeonXp, encounterSpawn, packArchetypes, tileIndex, unlockedZone, visibleTiles,
@@ -31,10 +36,10 @@ interface EncounterDefinition {
 
 interface ActivePack extends EncounterDefinition {
   enemies: Enemy[]
-  guardian?: Guardian
+  behavior?: BossBehavior
 }
 
-export function upcomingBosses(map: DungeonMap, objective: number, cleared: readonly string[]): ForestEnemy[] {
+export function upcomingBosses(map: DungeonMap, objective: number, cleared: readonly string[]): BossAppearance[] {
   return map.encounters.flatMap(({ id, boss, zone }) =>
     boss && !cleared.includes(id) && map.zones.findIndex(candidate => candidate.id === zone) <= objective + 1 ? [boss.appearance] : [])
 }
@@ -64,13 +69,13 @@ export class Dungeon {
   readonly walls: Phaser.Physics.Arcade.StaticGroup
   private readonly terrain: DungeonTerrain
   private readonly gates: ReturnType<typeof activeGates>
-  private gateViews = new Map<number, { body: Phaser.GameObjects.Rectangle; art: Phaser.GameObjects.Graphics }>()
+  private gateViews = new Map<number, { body: Phaser.GameObjects.Rectangle; art: Phaser.GameObjects.GameObject }>()
   private readonly shrines: ForestProp[]
   private chestViews = new Map<string, ForestProp>()
   private definitions: EncounterDefinition[]
   private active: ActivePack[] = []
   private residents = new Map<string, ActivePack>()
-  private homes: ReturnType<typeof forestResidents>
+  private homes: ReturnType<typeof dungeonResidents>
   private nextPresence = 0
   private fallen: Enemy[] = []
   private scales = new WeakMap<Enemy, number>()
@@ -83,36 +88,42 @@ export class Dungeon {
   private objective = 0
   private entranceMarker: Phaser.GameObjects.Graphics
   private readonly loot?: DungeonLoot
+  readonly water?: WaterHazards
   readonly dropPositions = new Map<string, Point>()
 
   constructor(private scene: Phaser.Scene, readonly map: DungeonMap, save: DungeonSave,
     private resources?: EnemyResources, private effects?: EnemyEffects, access?: LootAccess, readonly inhabited = true) {
     this.state = structuredClone(save)
-    this.homes = inhabited ? forestResidents(map, save.players.length) : new Map()
+    this.homes = inhabited ? dungeonResidents(map, save.players.length) : new Map()
     this.discovered = new Set(save.seen)
     this.gates = activeGates(map, this.state)
     this.objective = unlockedZone(map, this.state)
     this.collision = dungeonCollision(map.geometry, [...dungeonWalls(map), ...this.gates.values()])
     if (access) this.loot = new DungeonLoot(scene, this.collision, save.run, access)
     this.walls = scene.physics.add.staticGroup()
+    if (map.bestiary === 'water') this.water = new WaterHazards(scene, map, this.collision)
     this.definitions = map.encounters.map(pack => {
       const zoneIndex = map.zones.findIndex(zone => zone.id === pack.zone)
       const zone = map.zones[zoneIndex]!
       return { pack, zone, zoneIndex, optional: !zone.required.includes(pack.id) }
     })
     this.terrain = new DungeonTerrain(scene, map)
-    this.shrines = map.zones.map((zone, index) => checkpointArt(scene, zone.checkpoint, index <= save.checkpoint))
+    this.shrines = map.zones.map((zone, index) => this.water
+      ? waterShrine(scene, zone.checkpoint, index < save.checkpoint ? 'cleared' : index === save.checkpoint ? 'active' : 'inactive') ??
+        checkpointArt(scene, zone.checkpoint, index <= save.checkpoint)
+      : checkpointArt(scene, zone.checkpoint, index <= save.checkpoint))
     for (const rect of dungeonWalls(map)) {
       this.walls.add(scene.add.rectangle(rect.x, rect.y, rect.width, rect.height).setVisible(false))
     }
     for (const [index, gate] of this.gates) {
       const body = scene.add.rectangle(gate.x, gate.y, gate.width, gate.height).setVisible(false)
       this.walls.add(body)
-      this.gateViews.set(index, { body, art: gateArt(scene, gate) })
+      this.gateViews.set(index, { body, art: this.water ? waterGate(scene, gate, true) : gateArt(scene, gate) })
     }
     for (const chest of map.chests) {
       const opened = save.chests.includes(chest.id)
-      this.chestViews.set(chest.id, chestArt(scene, chest.position, opened).setVisible(opened))
+      this.chestViews.set(chest.id, ((this.water && waterChest(scene, chest.position, opened)) ??
+        chestArt(scene, chest.position, opened)).setVisible(opened))
     }
     this.entranceMarker = scene.add.graphics().setDepth(1).setVisible(false)
     this.entranceMarker.fillStyle(0x1d2b30, 0.85).fillTriangle(-8, -56, 8, -56, 0, -46)
@@ -138,7 +149,7 @@ export class Dungeon {
     }
   }
   get combatCount(): number { return this.active.reduce((sum, pack) => sum + pack.enemies.filter(enemy => enemy.alive).length, 0) }
-  get ordinaryEnemies(): Enemy[] { return this.active.flatMap(pack => pack.guardian ? pack.enemies.slice(1) : pack.enemies) }
+  get ordinaryEnemies(): Enemy[] { return this.active.flatMap(pack => pack.behavior ? pack.enemies.slice(1) : pack.enemies) }
   get won(): boolean { return zoneCleared(this.map.zones.at(-1)!, this.state) }
 
   private scale(zone: MapZone) {
@@ -150,22 +161,22 @@ export class Dungeon {
     const scale = this.scale(zone)
     const current = packArchetypes(pack, this.state.players.length)
     const legacy = states.some((state, index) => state.archetype !== current[index])
-    const identity = forestMapIdentity(this.map.id)
-    const bossDifficulty = identity ? FOREST_DIFFICULTIES[identity.difficulty].life : 1
+    const identity = campaignIdentity(this.map.id)
+    const bossDifficulty = identity ? DIFFICULTIES[identity.difficulty].life : 1
     const enemies = states.map((state, index) => {
       const boss = index === 0 ? pack.boss : undefined
-      const lifeScale = boss ? boss.life * scale.bossLife * bossDifficulty / ENEMIES[boss.archetype].life : scale.life
+      const bossScale = this.water ? adventureScale(1, zone.damage, this.state.players.length).bossLife : scale.bossLife
+      const lifeScale = boss ? boss.life * bossScale * bossDifficulty / ENEMIES[boss.archetype].life : scale.life
       const tint = boss?.appearance === 'spider' ? 0xd887be : boss ? 0x88ba87 : undefined
-      const profile = this.map.bestiary === 'forest' && state.archetype ? forestProfile(state.archetype, boss?.appearance, legacy) : undefined
+      const profile = state.archetype && (this.water ? waterEnemyProfile(state.archetype, boss?.appearance) :
+        this.map.bestiary === 'forest' ? forestProfile(state.archetype,
+          boss?.appearance === 'guardian' || boss?.appearance === 'spider' ? boss.appearance : undefined, legacy) : undefined) || undefined
       const enemy = new Enemy(this.scene, state, lifeScale, false, tint, boss?.appearance, this.collision, profile, this.resources)
       if (dormant) enemy.body.enable = false
       this.scales.set(enemy, scale.damage)
       return enemy
     })
-    const guardian = pack.boss?.strategy === 'guardian'
-      ? new Guardian(this.scene, enemies[0]!, scale.damage, this.collision,
-        this.state.players.length === 1 ? pack.boss.soloRecovery : undefined, this.effects) : undefined
-    const entry = { ...definition, enemies, guardian }
+    const entry = { ...definition, enemies }
     if (dormant) this.residents.set(pack.id, entry)
     else this.activate(entry)
     return entry
@@ -179,6 +190,17 @@ export class Dungeon {
       if (!enemy.alive) continue
       enemy.body.enable = true
       enemy.collider = this.scene.physics.add.collider(enemy.sprite, this.walls)
+    }
+    const boss = entry.pack.boss
+    const actor = entry.enemies[0]
+    if (actor?.alive && boss) {
+      const solo = this.state.players.length === 1
+      const scale = this.scale(entry.zone).damage
+      if (boss.strategy === 'guardian') entry.behavior = new Guardian(this.scene, actor, scale, this.collision,
+        solo ? boss.soloRecovery : undefined, this.effects)
+      if (boss.appearance === 'kraken' || boss.appearance === 'crab-captain' || boss.appearance === 'shark') {
+        entry.behavior = new WaterBoss(this.scene, actor, boss.appearance, scale, this.collision, solo ? boss.soloRecovery ?? 1.4 : 1)
+      }
     }
     this.active.push(entry)
   }
@@ -219,8 +241,14 @@ export class Dungeon {
     if (checkpoint && nextCheckpoint <= this.objective &&
         living.some(player => this.reachable(player.position, checkpoint.checkpoint, DUNGEON.checkpointRange))) {
       this.state.checkpoint = nextCheckpoint
-      sound('checkpoint', { priority: 3, gain: .6 })
-      checkpointArt(this.scene, checkpoint.checkpoint, true, this.shrines[nextCheckpoint])
+      sound(this.water ? audioMapping.checkpoint : 'checkpoint', { priority: 3, gain: .6 })
+      const shrine = this.shrines[nextCheckpoint]
+      if (this.water && shrine?.type === 'Image') {
+        const current = shrine as Phaser.GameObjects.Image
+        const previous = this.shrines[nextCheckpoint - 1] as Phaser.GameObjects.Image
+        current.setFrame('shrine-active')
+        previous.setFrame('shrine-cleared')
+      } else checkpointArt(this.scene, checkpoint.checkpoint, true, shrine)
       for (const [index, player] of players.entries()) {
         if (!player.alive) {
           player.revive(time)
@@ -244,9 +272,10 @@ export class Dungeon {
         if (!command?.interact || command.x || command.y || players.some(other => !other.alive &&
             this.reachable(player.position, other.position, COMBAT.reviveRange))) continue
         this.state.chests.push(chest.id)
-        sound('chest', { priority: 3, gain: .6 })
+        sound(this.water ? audioMapping.chest : 'chest', { priority: 3, gain: .6 })
         const art = this.chestViews.get(chest.id)
-        if (art) openChestArt(this.scene, art)
+        if (art?.type === 'Image' && this.water) openWaterChest(this.scene, art as Phaser.GameObjects.Image)
+        else if (art) openChestArt(this.scene, art)
         this.loot?.effects.play('chest-open', chest.position)
         this.notice = { message: `${chest.name} · +${chest.xp} XP para cada jugador`, until: time + 4200 }
         this.hint = undefined
@@ -335,7 +364,7 @@ export class Dungeon {
       this.activate(pack)
       awakened = true
     }
-    for (const pack of this.active) pack.guardian?.update(players, allies, time, delta)
+    for (const pack of this.active) pack.behavior?.update(players, allies, time, delta)
     let defeated = false
     for (const { pack, enemies } of this.active) {
       const current = this.state.defeats?.[pack.id] ?? 0
@@ -363,7 +392,7 @@ export class Dungeon {
           this.fallen.push(enemy)
         }
       }
-      pack.guardian?.destroy()
+      pack.behavior?.destroy()
     }
     this.active = this.active.filter(pack => !cleared.includes(pack))
     this.objective = unlockedZone(this.map, this.state)
@@ -378,6 +407,8 @@ export class Dungeon {
         if (!zoneCleared(this.map.zones[index]!, this.state)) continue
         this.walls.remove(gate.body, true, true)
         gate.art.destroy()
+        const bounds = this.gates.get(index)
+        if (this.water && bounds) waterGate(this.scene, bounds, false)
         this.gateViews.delete(index)
         this.gates.delete(index)
       }
@@ -385,6 +416,10 @@ export class Dungeon {
       this.collision.revision!++
     }
     return true
+  }
+
+  bossMotion(player: Player): void {
+    if (this.water) for (const pack of this.active) pack.behavior?.motion?.(player)
   }
 
   victoryLoot(players: readonly Player[], commands: readonly (Command | undefined)[], time: number, claim = false): void {
@@ -440,11 +475,11 @@ export class Dungeon {
     return {
       map: this.map, zone: this.objective, completed: this.map.zones.filter(zone => zoneCleared(zone, this.state)).length,
       cleared: necessary.filter(id => this.state.cleared.includes(id)).length, required: necessary.length,
-      xp: dungeonXp(this.map, this.state), elapsed: this.state.elapsed, seen: this.discovered, chests: this.state.chests, goal: target, prompt: hint,
+      xp: dungeonXp(this.map, this.state), elapsed: this.state.elapsed, seen: this.discovered, chests: this.state.chests, goal: target, prompt: hint ?? this.water?.hint,
       lootPrompt: this.loot?.hint, pendingLoot: this.loot?.pending,
       players: players.map(player => player.position), result: victory ? this.snapshot(players) : undefined,
       boss: boss && { name: boss.pack.boss!.name, life: boss.enemies[0]!.life, maximum: boss.enemies[0]!.maxLife,
-        phase: boss.guardian?.phase, tell: boss.guardian?.tell },
+        phase: boss.behavior?.phase, tell: boss.behavior?.tell },
     }
   }
 

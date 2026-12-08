@@ -1,0 +1,128 @@
+{
+  "version": 1,
+  "music": {
+    "water-reef": {
+      "file": "music/water-reef.ogg",
+      "duration": 41.739,
+      "loop": true,
+      "bpm": 92
+    },
+    "water-kelp": {
+      "file": "music/water-kelp.ogg",
+      "duration": 38.4,
+      "loop": true,
+      "bpm": 100
+    },
+    "water-ruins": {
+      "file": "music/water-ruins.ogg",
+      "duration": 46.829,
+      "loop": true,
+      "bpm": 82
+    },
+    "water-abyss": {
+      "file": "music/water-abyss.ogg",
+      "duration": 50.526,
+      "loop": true,
+      "bpm": 76
+    },
+    "water-temple": {
+      "file": "music/water-temple.ogg",
+      "duration": 40.0,
+      "loop": true,
+      "bpm": 96
+    },
+    "water-boss": {
+      "file": "music/water-boss.ogg",
+      "duration": 29.091,
+      "loop": true,
+      "bpm": 132
+    }
+  },
+  "sfx": {
+    "water-current": {
+      "file": "sfx/water-current.ogg",
+      "duration": 0.36
+    },
+    "water-algae": {
+      "file": "sfx/water-algae.ogg",
+      "duration": 0.28
+    },
+    "water-geyser-warning": {
+      "file": "sfx/water-geyser-warning.ogg",
+      "duration": 0.56
+    },
+    "water-geyser": {
+      "file": "sfx/water-geyser.ogg",
+      "duration": 0.65
+    },
+    "water-whirlpool-warning": {
+      "file": "sfx/water-whirlpool-warning.ogg",
+      "duration": 0.72
+    },
+    "water-whirlpool": {
+      "file": "sfx/water-whirlpool.ogg",
+      "duration": 0.7
+    },
+    "water-jelly-warning": {
+      "file": "sfx/water-jelly-warning.ogg",
+      "duration": 0.78
+    },
+    "water-jelly-zap": {
+      "file": "sfx/water-jelly-zap.ogg",
+      "duration": 0.31
+    },
+    "water-axolotl": {
+      "file": "sfx/water-axolotl.ogg",
+      "duration": 0.24
+    },
+    "water-fish-shot": {
+      "file": "sfx/water-fish-shot.ogg",
+      "duration": 0.25
+    },
+    "water-shaman-heal": {
+      "file": "sfx/water-shaman-heal.ogg",
+      "duration": 0.78
+    },
+    "water-shaman-summon": {
+      "file": "sfx/water-shaman-summon.ogg",
+      "duration": 0.78
+    },
+    "water-crab-charge": {
+      "file": "sfx/water-crab-charge.ogg",
+      "duration": 0.42
+    },
+    "water-captain-warning": {
+      "file": "sfx/water-captain-warning.ogg",
+      "duration": 0.9
+    },
+    "water-shark-charge": {
+      "file": "sfx/water-shark-charge.ogg",
+      "duration": 0.63
+    },
+    "water-kraken-warning": {
+      "file": "sfx/water-kraken-warning.ogg",
+      "duration": 0.9
+    },
+    "water-kraken-slam": {
+      "file": "sfx/water-kraken-slam.ogg",
+      "duration": 0.71
+    },
+    "water-kraken-beam": {
+      "file": "sfx/water-kraken-beam.ogg",
+      "duration": 0.65
+    },
+    "water-chest": {
+      "file": "sfx/water-chest.ogg",
+      "duration": 0.99
+    },
+    "water-checkpoint": {
+      "file": "sfx/water-checkpoint.ogg",
+      "duration": 0.89
+    },
+    "water-portal": {
+      "file": "sfx/water-portal.ogg",
+      "duration": 1.01
+    }
+  },
+  "license": "Original synthesis for Wildverse, no external samples."
+}

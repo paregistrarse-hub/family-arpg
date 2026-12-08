@@ -27,6 +27,7 @@ try {
     const { exerciseBestiary } = await import('/tests/fixtures/bestiary-probe.mjs')
     return exerciseBestiary(window.saveArtSheet)
   })
+  const water = await page.evaluate(async () => (await import('/tests/fixtures/water-art-probe.mjs')).inspectWaterArt())
   const enemyFrames = bestiary.frames.reduce((sum, count) => sum + count, 0)
   if (bestiary.frames.length !== 14 || enemyFrames !== 240) throw new Error('Bestiario incompleto')
   await page.goto(server.resolvedUrls.local[0])
@@ -36,7 +37,7 @@ try {
   })
   if (output) await page.locator('#home-screen').screenshot({ path: join(output, 'menu.png') })
   if (errors.length) throw new Error(errors.join('\n'))
-  console.log(JSON.stringify({ chromium: browser.version(), ...result, enemyFrames, enemySheets: bestiary.frames.length }))
+  console.log(JSON.stringify({ chromium: browser.version(), ...result, ...water, enemyFrames, enemySheets: bestiary.frames.length }))
 } finally {
   await browser?.close()
   await server.close()

@@ -5,6 +5,8 @@ const entry = '/__wildverse_audit'
 const root = process.env.WILDVERSE_AUDIT_ROOT ?? process.cwd()
 const suites = new Set((process.env.WILDVERSE_AUDIT_SUITES ?? 'world,storage,navigation').split(','))
 const renderer = process.env.WILDVERSE_AUDIT_RENDERER ?? 'canvas'
+const mapId = process.env.WILDVERSE_AUDIT_MAP
+const audioMode = process.env.WILDVERSE_AUDIT_AUDIO
 const cycles = Number(process.env.WILDVERSE_AUDIT_CYCLES ?? 2)
 if (!['canvas', 'webgl'].includes(renderer)) throw new Error('WILDVERSE_AUDIT_RENDERER debe ser canvas o webgl')
 if (!Number.isSafeInteger(cycles) || cycles < 0) throw new Error('WILDVERSE_AUDIT_CYCLES debe ser un entero no negativo')
@@ -28,14 +30,18 @@ try {
   await server.listen()
   browser = await chromium.launch({
     executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
-    args: renderer === 'webgl' ? ['--enable-unsafe-swiftshader'] : [],
+    args: [
+      ...(renderer === 'webgl' ? ['--enable-unsafe-swiftshader'] : []),
+      ...(audioMode ? ['--autoplay-policy=no-user-gesture-required'] : []),
+    ],
+    ignoreDefaultArgs: audioMode ? ['--mute-audio'] : undefined,
   })
   const url = server.resolvedUrls.local[0] + 'audit-probe.html'
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } })
   page.on('pageerror', error => console.error(error))
   await page.route(url, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><div id="game"></div>' }))
   await page.goto(url)
-  console.log(JSON.stringify({ root, chromium: browser.version(), renderer, viewport: '1920x1080', canvas: '960x480' }))
+  console.log(JSON.stringify({ root, chromium: browser.version(), renderer, mapId: mapId ?? 'bosque-encantado', audioMode, viewport: '1920x1080', canvas: '960x480' }))
 
   if (suites.has('world')) {
     const session = await page.context().newCDPSession(page)
@@ -45,10 +51,19 @@ try {
       return Number((usedSize / 2 ** 20).toFixed(2))
     }
     const before = await heap()
-    const result = await page.evaluate(async ({ entry, renderer }) => {
+    const result = await page.evaluate(async ({ entry, renderer, mapId, audioMode }) => {
       const { default: Phaser } = await import(entry)
       const { ArenaScene } = await import('/src/game/arena-scene.ts')
-      const { FOREST_DUNGEON: map } = await import('/src/content/maps/forest.ts')
+      const { dungeonMap } = await import('/src/content/maps/index.ts')
+      const { FOREST_PHASES } = await import('/src/content/forest-campaign.ts')
+      const map = dungeonMap(mapId ?? 'bosque-encantado')
+      if (!map) throw new Error('Mapa de auditoría desconocido')
+      let audio
+      if (audioMode) {
+        audio = (await import('/src/audio/game-audio.ts')).appAudio()
+        audio.setSettings({ muted: audioMode !== 'on' })
+        if (!await audio.unlock()) throw new Error('AudioContext no se pudo activar en el banco')
+      }
       const { startDungeon, dungeonParty } = await import('/src/domain/dungeon.ts')
       const { legacySave, recordDungeon } = await import('/src/persistence/schema.ts')
       const characters = [
@@ -65,7 +80,11 @@ try {
       const state = startDungeon(map, 3, 'audit-world')
       const ids = characters.map(character => character.id)
       const noLoot = []
-      const startSave = () => ({ ...legacySave(), profiles: [{ id: 'audit', name: 'Equipo', characters }] })
+      const startSave = () => ({ ...legacySave(), profiles: [{ id: 'audit', name: 'Equipo', characters,
+        forestVictories: FOREST_PHASES.map(phase => phase.id),
+        ...(map.bestiary === 'water' ? { waterVictories: Array.from({ length: Number(map.id.at(-1)) - 1 },
+          (_, index) => 'agua-fase-' + (index + 1)) } : {}),
+      }] })
       let campaign = startSave()
       let tick = 0
       let rapid = false
@@ -110,19 +129,23 @@ try {
       const counts = () => {
         const textures = Object.entries(game.textures.list)
         const terrain = textures.filter(([id]) => id.startsWith('map-'))
-        const enemies = textures.filter(([id]) => id.startsWith('forest-enemy-'))
+        const enemies = textures.filter(([id]) => id.startsWith(`${map.bestiary ?? 'forest'}-enemy-`))
+        const landArt = textures.filter(([id]) => id.startsWith('water-') && !id.includes('-enemy-'))
         const loot = textures.filter(([id]) => id.startsWith('wildverse-loot-'))
         const rgbaMiB = entries => Number((entries.flatMap(([, t]) => t.source)
           .reduce((sum, source) => sum + source.width * source.height * 4, 0) / 2 ** 20).toFixed(2))
         return {
           mapTextures: terrain.length, mapMiB: rgbaMiB(terrain),
           enemyTextures: enemies.length, enemyMiB: rgbaMiB(enemies),
+          landAtlasTextures: landArt.length, landAtlasMiB: rgbaMiB(landArt),
+          otherBestiary: textures.filter(([id]) => id.startsWith(map.bestiary === 'water' ? 'forest-enemy-' : 'water-enemy-')).length,
           lootTextures: loot.length, lootMiB: rgbaMiB(loot),
           display: scene.children.list.length, colliders: scene.physics.world.colliders.getActive().length,
           jsonEntries: game.cache.json.getKeys().length,
         }
       }
       const samples = []
+      let voices = 0
       let previous
       let startRender = 0
       const beforeRender = () => { startRender = performance.now() }
@@ -134,6 +157,7 @@ try {
             frame: time - previous, update: updateMs, render: performance.now() - startRender,
           })
           previous = time
+          voices = Math.max(voices, audio?.activeVoices ?? 0)
           if (tick >= 10000) {
             clearTimeout(timeout)
             game.events.off('prerender', beforeRender)
@@ -177,14 +201,16 @@ try {
       window.destroyAudit = () => {
         game.destroy(true)
         step()
+        audio?.dispose()
         delete window.advanceAudit
         delete window.destroyAudit
       }
-      return { samples, readyMs: ready - started, hardware, ...counts() }
-    }, { entry, renderer })
+      return { samples, zones: map.zones.length, voices, readyMs: ready - started, hardware, ...counts() }
+    }, { entry, renderer, mapId, audioMode })
     const active = await heap()
     const lifecycle = []
-    for (let cycle = 0; cycle < cycles; cycle++) for (const index of [1, 2, 3, 4, 0]) {
+    for (let cycle = 0; cycle < cycles; cycle++) for (let zone = 1; zone <= result.zones; zone++) {
+      const index = zone % result.zones
       const sample = await page.evaluate(index => window.advanceAudit(index, 60), index)
       lifecycle.push({ ...sample, heapMiB: await heap() })
     }

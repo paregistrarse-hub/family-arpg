@@ -2,8 +2,9 @@ import { impactSound } from '../audio/game-audio.ts'
 import { actorDepth } from '../graphics/animation.ts'
 import Phaser from 'phaser'
 import { ENEMIES, type EnemyId } from '../content/combat.ts'
-import type { ForestBossId } from '../content/forest.ts'
-import type { ForestEnemyProfile, ForestPose } from '../content/forest-enemies.ts'
+import type { BossAppearance } from '../content/maps/types.ts'
+import type { EnemyProfile } from '../content/water/bestiary.ts'
+import type { ForestPose } from '../content/forest-enemies.ts'
 import { RabbitView } from '../graphics/rabbit-art.ts'
 import { EnemyView, type EnemyResources } from '../graphics/enemy-art.ts'
 import { ARENA_COLLISION, ENEMY_LIFE, ENEMY_RADIUS, clearPath, type Point } from './arena.ts'
@@ -75,8 +76,8 @@ export class Enemy {
   collider?: Phaser.Physics.Arcade.Collider
 
   constructor(scene: Phaser.Scene, initial: RoundState['enemies'][number], scale = 1, readonly ally = false,
-    private tint?: number, private boss?: ForestBossId, private map = ARENA_COLLISION,
-    readonly profile?: ForestEnemyProfile, resources?: EnemyResources) {
+    private tint?: number, private boss?: BossAppearance, private map = ARENA_COLLISION,
+    readonly profile?: EnemyProfile, resources?: EnemyResources) {
     this.archetype = initial.archetype
     this.maxLife = (this.definition?.life ?? ENEMY_LIFE) * scale
     this.sprite = scene.add.circle(initial.x, initial.y, ENEMY_RADIUS).setVisible(false)
@@ -190,7 +191,7 @@ export class Enemy {
       return
     }
 
-    if (this.boss) {
+    if (this.boss === 'spider' || this.boss === 'guardian') {
       drawForestBoss(g, this.boss, color)
       return
     }

@@ -67,6 +67,8 @@ Seis mundos oficiales; rangos orientativos, 5 fases por mundo, 6–8 tipos de en
 | Tierra prehistórica | 33–40 | Dinosaurios, volcanes | Rey de la prehistoria |
 | Planeta desconocido | 41–50 | Robots, extraterrestres | Emperador mecánico |
 
+La Aldea del Umbral presenta los seis destinos en dos filas de estaciones seleccionables. Los mundos aún en desarrollo se muestran como Próximamente. El acceso a cada nuevo mundo jugable exige que todos los perfiles del equipo hayan completado Aventurero en el anterior. Los rangos de nivel orientan la preparación y las estrellas son opcionales. [Diseño de portales y dificultad](WORLD_PORTALS_DIFFICULTY.md)
+
 ### Estrellas de maestría
 Tres misiones especiales realmente exigentes por mundo, una estrella por desafío (18 en total). Premian habilidad, cooperación y dominio; escalar nivel y condiciones para evitar trivializarlas con equipo/nivel alto. Tres estrellas de un mundo otorgan ventaja permanente acumulable; 18 desbloquean mazmorra y jefe exclusivos con legendarios. Estrellas solo para perfiles participantes. Ejemplos de retos (no definitivos):
 

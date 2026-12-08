@@ -1,0 +1,2661 @@
+{
+  "base": "ed1366835ccbe6590a729ecb556da7414e211bc5",
+  "arena": {
+    "antes": [
+      {
+        "chromium": "156.0.8078.79",
+        "cases": [
+          60
+        ],
+        "modes": [
+          "final"
+        ],
+        "renderer": "canvas",
+        "warmupMs": 3000,
+        "sampleMs": 15000,
+        "audioMode": "on"
+      },
+      {
+        "mode": "final",
+        "audioMode": "on",
+        "audioVoices": 8,
+        "actors": 63,
+        "activity": 951,
+        "peaks": {
+          "display": 232,
+          "projectiles": 6,
+          "areas": 4,
+          "companions": 4,
+          "reinforcements": 3,
+          "labels": 65
+        },
+        "hardware": "Canvas 2D (sin contexto WebGL)",
+        "frames": 886,
+        "readyMs": 406.9,
+        "artPngs": 42,
+        "referencePngs": 0,
+        "rgbaMiB": 14.73,
+        "fps": 59.07,
+        "frameP50": 16.7,
+        "frameP95": 16.8,
+        "frameP99": 16.8,
+        "updateP95": 2.5,
+        "renderP95": 2.2,
+        "heapActiveMiB": 23.02,
+        "heapAfterDestroyMiB": 21.57
+      }
+    ],
+    "despues": [
+      {
+        "chromium": "156.0.8078.79",
+        "cases": [
+          60
+        ],
+        "modes": [
+          "final"
+        ],
+        "renderer": "canvas",
+        "warmupMs": 3000,
+        "sampleMs": 15000,
+        "audioMode": "on"
+      },
+      {
+        "mode": "final",
+        "audioMode": "on",
+        "audioVoices": 8,
+        "actors": 63,
+        "activity": 1015,
+        "peaks": {
+          "display": 223,
+          "projectiles": 5,
+          "areas": 4,
+          "companions": 4,
+          "reinforcements": 3,
+          "labels": 65
+        },
+        "hardware": "Canvas 2D (sin contexto WebGL)",
+        "frames": 854,
+        "readyMs": 431.6,
+        "artPngs": 42,
+        "referencePngs": 0,
+        "rgbaMiB": 14.73,
+        "fps": 57,
+        "frameP50": 16.7,
+        "frameP95": 16.8,
+        "frameP99": 33.4,
+        "updateP95": 4.4,
+        "renderP95": 4.4,
+        "heapActiveMiB": 22.91,
+        "heapAfterDestroyMiB": 21.55
+      }
+    ]
+  },
+  "aldea": {
+    "antes": [
+      {
+        "chromium": "156.0.8078.79",
+        "sampleMs": 3000
+      },
+      {
+        "width": 1366,
+        "height": 768,
+        "unlocked": false,
+        "readyMs": 378.80000000074506,
+        "decodedMiB": 1.7578125,
+        "media": [
+          {
+            "name": "village.webp",
+            "bytes": 103234
+          }
+        ],
+        "fps": 58.01425493121166,
+        "p95Ms": 16.700000000000728
+      },
+      {
+        "width": 1366,
+        "height": 768,
+        "unlocked": true,
+        "readyMs": 403,
+        "decodedMiB": 1.7578125,
+        "media": [
+          {
+            "name": "village.webp",
+            "bytes": 103234
+          }
+        ],
+        "fps": 60.001325996154605,
+        "p95Ms": 16.700000000000728
+      },
+      {
+        "width": 1920,
+        "height": 1080,
+        "unlocked": false,
+        "readyMs": 381.80000000074506,
+        "decodedMiB": 1.7578125,
+        "media": [
+          {
+            "name": "village.webp",
+            "bytes": 103234
+          }
+        ],
+        "fps": 60.00331510028178,
+        "p95Ms": 16.700000000000728
+      },
+      {
+        "width": 1920,
+        "height": 1080,
+        "unlocked": true,
+        "readyMs": 404.80000000074506,
+        "decodedMiB": 1.7578125,
+        "media": [
+          {
+            "name": "village.webp",
+            "bytes": 103234
+          }
+        ],
+        "fps": 57.6808327255851,
+        "p95Ms": 16.800000000000182
+      }
+    ],
+    "despues": [
+      {
+        "chromium": "156.0.8078.79",
+        "sampleMs": 3000
+      },
+      {
+        "width": 1366,
+        "height": 768,
+        "unlocked": false,
+        "readyMs": 490.6000000014901,
+        "decodedMiB": 4.025390625,
+        "media": [
+          {
+            "name": "plaza.webp",
+            "bytes": 122884
+          },
+          {
+            "name": "forest-active.png",
+            "bytes": 124073
+          },
+          {
+            "name": "water-locked.png",
+            "bytes": 64659
+          },
+          {
+            "name": "desert-locked.png",
+            "bytes": 55120
+          },
+          {
+            "name": "sweets-locked.png",
+            "bytes": 52822
+          },
+          {
+            "name": "prehistoric-locked.png",
+            "bytes": 59196
+          },
+          {
+            "name": "planet-locked.png",
+            "bytes": 55515
+          }
+        ],
+        "fps": 58.67532984154347,
+        "p95Ms": 16.799999999999727
+      },
+      {
+        "width": 1366,
+        "height": 768,
+        "unlocked": true,
+        "readyMs": 547.0999999977648,
+        "decodedMiB": 5.009765625,
+        "media": [
+          {
+            "name": "plaza.webp",
+            "bytes": 122884
+          },
+          {
+            "name": "forest-active.png",
+            "bytes": 124073
+          },
+          {
+            "name": "water-active.png",
+            "bytes": 151191
+          },
+          {
+            "name": "desert-locked.png",
+            "bytes": 55120
+          },
+          {
+            "name": "sweets-locked.png",
+            "bytes": 52822
+          },
+          {
+            "name": "prehistoric-locked.png",
+            "bytes": 59196
+          },
+          {
+            "name": "planet-locked.png",
+            "bytes": 55515
+          }
+        ],
+        "fps": 60.00132599615462,
+        "p95Ms": 16.800000000000182
+      },
+      {
+        "width": 1920,
+        "height": 1080,
+        "unlocked": false,
+        "readyMs": 528.8999999985099,
+        "decodedMiB": 4.025390625,
+        "media": [
+          {
+            "name": "plaza.webp",
+            "bytes": 122884
+          },
+          {
+            "name": "forest-active.png",
+            "bytes": 124073
+          },
+          {
+            "name": "water-locked.png",
+            "bytes": 64659
+          },
+          {
+            "name": "desert-locked.png",
+            "bytes": 55120
+          },
+          {
+            "name": "sweets-locked.png",
+            "bytes": 52822
+          },
+          {
+            "name": "prehistoric-locked.png",
+            "bytes": 59196
+          },
+          {
+            "name": "planet-locked.png",
+            "bytes": 55515
+          }
+        ],
+        "fps": 58.677274987568374,
+        "p95Ms": 16.799999999999727
+      },
+      {
+        "width": 1920,
+        "height": 1080,
+        "unlocked": true,
+        "readyMs": 475.0999999977648,
+        "decodedMiB": 5.009765625,
+        "media": [
+          {
+            "name": "plaza.webp",
+            "bytes": 122884
+          },
+          {
+            "name": "forest-active.png",
+            "bytes": 124073
+          },
+          {
+            "name": "water-active.png",
+            "bytes": 151191
+          },
+          {
+            "name": "desert-locked.png",
+            "bytes": 55120
+          },
+          {
+            "name": "sweets-locked.png",
+            "bytes": 52822
+          },
+          {
+            "name": "prehistoric-locked.png",
+            "bytes": 59196
+          },
+          {
+            "name": "planet-locked.png",
+            "bytes": 55515
+          }
+        ],
+        "fps": 60.003315100281775,
+        "p95Ms": 16.700000000000728
+      }
+    ]
+  },
+  "balance": {
+    "antes": [
+      {
+        "chromium": "156.0.8078.79",
+        "renderer": "Canvas 2D",
+        "deltaMs": 16.666666666666668
+      },
+      {
+        "mapId": "bosque-fase-1",
+        "level": 1,
+        "roles": [
+          "warrior",
+          "archer",
+          "summoner"
+        ],
+        "outcome": "victory",
+        "cleared": 5,
+        "activeMs": 34716.66666666734,
+        "travelMs": 11783.333333333769,
+        "damage": 4241.1516,
+        "maxLife": [
+          145,
+          103,
+          108
+        ],
+        "basic": 150,
+        "special": 73,
+        "combatMs": 22933.333333333572,
+        "enemies": 26,
+        "bosses": {},
+        "activeHazardMs": {},
+        "warningThenClear": {},
+        "effectiveDps": 184.93393604650973,
+        "party": [
+          {
+            "damage": 1483.8528000000003,
+            "received": 19.436193,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.1340427103448276
+          },
+          {
+            "damage": 1651.1584,
+            "received": 30.680472,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.2978686601941748
+          },
+          {
+            "damage": 1106.1404,
+            "received": 14.9505174,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.13843071666666668
+          }
+        ],
+        "xp": 285,
+        "levelAfter": 3,
+        "loot": 14,
+        "wallMs": 1351
+      },
+      {
+        "mapId": "agua-fase-1",
+        "level": 9,
+        "roles": [
+          "warrior",
+          "archer",
+          "summoner"
+        ],
+        "outcome": "victory",
+        "cleared": 9,
+        "activeMs": 87516.66666666925,
+        "travelMs": 26666.666666672376,
+        "damage": 16471.6204,
+        "maxLife": [
+          170,
+          119,
+          126
+        ],
+        "basic": 449,
+        "special": 168,
+        "combatMs": 60849.99999999687,
+        "enemies": 46,
+        "bosses": {},
+        "activeHazardMs": {
+          "current": 29966.666666667417
+        },
+        "warningThenClear": {},
+        "effectiveDps": 270.69220049302953,
+        "party": [
+          {
+            "damage": 5792.138,
+            "received": 96.12799200000005,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.5654587764705885
+          },
+          {
+            "damage": 6238.220399999999,
+            "received": 207.74072280000001,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 1.7457203596638657
+          },
+          {
+            "damage": 4441.262,
+            "received": 102.47972904000002,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.813331182857143
+          }
+        ],
+        "xp": 915,
+        "levelAfter": 10,
+        "loot": 26,
+        "wallMs": 1790.6000000014901
+      },
+      {
+        "mapId": "bosque-fase-2",
+        "level": 2,
+        "roles": [
+          "warrior",
+          "archer",
+          "summoner"
+        ],
+        "outcome": "victory",
+        "cleared": 6,
+        "activeMs": 50899.99999999832,
+        "travelMs": 15516.666666664409,
+        "damage": 6642.155599999999,
+        "maxLife": [
+          147,
+          103,
+          108
+        ],
+        "basic": 236,
+        "special": 100,
+        "combatMs": 35383.33333333391,
+        "enemies": 32,
+        "bosses": {},
+        "activeHazardMs": {},
+        "warningThenClear": {},
+        "effectiveDps": 187.71989448892765,
+        "party": [
+          {
+            "damage": 2363.85,
+            "received": 53.008137000000005,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.36059957142857146
+          },
+          {
+            "damage": 2830.5287999999996,
+            "received": 38.173118,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.3706127961165049
+          },
+          {
+            "damage": 1447.7767999999996,
+            "received": 20.40633,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.18894750000000002
+          }
+        ],
+        "xp": 390,
+        "levelAfter": 3,
+        "loot": 16,
+        "wallMs": 1061.699999999255
+      },
+      {
+        "mapId": "agua-fase-2",
+        "level": 10,
+        "roles": [
+          "warrior",
+          "archer",
+          "summoner"
+        ],
+        "outcome": "victory",
+        "cleared": 9,
+        "activeMs": 93600.00000000435,
+        "travelMs": 30783.3333333411,
+        "damage": 17261.7444,
+        "maxLife": [
+          174,
+          123,
+          130
+        ],
+        "basic": 485,
+        "special": 178,
+        "combatMs": 62816.66666666325,
+        "enemies": 47,
+        "bosses": {},
+        "activeHazardMs": {
+          "algae": 35100.00000000062,
+          "current": 5083.333333333337
+        },
+        "warningThenClear": {},
+        "effectiveDps": 274.7956126293596,
+        "party": [
+          {
+            "damage": 5848.347999999999,
+            "received": 118.6090806,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.6816613827586206
+          },
+          {
+            "damage": 6790.694399999999,
+            "received": 175.81798809999998,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 1.4294145373983738
+          },
+          {
+            "damage": 4622.702,
+            "received": 106.77143034,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.8213186949230769
+          }
+        ],
+        "xp": 1150,
+        "levelAfter": 11,
+        "loot": 28,
+        "wallMs": 1460.5
+      },
+      {
+        "mapId": "bosque-fase-3",
+        "level": 4,
+        "roles": [
+          "warrior",
+          "archer",
+          "summoner"
+        ],
+        "outcome": "victory",
+        "cleared": 6,
+        "activeMs": 61283.33333333014,
+        "travelMs": 19633.333333330476,
+        "damage": 11672.9864,
+        "maxLife": [
+          152,
+          108,
+          113
+        ],
+        "basic": 282,
+        "special": 122,
+        "combatMs": 41649.999999999665,
+        "enemies": 35,
+        "bosses": {},
+        "activeHazardMs": {},
+        "warningThenClear": {},
+        "effectiveDps": 280.2637791116469,
+        "party": [
+          {
+            "damage": 4721.811999999999,
+            "received": 68.16623999999999,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.44846210526315783
+          },
+          {
+            "damage": 4283.3496,
+            "received": 83.1722705,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.7701136157407407
+          },
+          {
+            "damage": 2667.8248000000003,
+            "received": 58.127932799999996,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.5144064849557521
+          }
+        ],
+        "xp": 480,
+        "levelAfter": 5,
+        "loot": 20,
+        "wallMs": 1442.0999999977648
+      },
+      {
+        "mapId": "agua-fase-3",
+        "level": 12,
+        "roles": [
+          "warrior",
+          "archer",
+          "summoner"
+        ],
+        "outcome": "victory",
+        "cleared": 9,
+        "activeMs": 121083.33333334568,
+        "travelMs": 24383.33333334043,
+        "damage": 24826.6196,
+        "maxLife": [
+          179,
+          126,
+          135
+        ],
+        "basic": 643,
+        "special": 225,
+        "combatMs": 96700.00000000525,
+        "enemies": 46,
+        "bosses": {
+          "zona-3-grupo-3": {
+            "life": 6336,
+            "activeMs": 39033.33333333338
+          }
+        },
+        "activeHazardMs": {
+          "current": 14333.33333333317
+        },
+        "warningThenClear": {
+          "geyser": 3
+        },
+        "effectiveDps": 256.73856876937595,
+        "party": [
+          {
+            "damage": 7914.9552,
+            "received": 100.5367552,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.5616578502793296
+          },
+          {
+            "damage": 10474.772,
+            "received": 203.56116280000006,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 1.6155647841269847
+          },
+          {
+            "damage": 6436.8924000000015,
+            "received": 128.51247132000003,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.9519442320000002
+          }
+        ],
+        "xp": 1490,
+        "levelAfter": 13,
+        "loot": 27,
+        "wallMs": 2079.89999999851
+      },
+      {
+        "mapId": "bosque-fase-4",
+        "level": 5,
+        "roles": [
+          "warrior",
+          "archer",
+          "summoner"
+        ],
+        "outcome": "victory",
+        "cleared": 6,
+        "activeMs": 74049.99999999866,
+        "travelMs": 21150.000000000633,
+        "damage": 14502.488399999998,
+        "maxLife": [
+          158,
+          110,
+          117
+        ],
+        "basic": 347,
+        "special": 147,
+        "combatMs": 52899.99999999803,
+        "enemies": 32,
+        "bosses": {
+          "zona-3-grupo-2": {
+            "life": 4435.2,
+            "activeMs": 16683.333333333117
+          }
+        },
+        "activeHazardMs": {},
+        "warningThenClear": {},
+        "effectiveDps": 274.14911909263776,
+        "party": [
+          {
+            "damage": 5189.054399999999,
+            "received": 101.12880249999995,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.6400557120253161
+          },
+          {
+            "damage": 5170.7956,
+            "received": 126.36295499999999,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 1.1487541363636362
+          },
+          {
+            "damage": 4142.6384,
+            "received": 110.7372888,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.9464725538461538
+          }
+        ],
+        "xp": 620,
+        "levelAfter": 6,
+        "loot": 19,
+        "wallMs": 1420
+      },
+      {
+        "mapId": "agua-fase-4",
+        "level": 14,
+        "roles": [
+          "warrior",
+          "archer",
+          "summoner"
+        ],
+        "outcome": "victory",
+        "cleared": 9,
+        "activeMs": 148166.66666667198,
+        "travelMs": 33716.666666661564,
+        "damage": 28664.850399999996,
+        "maxLife": [
+          186,
+          132,
+          140
+        ],
+        "basic": 856,
+        "special": 267,
+        "combatMs": 114450.00000001042,
+        "enemies": 47,
+        "bosses": {
+          "zona-3-grupo-3": {
+            "life": 8712,
+            "activeMs": 54549.99999999779
+          }
+        },
+        "activeHazardMs": {
+          "jelly": 183.33333333333331
+        },
+        "warningThenClear": {
+          "jelly": 1
+        },
+        "effectiveDps": 250.45740847529387,
+        "party": [
+          {
+            "damage": 8785.031199999998,
+            "received": 160.55327999999997,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.8631896774193547
+          },
+          {
+            "damage": 11339.2304,
+            "received": 210.76898039999998,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 1.5967346999999998
+          },
+          {
+            "damage": 8540.5888,
+            "received": 138.21947567999996,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.9872819691428568
+          }
+        ],
+        "xp": 1739,
+        "levelAfter": 14,
+        "loot": 22,
+        "wallMs": 2449.39999999851
+      },
+      {
+        "mapId": "bosque-fase-5",
+        "level": 7,
+        "roles": [
+          "warrior",
+          "archer",
+          "summoner"
+        ],
+        "outcome": "victory",
+        "cleared": 6,
+        "activeMs": 95916.66666667169,
+        "travelMs": 23333.333333340124,
+        "damage": 22321.665199999996,
+        "maxLife": [
+          163,
+          116,
+          122
+        ],
+        "basic": 470,
+        "special": 184,
+        "combatMs": 72583.33333333157,
+        "enemies": 30,
+        "bosses": {
+          "zona-3-grupo-2": {
+            "life": 9504,
+            "activeMs": 33166.66666666757
+          }
+        },
+        "activeHazardMs": {},
+        "warningThenClear": {},
+        "effectiveDps": 307.53155269805563,
+        "party": [
+          {
+            "damage": 8250.922799999998,
+            "received": 246.8648854,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 1.514508499386503
+          },
+          {
+            "damage": 8072.3276,
+            "received": 278.2909413333343,
+            "downs": 1,
+            "revives": 0,
+            "receivedPerLife": 2.399059839080468
+          },
+          {
+            "damage": 5998.4148000000005,
+            "received": 263.892187224,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 2.1630507149508196
+          }
+        ],
+        "xp": 760,
+        "levelAfter": 8,
+        "loot": 21,
+        "wallMs": 1509.699999999255
+      },
+      {
+        "mapId": "agua-fase-5",
+        "level": 15,
+        "roles": [
+          "warrior",
+          "archer",
+          "summoner"
+        ],
+        "outcome": "victory",
+        "cleared": 9,
+        "activeMs": 171366.66666665848,
+        "travelMs": 32133.33333331463,
+        "damage": 33954.4968,
+        "maxLife": [
+          190,
+          134,
+          142
+        ],
+        "basic": 1010,
+        "special": 299,
+        "combatMs": 139233.33333334385,
+        "enemies": 42,
+        "bosses": {
+          "zona-3-grupo-3": {
+            "life": 14784,
+            "activeMs": 82533.33333333446
+          }
+        },
+        "activeHazardMs": {
+          "current": 27816.66666666726,
+          "geyser": 2699.9999999999977
+        },
+        "warningThenClear": {},
+        "effectiveDps": 243.86758534831773,
+        "party": [
+          {
+            "damage": 10608.315200000001,
+            "received": 137.3164128,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.7227179621052632
+          },
+          {
+            "damage": 12323.2676,
+            "received": 200.0215711999999,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 1.4926982925373127
+          },
+          {
+            "damage": 11022.913999999999,
+            "received": 122.70808368,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.8641414343661972
+          }
+        ],
+        "xp": 1987,
+        "levelAfter": 15,
+        "loot": 23,
+        "wallMs": 2080.800000000745
+      },
+      {
+        "mapId": "agua-fase-1",
+        "level": 9,
+        "roles": [
+          "warrior"
+        ],
+        "outcome": "victory",
+        "cleared": 9,
+        "activeMs": 87783.33333333599,
+        "travelMs": 28716.666666672194,
+        "damage": 5545.530000000001,
+        "maxLife": [
+          170
+        ],
+        "basic": 145,
+        "special": 59,
+        "combatMs": 59066.6666666638,
+        "enemies": 28,
+        "bosses": {},
+        "activeHazardMs": {
+          "current": 14883.33333333315
+        },
+        "warningThenClear": {},
+        "effectiveDps": 93.88594808126868,
+        "party": [
+          {
+            "damage": 5545.530000000001,
+            "received": 117.61152,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.6918324705882353
+          }
+        ],
+        "xp": 915,
+        "levelAfter": 10,
+        "loot": 7,
+        "wallMs": 884.8000000007451
+      },
+      {
+        "mapId": "agua-fase-1",
+        "level": 9,
+        "roles": [
+          "archer"
+        ],
+        "outcome": "victory",
+        "cleared": 9,
+        "activeMs": 78916.66666666674,
+        "travelMs": 23833.3333333357,
+        "damage": 5554.770000000001,
+        "maxLife": [
+          119
+        ],
+        "basic": 154,
+        "special": 56,
+        "combatMs": 55083.333333331044,
+        "enemies": 28,
+        "bosses": {},
+        "activeHazardMs": {
+          "current": 8150.000000000059
+        },
+        "warningThenClear": {},
+        "effectiveDps": 100.84302571861238,
+        "party": [
+          {
+            "damage": 5554.770000000001,
+            "received": 189.88709999999998,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 1.5956899159663864
+          }
+        ],
+        "xp": 915,
+        "levelAfter": 10,
+        "loot": 4,
+        "wallMs": 709.0999999977648
+      },
+      {
+        "mapId": "agua-fase-1",
+        "level": 9,
+        "roles": [
+          "mage"
+        ],
+        "outcome": "victory",
+        "cleared": 9,
+        "activeMs": 82766.66666666786,
+        "travelMs": 28983.33333333663,
+        "damage": 5472.4000000000015,
+        "maxLife": [
+          99
+        ],
+        "basic": 117,
+        "special": 45,
+        "combatMs": 53783.33333333123,
+        "enemies": 28,
+        "bosses": {},
+        "activeHazardMs": {
+          "current": 12116.666666666584
+        },
+        "warningThenClear": {},
+        "effectiveDps": 101.74899287264114,
+        "party": [
+          {
+            "damage": 5472.4000000000015,
+            "received": 165.95136000000002,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 1.6762763636363638
+          }
+        ],
+        "xp": 915,
+        "levelAfter": 10,
+        "loot": 3,
+        "wallMs": 729.0999999977648
+      },
+      {
+        "mapId": "agua-fase-1",
+        "level": 9,
+        "roles": [
+          "summoner"
+        ],
+        "outcome": "victory",
+        "cleared": 9,
+        "activeMs": 99600.0000000061,
+        "travelMs": 28283.333333341565,
+        "damage": 5554.770000000001,
+        "maxLife": [
+          126
+        ],
+        "basic": 159,
+        "special": 51,
+        "combatMs": 71316.66666666453,
+        "enemies": 28,
+        "bosses": {},
+        "activeHazardMs": {
+          "current": 7566.666666666715
+        },
+        "warningThenClear": {},
+        "effectiveDps": 77.88880579574901,
+        "party": [
+          {
+            "damage": 5554.770000000001,
+            "received": 153.97956,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 1.22206
+          }
+        ],
+        "xp": 915,
+        "levelAfter": 10,
+        "loot": 4,
+        "wallMs": 732
+      },
+      {
+        "mapId": "bosque-fase-3",
+        "level": 4,
+        "roles": [
+          "archer",
+          "mage"
+        ],
+        "outcome": "victory",
+        "cleared": 6,
+        "activeMs": 54149.999999997846,
+        "travelMs": 15499.999999997744,
+        "damage": 7446.988800000001,
+        "maxLife": [
+          108,
+          89
+        ],
+        "basic": 157,
+        "special": 73,
+        "combatMs": 38650.0000000001,
+        "enemies": 29,
+        "bosses": {},
+        "activeHazardMs": {},
+        "warningThenClear": {},
+        "effectiveDps": 192.67758861578218,
+        "party": [
+          {
+            "damage": 4009.964000000001,
+            "received": 63.283605,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.5859593055555555
+          },
+          {
+            "damage": 3437.0248,
+            "received": 52.26699500000001,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.5872696067415731
+          }
+        ],
+        "xp": 480,
+        "levelAfter": 5,
+        "loot": 9,
+        "wallMs": 572.4000000022352
+      },
+      {
+        "mapId": "agua-fase-3",
+        "level": 12,
+        "roles": [
+          "archer",
+          "mage"
+        ],
+        "outcome": "victory",
+        "cleared": 9,
+        "activeMs": 102516.66666667361,
+        "travelMs": 23200.000000006752,
+        "damage": 16594.556000000004,
+        "maxLife": [
+          126,
+          105
+        ],
+        "basic": 345,
+        "special": 129,
+        "combatMs": 79316.66666666686,
+        "enemies": 37,
+        "bosses": {
+          "zona-3-grupo-3": {
+            "life": 4440,
+            "activeMs": 31100.000000000833
+          }
+        },
+        "activeHazardMs": {
+          "geyser": 1766.666666666669,
+          "current": 19033.33333333329
+        },
+        "warningThenClear": {},
+        "effectiveDps": 209.2190292078163,
+        "party": [
+          {
+            "damage": 8043.028400000001,
+            "received": 189.50264599999997,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 1.5039892539682538
+          },
+          {
+            "damage": 8551.527600000001,
+            "received": 155.28954,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 1.478948
+          }
+        ],
+        "xp": 1490,
+        "levelAfter": 13,
+        "loot": 15,
+        "wallMs": 1033.4000000022352
+      },
+      {
+        "mapId": "bosque-fase-1-veteran",
+        "level": 9,
+        "roles": [
+          "warrior",
+          "archer",
+          "summoner"
+        ],
+        "outcome": "victory",
+        "cleared": 5,
+        "activeMs": 35950.000000000495,
+        "travelMs": 12300.000000000204,
+        "damage": 5150.1895,
+        "maxLife": [
+          170,
+          119,
+          126
+        ],
+        "basic": 168,
+        "special": 77,
+        "combatMs": 23650.00000000029,
+        "enemies": 26,
+        "bosses": {},
+        "activeHazardMs": {},
+        "warningThenClear": {},
+        "effectiveDps": 217.7669978858324,
+        "party": [
+          {
+            "damage": 1797.5704999999998,
+            "received": 27.474364799999996,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.16161391058823527
+          },
+          {
+            "damage": 2191.6305,
+            "received": 33.93198855,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.28514276092436974
+          },
+          {
+            "damage": 1160.9885000000002,
+            "received": 14.078535749999997,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.11173441071428569
+          }
+        ],
+        "xp": 357,
+        "levelAfter": 9,
+        "loot": 19,
+        "wallMs": 638.6000000014901
+      },
+      {
+        "mapId": "agua-fase-1-veteran",
+        "level": 15,
+        "roles": [
+          "warrior",
+          "archer",
+          "summoner"
+        ],
+        "outcome": "victory",
+        "cleared": 9,
+        "activeMs": 89016.66666666968,
+        "travelMs": 27250.00000000628,
+        "damage": 20613.158540000004,
+        "maxLife": [
+          190,
+          134,
+          142
+        ],
+        "basic": 485,
+        "special": 175,
+        "combatMs": 61766.666666663405,
+        "enemies": 46,
+        "bosses": {},
+        "activeHazardMs": {
+          "current": 33466.66666666752
+        },
+        "warningThenClear": {},
+        "effectiveDps": 333.7262580680155,
+        "party": [
+          {
+            "damage": 6996.51736,
+            "received": 149.41677311999996,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.7864040690526314
+          },
+          {
+            "damage": 8348.283680000002,
+            "received": 257.14324944,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 1.9189794734328356
+          },
+          {
+            "damage": 5268.3575,
+            "received": 151.120046952,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 1.0642256827605634
+          }
+        ],
+        "xp": 1144,
+        "levelAfter": 15,
+        "loot": 24,
+        "wallMs": 1272.7000000029802
+      },
+      {
+        "mapId": "bosque-fase-1-heroic",
+        "level": 12,
+        "roles": [
+          "warrior",
+          "archer",
+          "summoner"
+        ],
+        "outcome": "victory",
+        "cleared": 5,
+        "activeMs": 36533.33333333374,
+        "travelMs": 11566.66666666669,
+        "damage": 6833.24256,
+        "maxLife": [
+          179,
+          126,
+          135
+        ],
+        "basic": 168,
+        "special": 81,
+        "combatMs": 24966.666666667054,
+        "enemies": 26,
+        "bosses": {},
+        "activeHazardMs": {},
+        "warningThenClear": {},
+        "effectiveDps": 273.6946285714243,
+        "party": [
+          {
+            "damage": 2323.6,
+            "received": 29.3703003,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.16407988994413408
+          },
+          {
+            "damage": 2935.1155200000003,
+            "received": 45.85876627500001,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.3639584625000001
+          },
+          {
+            "damage": 1574.52704,
+            "received": 27.445964265,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.203303439
+          }
+        ],
+        "xp": 428,
+        "levelAfter": 12,
+        "loot": 13,
+        "wallMs": 650.4000000022352
+      },
+      {
+        "mapId": "agua-fase-1-heroic",
+        "level": 18,
+        "roles": [
+          "warrior",
+          "archer",
+          "summoner"
+        ],
+        "outcome": "victory",
+        "cleared": 9,
+        "activeMs": 92666.66666667075,
+        "travelMs": 20350.000000005923,
+        "damage": 26557.209920000005,
+        "maxLife": [
+          201,
+          141,
+          151
+        ],
+        "basic": 493,
+        "special": 192,
+        "combatMs": 72316.66666666482,
+        "enemies": 46,
+        "bosses": {},
+        "activeHazardMs": {
+          "current": 67999.9999999969
+        },
+        "warningThenClear": {},
+        "effectiveDps": 367.2349839133535,
+        "party": [
+          {
+            "damage": 8567.972800000001,
+            "received": 172.26799173000006,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.857054685223881
+          },
+          {
+            "damage": 11067.329920000002,
+            "received": 342.0169725599999,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 2.425652287659574
+          },
+          {
+            "damage": 6921.9072000000015,
+            "received": 211.26142980000012,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 1.3990823165562922
+          }
+        ],
+        "xp": 1373,
+        "levelAfter": 18,
+        "loot": 24,
+        "wallMs": 1311.5999999977648
+      },
+      {
+        "mapId": "bosque-fase-1-legendary",
+        "level": 16,
+        "roles": [
+          "warrior",
+          "archer",
+          "summoner"
+        ],
+        "outcome": "victory",
+        "cleared": 5,
+        "activeMs": 38766.66666666675,
+        "travelMs": 12133.33333333291,
+        "damage": 8577.0112,
+        "maxLife": [
+          194,
+          137,
+          146
+        ],
+        "basic": 191,
+        "special": 87,
+        "combatMs": 26633.33333333384,
+        "enemies": 26,
+        "bosses": {},
+        "activeHazardMs": {},
+        "warningThenClear": {},
+        "effectiveDps": 322.0404705882292,
+        "party": [
+          {
+            "damage": 3117.8720000000008,
+            "received": 34.83468560000001,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.17956023505154642
+          },
+          {
+            "damage": 3542.5184,
+            "received": 64.46104,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.4705185401459854
+          },
+          {
+            "damage": 1916.6208000000004,
+            "received": 31.44131712,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.21535148712328767
+          }
+        ],
+        "xp": 570,
+        "levelAfter": 16,
+        "loot": 11,
+        "wallMs": 653.3999999985099
+      },
+      {
+        "mapId": "agua-fase-1-legendary",
+        "level": 22,
+        "roles": [
+          "warrior",
+          "archer",
+          "summoner"
+        ],
+        "outcome": "victory",
+        "cleared": 9,
+        "activeMs": 99750.00000000614,
+        "travelMs": 24650.000000007174,
+        "damage": 32938.31312,
+        "maxLife": [
+          213,
+          150,
+          160
+        ],
+        "basic": 573,
+        "special": 206,
+        "combatMs": 75099.99999999897,
+        "enemies": 46,
+        "bosses": {},
+        "activeHazardMs": {
+          "current": 51883.33333333151
+        },
+        "warningThenClear": {},
+        "effectiveDps": 438.59271797603793,
+        "party": [
+          {
+            "damage": 11464.20512,
+            "received": 210.43368575999997,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.9879515763380281
+          },
+          {
+            "damage": 13284.94,
+            "received": 394.66972895999993,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 2.6311315263999995
+          },
+          {
+            "damage": 8189.168,
+            "received": 243.81209088,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 1.523825568
+          }
+        ],
+        "xp": 1830,
+        "levelAfter": 22,
+        "loot": 25,
+        "wallMs": 1420.9000000022352
+      }
+    ],
+    "despues": [
+      {
+        "chromium": "156.0.8078.79",
+        "renderer": "Canvas 2D",
+        "deltaMs": 16.666666666666668
+      },
+      {
+        "mapId": "bosque-fase-1",
+        "level": 1,
+        "roles": [
+          "warrior",
+          "archer",
+          "summoner"
+        ],
+        "outcome": "victory",
+        "cleared": 5,
+        "activeMs": 34716.66666666734,
+        "travelMs": 11783.333333333769,
+        "damage": 4241.1516,
+        "maxLife": [
+          145,
+          103,
+          108
+        ],
+        "basic": 150,
+        "special": 73,
+        "combatMs": 22933.333333333572,
+        "enemies": 26,
+        "bosses": {},
+        "activeHazardMs": {},
+        "warningThenClear": {},
+        "effectiveDps": 184.93393604650973,
+        "party": [
+          {
+            "damage": 1483.8528000000003,
+            "received": 19.436193,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.1340427103448276
+          },
+          {
+            "damage": 1651.1584,
+            "received": 30.680472,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.2978686601941748
+          },
+          {
+            "damage": 1106.1404,
+            "received": 14.9505174,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.13843071666666668
+          }
+        ],
+        "xp": 285,
+        "levelAfter": 3,
+        "loot": 14,
+        "wallMs": 1871.1000000014901
+      },
+      {
+        "mapId": "agua-fase-1",
+        "level": 9,
+        "roles": [
+          "warrior",
+          "archer",
+          "summoner"
+        ],
+        "outcome": "victory",
+        "cleared": 9,
+        "activeMs": 84400.00000000167,
+        "travelMs": 27516.66666667089,
+        "damage": 14803.844400000002,
+        "maxLife": [
+          170,
+          119,
+          126
+        ],
+        "basic": 435,
+        "special": 161,
+        "combatMs": 56883.33333333078,
+        "enemies": 46,
+        "bosses": {},
+        "activeHazardMs": {
+          "current": 32933.33333333427
+        },
+        "warningThenClear": {},
+        "effectiveDps": 260.24924230883096,
+        "party": [
+          {
+            "damage": 5063.116,
+            "received": 81.51912,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.47952423529411764
+          },
+          {
+            "damage": 5761.924,
+            "received": 157.41059579999998,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 1.3227781159663865
+          },
+          {
+            "damage": 3978.8044,
+            "received": 75.75106878000001,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.6011989585714287
+          }
+        ],
+        "xp": 1415,
+        "levelAfter": 10,
+        "loot": 26,
+        "wallMs": 2198.699999999255
+      },
+      {
+        "mapId": "bosque-fase-2",
+        "level": 2,
+        "roles": [
+          "warrior",
+          "archer",
+          "summoner"
+        ],
+        "outcome": "victory",
+        "cleared": 6,
+        "activeMs": 50899.99999999832,
+        "travelMs": 15516.666666664409,
+        "damage": 6642.155599999999,
+        "maxLife": [
+          147,
+          103,
+          108
+        ],
+        "basic": 236,
+        "special": 100,
+        "combatMs": 35383.33333333391,
+        "enemies": 32,
+        "bosses": {},
+        "activeHazardMs": {},
+        "warningThenClear": {},
+        "effectiveDps": 187.71989448892765,
+        "party": [
+          {
+            "damage": 2363.85,
+            "received": 53.008137000000005,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.36059957142857146
+          },
+          {
+            "damage": 2830.5287999999996,
+            "received": 38.173118,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.3706127961165049
+          },
+          {
+            "damage": 1447.7767999999996,
+            "received": 20.40633,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.18894750000000002
+          }
+        ],
+        "xp": 390,
+        "levelAfter": 3,
+        "loot": 16,
+        "wallMs": 1378.5
+      },
+      {
+        "mapId": "agua-fase-2",
+        "level": 10,
+        "roles": [
+          "warrior",
+          "archer",
+          "summoner"
+        ],
+        "outcome": "victory",
+        "cleared": 9,
+        "activeMs": 93600.00000000435,
+        "travelMs": 30783.3333333411,
+        "damage": 17261.7444,
+        "maxLife": [
+          174,
+          123,
+          130
+        ],
+        "basic": 485,
+        "special": 178,
+        "combatMs": 62816.66666666325,
+        "enemies": 47,
+        "bosses": {},
+        "activeHazardMs": {
+          "algae": 35100.00000000062,
+          "current": 5083.333333333337
+        },
+        "warningThenClear": {},
+        "effectiveDps": 274.7956126293596,
+        "party": [
+          {
+            "damage": 5848.347999999999,
+            "received": 118.6090806,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.6816613827586206
+          },
+          {
+            "damage": 6790.694399999999,
+            "received": 175.81798809999998,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 1.4294145373983738
+          },
+          {
+            "damage": 4622.702,
+            "received": 106.77143034,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.8213186949230769
+          }
+        ],
+        "xp": 1800,
+        "levelAfter": 11,
+        "loot": 28,
+        "wallMs": 1671.8999999985099
+      },
+      {
+        "mapId": "bosque-fase-3",
+        "level": 4,
+        "roles": [
+          "warrior",
+          "archer",
+          "summoner"
+        ],
+        "outcome": "victory",
+        "cleared": 6,
+        "activeMs": 61283.33333333014,
+        "travelMs": 19633.333333330476,
+        "damage": 11672.9864,
+        "maxLife": [
+          152,
+          108,
+          113
+        ],
+        "basic": 282,
+        "special": 122,
+        "combatMs": 41649.999999999665,
+        "enemies": 35,
+        "bosses": {},
+        "activeHazardMs": {},
+        "warningThenClear": {},
+        "effectiveDps": 280.2637791116469,
+        "party": [
+          {
+            "damage": 4721.811999999999,
+            "received": 68.16623999999999,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.44846210526315783
+          },
+          {
+            "damage": 4283.3496,
+            "received": 83.1722705,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.7701136157407407
+          },
+          {
+            "damage": 2667.8248000000003,
+            "received": 58.127932799999996,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.5144064849557521
+          }
+        ],
+        "xp": 480,
+        "levelAfter": 5,
+        "loot": 20,
+        "wallMs": 1433
+      },
+      {
+        "mapId": "agua-fase-3",
+        "level": 12,
+        "roles": [
+          "warrior",
+          "archer",
+          "summoner"
+        ],
+        "outcome": "victory",
+        "cleared": 9,
+        "activeMs": 121083.33333334568,
+        "travelMs": 24383.33333334043,
+        "damage": 24826.6196,
+        "maxLife": [
+          179,
+          126,
+          135
+        ],
+        "basic": 643,
+        "special": 225,
+        "combatMs": 96700.00000000525,
+        "enemies": 46,
+        "bosses": {
+          "zona-3-grupo-3": {
+            "life": 6336,
+            "activeMs": 39033.33333333338
+          }
+        },
+        "activeHazardMs": {
+          "current": 14333.33333333317
+        },
+        "warningThenClear": {
+          "geyser": 3
+        },
+        "effectiveDps": 256.73856876937595,
+        "party": [
+          {
+            "damage": 7914.9552,
+            "received": 100.5367552,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.5616578502793296
+          },
+          {
+            "damage": 10474.772,
+            "received": 203.56116280000006,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 1.6155647841269847
+          },
+          {
+            "damage": 6436.8924000000015,
+            "received": 128.51247132000003,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.9519442320000002
+          }
+        ],
+        "xp": 2290,
+        "levelAfter": 13,
+        "loot": 27,
+        "wallMs": 2642.2000000029802
+      },
+      {
+        "mapId": "bosque-fase-4",
+        "level": 5,
+        "roles": [
+          "warrior",
+          "archer",
+          "summoner"
+        ],
+        "outcome": "victory",
+        "cleared": 6,
+        "activeMs": 74049.99999999866,
+        "travelMs": 21150.000000000633,
+        "damage": 14502.488399999998,
+        "maxLife": [
+          158,
+          110,
+          117
+        ],
+        "basic": 347,
+        "special": 147,
+        "combatMs": 52899.99999999803,
+        "enemies": 32,
+        "bosses": {
+          "zona-3-grupo-2": {
+            "life": 4435.2,
+            "activeMs": 16683.333333333117
+          }
+        },
+        "activeHazardMs": {},
+        "warningThenClear": {},
+        "effectiveDps": 274.14911909263776,
+        "party": [
+          {
+            "damage": 5189.054399999999,
+            "received": 101.12880249999995,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.6400557120253161
+          },
+          {
+            "damage": 5170.7956,
+            "received": 126.36295499999999,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 1.1487541363636362
+          },
+          {
+            "damage": 4142.6384,
+            "received": 110.7372888,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.9464725538461538
+          }
+        ],
+        "xp": 620,
+        "levelAfter": 6,
+        "loot": 19,
+        "wallMs": 2027.1000000014901
+      },
+      {
+        "mapId": "agua-fase-4",
+        "level": 14,
+        "roles": [
+          "warrior",
+          "archer",
+          "summoner"
+        ],
+        "outcome": "victory",
+        "cleared": 9,
+        "activeMs": 148166.66666667198,
+        "travelMs": 33716.666666661564,
+        "damage": 28664.850399999996,
+        "maxLife": [
+          186,
+          132,
+          140
+        ],
+        "basic": 856,
+        "special": 267,
+        "combatMs": 114450.00000001042,
+        "enemies": 47,
+        "bosses": {
+          "zona-3-grupo-3": {
+            "life": 8712,
+            "activeMs": 54549.99999999779
+          }
+        },
+        "activeHazardMs": {
+          "jelly": 183.33333333333331
+        },
+        "warningThenClear": {
+          "jelly": 1
+        },
+        "effectiveDps": 250.45740847529387,
+        "party": [
+          {
+            "damage": 8785.031199999998,
+            "received": 160.55327999999997,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.8631896774193547
+          },
+          {
+            "damage": 11339.2304,
+            "received": 210.76898039999998,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 1.5967346999999998
+          },
+          {
+            "damage": 8540.5888,
+            "received": 138.21947567999996,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.9872819691428568
+          }
+        ],
+        "xp": 2689,
+        "levelAfter": 15,
+        "loot": 22,
+        "wallMs": 2634.800000000745
+      },
+      {
+        "mapId": "bosque-fase-5",
+        "level": 7,
+        "roles": [
+          "warrior",
+          "archer",
+          "summoner"
+        ],
+        "outcome": "victory",
+        "cleared": 6,
+        "activeMs": 95916.66666667169,
+        "travelMs": 23333.333333340124,
+        "damage": 22321.665199999996,
+        "maxLife": [
+          163,
+          116,
+          122
+        ],
+        "basic": 470,
+        "special": 184,
+        "combatMs": 72583.33333333157,
+        "enemies": 30,
+        "bosses": {
+          "zona-3-grupo-2": {
+            "life": 9504,
+            "activeMs": 33166.66666666757
+          }
+        },
+        "activeHazardMs": {},
+        "warningThenClear": {},
+        "effectiveDps": 307.53155269805563,
+        "party": [
+          {
+            "damage": 8250.922799999998,
+            "received": 246.8648854,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 1.514508499386503
+          },
+          {
+            "damage": 8072.3276,
+            "received": 278.2909413333343,
+            "downs": 1,
+            "revives": 0,
+            "receivedPerLife": 2.399059839080468
+          },
+          {
+            "damage": 5998.4148000000005,
+            "received": 263.892187224,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 2.1630507149508196
+          }
+        ],
+        "xp": 760,
+        "levelAfter": 8,
+        "loot": 21,
+        "wallMs": 1857.1000000014901
+      },
+      {
+        "mapId": "agua-fase-5",
+        "level": 15,
+        "roles": [
+          "warrior",
+          "archer",
+          "summoner"
+        ],
+        "outcome": "victory",
+        "cleared": 9,
+        "activeMs": 171366.66666665848,
+        "travelMs": 32133.33333331463,
+        "damage": 33954.4968,
+        "maxLife": [
+          190,
+          134,
+          142
+        ],
+        "basic": 1010,
+        "special": 299,
+        "combatMs": 139233.33333334385,
+        "enemies": 42,
+        "bosses": {
+          "zona-3-grupo-3": {
+            "life": 14784,
+            "activeMs": 82533.33333333446
+          }
+        },
+        "activeHazardMs": {
+          "current": 27816.66666666726,
+          "geyser": 2699.9999999999977
+        },
+        "warningThenClear": {},
+        "effectiveDps": 243.86758534831773,
+        "party": [
+          {
+            "damage": 10608.315200000001,
+            "received": 137.3164128,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.7227179621052632
+          },
+          {
+            "damage": 12323.2676,
+            "received": 200.0215711999999,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 1.4926982925373127
+          },
+          {
+            "damage": 11022.913999999999,
+            "received": 122.70808368,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.8641414343661972
+          }
+        ],
+        "xp": 3087,
+        "levelAfter": 16,
+        "loot": 23,
+        "wallMs": 2123.89999999851
+      },
+      {
+        "mapId": "agua-fase-1",
+        "level": 9,
+        "roles": [
+          "warrior"
+        ],
+        "outcome": "victory",
+        "cleared": 9,
+        "activeMs": 85183.33333333523,
+        "travelMs": 30600.00000000412,
+        "damage": 4984.28,
+        "maxLife": [
+          170
+        ],
+        "basic": 142,
+        "special": 57,
+        "combatMs": 54583.33333333112,
+        "enemies": 28,
+        "bosses": {},
+        "activeHazardMs": {
+          "current": 11983.333333333256
+        },
+        "warningThenClear": {},
+        "effectiveDps": 91.31505343511822,
+        "party": [
+          {
+            "damage": 4984.28,
+            "received": 101.43491999999999,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.596676
+          }
+        ],
+        "xp": 1415,
+        "levelAfter": 10,
+        "loot": 7,
+        "wallMs": 870.5
+      },
+      {
+        "mapId": "agua-fase-1",
+        "level": 9,
+        "roles": [
+          "archer"
+        ],
+        "outcome": "victory",
+        "cleared": 9,
+        "activeMs": 73816.66666666526,
+        "travelMs": 24100.000000000102,
+        "damage": 5044.84,
+        "maxLife": [
+          119
+        ],
+        "basic": 143,
+        "special": 53,
+        "combatMs": 49716.66666666516,
+        "enemies": 28,
+        "bosses": {},
+        "activeHazardMs": {
+          "current": 8800.000000000038
+        },
+        "warningThenClear": {},
+        "effectiveDps": 101.47180690580261,
+        "party": [
+          {
+            "damage": 5044.84,
+            "received": 122.05011000000003,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 1.0256311764705885
+          }
+        ],
+        "xp": 1415,
+        "levelAfter": 10,
+        "loot": 4,
+        "wallMs": 797.6000000014901
+      },
+      {
+        "mapId": "agua-fase-1",
+        "level": 9,
+        "roles": [
+          "mage"
+        ],
+        "outcome": "victory",
+        "cleared": 9,
+        "activeMs": 79366.66666666688,
+        "travelMs": 29516.666666668403,
+        "damage": 4984.04,
+        "maxLife": [
+          99
+        ],
+        "basic": 112,
+        "special": 43,
+        "combatMs": 49849.99999999847,
+        "enemies": 28,
+        "bosses": {},
+        "activeHazardMs": {
+          "current": 10866.66666666663
+        },
+        "warningThenClear": {},
+        "effectiveDps": 99.9807422266831,
+        "party": [
+          {
+            "damage": 4984.04,
+            "received": 118.1439,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 1.1933727272727273
+          }
+        ],
+        "xp": 1415,
+        "levelAfter": 10,
+        "loot": 3,
+        "wallMs": 792.8000000007451
+      },
+      {
+        "mapId": "agua-fase-1",
+        "level": 9,
+        "roles": [
+          "summoner"
+        ],
+        "outcome": "victory",
+        "cleared": 9,
+        "activeMs": 93483.33333333765,
+        "travelMs": 28366.666666674733,
+        "damage": 5060.099999999999,
+        "maxLife": [
+          126
+        ],
+        "basic": 149,
+        "special": 48,
+        "combatMs": 65116.66666666292,
+        "enemies": 28,
+        "bosses": {},
+        "activeHazardMs": {
+          "current": 17199.99999999982
+        },
+        "warningThenClear": {},
+        "effectiveDps": 77.70821602252813,
+        "party": [
+          {
+            "damage": 5060.099999999999,
+            "received": 147.67118999999997,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 1.1719935714285712
+          }
+        ],
+        "xp": 1415,
+        "levelAfter": 10,
+        "loot": 4,
+        "wallMs": 941.5999999977648
+      },
+      {
+        "mapId": "bosque-fase-3",
+        "level": 4,
+        "roles": [
+          "archer",
+          "mage"
+        ],
+        "outcome": "victory",
+        "cleared": 6,
+        "activeMs": 54149.999999997846,
+        "travelMs": 15499.999999997744,
+        "damage": 7446.988800000001,
+        "maxLife": [
+          108,
+          89
+        ],
+        "basic": 157,
+        "special": 73,
+        "combatMs": 38650.0000000001,
+        "enemies": 29,
+        "bosses": {},
+        "activeHazardMs": {},
+        "warningThenClear": {},
+        "effectiveDps": 192.67758861578218,
+        "party": [
+          {
+            "damage": 4009.964000000001,
+            "received": 63.283605,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.5859593055555555
+          },
+          {
+            "damage": 3437.0248,
+            "received": 52.26699500000001,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.5872696067415731
+          }
+        ],
+        "xp": 480,
+        "levelAfter": 5,
+        "loot": 9,
+        "wallMs": 773
+      },
+      {
+        "mapId": "agua-fase-3",
+        "level": 12,
+        "roles": [
+          "archer",
+          "mage"
+        ],
+        "outcome": "victory",
+        "cleared": 9,
+        "activeMs": 102516.66666667361,
+        "travelMs": 23200.000000006752,
+        "damage": 16594.556000000004,
+        "maxLife": [
+          126,
+          105
+        ],
+        "basic": 345,
+        "special": 129,
+        "combatMs": 79316.66666666686,
+        "enemies": 37,
+        "bosses": {
+          "zona-3-grupo-3": {
+            "life": 4440,
+            "activeMs": 31100.000000000833
+          }
+        },
+        "activeHazardMs": {
+          "geyser": 1766.666666666669,
+          "current": 19033.33333333329
+        },
+        "warningThenClear": {},
+        "effectiveDps": 209.2190292078163,
+        "party": [
+          {
+            "damage": 8043.028400000001,
+            "received": 189.50264599999997,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 1.5039892539682538
+          },
+          {
+            "damage": 8551.527600000001,
+            "received": 155.28954,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 1.478948
+          }
+        ],
+        "xp": 2290,
+        "levelAfter": 13,
+        "loot": 15,
+        "wallMs": 1262.9000000022352
+      },
+      {
+        "mapId": "bosque-fase-1-veteran",
+        "level": 9,
+        "roles": [
+          "warrior",
+          "archer",
+          "summoner"
+        ],
+        "outcome": "victory",
+        "cleared": 5,
+        "activeMs": 35950.000000000495,
+        "travelMs": 12300.000000000204,
+        "damage": 5150.1895,
+        "maxLife": [
+          170,
+          119,
+          126
+        ],
+        "basic": 168,
+        "special": 77,
+        "combatMs": 23650.00000000029,
+        "enemies": 26,
+        "bosses": {},
+        "activeHazardMs": {},
+        "warningThenClear": {},
+        "effectiveDps": 217.7669978858324,
+        "party": [
+          {
+            "damage": 1797.5704999999998,
+            "received": 27.474364799999996,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.16161391058823527
+          },
+          {
+            "damage": 2191.6305,
+            "received": 33.93198855,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.28514276092436974
+          },
+          {
+            "damage": 1160.9885000000002,
+            "received": 14.078535749999997,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.11173441071428569
+          }
+        ],
+        "xp": 357,
+        "levelAfter": 9,
+        "loot": 19,
+        "wallMs": 751.2999999970198
+      },
+      {
+        "mapId": "agua-fase-1-veteran",
+        "level": 15,
+        "roles": [
+          "warrior",
+          "archer",
+          "summoner"
+        ],
+        "outcome": "victory",
+        "cleared": 9,
+        "activeMs": 84833.33333333513,
+        "travelMs": 25866.66666667132,
+        "damage": 18358.199999999997,
+        "maxLife": [
+          190,
+          134,
+          142
+        ],
+        "basic": 457,
+        "special": 169,
+        "combatMs": 58966.66666666381,
+        "enemies": 46,
+        "bosses": {},
+        "activeHazardMs": {
+          "current": 28400.000000000637
+        },
+        "warningThenClear": {},
+        "effectiveDps": 311.3318258903485,
+        "party": [
+          {
+            "damage": 6180.334999999997,
+            "received": 106.22378879999995,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.5590725726315787
+          },
+          {
+            "damage": 7456.149999999999,
+            "received": 190.78855488,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 1.4237951856716418
+          },
+          {
+            "damage": 4721.715,
+            "received": 122.52535923599997,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.862854642507042
+          }
+        ],
+        "xp": 1769,
+        "levelAfter": 15,
+        "loot": 24,
+        "wallMs": 1284.2999999970198
+      },
+      {
+        "mapId": "bosque-fase-1-heroic",
+        "level": 12,
+        "roles": [
+          "warrior",
+          "archer",
+          "summoner"
+        ],
+        "outcome": "victory",
+        "cleared": 5,
+        "activeMs": 36533.33333333374,
+        "travelMs": 11566.66666666669,
+        "damage": 6833.24256,
+        "maxLife": [
+          179,
+          126,
+          135
+        ],
+        "basic": 168,
+        "special": 81,
+        "combatMs": 24966.666666667054,
+        "enemies": 26,
+        "bosses": {},
+        "activeHazardMs": {},
+        "warningThenClear": {},
+        "effectiveDps": 273.6946285714243,
+        "party": [
+          {
+            "damage": 2323.6,
+            "received": 29.3703003,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.16407988994413408
+          },
+          {
+            "damage": 2935.1155200000003,
+            "received": 45.85876627500001,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.3639584625000001
+          },
+          {
+            "damage": 1574.52704,
+            "received": 27.445964265,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.203303439
+          }
+        ],
+        "xp": 428,
+        "levelAfter": 12,
+        "loot": 13,
+        "wallMs": 917.6000000014901
+      },
+      {
+        "mapId": "agua-fase-1-heroic",
+        "level": 18,
+        "roles": [
+          "warrior",
+          "archer",
+          "summoner"
+        ],
+        "outcome": "victory",
+        "cleared": 9,
+        "activeMs": 93916.66666667111,
+        "travelMs": 26550.000000007727,
+        "damage": 23525.067240000004,
+        "maxLife": [
+          201,
+          141,
+          151
+        ],
+        "basic": 512,
+        "special": 188,
+        "combatMs": 67366.66666666338,
+        "enemies": 46,
+        "bosses": {},
+        "activeHazardMs": {
+          "current": 44983.33333333251
+        },
+        "warningThenClear": {},
+        "effectiveDps": 349.20931083623674,
+        "party": [
+          {
+            "damage": 7632.6608000000015,
+            "received": 128.08666241999998,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.6372470767164178
+          },
+          {
+            "damage": 9631.769600000001,
+            "received": 260.30758994999997,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 1.8461531202127657
+          },
+          {
+            "damage": 6260.636840000001,
+            "received": 157.05294606000004,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 1.040085735496689
+          }
+        ],
+        "xp": 2123,
+        "levelAfter": 18,
+        "loot": 24,
+        "wallMs": 2237
+      },
+      {
+        "mapId": "bosque-fase-1-legendary",
+        "level": 16,
+        "roles": [
+          "warrior",
+          "archer",
+          "summoner"
+        ],
+        "outcome": "victory",
+        "cleared": 5,
+        "activeMs": 38766.66666666675,
+        "travelMs": 12133.33333333291,
+        "damage": 8577.0112,
+        "maxLife": [
+          194,
+          137,
+          146
+        ],
+        "basic": 191,
+        "special": 87,
+        "combatMs": 26633.33333333384,
+        "enemies": 26,
+        "bosses": {},
+        "activeHazardMs": {},
+        "warningThenClear": {},
+        "effectiveDps": 322.0404705882292,
+        "party": [
+          {
+            "damage": 3117.8720000000008,
+            "received": 34.83468560000001,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.17956023505154642
+          },
+          {
+            "damage": 3542.5184,
+            "received": 64.46104,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.4705185401459854
+          },
+          {
+            "damage": 1916.6208000000004,
+            "received": 31.44131712,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.21535148712328767
+          }
+        ],
+        "xp": 570,
+        "levelAfter": 16,
+        "loot": 11,
+        "wallMs": 1029.0999999977648
+      },
+      {
+        "mapId": "agua-fase-1-legendary",
+        "level": 22,
+        "roles": [
+          "warrior",
+          "archer",
+          "summoner"
+        ],
+        "outcome": "victory",
+        "cleared": 9,
+        "activeMs": 96416.66666667184,
+        "travelMs": 24050.000000007,
+        "damage": 29618.478720000003,
+        "maxLife": [
+          213,
+          150,
+          160
+        ],
+        "basic": 558,
+        "special": 197,
+        "combatMs": 72366.66666666484,
+        "enemies": 46,
+        "bosses": {},
+        "activeHazardMs": {
+          "current": 42866.666666666155
+        },
+        "warningThenClear": {},
+        "effectiveDps": 409.2834461538565,
+        "party": [
+          {
+            "damage": 10471.321920000002,
+            "received": 194.16883008000002,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 0.9115907515492959
+          },
+          {
+            "damage": 11554.431999999999,
+            "received": 343.00878143999984,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 2.286725209599999
+          },
+          {
+            "damage": 7592.7248,
+            "received": 232.16509440000002,
+            "downs": 0,
+            "revives": 0,
+            "receivedPerLife": 1.4510318400000002
+          }
+        ],
+        "xp": 2830,
+        "levelAfter": 22,
+        "loot": 25,
+        "wallMs": 1921.699999999255
+      }
+    ]
+  }
+}

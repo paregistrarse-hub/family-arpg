@@ -6,7 +6,7 @@ import { ENEMY_RADIUS, canOccupy, clearPath, type Point } from '../game/arena.ts
 import type { RoundState } from '../game/save.ts'
 
 /** One dry layout for the whole map, independent of doors opened or camera history. */
-export function forestResidents(map: DungeonMap, count: number): Map<string, RoundState['enemies']> {
+export function dungeonResidents(map: DungeonMap, count: number): Map<string, RoundState['enemies']> {
   const collision = dungeonCollision(map.geometry, [...dungeonWalls(map), ...activeGates(map, startDungeon(map, count, 'layout')).values()])
   const safe = [...map.zones.map(zone => zone.checkpoint), ...map.chests.map(chest => chest.position)]
   const occupied: Point[] = []

@@ -1,6 +1,6 @@
-# Wildverse · v0.8.0
+# Wildverse · v0.9.0
 
-ARPG familiar para 1–3 jugadores en pantalla compartida. Crea tus perfiles y personajes, elige quién juega con cada dispositivo y entra en el Bosque encantado desde la Aldea del Umbral. Wildverse usa Phaser 3, TypeScript y Vite. El sitio funciona en el navegador sin backend.
+ARPG familiar para 1–3 jugadores en pantalla compartida. Crea tus perfiles y personajes, elige quién juega con cada dispositivo y parte de la Aldea del Umbral hacia el Bosque encantado y el Reino de las mareas. Wildverse usa Phaser 3, TypeScript y Vite. El sitio funciona en el navegador sin backend.
 
 [Jugar en GitHub Pages](https://paregistrarse-hub.github.io/family-arpg/)
 
@@ -19,7 +19,7 @@ Abre la URL que imprime Vite. Para probar los archivos de producción, ejecuta `
 
 1. En **Perfiles y personajes**, crea un perfil y hasta ocho personajes con nombre, especie, clase y color. Tigre, mono, panda y dragón se pueden combinar con cualquiera de las cuatro clases. Cada clase tiene cuatro básicos y cuatro especiales que se desbloquean en los niveles 1, 5, 20 y 40. Cada especie aporta una pasiva.
 2. En **Jugar**, elige de uno a tres participantes. Selecciona perfil, personaje y dispositivo por separado para cada jugador. Si dos jugadores quieren usar la misma combinación de especie y clase, crea dos personajes. El teclado y cada mando se asignan a un único participante.
-3. Entra en la **Aldea del Umbral** y elige fase y dificultad en el portal. La expedición empieza con el primer movimiento o ataque. Podéis pausar, comerciar en la aldea y continuar con el mismo equipo. Mantened la interacción durante tres segundos cerca de un aliado caído. Si todos caen, el resultado permite volver al punto de control.
+3. Entra en la **Aldea del Umbral** y elige mundo, fase y dificultad en el portal. La expedición empieza con el primer movimiento o ataque. Podéis pausar, comerciar en la aldea y continuar con el mismo equipo. Mantened la interacción durante tres segundos cerca de un aliado caído. Si todos caen, el resultado permite volver al punto de control.
 
 | Acción | Teclado | Mando con mapeo estándar |
 | --- | --- | --- |
@@ -41,6 +41,12 @@ Recorre el Umbral del bosque, la Bifurcación de los helechos y la Hondonada de 
 Las piedras luminosas marcan los puntos de control. Al alcanzar una nueva, el equipo recupera vida y maná. **Continuar exploración** recupera el último equipo que jugó la mazmorra, su posición, las patrullas activas y lo descubierto. Si todos caen, **Volver al punto de control** conserva la XP, el minimapa y los cofres abiertos. Si ese equipo tenía una partida del Bosque v0.4.2, **Continuar Bosque Alpha** abre su recorrido anterior.
 
 Las marcas del Guardián anticipan el pisotón, el barrido de espinas y las raíces emergentes. A media vida acorta los avisos y cubre más terreno. Tras ganar, consultad el tiempo, los cofres, el daño y las resurrecciones. **Repetir aventura** vuelve a la entrada con el mismo equipo y sus niveles. [Mapa, balance y verificación](docs/MAZMORRAS.md)
+
+### Reino de las mareas
+
+El Reino de las mareas se abre cuando todos los perfiles del equipo han superado en Aventurero las cinco fases del Bosque. Explora **La costa de los ajolotes**, **El arrecife luminoso**, **El puerto naufragado**, **La fosa del tiburón** y **El templo del Kraken**. Lee los avisos del suelo, aprovecha las corrientes y busca los dos cofres de cada fase. Podéis salir a la aldea y continuar el recorrido con el mismo equipo.
+
+La plaza muestra seis destinos. Elige un portal, revisa la fase, dificultad y requisitos, y confirma con el botón del panel de campaña. Los cuatro destinos restantes se muestran como Próximamente. Cada mundo guarda sus victorias y estrellas por separado. Tras vencer al Kraken en Aventurero se habilitan tres retos acuáticos. Ganar sus tres estrellas otorga +5 % de velocidad de ataque a los personajes del perfil. [Reglas, validación y capturas](docs/PLAYABLE_090.md)
 
 ### Mandos USB tipo PS3
 
@@ -81,7 +87,7 @@ El [paquete gráfico integrado](docs/ART_INTEGRATION_REPORT.md) incluye retratos
 
 Los perfiles, personajes, calibraciones y rondas se guardan automáticamente en IndexedDB. Cada equipo ordenado puede conservar partidas independientes de la arena, la aventura Alpha y la mazmorra por mapa. **Continuar partida** preselecciona el último equipo registrado. En el modo de diagnóstico, **Arena del prototipo v0.1** permite continuar una ronda v0.1 conservada en el navegador. Los datos originales de `localStorage` permanecen disponibles. Los personajes de copias tempranas de v0.2 se convierten de lobo a tigre y de zorro a mono, conservando el resto de sus datos.
 
-En **Copias de partidas**, puedes exportar JSON y revisar una copia antes de restaurarla. Restaurar una copia compatible reemplaza el guardado activo. La versión 0.7.2 conserva el esquema v10 y las migraciones anteriores. Puedes descargar el estado anterior desde **Exportar copia anterior a la importación**. Las rondas de v0.2 mantienen las posiciones y proporciones de vida y maná al reanudarse en la arena actual. Una ronda JSON de v0.1 se restaura en la arena del prototipo. Conserva una exportación antes de borrar los datos del navegador o cambiar de origen.
+En **Copias de partidas**, puedes exportar JSON y revisar una copia antes de restaurarla. Restaurar una copia compatible reemplaza el guardado activo. La versión 0.9 migra los guardados anteriores al esquema v11 y conserva las partidas del Bosque. Para volver a v0.8, restaura una copia v10 exportada previamente. Puedes descargar el estado anterior desde **Exportar copia anterior a la importación**. Las rondas de v0.2 mantienen las posiciones y proporciones de vida y maná al reanudarse en la arena actual. Una ronda JSON de v0.1 se restaura en la arena del prototipo. Conserva una exportación antes de borrar los datos del navegador o cambiar de origen.
 
 Para copias de más de 4 MiB, selecciona el archivo JSON en el importador. Si otra pestaña ha escrito desde que abriste la partida, el guardado local rechaza la revisión anterior. Exporta el progreso de esa pestaña antes de recargarla si quieres conservarlo.
 

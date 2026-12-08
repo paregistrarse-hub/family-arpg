@@ -1,0 +1,137 @@
+{
+  "version": 1,
+  "cell": [
+    192,
+    192
+  ],
+  "frames": 8,
+  "frameMs": 125,
+  "sheetLayout": "horizontal",
+  "background": {
+    "path": "plaza.webp",
+    "width": 960,
+    "height": 600
+  },
+  "worlds": [
+    {
+      "id": "forest",
+      "name": "Bosque encantado",
+      "levels": [
+        1,
+        8
+      ],
+      "locked": "forest-locked.png",
+      "active": "forest-active.png",
+      "implementedInitially": true,
+      "previous": null,
+      "position": {
+        "x": 280,
+        "groundY": 205,
+        "displaySize": 164,
+        "labelY": 225
+      }
+    },
+    {
+      "id": "water",
+      "name": "Reino de las mareas",
+      "levels": [
+        9,
+        16
+      ],
+      "locked": "water-locked.png",
+      "active": "water-active.png",
+      "implementedInitially": true,
+      "previous": "forest",
+      "position": {
+        "x": 480,
+        "groundY": 205,
+        "displaySize": 164,
+        "labelY": 225
+      }
+    },
+    {
+      "id": "desert",
+      "name": "Desierto perdido",
+      "levels": [
+        17,
+        24
+      ],
+      "locked": "desert-locked.png",
+      "active": "desert-active.png",
+      "implementedInitially": false,
+      "previous": "water",
+      "position": {
+        "x": 680,
+        "groundY": 205,
+        "displaySize": 164,
+        "labelY": 225
+      }
+    },
+    {
+      "id": "sweets",
+      "name": "Mundo de dulces",
+      "levels": [
+        25,
+        32
+      ],
+      "locked": "sweets-locked.png",
+      "active": "sweets-active.png",
+      "implementedInitially": false,
+      "previous": "desert",
+      "position": {
+        "x": 280,
+        "groundY": 445,
+        "displaySize": 164,
+        "labelY": 465
+      }
+    },
+    {
+      "id": "prehistoric",
+      "name": "Tierra prehistórica",
+      "levels": [
+        33,
+        40
+      ],
+      "locked": "prehistoric-locked.png",
+      "active": "prehistoric-active.png",
+      "implementedInitially": false,
+      "previous": "sweets",
+      "position": {
+        "x": 480,
+        "groundY": 445,
+        "displaySize": 164,
+        "labelY": 465
+      }
+    },
+    {
+      "id": "planet",
+      "name": "Planeta desconocido",
+      "levels": [
+        41,
+        50
+      ],
+      "locked": "planet-locked.png",
+      "active": "planet-active.png",
+      "implementedInitially": false,
+      "previous": "prehistoric",
+      "position": {
+        "x": 680,
+        "groundY": 445,
+        "displaySize": 164,
+        "labelY": 465
+      }
+    }
+  ],
+  "shops": [
+    {
+      "id": "merchant",
+      "x": 110,
+      "labelY": 364
+    },
+    {
+      "id": "forge",
+      "x": 850,
+      "labelY": 364
+    }
+  ]
+}

@@ -20,7 +20,7 @@ export function createDungeonHud() {
     const { map, zone, completed, cleared, required, goal, players, seen, chests } = view
     const { geometry } = map
     const current = map.zones[zone]!
-    const title = victory ? `Bosque recorrido · ${completed}/${map.zones.length} zonas` :
+    const title = victory ? `${map.bestiary === 'water' ? 'Mareas recorridas' : 'Bosque recorrido'} · ${completed}/${map.zones.length} zonas` :
       `Zona ${zone + 1}/${map.zones.length} · ${current.name} · ${cleared}/${required} patrullas`
     if (objective.textContent !== title) objective.textContent = title
     progress.hidden = victory || required === 0

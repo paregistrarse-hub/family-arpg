@@ -2,7 +2,7 @@ import { pauseSounds, resetSounds, sound } from '../audio/game-audio.ts'
 import { BACKPACK_CAPACITY } from '../content/items.ts'
 import { LOOT_PREFERENCE } from './dungeon-loot.ts'
 import { readLocal } from '../storage.ts'
-import { FOREST_STARS, forestMapIdentity } from '../content/forest-campaign.ts'
+import { campaignIdentity, campaignStar } from '../content/worlds.ts'
 import { dungeonMap } from '../content/maps/index.ts'
 import { CHALLENGE_TIME, campaignUnlocked, challengeCharacter, challengeDungeon, challengeMapId, challengePassed, nextCampaignMap, type DungeonRoute } from '../domain/campaign.ts'
 import Phaser from 'phaser'
@@ -119,7 +119,7 @@ export class ArenaRuntime {
     }
     for (const selector of ['#restart', '#play-again']) find(selector).addEventListener('click', () => {
       if (this.route?.star) return
-      if (!this.route || (!forestMapIdentity(this.route.mapId) && selector === '#play-again')) { restart(); return }
+      if (!this.route || (!campaignIdentity(this.route.mapId) && selector === '#play-again')) { restart(); return }
       this.pause(true)
       find('#campaign-restart-status').textContent = ''
       confirmation.showModal()
@@ -176,7 +176,7 @@ export class ArenaRuntime {
     if (this.active) return
     const star = route?.star
     if (star && route.mapId !== challengeMapId(star)) return
-    const characters = participants ? participants.map(({ character }) => star ? challengeCharacter(character) : character) : [undefined, undefined, undefined]
+    const characters = participants ? participants.map(({ character }) => star ? challengeCharacter(character, star) : character) : [undefined, undefined, undefined]
     const ids = participants?.map(({ character }) => character.id) ?? []
     const laboratory = mode === 'laboratory'
     this.roster = laboratory || star ? [] : ids
@@ -189,7 +189,7 @@ export class ArenaRuntime {
     find('#forest-progress').hidden = true
     const challenge = find('#challenge-status')
     challenge.hidden = !star
-    const challengeRule = star ? FOREST_STARS.find(entry => entry.id === star)!.description : ''
+    const challengeRule = star ? campaignStar(star)!.description : ''
     challenge.textContent = challengeRule
     const gold = find('#dungeon-gold')
     gold.hidden = !dungeonMode || !!star
@@ -207,7 +207,7 @@ export class ArenaRuntime {
     showGold(lastGold)
     const dungeon = dungeonMode ? {
       map,
-      inhabited: !star,
+      inhabited: !star || map.bestiary === 'water',
       state: (!route?.fresh && dungeonCheckpoint?.dungeon) || startDungeon(map, ids.length, crypto.randomUUID()),
       recovered: !!dungeonCheckpoint && !route?.fresh,
       save: async (snapshot: DungeonSave, positions: ReadonlyMap<string, Point>) => {
@@ -329,10 +329,10 @@ export class ArenaRuntime {
     }, view => {
       hud.show(view)
       nextPhase.hidden = view.phase !== 'victory' || !this.nextMapId
-      if (star === 'contrarreloj' && view.dungeon && (view.phase === 'ready' || view.phase === 'playing')) {
+      if ((star === 'contrarreloj' || star === 'agua-dominio') && view.dungeon && (view.phase === 'ready' || view.phase === 'playing')) {
         const remaining = Math.max(0, Math.ceil((CHALLENGE_TIME - view.dungeon.elapsed) / 1000))
         const countdown = `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`
-        const label = `Veloz como el viento · ${countdown}`
+        const label = `${campaignStar(star)!.name} · ${countdown}`
         if (challenge.textContent !== label) challenge.textContent = label
       }
       if (this.laboratory) {

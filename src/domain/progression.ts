@@ -1,8 +1,9 @@
+import { WATER_MASTERY_HASTE } from '../content/water/equipment.ts'
 import { COMBAT, COMBAT_CLASSES, type AttackKind, type CombatClass } from '../content/combat.ts'
 import { ATTRIBUTES, CLASS_GROWTH, PROGRESSION, type Attribute, type Attributes } from '../content/progression.ts'
 import { SKILLS } from '../content/skills.ts'
 import type { Character, PlayerProfile } from './roster.ts'
-import { equipmentModifiers, equippedItems, guardianBonuses } from './inventory.ts'
+import { equipmentModifiers, equippedItems, guardianBonuses, waterLegendary } from './inventory.ts'
 
 export interface Progression {
   level: number
@@ -73,7 +74,10 @@ export function deriveStats(character: Character, modifiers: Attributes = {}) {
   const items = equippedItems(character)
   const equipment = equipmentModifiers(character, items)
   const guardian = guardianBonuses(items)
-  const legendary = items.find(item => item.rarity === 'legendary')?.kind
+  const reef = guardianBonuses(items, 'ancestral-reef')
+  const legendaryItem = items.find(item => item.rarity === 'legendary')
+  const tideLegendary = waterLegendary(legendaryItem)
+  const legendary = tideLegendary ? undefined : legendaryItem?.kind
   const earned = (key: Attribute) => Math.max(0,
     Math.floor((character.progression.level - PROGRESSION.firstLevel) * growth[key]) +
     (character.attributes[key] ?? 0) + (equipment[key] ?? 0) + (modifiers[key] ?? 0))
@@ -85,12 +89,14 @@ export function deriveStats(character: Character, modifiers: Attributes = {}) {
   const mastery = character.forestMastery ? forestMasteryLife : 1
   const stats: CombatClass = {
     ...base,
-    life: Math.min(caps.life, Math.round((base.life + guardian.life + earned('vitality') * c.vitality) * mastery)),
+    life: Math.min(caps.life, Math.round((base.life + guardian.life + reef.life + earned('vitality') * c.vitality) * mastery)),
     mana: Math.min(caps.mana, Math.round(base.mana + earned('energy') * c.energy)),
-    defense: Math.min(caps.defense, base.defense + guardian.defense + earned('defense') * c.defense),
+    defense: Math.min(caps.defense, base.defense + guardian.defense + reef.defense + earned('defense') * c.defense),
     critical: Math.min(caps.critical, base.critical + earned('luck') * c.luck),
     basic: activeSkill(character, 'basic'),
     special: activeSkill(character, 'special'),
   }
-  return { ...stats, attributes, damage, guardian, legendary, recovery: COMBAT.healthPerSecond + guardian.recovery, haste: Math.min(caps.haste, earned('agility') * c.agility) }
+  return { ...stats, attributes, damage, guardian, reef, legendary, tideLegendary,
+    recovery: COMBAT.healthPerSecond + guardian.recovery + reef.recovery,
+    haste: Math.min(caps.haste, earned('agility') * c.agility + (character.waterMastery ? WATER_MASTERY_HASTE : 0)) }
 }

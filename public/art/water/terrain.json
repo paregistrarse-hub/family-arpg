@@ -1,0 +1,1292 @@
+{
+  "frames": {
+    "temple-gate": {
+      "frame": {
+        "x": 2,
+        "y": 2,
+        "w": 165,
+        "h": 92
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 165,
+        "h": 92
+      },
+      "sourceSize": {
+        "w": 165,
+        "h": 92
+      }
+    },
+    "temple-crystal-cluster": {
+      "frame": {
+        "x": 171,
+        "y": 2,
+        "w": 68,
+        "h": 90
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 68,
+        "h": 90
+      },
+      "sourceSize": {
+        "w": 68,
+        "h": 90
+      }
+    },
+    "ruin-arch": {
+      "frame": {
+        "x": 243,
+        "y": 2,
+        "w": 94,
+        "h": 89
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 94,
+        "h": 89
+      },
+      "sourceSize": {
+        "w": 94,
+        "h": 89
+      }
+    },
+    "abyss-arch": {
+      "frame": {
+        "x": 341,
+        "y": 2,
+        "w": 151,
+        "h": 88
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 151,
+        "h": 88
+      },
+      "sourceSize": {
+        "w": 151,
+        "h": 88
+      }
+    },
+    "column-gold": {
+      "frame": {
+        "x": 2,
+        "y": 98,
+        "w": 42,
+        "h": 88
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 42,
+        "h": 88
+      },
+      "sourceSize": {
+        "w": 42,
+        "h": 88
+      }
+    },
+    "statue-seahorse": {
+      "frame": {
+        "x": 48,
+        "y": 98,
+        "w": 57,
+        "h": 88
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 57,
+        "h": 88
+      },
+      "sourceSize": {
+        "w": 57,
+        "h": 88
+      }
+    },
+    "temple-crystal-blue": {
+      "frame": {
+        "x": 109,
+        "y": 98,
+        "w": 35,
+        "h": 85
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 35,
+        "h": 85
+      },
+      "sourceSize": {
+        "w": 35,
+        "h": 85
+      }
+    },
+    "temple-crystal-purple": {
+      "frame": {
+        "x": 148,
+        "y": 98,
+        "w": 37,
+        "h": 85
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 37,
+        "h": 85
+      },
+      "sourceSize": {
+        "w": 37,
+        "h": 85
+      }
+    },
+    "ruin-portal": {
+      "frame": {
+        "x": 189,
+        "y": 98,
+        "w": 145,
+        "h": 83
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 145,
+        "h": 83
+      },
+      "sourceSize": {
+        "w": 145,
+        "h": 83
+      }
+    },
+    "abyss-spires": {
+      "frame": {
+        "x": 338,
+        "y": 98,
+        "w": 56,
+        "h": 82
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 56,
+        "h": 82
+      },
+      "sourceSize": {
+        "w": 56,
+        "h": 82
+      }
+    },
+    "column-broken": {
+      "frame": {
+        "x": 398,
+        "y": 98,
+        "w": 42,
+        "h": 78
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 42,
+        "h": 78
+      },
+      "sourceSize": {
+        "w": 42,
+        "h": 78
+      }
+    },
+    "temple-banner": {
+      "frame": {
+        "x": 444,
+        "y": 98,
+        "w": 42,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 42,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 42,
+        "h": 76
+      }
+    },
+    "abyss-crystal": {
+      "frame": {
+        "x": 2,
+        "y": 190,
+        "w": 71,
+        "h": 75
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 71,
+        "h": 75
+      },
+      "sourceSize": {
+        "w": 71,
+        "h": 75
+      }
+    },
+    "column-moss": {
+      "frame": {
+        "x": 77,
+        "y": 190,
+        "w": 40,
+        "h": 75
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 75
+      },
+      "sourceSize": {
+        "w": 40,
+        "h": 75
+      }
+    },
+    "kelp-medium": {
+      "frame": {
+        "x": 121,
+        "y": 190,
+        "w": 47,
+        "h": 75
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 47,
+        "h": 75
+      },
+      "sourceSize": {
+        "w": 47,
+        "h": 75
+      }
+    },
+    "reef-ledge": {
+      "frame": {
+        "x": 172,
+        "y": 190,
+        "w": 90,
+        "h": 75
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 90,
+        "h": 75
+      },
+      "sourceSize": {
+        "w": 90,
+        "h": 75
+      }
+    },
+    "kelp-tall": {
+      "frame": {
+        "x": 266,
+        "y": 190,
+        "w": 84,
+        "h": 73
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 84,
+        "h": 73
+      },
+      "sourceSize": {
+        "w": 84,
+        "h": 73
+      }
+    },
+    "statue-fish": {
+      "frame": {
+        "x": 354,
+        "y": 190,
+        "w": 76,
+        "h": 73
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 76,
+        "h": 73
+      },
+      "sourceSize": {
+        "w": 76,
+        "h": 73
+      }
+    },
+    "kelp-arch": {
+      "frame": {
+        "x": 2,
+        "y": 269,
+        "w": 144,
+        "h": 71
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 144,
+        "h": 71
+      },
+      "sourceSize": {
+        "w": 144,
+        "h": 71
+      }
+    },
+    "reef-arch": {
+      "frame": {
+        "x": 150,
+        "y": 269,
+        "w": 142,
+        "h": 70
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 142,
+        "h": 70
+      },
+      "sourceSize": {
+        "w": 142,
+        "h": 70
+      }
+    },
+    "abyss-ledge": {
+      "frame": {
+        "x": 296,
+        "y": 269,
+        "w": 88,
+        "h": 67
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 88,
+        "h": 67
+      },
+      "sourceSize": {
+        "w": 88,
+        "h": 67
+      }
+    },
+    "lantern": {
+      "frame": {
+        "x": 388,
+        "y": 269,
+        "w": 55,
+        "h": 65
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 55,
+        "h": 65
+      },
+      "sourceSize": {
+        "w": 55,
+        "h": 65
+      }
+    },
+    "bones": {
+      "frame": {
+        "x": 2,
+        "y": 344,
+        "w": 85,
+        "h": 61
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 85,
+        "h": 61
+      },
+      "sourceSize": {
+        "w": 85,
+        "h": 61
+      }
+    },
+    "seaweed-bubbles": {
+      "frame": {
+        "x": 91,
+        "y": 344,
+        "w": 42,
+        "h": 61
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 42,
+        "h": 61
+      },
+      "sourceSize": {
+        "w": 42,
+        "h": 61
+      }
+    },
+    "temple-dais": {
+      "frame": {
+        "x": 137,
+        "y": 344,
+        "w": 120,
+        "h": 60
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 60
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 60
+      }
+    },
+    "pearl-fountain": {
+      "frame": {
+        "x": 261,
+        "y": 344,
+        "w": 41,
+        "h": 57
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 41,
+        "h": 57
+      },
+      "sourceSize": {
+        "w": 41,
+        "h": 57
+      }
+    },
+    "kelp-small": {
+      "frame": {
+        "x": 306,
+        "y": 344,
+        "w": 37,
+        "h": 56
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 37,
+        "h": 56
+      },
+      "sourceSize": {
+        "w": 37,
+        "h": 56
+      }
+    },
+    "crystal-blue": {
+      "frame": {
+        "x": 347,
+        "y": 344,
+        "w": 38,
+        "h": 52
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 38,
+        "h": 52
+      },
+      "sourceSize": {
+        "w": 38,
+        "h": 52
+      }
+    },
+    "seaweed-round": {
+      "frame": {
+        "x": 389,
+        "y": 344,
+        "w": 40,
+        "h": 51
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 51
+      },
+      "sourceSize": {
+        "w": 40,
+        "h": 51
+      }
+    },
+    "rock-stack": {
+      "frame": {
+        "x": 2,
+        "y": 409,
+        "w": 88,
+        "h": 50
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 88,
+        "h": 50
+      },
+      "sourceSize": {
+        "w": 88,
+        "h": 50
+      }
+    },
+    "seaweed-small": {
+      "frame": {
+        "x": 94,
+        "y": 409,
+        "w": 32,
+        "h": 49
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 49
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 49
+      }
+    },
+    "rock-moss": {
+      "frame": {
+        "x": 130,
+        "y": 409,
+        "w": 75,
+        "h": 47
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 75,
+        "h": 47
+      },
+      "sourceSize": {
+        "w": 75,
+        "h": 47
+      }
+    },
+    "plant-leaves": {
+      "frame": {
+        "x": 209,
+        "y": 409,
+        "w": 40,
+        "h": 46
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 40,
+        "h": 46
+      },
+      "sourceSize": {
+        "w": 40,
+        "h": 46
+      }
+    },
+    "ruin-balustrade": {
+      "frame": {
+        "x": 253,
+        "y": 409,
+        "w": 83,
+        "h": 43
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 83,
+        "h": 43
+      },
+      "sourceSize": {
+        "w": 83,
+        "h": 43
+      }
+    },
+    "coral-red": {
+      "frame": {
+        "x": 340,
+        "y": 409,
+        "w": 51,
+        "h": 42
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 51,
+        "h": 42
+      },
+      "sourceSize": {
+        "w": 51,
+        "h": 42
+      }
+    },
+    "temple-steps": {
+      "frame": {
+        "x": 395,
+        "y": 409,
+        "w": 88,
+        "h": 39
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 88,
+        "h": 39
+      },
+      "sourceSize": {
+        "w": 88,
+        "h": 39
+      }
+    },
+    "rune-stone": {
+      "frame": {
+        "x": 2,
+        "y": 463,
+        "w": 41,
+        "h": 38
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 41,
+        "h": 38
+      },
+      "sourceSize": {
+        "w": 41,
+        "h": 38
+      }
+    },
+    "coral-pink": {
+      "frame": {
+        "x": 47,
+        "y": 463,
+        "w": 48,
+        "h": 37
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 37
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 37
+      }
+    },
+    "coral-yellow": {
+      "frame": {
+        "x": 99,
+        "y": 463,
+        "w": 51,
+        "h": 37
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 51,
+        "h": 37
+      },
+      "sourceSize": {
+        "w": 51,
+        "h": 37
+      }
+    },
+    "pot": {
+      "frame": {
+        "x": 154,
+        "y": 463,
+        "w": 28,
+        "h": 37
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 28,
+        "h": 37
+      },
+      "sourceSize": {
+        "w": 28,
+        "h": 37
+      }
+    },
+    "tube-orange": {
+      "frame": {
+        "x": 186,
+        "y": 463,
+        "w": 47,
+        "h": 37
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 47,
+        "h": 37
+      },
+      "sourceSize": {
+        "w": 47,
+        "h": 37
+      }
+    },
+    "abyss-coral": {
+      "frame": {
+        "x": 237,
+        "y": 463,
+        "w": 51,
+        "h": 36
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 51,
+        "h": 36
+      },
+      "sourceSize": {
+        "w": 51,
+        "h": 36
+      }
+    },
+    "barrel": {
+      "frame": {
+        "x": 292,
+        "y": 463,
+        "w": 34,
+        "h": 36
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 34,
+        "h": 36
+      },
+      "sourceSize": {
+        "w": 34,
+        "h": 36
+      }
+    },
+    "crate": {
+      "frame": {
+        "x": 330,
+        "y": 463,
+        "w": 39,
+        "h": 36
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 39,
+        "h": 36
+      },
+      "sourceSize": {
+        "w": 39,
+        "h": 36
+      }
+    },
+    "ruin-rubble": {
+      "frame": {
+        "x": 373,
+        "y": 463,
+        "w": 57,
+        "h": 36
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 57,
+        "h": 36
+      },
+      "sourceSize": {
+        "w": 57,
+        "h": 36
+      }
+    },
+    "abyss-mushrooms": {
+      "frame": {
+        "x": 434,
+        "y": 463,
+        "w": 65,
+        "h": 35
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 65,
+        "h": 35
+      },
+      "sourceSize": {
+        "w": 65,
+        "h": 35
+      }
+    },
+    "coral-brain": {
+      "frame": {
+        "x": 2,
+        "y": 505,
+        "w": 54,
+        "h": 35
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 54,
+        "h": 35
+      },
+      "sourceSize": {
+        "w": 54,
+        "h": 35
+      }
+    },
+    "tube-purple": {
+      "frame": {
+        "x": 60,
+        "y": 505,
+        "w": 33,
+        "h": 34
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 33,
+        "h": 34
+      },
+      "sourceSize": {
+        "w": 33,
+        "h": 34
+      }
+    },
+    "crystal-purple": {
+      "frame": {
+        "x": 97,
+        "y": 505,
+        "w": 49,
+        "h": 32
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 49,
+        "h": 32
+      },
+      "sourceSize": {
+        "w": 49,
+        "h": 32
+      }
+    },
+    "debris": {
+      "frame": {
+        "x": 150,
+        "y": 505,
+        "w": 32,
+        "h": 30
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 30
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 30
+      }
+    },
+    "kelp-border": {
+      "frame": {
+        "x": 186,
+        "y": 505,
+        "w": 150,
+        "h": 30
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 150,
+        "h": 30
+      },
+      "sourceSize": {
+        "w": 150,
+        "h": 30
+      }
+    },
+    "coral-small": {
+      "frame": {
+        "x": 340,
+        "y": 505,
+        "w": 37,
+        "h": 29
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 37,
+        "h": 29
+      },
+      "sourceSize": {
+        "w": 37,
+        "h": 29
+      }
+    },
+    "reef-border": {
+      "frame": {
+        "x": 2,
+        "y": 544,
+        "w": 150,
+        "h": 29
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 150,
+        "h": 29
+      },
+      "sourceSize": {
+        "w": 150,
+        "h": 29
+      }
+    },
+    "abyss-border": {
+      "frame": {
+        "x": 156,
+        "y": 544,
+        "w": 150,
+        "h": 28
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 150,
+        "h": 28
+      },
+      "sourceSize": {
+        "w": 150,
+        "h": 28
+      }
+    },
+    "abyss-boulders": {
+      "frame": {
+        "x": 310,
+        "y": 544,
+        "w": 56,
+        "h": 28
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 56,
+        "h": 28
+      },
+      "sourceSize": {
+        "w": 56,
+        "h": 28
+      }
+    },
+    "ruin-border": {
+      "frame": {
+        "x": 2,
+        "y": 577,
+        "w": 150,
+        "h": 28
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 150,
+        "h": 28
+      },
+      "sourceSize": {
+        "w": 150,
+        "h": 28
+      }
+    },
+    "abyss-flora": {
+      "frame": {
+        "x": 156,
+        "y": 577,
+        "w": 48,
+        "h": 26
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 26
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 26
+      }
+    },
+    "shell-pink": {
+      "frame": {
+        "x": 208,
+        "y": 577,
+        "w": 31,
+        "h": 26
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 31,
+        "h": 26
+      },
+      "sourceSize": {
+        "w": 31,
+        "h": 26
+      }
+    },
+    "temple-border": {
+      "frame": {
+        "x": 243,
+        "y": 577,
+        "w": 150,
+        "h": 26
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 150,
+        "h": 26
+      },
+      "sourceSize": {
+        "w": 150,
+        "h": 26
+      }
+    },
+    "shell-fan": {
+      "frame": {
+        "x": 397,
+        "y": 577,
+        "w": 31,
+        "h": 24
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 31,
+        "h": 24
+      },
+      "sourceSize": {
+        "w": 31,
+        "h": 24
+      }
+    },
+    "shell-conch": {
+      "frame": {
+        "x": 432,
+        "y": 577,
+        "w": 32,
+        "h": 22
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 22
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 22
+      }
+    },
+    "plant-rosette": {
+      "frame": {
+        "x": 2,
+        "y": 609,
+        "w": 44,
+        "h": 21
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 44,
+        "h": 21
+      },
+      "sourceSize": {
+        "w": 44,
+        "h": 21
+      }
+    },
+    "plant-blue": {
+      "frame": {
+        "x": 50,
+        "y": 609,
+        "w": 44,
+        "h": 20
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 44,
+        "h": 20
+      },
+      "sourceSize": {
+        "w": 44,
+        "h": 20
+      }
+    },
+    "starfish": {
+      "frame": {
+        "x": 98,
+        "y": 609,
+        "w": 28,
+        "h": 20
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 28,
+        "h": 20
+      },
+      "sourceSize": {
+        "w": 28,
+        "h": 20
+      }
+    }
+  },
+  "meta": {
+    "image": "terrain.png",
+    "size": {
+      "w": 512,
+      "h": 632
+    },
+    "scale": "1"
+  }
+}

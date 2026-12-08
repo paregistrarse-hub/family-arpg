@@ -1,3 +1,5 @@
+import type { WorldId } from '../content/maps/types.ts'
+import { WATER_BODIES, WATER_BOSS_BODIES, type EnemyArtwork } from '../content/water/bestiary.ts'
 import { FOREST_EFFECTS, FOREST_POSES, type ForestEffect, type ForestEnemy, type ForestPose } from '../content/forest-enemies.ts'
 import { isRecord } from '../storage.ts'
 
@@ -37,13 +39,14 @@ function clip(value: unknown, dims: Sheet, from: number, count: number): EnemyCl
   return { frames: [...value.frames], duration: count * 1000 / value.fps, pivot: [x, y] }
 }
 
-export function readEnemyManifest(value: unknown) {
-  const enemies = new Map<ForestEnemy, EnemySheet>()
+export function readEnemyManifest(value: unknown, world: WorldId = 'forest') {
+  const enemies = new Map<EnemyArtwork, EnemySheet>()
   const effects = new Map<ForestEffect, EffectSheet>()
-  if (!isRecord(value) || value.version !== 1 || value.world !== 'forest' || !isRecord(value.enemies) || !isRecord(value.effects)) {
+  if (!isRecord(value) || value.version !== 1 || value.world !== world || !isRecord(value.enemies) || !isRecord(value.effects)) {
     return { enemies, effects }
   }
-  for (const id of Object.keys(FOREST_EFFECTS) as ForestEnemy[]) {
+  const ids = world === 'water' ? [...WATER_BODIES, ...WATER_BOSS_BODIES] : Object.keys(FOREST_EFFECTS) as ForestEnemy[]
+  for (const id of ids) {
     const entry = value.enemies[id]
     if (isRecord(entry) && isRecord(entry.clips) && entry.facing === 'east' && validNumber(entry.scale, 0.1, 2)) {
       const dims = size(entry.frameWidth, entry.frameHeight)
@@ -53,7 +56,7 @@ export function readEnemyManifest(value: unknown) {
         enemies.set(id, { ...dims, scale: entry.scale, clips })
       }
     }
-    for (const effect of FOREST_EFFECTS[id]) {
+    for (const effect of FOREST_EFFECTS[id as ForestEnemy] ?? []) {
       const raw = value.effects[effect]
       if (!isRecord(raw) || raw.enemy !== id) continue
       const dims = size(raw.width, raw.height)

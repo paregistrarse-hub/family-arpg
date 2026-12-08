@@ -46,6 +46,12 @@ export function setupNavigation(
     }
 
     if (dialog?.dispatchEvent(new CustomEvent('inventory-navigation', { cancelable: true, detail: action })) === false) return
+    const portalGrid = focus?.closest('[data-portal-grid]')
+    if (portalGrid && (action === 'up' || action === 'down')) {
+      const portals = [...portalGrid.querySelectorAll<HTMLButtonElement>('[data-portal]')]
+      const vertical = portals[portals.indexOf(focus as HTMLButtonElement) + (action === 'down' ? 3 : -3)]
+      if (vertical) { vertical.focus(); return }
+    }
     const elements = visibleControls()
     if (focus instanceof HTMLInputElement && focus.type === 'range' && (action === 'left' || action === 'right')) {
       focus.stepUp(action === 'right' ? 5 : -5)

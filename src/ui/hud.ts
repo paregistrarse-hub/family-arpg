@@ -1,4 +1,4 @@
-import { forestMapIdentity } from '../content/forest-campaign.ts'
+import { campaignIdentity } from '../content/worlds.ts'
 import { MAX_LIFE, MAX_MANA } from '../game/arena.ts'
 import type { ArenaView, SaveStatus } from '../game/arena-scene.ts'
 import { PROGRESSION } from '../content/progression.ts'
@@ -125,7 +125,7 @@ export function createHud(characters: readonly (Character | undefined)[], challe
           setText(phaseTitle, 'Listos para explorar')
           setText(phaseText, 'Moveos por el sendero. Usad E o △ cerca de un cofre para abrirlo.')
         } else if (view.phase === 'victory') {
-          const campaign = forestMapIdentity(view.dungeon.map.id)
+          const campaign = campaignIdentity(view.dungeon.map.id)
           setText(phaseTitle, campaign ? '¡Fase completada!' : '¡Bosque encantado liberado!')
           setText(phaseText, challenge ? 'Resultado del desafío de maestría' : campaign ? view.dungeon.map.name : 'El Guardián ha caído.')
         } else if (view.phase === 'defeat') {

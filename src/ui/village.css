@@ -1,5 +1,48 @@
-#village-stations { position: relative; aspect-ratio: 2; background: #193433 center / contain no-repeat; image-rendering: pixelated; }
-#village-stations button { position: absolute; transform: translate(-50%, -50%); }
+#village-stations { position: relative; background: #193433 center / contain no-repeat; image-rendering: pixelated; }
+#village-stations [data-station] { position: absolute; transform: translate(-50%, -50%); }
+#village-stations [data-portal] {
+  position: absolute;
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #f7f2db;
+  text-align: center;
+}
+.portal-art { position: relative; isolation: isolate; display: block; width: 100%; aspect-ratio: 1; overflow: hidden; }
+.portal-art[data-active="true"]::before {
+  content: '';
+  position: absolute;
+  inset: 34% 13% 8%;
+  background: radial-gradient(ellipse at 50% 70%, #84d9b746, transparent 70%);
+  z-index: -1;
+}
+[data-portal="water"] .portal-art[data-active="true"]::before {
+  background: radial-gradient(ellipse at 50% 70%, #61ceff60, transparent 70%);
+}
+.portal-art img { display: block; width: 100%; height: 100%; max-width: none; }
+.portal-art[data-active="true"] img { width: 800%; animation: village-portal-frames 1s steps(8, end) infinite; }
+@keyframes village-portal-frames { to { transform: translateX(-100%); } }
+@media (prefers-reduced-motion: reduce) { .portal-art[data-active="true"] img { animation: none; } }
+.portal-plate {
+  display: grid;
+  justify-items: center;
+  width: 116%;
+  padding: 4px 2px;
+  border: 1px solid #576d61;
+  border-radius: 6px;
+  background: #12282bef;
+  line-height: 1.16;
+  font-size: clamp(.72rem, 1.05vw, .92rem);
+}
+.portal-plate > :not(strong) { font-size: .9em; color: #cedbd3; }
+[data-portal][data-state="locked"] small { color: #ffddad; }
+[data-portal][data-state="completed"] small, [data-portal][data-state="mastered"] small { color: #ffd887; }
+[data-portal][aria-pressed="true"] .portal-plate { border-color: #aefbe1; background: #18433e; }
+#village-stations [data-portal]:focus-visible { outline: 2px solid #fff3a7; outline-offset: 3px; }
+#enter-dungeon { width: 100%; margin-top: .65rem; }
 #village-party canvas { width: 52px; height: 52px; }
 .village-gold-icon { width: 1.15em; height: 1.15em; vertical-align: text-bottom; margin-inline-end: .3em; }
 #village-shop { width: min(660px, calc(100vw - 32px)); max-width: none; }
@@ -7,7 +50,45 @@
 #shop-detail section { flex: 1 1 10rem; }
 #shop-detail > p { flex: 1 0 100%; }
 #shop-status { min-height: 1.4em; }
-@media (max-width: 550px) {
-  #village-stations { aspect-ratio: auto; display: flex; flex-wrap: wrap; align-content: end; justify-content: center; gap: .4rem; min-height: 130px; }
-  #village-stations button { position: static; transform: none; }
+@media (max-width: 650px) {
+  #village-stations {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: .65rem;
+    align-content: end;
+    padding: .6rem;
+    min-height: 19rem;
+    background-size: cover;
+  }
+  [data-portal-grid] { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .65rem; }
+  #village-stations [data-portal], #village-stations [data-station] { position: static; transform: none; width: auto !important; }
+  .portal-art { max-width: 112px; }
+  .portal-plate { width: 100%; }
 }
+
+.campaign-cards {
+  display: grid;
+  gap: 5px;
+  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+  margin-block: 9px;
+}
+
+.campaign-cards button {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  padding: 6px;
+  min-height: 43px;
+  text-align: left;
+  background: #19333a;
+  border-color: #567b80;
+  font-size: .73rem;
+}
+
+.campaign-cards button[aria-pressed="true"] { border-color: #a4e7e5; box-shadow: inset 0 0 0 1px #a4e7e5; }
+.campaign-cards button small { color: #b7d9d4; }
+.campaign-cards button[data-state="locked"] small { color: #ffd3a7; }
+.campaign-cards button[data-state="completed"] small { color: #bdf2aa; }
+.campaign-card-art { display: block; width: 100%; image-rendering: pixelated; border-radius: 4px; }
+
+#village-screen .village-view { align-self: start; align-content: start; }
