@@ -2091,10 +2091,14 @@ test('HUD a pantalla completa con un trío, botín automático y destrucción se
     await inventory.getByText('Pieza destruida.').waitFor()
     await inventory.locator('#inventory-close').click()
     await page.locator('#arena-menu').getByRole('button', { name: 'Continuar', exact: true }).click()
-    await page.locator('#dungeon-prompt').getByText(/J1 · Recogido:/).waitFor()
-    state = await saved(page)
-    assert.deepEqual(state.dungeons[0].loot.map(drop => drop.item.id), ['queda'])
+    // The automatic pickup is committed asynchronously. Check the item and the remaining drop.
+    for (let attempt = 0; attempt < 80; attempt++) {
+      state = await saved(page)
+      if (state.profiles[0].characters[0].items.some(item => item.id === 'preferente')) break
+      await page.waitForTimeout(125)
+    }
     assert.ok(state.profiles[0].characters[0].items.some(item => item.id === 'preferente'))
+    assert.deepEqual(state.dungeons[0].loot.map(drop => drop.item.id), ['queda'])
     await page.reload()
     const reloaded = await saved(page)
     assert.equal(reloaded.profiles[0].characters[0].items.filter(item => item.id === 'preferente').length, 1)
