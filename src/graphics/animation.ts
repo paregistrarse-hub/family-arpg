@@ -80,3 +80,5 @@ export function frameStep(elapsed: number, duration: number, count: number, loop
   const step = Math.floor(elapsed / duration * count)
   return loop ? step : Math.min(count - 1, step)
 }
+
+export const actorDepth = (y: number) => 3.2 + Math.floor(y / 8) * 0.0016

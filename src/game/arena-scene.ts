@@ -72,7 +72,7 @@ interface ArenaOptions {
   round?: RoundState
   forest?: ForestState
   dungeon?: { map: DungeonMap; state: DungeonSave; recovered: boolean;
-    save: (snapshot: DungeonSave, positions: ReadonlyMap<string, Point>) => Promise<boolean>; loot?: LootAccess }
+    save: (snapshot: DungeonSave, positions: ReadonlyMap<string, Point>) => Promise<boolean>; loot?: LootAccess; inhabited?: boolean }
   laboratory?: LaboratoryOptions
   commands: () => readonly Command[]
   save: (round: RoundState, forest?: ForestState) => Promise<boolean>
@@ -153,7 +153,7 @@ export class ArenaScene extends Phaser.Scene {
     const config = this.options.dungeon
     const enemyArt = config?.map.bestiary === 'forest' ? this.enemyResources : undefined
     this.enemyEffects = enemyArt && new EnemyEffects(this, enemyArt)
-    const dungeon = config && new Dungeon(this, config.map, this.nextDungeon ?? config.state, enemyArt, this.enemyEffects, config.loot)
+    const dungeon = config && new Dungeon(this, config.map, this.nextDungeon ?? config.state, enemyArt, this.enemyEffects, config.loot, config.inhabited)
     this.dungeon = dungeon
     this.dungeonXpTotal = dungeon ? dungeonXp(dungeon.map, dungeon.state) : 0
     this.nextDungeon = undefined
@@ -233,7 +233,7 @@ export class ArenaScene extends Phaser.Scene {
         stats.damage += amount
       }), collision)
       this.enemyAI = new EnemyAI(this, this.spawn.bind(this),
-        dungeon ? enemy => dungeon.enemyDamage(enemy) : scale.damage, this.report, collision, this.enemyEffects)
+        dungeon ? enemy => dungeon.enemyDamage(enemy) : scale.damage, this.report, collision, this.enemyEffects, !!dungeon?.inhabited)
     }
 
     this.navigation = new Navigation()
@@ -250,6 +250,7 @@ export class ArenaScene extends Phaser.Scene {
     this.saveStatus = this.options.laboratory ? 'laboratory' : recovered ? 'recovered' : 'pending'
     dungeon?.reveal(this.players)
     dungeon?.camera(this.players, 0, true)
+    if (dungeon) this.refreshDungeonEnemies(dungeon)
     this.drawActors(0)
     if (!recovered) this.persist()
     this.updateView()
@@ -459,7 +460,13 @@ export class ArenaScene extends Phaser.Scene {
 
   private drawActors(delta: number, time = this.elapsed): void {
     this.drawPlayers(delta)
-    for (const enemy of this.enemies) enemy.render(time, delta)
+    const camera = this.cameras.main
+    const radius = WIDTH / (2 * camera.zoom) + 85
+    const vertical = HEIGHT / (2 * camera.zoom) + 85
+    const visible = (enemy: Enemy) => Math.abs(enemy.position.x - camera.scrollX - WIDTH / 2) <= radius &&
+      Math.abs(enemy.position.y - camera.scrollY - HEIGHT / 2) <= vertical
+    for (const enemy of this.enemies) enemy.render(time, delta, !this.dungeon || visible(enemy))
+    this.dungeon?.drawWaiting(time, delta, visible)
     this.dungeon?.drawFallen(time, delta)
     this.enemyEffects?.update(time)
   }
@@ -502,7 +509,7 @@ export class ArenaScene extends Phaser.Scene {
       },
       life: this.players.map(player => player.life),
       mana: this.players.map(player => player.mana),
-      enemies: this.enemies.filter(enemy => enemy.alive).length,
+      enemies: this.dungeon?.combatCount ?? this.enemies.filter(enemy => enemy.alive).length,
       save: this.saveStatus,
       special: this.players.map(player => player.alive && player.mana >= (player.stats?.special.cost ?? 30) &&
         this.elapsed >= player.nextAttack),
@@ -543,6 +550,10 @@ export class ArenaScene extends Phaser.Scene {
       return saved
     })
     return this.nextSnapshot
+  }
+
+  claimVictoryLoot(): void {
+    if (this.phase === 'victory') this.dungeon?.victoryLoot(this.players, [], this.elapsed + this.afterResult, true)
   }
 
   blockHeldInputs(): void {

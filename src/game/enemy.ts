@@ -1,3 +1,4 @@
+import { actorDepth } from '../graphics/animation.ts'
 import Phaser from 'phaser'
 import { ENEMIES, type EnemyId } from '../content/combat.ts'
 import type { ForestBossId } from '../content/forest.ts'
@@ -44,6 +45,7 @@ export class Enemy {
   private drawnColor?: number
   private drawnSlowed = false
   private drawnArt = false
+  private hidden = false
   private art?: EnemyView
   private pose?: ForestPose
   private poseTime = 0
@@ -82,7 +84,10 @@ export class Enemy {
       this.visual.setDepth(3.1)
     }
     this.life = initial.life / ENEMY_LIFE * this.maxLife
-    if (!this.alive) this.body.enable = false
+    if (!this.alive) {
+      this.body.enable = false
+      this.diedAt = -DEATH_HOLD
+    }
   }
 
   get definition() { return this.profile?.definition ?? (this.archetype ? ENEMIES[this.archetype] : undefined) }
@@ -128,12 +133,19 @@ export class Enemy {
     if (swingDuration) this.swing = { start: time, duration: swingDuration }
   }
 
-  render(time: number, delta = 0): void {
+  render(time: number, delta = 0, visible = true): void {
+    if (!visible) {
+      if (!this.hidden) { this.visual.setVisible(false); this.art?.hide(); this.hidden = true }
+      return
+    }
+    if (this.hidden) { this.visual.setVisible(true); this.hidden = false }
     const { x, y } = this.position
     const color = this.alive ? (time < this.flashUntil ? 0xffffff :
       this.tint ?? (this.ally ? 0x64f3dc : this.definition?.color ?? 0xff8a82)) : undefined
     const slowed = this.alive && this.movementFactor < 1
     this.visual.setPosition(x, y)
+    const depth = actorDepth(y) + 0.001
+    if (this.visual.depth !== depth) this.visual.setDepth(depth)
     const drawnArt = this.drawArt(time, delta)
     if (this.art && !this.alive && this.deathFinished(time)) this.visual.setVisible(false)
     if (this.drawnLife === this.life && this.drawnColor === color && this.drawnSlowed === slowed && this.drawnArt === drawnArt) return
@@ -148,6 +160,7 @@ export class Enemy {
     }
 
     if (drawnArt) {
+      g.fillStyle(0x080f12, 0.33).fillEllipse(0, 9, this.boss ? 43 : this.profile?.visual === 'ent' ? 34 : 24, 9)
       if (slowed) g.lineStyle(1, 0xa2e9ff, 0.9).strokeCircle(0, 0, 19)
       if (this.life < this.maxLife && !this.boss) {
         g.fillStyle(0x192125).fillRect(-12, -60, 24, 3)

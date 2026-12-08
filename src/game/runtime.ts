@@ -1,3 +1,6 @@
+import { BACKPACK_CAPACITY } from '../content/items.ts'
+import { LOOT_PREFERENCE } from './dungeon-loot.ts'
+import { readLocal } from '../storage.ts'
 import { FOREST_STARS, forestMapIdentity } from '../content/forest-campaign.ts'
 import { dungeonMap } from '../content/maps/index.ts'
 import { CHALLENGE_TIME, campaignUnlocked, challengeCharacter, challengeDungeon, challengeMapId, challengePassed, nextCampaignMap, type DungeonRoute } from '../domain/campaign.ts'
@@ -14,8 +17,8 @@ import type { Point } from '../content/maps/types.ts'
 import { dungeonWon, startDungeon, type DungeonSave } from '../domain/dungeon.ts'
 import { FOREST } from '../content/forest.ts'
 import { startForest, type ForestState } from '../domain/forest.ts'
-import { collectDungeonLoot, findCheckpoint, findDungeonCheckpoint, recordDungeon, recordMastery, recordRound } from '../persistence/schema.ts'
-import { characterById } from '../domain/inventory.ts'
+import { collectDungeonLootBatch, findCheckpoint, findDungeonCheckpoint, recordDungeon, recordMastery, recordRound } from '../persistence/schema.ts'
+import { backpack, characterById } from '../domain/inventory.ts'
 import { goldOf } from '../domain/village.ts'
 import type { Character } from '../domain/roster.ts'
 import type { LootDrop } from '../domain/loot.ts'
@@ -35,6 +38,7 @@ export class ArenaRuntime {
   private goldNotice?: number
   private laboratory?: LaboratoryOptions
   private roster: string[] = []
+  private automaticLoot = readLocal(LOOT_PREFERENCE) !== false
   private route?: DungeonRoute
   private monitor = find('#laboratory-monitor')
   private performanceReadout = find('#laboratory-performance')
@@ -62,6 +66,13 @@ export class ArenaRuntime {
   private host = find('#game')
 
   constructor(private controls: Controls, private saves: SaveSession) {
+    const pickup = find<HTMLInputElement>('#auto-loot')
+    pickup.checked = this.automaticLoot
+    pickup.addEventListener('change', () => {
+      this.automaticLoot = pickup.checked
+      try { localStorage.setItem(LOOT_PREFERENCE, JSON.stringify(pickup.checked)) } catch { /* session preference */ }
+    })
+    find('#claim-victory-loot').addEventListener('click', () => this.arena?.claimVictoryLoot())
     const enemy = find<HTMLSelectElement>('#laboratory-enemy')
     enemy.replaceChildren(new Option('Encuentro completo', ''),
       ...ENEMY_ORDER.map(id => new Option(ENEMIES[id].name, id)),
@@ -192,6 +203,7 @@ export class ArenaRuntime {
     showGold(lastGold)
     const dungeon = dungeonMode ? {
       map,
+      inhabited: !star,
       state: (!route?.fresh && dungeonCheckpoint?.dungeon) || startDungeon(map, ids.length, crypto.randomUUID()),
       recovered: !!dungeonCheckpoint && !route?.fresh,
       save: async (snapshot: DungeonSave, positions: ReadonlyMap<string, Point>) => {
@@ -225,8 +237,13 @@ export class ArenaRuntime {
           const checkpoint = findDungeonCheckpoint(this.saves.committed, map.id, ids)
           return checkpoint?.dungeon.run === run ? checkpoint.loot ?? EMPTY_LOOT : EMPTY_LOOT
         },
-        collect: (owner: string, item: string) => this.saves.confirm(data =>
-          collectDungeonLoot(data, map.id, ids, owner, item)),
+        automatic: () => this.automaticLoot,
+        capacity: (owner: string) => {
+          const character = characterById(this.saves.committed.profiles, owner)
+          return character ? BACKPACK_CAPACITY - backpack(character).length : 0
+        },
+        collect: (run: string, owner: string, items: string[]) => this.saves.confirm(data =>
+          collectDungeonLootBatch(data, map.id, ids, owner, items, run)),
       },
     } : undefined
     const checkpoint = findCheckpoint(this.saves.data, ids, forestMode)
@@ -242,6 +259,8 @@ export class ArenaRuntime {
     find('#forest-boss').hidden = true
     find('#forest-results').hidden = true
     find('#victory-village').hidden = true
+    find('#claim-victory-loot').hidden = true
+    find('#auto-loot-field').hidden = !dungeonMode || !!star
     const nextPhase = find('#victory-next')
     nextPhase.hidden = true
     this.messages = []

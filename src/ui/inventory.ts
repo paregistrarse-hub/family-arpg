@@ -1,7 +1,7 @@
 import { CLASSES, SPECIES } from '../content/characters.ts'
 import { BACKPACK_CAPACITY, DROP_RARITIES, GUARDIAN_SET, ITEMS, LEGENDARY, RARITIES, SLOTS, SLOT_NAMES, isLegendaryKind, type ItemKind, type Slot } from '../content/items.ts'
 import { ATTRIBUTES, ATTRIBUTE_LABELS } from '../content/progression.ts'
-import { backpack, changeInventory, characterById, itemModifiers, itemName, reasonToEquip, transferItem, type InventoryAction, type Item } from '../domain/inventory.ts'
+import { backpack, changeInventory, characterById, itemModifiers, itemName, reasonToEquip, replaceCharacter, transferItem, type InventoryAction, type Item } from '../domain/inventory.ts'
 import { deriveStats } from '../domain/progression.ts'
 import type { Character } from '../domain/roster.ts'
 import { equipmentLook } from '../graphics/equipment-look.ts'
@@ -78,7 +78,48 @@ export function statDifferences(before: Character, after: Character, baseline = 
   })
 }
 
-export function setupInventory(saves: SaveSession, refreshCombat: (character: Character) => void) {
+const ORDERS = ['Recientes', 'Ranura', 'Rareza', 'Nivel', 'Mejora orientativa'] as const
+
+function compareStats(member: Character, projected: Character): HTMLElement {
+  const before = deriveStats(member)
+  const after = deriveStats(projected)
+  const table = element('table', '', 'inventory-stat-table')
+  const header = element('tr')
+  for (const label of ['Atributo', 'Actual', 'Con la pieza', 'Cambio']) {
+    const cell = element('th', label)
+    cell.scope = 'col'
+    header.append(cell)
+  }
+  table.append(header)
+  const current = stats(before)
+  let positive = false
+  let negative = false
+  for (const [index, row] of stats(after).entries()) {
+    const original = current[index]!.value
+    const change = Math.abs(row.value - original) < 0.00001 ? 0 : row.value - original
+    positive ||= change > 0
+    negative ||= change < 0
+    const line = element('tr')
+    const label = element('th', row.name)
+    label.scope = 'row'
+    line.append(label, element('td', row.format(original)), element('td', row.format(row.value)),
+      element('td', change ? `${change > 0 ? '+' : '−'}${row.format(Math.abs(change))}` : '—',
+        change > 0 ? 'gain' : change < 0 ? 'loss' : ''))
+    table.append(line)
+  }
+  const panel = element('div', '', 'inventory-stats-comparison')
+  if (positive && negative) panel.append(element('p', 'Resultado mixto · mejoras y pérdidas'))
+  if (before.guardian.count !== after.guardian.count) {
+    panel.append(element('p', `◆ Guardián ancestral ${before.guardian.count}/5 → ${after.guardian.count}/5`))
+  }
+  if (before.legendary && before.legendary !== after.legendary && isLegendaryKind(before.legendary)) {
+    panel.append(element('p', `Pierdes el efecto de ${LEGENDARY[before.legendary].name}`, 'loss'))
+  }
+  panel.append(table)
+  return panel
+}
+
+export function setupInventory(saves: SaveSession, refreshCombat: (character: Character) => void, allowDestroy = () => false) {
   const dialog = find<HTMLDialogElement>('#inventory-dialog')
   const participants = find<HTMLSelectElement>('#inventory-participant')
   const close = find<HTMLButtonElement>('#inventory-close')
@@ -90,7 +131,13 @@ export function setupInventory(saves: SaveSession, refreshCombat: (character: Ch
   const favorite = find<HTMLButtonElement>('#inventory-favorite')
   const slot = find<HTMLSelectElement>('#inventory-slot-filter')
   const rarity = find<HTMLSelectElement>('#inventory-rarity-filter')
-  const order = find<HTMLSelectElement>('#inventory-order')
+  const order = find<HTMLButtonElement>('#inventory-order')
+  const destroy = find<HTMLButtonElement>('#inventory-destroy')
+  const destruction = find<HTMLDialogElement>('#destroy-item-dialog')
+  let destroyId: string | undefined
+  let orderMode = 0
+  let shownItems = new Set<string>()
+  const remembered = new Map<string, string>()
   const favorites = find<HTMLInputElement>('#inventory-favorites')
   const status = find('#inventory-status')
   const trade = find('#inventory-trade')
@@ -107,11 +154,16 @@ export function setupInventory(saves: SaveSession, refreshCombat: (character: Ch
   rarity.replaceChildren(new Option('Todas', ''), ...DROP_RARITIES.map(id => new Option(RARITIES[id].name, id)))
 
   function selectItem(id: string): void {
+    if (busy || selected === id) return
+    if (pendingTransfer) status.textContent = ''
     pendingTransfer = false
     selected = id
-    status.textContent = ''
-    draw()
-    dialog.querySelector<HTMLElement>(`[data-item="${id}"]`)?.focus()
+    remembered.set(participants.value, id)
+    for (const control of dialog.querySelectorAll<HTMLElement>('[data-item]')) {
+      control.setAttribute('aria-pressed', String(control.dataset.item === id))
+    }
+    const member = character()
+    if (member) drawSelection(member)
   }
 
   function draw(): void {
@@ -126,10 +178,10 @@ export function setupInventory(saves: SaveSession, refreshCombat: (character: Ch
     }))
     const derived = deriveStats(member)
     const baseline = stats(derived)
-    find('#inventory-stats').replaceChildren(...baseline.map(stat => element('span', `${stat.name} ${stat.format(stat.value)}`)))
+    find('#inventory-stats').replaceChildren(...baseline.slice(0, 2).map(stat => element('span', `${stat.name} ${stat.format(stat.value)}`)))
     const { count } = derived.guardian
     const set = GUARDIAN_SET
-    find('#inventory-stats').append(element('span', `◆ ${set.name} · ${count}/5 · ` + [
+    if (count) find('#inventory-stats').append(element('span', `◆ ${set.name} · ${count}/5 · ` + [
       [set.lifePieces, `+${set.life} vida`],
       [set.defensePieces, `+${percent(set.defense)} defensa`],
       [set.recoveryPieces, `+${number.format(set.recovery)} vida/s al recuperarse`],
@@ -145,6 +197,7 @@ export function setupInventory(saves: SaveSession, refreshCombat: (character: Ch
       if (item) {
         control.dataset.item = item.id
         control.setAttribute('aria-pressed', String(item.id === selected))
+        control.addEventListener('focus', () => selectItem(item.id))
         control.addEventListener('click', () => selectItem(item.id))
       }
       return control
@@ -153,9 +206,22 @@ export function setupInventory(saves: SaveSession, refreshCombat: (character: Ch
     capacity.textContent = `Mochila · ${bag.length}/${BACKPACK_CAPACITY}`
     const shown = bag.slice().reverse().filter(item => (!slot.value || ITEMS[item.kind].slot === slot.value) &&
       (!rarity.value || item.rarity === rarity.value) && (!favorites.checked || item.favorite))
-    if (order.value === 'name') shown.sort((a, b) => itemName(a).localeCompare(itemName(b), 'es'))
-    if (order.value === 'level') shown.sort((a, b) => b.level - a.level)
-    if (order.value === 'rarity') shown.sort((a, b) => RARITIES[a.rarity].weight - RARITIES[b.rarity].weight)
+    if (orderMode === 1) shown.sort((a, b) => SLOTS.indexOf(ITEMS[a.kind].slot) - SLOTS.indexOf(ITEMS[b.kind].slot))
+    if (orderMode === 2) shown.sort((a, b) => DROP_RARITIES.indexOf(b.rarity) - DROP_RARITIES.indexOf(a.rarity))
+    if (orderMode === 3) shown.sort((a, b) => b.level - a.level)
+    if (orderMode === 4) {
+      const score = new Map(shown.map(item => {
+        if (reasonToEquip(member, item)) return [item.id, -100]
+        const next = deriveStats(changeInventory(member, { kind: 'equip', id: item.id }))
+        const total = stats(next).reduce((sum, row, index) => sum + Math.sign(row.value - baseline[index]!.value), 0)
+        return [item.id, total - (next.guardian.count < derived.guardian.count ? 10 : 0) -
+          (derived.legendary && next.legendary !== derived.legendary ? 10 : 0)]
+      }))
+      shown.sort((a, b) => score.get(b.id)! - score.get(a.id)!)
+    }
+    order.textContent = `Ordenar · ${ORDERS[orderMode]}`
+    order.title = orderMode === 4 ? 'Más atributos que mejoran que empeoran. Perder un legendario o piezas de conjunto resta prioridad.' : 'Cambiar criterio de ordenación'
+    shownItems = new Set([...Object.values(member.equipment), ...shown.map(item => item.id)])
     const cells = shown.map(item => {
       const control = element('button', '', 'inventory-cell')
       control.type = 'button'
@@ -165,35 +231,46 @@ export function setupInventory(saves: SaveSession, refreshCombat: (character: Ch
       control.title = displayItem(item)
       control.setAttribute('aria-label', `${displayItem(item)}${item.favorite ? ' · Favorito' : ''}`)
       control.setAttribute('aria-pressed', String(item.id === selected))
-      control.append(icon(item.kind, item.rarity))
+      control.append(icon(item.kind, item.rarity), element('span',
+        `N${item.level}${item.upgrade ? ` +${item.upgrade}` : ''}`, 'item-level'))
       if (item.set || item.favorite) control.append(element('span', `${item.set ? '◆' : ''}${item.favorite ? '★' : ''}`, 'favorite-star'))
+      control.addEventListener('focus', () => selectItem(item.id))
       control.addEventListener('click', () => selectItem(item.id))
       return control
     })
     const filtering = slot.value || rarity.value || favorites.checked
     grid.replaceChildren(...cells, ...(filtering ? [] : Array.from({ length: BACKPACK_CAPACITY - bag.length }, () => element('span', '', 'inventory-cell empty-cell'))))
     if (filtering && !cells.length) grid.append(element('p', 'Ninguna pieza coincide.'))
-    const item = selected ? gear.get(selected) : undefined
+    if (selected && !shownItems.has(selected)) selected = undefined
+    drawSelection(member)
+  }
+
+  function drawSelection(member: Character): void {
+    const bag = backpack(member)
+    const item = selected ? member.items?.find(piece => piece.id === selected) : undefined
+    destroy.hidden = true
     action.hidden = favorite.hidden = !item
     comparison.replaceChildren()
     find('#inventory-selected').textContent = item ? 'Comparación' : 'Selecciona una pieza'
     trade.hidden = true
     if (!item) return
-    const worn = gear.get(member.equipment[ITEMS[item.kind].slot] ?? '')
+    const worn = member.items?.find(piece => piece.id === member.equipment[ITEMS[item.kind].slot])
     const isEquipped = item === worn
+    destroy.hidden = isEquipped || !allowDestroy()
+    destroy.disabled = busy || !!item.favorite
+    destroy.title = item.favorite ? 'Quita la marca de favorito antes de destruir' : 'Elimina esta pieza de la mochila'
     trade.hidden = isEquipped || participants.options.length < 2
     recipient.disabled = busy
     send.disabled = busy || !recipient.value || !!item.favorite
     send.textContent = pendingTransfer ? 'Confirmar transferencia' : 'Transferir pieza'
     if (!trade.hidden && item.favorite) comparison.append(element('p', 'Quita la marca de favorito para transferir.'))
+        if (!isEquipped) comparison.append(itemDetail('Equipada', worn))
     comparison.append(itemDetail('Seleccionada', item))
-    if (!isEquipped) comparison.append(itemDetail('Equipada', worn))
     const reason = isEquipped ? bag.length >= BACKPACK_CAPACITY ? 'Mochila llena' : undefined : reasonToEquip(member, item)
-    if (reason) comparison.append(element('p', reason, 'inventory-restriction'))
+    if (reason) comparison.append(element('p', isEquipped ? reason : `No compatible · ${reason}`, 'inventory-restriction'))
     else if (!isEquipped) {
       const next = changeInventory(member, { kind: 'equip', id: item.id })
-      const deltas = statDifferences(member, next, baseline)
-      if (deltas.length) comparison.append(element('p', deltas.join(' · '), 'inventory-impact'))
+      comparison.append(compareStats(member, next))
     }
     action.textContent = isEquipped ? 'Desequipar' : 'Equipar'
     action.disabled = !!reason || busy
@@ -231,7 +308,8 @@ export function setupInventory(saves: SaveSession, refreshCombat: (character: Ch
         if (!member) return
         if (change.kind === 'transfer') return { ...data, profiles: transferItem(data.profiles, party, id, change.to, change.id) }
         const next = changeInventory(member, change)
-        return next !== member ? recordEquipment(data, member, next) : undefined
+        if (next === member) return
+        return change.kind === 'destroy' ? { ...data, profiles: replaceCharacter(data.profiles, next) } : recordEquipment(data, member, next)
       })
       if (!ok) throw new Error('El cambio no se guardó. Si hay otra pestaña abierta, recarga la partida.')
       const member = characterById(saves.data.profiles, id)!
@@ -242,7 +320,13 @@ export function setupInventory(saves: SaveSession, refreshCombat: (character: Ch
         status.textContent = 'Pieza transferida.'
         return
       }
-      if (change.kind !== 'favorite') flash(change.kind)
+      if (change.kind === 'destroy') {
+        selected = undefined
+        remembered.delete(id)
+        status.textContent = 'Pieza destruida.'
+        return
+      }
+      if (change.kind === 'equip' || change.kind === 'unequip') flash(change.kind)
       status.textContent = change.kind === 'equip' ? 'Pieza equipada.' : change.kind === 'unequip' ? 'Pieza devuelta a la mochila.' : 'Favoritos guardados.'
     } catch (error) {
       status.textContent = error instanceof Error ? error.message : 'No se pudo guardar el cambio.'
@@ -253,7 +337,7 @@ export function setupInventory(saves: SaveSession, refreshCombat: (character: Ch
       draw()
       if (focus?.isConnected && !focus.closest('[hidden]') && !focus.matches(':disabled')) focus.focus()
       else if (!favorite.hidden) favorite.focus()
-      else close.focus()
+      else (grid.querySelector<HTMLElement>('button') ?? order).focus()
     }
   }
 
@@ -287,18 +371,64 @@ export function setupInventory(saves: SaveSession, refreshCombat: (character: Ch
     void apply(character()?.equipment[target] === item.id ? { kind: 'unequip', slot: target } : { kind: 'equip', id: item.id })
   })
   favorite.addEventListener('click', () => { if (selected) void apply({ kind: 'favorite', id: selected }) })
-  for (const filter of [slot, rarity, order, favorites]) filter.addEventListener('change', () => {
-    selected = undefined
+  for (const filter of [slot, rarity, favorites]) filter.addEventListener('change', () => {
     pendingTransfer = false
     status.textContent = ''
     draw()
   })
   participants.addEventListener('change', () => {
-    selected = undefined
+    selected = remembered.get(participants.value)
     pendingTransfer = false
     recipients()
     status.textContent = ''
     draw()
+  })
+  order.addEventListener('click', () => {
+    orderMode = (orderMode + 1) % ORDERS.length
+    draw()
+  })
+  destroy.addEventListener('click', () => {
+    const item = character()?.items?.find(piece => piece.id === selected)
+    if (!item || destroy.disabled || destroy.hidden) return
+    destroyId = item.id
+    find('#destroy-item-label').textContent = `¿Destruir ${displayItem(item)}? La pieza se perderá.`
+    destruction.showModal()
+    find('button', destruction).focus()
+  })
+  destruction.addEventListener('close', () => {
+    destroyId = undefined
+    if (!destroy.hidden && !destroy.disabled) destroy.focus()
+  })
+  find('#destroy-item-confirm').addEventListener('click', () => {
+    const id = destroyId
+    if (!id) return
+    destruction.close()
+    void apply({ kind: 'destroy', id })
+  })
+  dialog.addEventListener('inventory-navigation', event => {
+    const direction = (event as CustomEvent<string>).detail
+    const focus = document.activeElement as HTMLElement | null
+    if (!focus || !focus.matches('.inventory-cell[data-item], .inventory-slot[data-item]')) return
+    const area = focus.parentElement!
+    const controls = [...area.children]
+    const columns = getComputedStyle(area).gridTemplateColumns.split(' ').length
+    const index = controls.indexOf(focus)
+    const horizontal = direction === 'left' || direction === 'right'
+    const step = direction === 'up' ? -columns : direction === 'down' ? columns : direction === 'left' ? -1 : 1
+    let at = index + step
+    while (controls[at] && (!horizontal || Math.floor(at / columns) === Math.floor(index / columns))) {
+      const candidate = controls[at] as HTMLElement
+      if (candidate.matches('button:not(:disabled)')) {
+        event.preventDefault()
+        candidate.focus()
+        return
+      }
+      at += step
+    }
+    event.preventDefault()
+    if (direction === 'up') order.focus()
+    else if (direction === 'right' || direction === 'down') (action.disabled ? favorite : action).focus()
+    else fieldset.querySelector<HTMLElement>('button:not(:disabled)')?.focus()
   })
   dialog.addEventListener('cancel', event => { if (busy) event.preventDefault() })
   dialog.addEventListener('close', () => { animation?.cancel(); source?.focus() })
@@ -316,14 +446,13 @@ export function setupInventory(saves: SaveSession, refreshCombat: (character: Ch
     pendingTransfer = false
     recipients()
     find('#inventory-participant-field').hidden = members.length === 1
-    selected = undefined
+    selected = remembered.get(participants.value)
     slot.value = rarity.value = ''
-    order.value = 'recent'
     favorites.checked = false
     status.textContent = ''
     draw()
     dialog.showModal()
     if (members.length > 1) participants.focus()
-    else slot.focus()
+    else (dialog.querySelector<HTMLElement>(`[data-item="${selected ?? ''}"]`) ?? grid.querySelector<HTMLElement>('button') ?? order).focus()
   }
 }

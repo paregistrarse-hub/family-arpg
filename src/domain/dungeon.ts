@@ -174,7 +174,7 @@ export function parseDungeon(value: unknown, count: number): DungeonSave | undef
       !Array.isArray(seen) || seen.length > totalTiles || new Set(seen).size !== seen.length ||
       !Array.from(seen).every(tile => integer(tile, totalTiles - 1)) ||
       !Array.isArray(stats) || stats.length !== count ||
-      !Array.isArray(players) || players.length !== count || !Array.isArray(active) || active.length > DUNGEON.activeLimit) return
+      !Array.isArray(players) || players.length !== count || !Array.isArray(active) || active.length > map.encounters.length) return
 
   const resultStats: CombatStats[] = []
   for (const row of stats) {

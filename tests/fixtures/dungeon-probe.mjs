@@ -31,7 +31,7 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
   const scene = new ArenaScene({
     characters,
     dungeon: {
-      map, state: startDungeon(map, characters.length, 'expedition-probe'), recovered: false,
+      map, inhabited: !options.challenge, state: startDungeon(map, characters.length, 'expedition-probe'), recovered: false,
       save: async snapshot => {
         if (!parseDungeon(snapshot, characters.length)) invalid++
         saved = snapshot
@@ -80,6 +80,7 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
     if (!view) throw new Error('La mazmorra no terminó de cargar')
     game.loop.sleep()
 
+    const initialResidents = [...scene.dungeon.residents.values()].flatMap(pack => pack.enemies).filter(enemy => enemy.alive).length
     const initialTerrain = terrain()
     const initialBestiary = bestiary()
     paths = characters.map(() => new Navigation(scene.dungeon.collision))
@@ -106,7 +107,7 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
     }
     await scene.persist()
     const finalTerrain = terrain()
-    const result = { phase: view.phase, snapshot: saved, characters: scene.players.map(player => player.loadout), highestBossLife, checkpoints: [...checkpoints], packs: [...activated],
+    const result = { phase: view.phase, initialResidents, snapshot: saved, characters: scene.players.map(player => player.loadout), highestBossLife, checkpoints: [...checkpoints], packs: [...activated],
       visited: saved.seen.length, invalid, xp: view.dungeon.xp, maxScroll,
       finalPosition: { ...scene.players[0].position }, goal: view.dungeon.goal, cleared: saved.cleared,
       party: scene.players.map(player => ({ x: player.position.x, level: player.progression.level })),

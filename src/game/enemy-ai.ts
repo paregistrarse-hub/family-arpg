@@ -1,3 +1,4 @@
+import { approachScore, attackJitter, flank } from '../domain/tactics.ts'
 import type Phaser from 'phaser'
 import { COMBAT, ENEMY_TUNING } from '../content/combat.ts'
 import { distance, traceFraction } from '../domain/combat.ts'
@@ -17,6 +18,9 @@ interface Intent {
 }
 interface State {
   ready: number
+  number?: number
+  target?: Target
+  targetUntil?: number
   summonReady?: number
   chargeReady?: number
   intent?: Intent
@@ -39,11 +43,14 @@ export class EnemyAI {
   private projectiles: Projectile[] = []
   private navigation: Navigation
   private healingNavigation: Navigation
+  private serial = 0
+  private readonly attackers = new Map<Target, number>()
+  private readonly grid = new Map<number, Enemy[]>()
   private warning: Phaser.GameObjects.Graphics
 
   constructor(private scene: Phaser.Scene, private spawn: (near: Point, ally: boolean) => Enemy | undefined,
     private scale: number | ((enemy: Enemy) => number), private report: (message: string) => void,
-    private map = ARENA_COLLISION, private effects?: EnemyEffects) {
+    private map = ARENA_COLLISION, private effects?: EnemyEffects, private tactics = false) {
     this.navigation = new Navigation(map)
     this.healingNavigation = new Navigation(map)
     this.warning = this.scene.add.graphics().setDepth(2)
@@ -69,10 +76,28 @@ export class EnemyAI {
     this.navigation.update(targets.map(actor => actor.position))
     const wounded = enemies.filter(enemy => enemy.alive && enemy.life < enemy.maxLife * 0.8)
 
-    for (const enemy of [...enemies, ...this.temporary]) {
+    const { attackers, grid } = this
+    if (this.tactics) { attackers.clear(); grid.clear() }
+    const actors = [...enemies, ...this.temporary]
+    const cell = 64
+    if (this.tactics) for (const actor of actors) {
+      if (!actor.alive) continue
+      const key = Math.floor(actor.position.y / cell) * 65536 + Math.floor(actor.position.x / cell)
+      const neighbors = grid.get(key)
+      if (neighbors) neighbors.push(actor)
+      else grid.set(key, [actor])
+    }
+    for (const enemy of actors) {
       if (!enemy.alive || !enemy.definition) continue
       enemy.updateSlow(time)
-      const state = this.states.get(enemy) ?? { ready: 0 }
+      const tactical = this.tactics && enemy.profile?.visual !== 'spider'
+      const previous = this.states.get(enemy)
+      if (tactical && !targets.some(target => distance(enemy.position, target.position) < 790) &&
+          !previous?.dash && !previous?.intent) {
+        enemy.body.stop()
+        continue
+      }
+      const state = previous ?? (tactical ? { number: this.serial, ready: time + attackJitter(this.serial++) } : { ready: 0 })
       this.states.set(enemy, state)
       if (state.dash) {
         this.advanceDash(enemy, state, targets, time, delta)
@@ -83,15 +108,32 @@ export class EnemyAI {
         if (time < intent.ends) this.warn(enemy, intent)
         else {
           state.intent = undefined
-          state.ready = time + enemy.definition.cooldown
+          state.ready = time + enemy.definition.cooldown + (tactical ? attackJitter(state.number!) * 0.6 : 0)
           this.resolve(enemy, intent, state, targets, time)
         }
         continue
       }
 
       const support = enemy.archetype === 'healer' ? nearest(enemy.position, wounded.filter(ally => ally !== enemy)) : undefined
-      const target = nearest(enemy.position, allies, true, this.map, COMBAT.ally.notice) ??
-        nearest(enemy.position, targets, true, this.map)
+      const decoy = nearest(enemy.position, allies, true, this.map, COMBAT.ally.notice)
+      let target: Target | undefined = decoy
+      if (!target && tactical) {
+        const retained = state.target?.alive && time < (state.targetUntil ?? 0) ? state.target : undefined
+        let score = Infinity
+        for (const player of players) {
+          if (!player.alive) continue
+          const next = approachScore(enemy.position, player.position, attackers.get(player) ?? 0, retained === player)
+          if (next >= score || !clearPath(enemy.position, player.position, 0, this.map)) continue
+          target = player
+          score = next
+        }
+        if (target && (target !== retained || !retained)) {
+          state.target = target
+          state.targetUntil = time + 1000
+        }
+      }
+      target ??= nearest(enemy.position, targets, true, this.map)
+      if (tactical && target) attackers.set(target, (attackers.get(target) ?? 0) + 1)
       const inRange = (actor: Target, radius: number) => distance(enemy.position, actor.position) <= radius &&
         clearPath(enemy.position, actor.position, 0, this.map)
       if (time >= state.ready) {
@@ -129,11 +171,46 @@ export class EnemyAI {
         this.healingNavigation.update([support.position])
         enemy.chase([support], this.healingNavigation, delta)
       }
+      else if (tactical && target && !support && this.position(enemy, target, state.number!, grid, cell, delta, state.ready > time + 190)) continue
       else if ((support && inRange(support, enemy.definition.range * 0.8)) ||
           (target && inRange(target, enemy.archetype === 'healer' ? ENEMY_TUNING.supportReach : enemy.definition.range * 0.78))) enemy.body.stop()
       else enemy.chase(targets, this.navigation, delta)
     }
     for (const enemy of this.temporary) enemy.render(time, delta)
+  }
+
+  private position(enemy: Enemy, target: Target, index: number, grid: ReadonlyMap<number, Enemy[]>, cell: number, delta: number, recovering: boolean): boolean {
+    const origin = enemy.position
+    const role = enemy.profile?.visual
+    const skillRange = enemy.definition!.range
+    const range = role === 'shaman' ? Math.max(ENEMY_TUNING.supportReach * 1.8, enemy.profile?.summon?.range ?? 0) :
+      role === 'wolf' && recovering ? skillRange + 29 : skillRange
+    const desired = flank(origin, target.position, index, range, role)
+    const row = Math.floor(origin.y / cell), col = Math.floor(origin.x / cell)
+    let pushX = 0, pushY = 0
+    for (let y = row - 1; y <= row + 1; y++) for (let x = col - 1; x <= col + 1; x++) {
+      const neighbors = grid.get(y * 65536 + x)
+      if (!neighbors) continue
+      for (const other of neighbors) {
+        if (other === enemy) continue
+        const dx = origin.x - other.position.x, dy = origin.y - other.position.y
+        const spacing = role === 'ent' || other.profile?.visual === 'ent' ? 49 : 34
+        const length = Math.hypot(dx, dy)
+        if (length >= spacing) continue
+        const weight = (spacing - length) / Math.max(1, length)
+        pushX += length ? dx * weight : Math.cos(index * 2.4) * spacing
+        pushY += length ? dy * weight : Math.sin(index * 2.4) * spacing
+      }
+    }
+    const push = Math.hypot(pushX, pushY)
+    const k = push > 34 ? 34 / push : 1
+    const goal = { x: desired.x + pushX * k, y: desired.y + pushY * k }
+    if (!clearPath(origin, goal, ENEMY_RADIUS, this.map)) {
+      if (push < 1 || !clearPath(origin, desired, ENEMY_RADIUS, this.map)) return false
+      enemy.moveToward(desired, enemy.definition!.speed, delta)
+    } else if (distance(origin, goal) < 6) enemy.body.stop()
+    else enemy.moveToward(goal, enemy.definition!.speed, delta)
+    return true
   }
 
   private warn(enemy: Enemy, intent: Intent): void {

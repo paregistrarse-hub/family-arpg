@@ -54,3 +54,18 @@
   .inventory-layout { grid-template-columns: 1fr; }
   .inventory-layout > section { padding: 10px; }
 }
+
+#inventory-order { margin-bottom: 6px; }
+.inventory-filter-tools { margin-bottom: 8px; }
+.inventory-filter-tools summary { width: fit-content; color: #b6d2c8; cursor: pointer; }
+.inventory-cell .item-level { padding: 1px 3px; position: absolute; bottom: 1px; left: 2px; color: #f0fff8; background: #101f26e8; font-size: .65rem; border-radius: 3px; }
+#inventory-comparison { display: flex; flex-wrap: wrap; gap: 5px; }
+#inventory-comparison > .item-detail-card { flex: 1 1 45%; min-width: 0; margin-bottom: 0; overflow-wrap: anywhere; }
+#inventory-comparison > :not(.item-detail-card) { flex: 1 0 100%; }
+.inventory-stat-table { border-collapse: collapse; width: 100%; font-size: .7rem; }
+.inventory-stat-table td, .inventory-stat-table th { padding: 3px; text-align: end; border-bottom: 1px solid #335057; }
+.inventory-stat-table th:first-child { text-align: start; font-weight: normal; }
+.inventory-stat-table .gain { color: #acfac1; }
+.inventory-stat-table .loss, .inventory-stats-comparison > .loss { color: #ffb6ab; }
+.inventory-stats-comparison > p { font-size: .75rem; margin-block: 4px; }
+#inventory-destroy:not(:disabled) { color: #ffd0c7; }

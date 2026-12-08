@@ -77,6 +77,13 @@ function drawChunk(scene: Phaser.Scene, map: DungeonMap, startX: number, startY:
         const open = walkableTile(map.geometry, col, row)
         ctx.fillStyle = open ? palette.ground : palette.shade
         ctx.fillRect(x, y, side, side)
+        if (open) {
+          ctx.fillStyle = '#09171b'
+          ctx.globalAlpha = 0.18
+          if (!walkableTile(map.geometry, col, row - 1)) ctx.fillRect(x, y, side, 6)
+          if (!walkableTile(map.geometry, col - 1, row)) ctx.fillRect(x, y, 4, side)
+          ctx.globalAlpha = 1
+        }
         if (!open) {
           if ([[-1,0],[1,0],[0,-1],[0,1]].some(([dx, dy]) => walkableTile(map.geometry, col + dx!, row + dy!))) {
             leaves(ctx, x + 18, y + 25, palette, 2)
@@ -104,12 +111,17 @@ function drawChunk(scene: Phaser.Scene, map: DungeonMap, startX: number, startY:
           ctx.lineWidth = 37
           ctx.stroke()
           ctx.strokeStyle = palette.path
-          ctx.lineWidth = 32
+          ctx.lineWidth = 30
           ctx.stroke()
+          ctx.globalAlpha = 0.16
+          ctx.strokeStyle = palette.light
+          ctx.lineWidth = 20
+          ctx.stroke()
+          ctx.globalAlpha = 1
         }
         ctx.restore()
 
-        for (let detail = 0; detail < 32; detail++) {
+        for (let detail = 0; detail < 24; detail++) {
           const px = x + (detail * 29 + row * 7) % (side - 4)
           const py = y + (detail * 19 + col * 13) % (side - 4)
           ctx.fillStyle = detail % 4 === 0 ? palette.light : detail % 2 === 0 ? palette.moss : palette.ground

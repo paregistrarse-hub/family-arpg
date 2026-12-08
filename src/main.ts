@@ -27,6 +27,7 @@ const home = find('#open-party')
 let returning = false
 let villageParty: Participant[] = []
 let inForest = false
+let compactPlay = false
 let selectedRoute: DungeonRoute | undefined
 const returnDialog = find<HTMLDialogElement>('#return-village-dialog')
 const pauseVillage = find('#pause-village')
@@ -37,7 +38,7 @@ function announce(message: string): void {
   notice.hidden = !message
 }
 
-const inventory = setupInventory(saves, character => arena.setEquipment(character))
+const inventory = setupInventory(saves, character => arena.setEquipment(character), () => arena.active)
 const profiles = setupProfiles(saves, announce, inventory)
 const party = setupParty(controls, saves, (participants, mode) => enterArena(participants, mode), participants => {
   villageParty = participants
@@ -67,6 +68,7 @@ setupSaveMenu(saves, announce, () => {
 })
 
 function show(screen: 'home' | 'profiles' | 'party' | 'village' | 'saves' | 'arena', ids?: string[], resumeMode?: GameMode): void {
+  document.body.classList.toggle('compact-play', screen === 'arena' && compactPlay)
   for (const route of ['home', 'profiles', 'party', 'village', 'saves', 'arena']) find(`#${route}-screen`).hidden = screen !== route
   find('#menu-hints').hidden = screen === 'arena'
   announce('')
@@ -101,6 +103,7 @@ function enterArena(participants?: Participant[], mode: GameMode = 'arena', rout
     void saves.update({ ...saves.data, profiles })
   }
   inForest = mode === 'dungeon'
+  compactPlay = mode !== 'laboratory'
   find('#play-again').hidden = true
   show('arena')
   arena.start(participants, mode, route)
@@ -110,8 +113,17 @@ function openPause(): void {
   if (!arena.active || returning || document.querySelector('dialog[open]')) return
   arena.pause(true)
   pauseVillage.hidden = !inForest
+  find('#pause-restart').hidden = !!selectedRoute?.star && inForest
   returnStatus.textContent = ''
   pauseInventory.hidden = !arena.inventoryCharacters.length
+  const partyInfo = find<HTMLDetailsElement>('#pause-party-info')
+  partyInfo.open = false
+  find('#pause-party-details').replaceChildren(...Array.from(document.querySelectorAll('#party .player-card'), card => {
+    const row = document.createElement('li')
+    row.textContent = ['h3', '.device', '.skill-status', '.player-controls'].map(selector =>
+      card.querySelector(selector)?.textContent).filter(Boolean).join(' · ')
+    return row
+  }))
   pause.showModal()
   find('button', pause).focus()
 }
@@ -179,12 +191,15 @@ find('#victory-village').addEventListener('click', () => void stopArena('village
 find('#change-team').addEventListener('click', () => void stopArena('party'))
 find('#leave-arena').addEventListener('click', () => void stopArena('home'))
 pause.addEventListener('close', () => {
-  if (arena.active && !returning) {
+  if (arena.active && !returning && !document.querySelector('dialog[open]')) {
     arena.pause(false)
     arena.focus()
   }
 })
-setupDiagnostics(controls, paused => arena.pause(paused))
+setupDiagnostics(controls, paused => {
+  arena.pause(paused || pause.open)
+  if (!paused && pause.open) requestAnimationFrame(() => find('#pause-diagnostics').focus())
+})
 
 setupNavigation(controls, () => arena.active && !['victory', 'defeat', 'checkpoint'].includes(find('#arena-message').dataset.phase ?? ''),
   () => {
@@ -197,19 +212,23 @@ window.setInterval(() => {
 }, 200)
 
 const fullscreen = find<HTMLButtonElement>('#fullscreen')
+const pauseFullscreen = find<HTMLButtonElement>('#pause-fullscreen')
+pauseFullscreen.addEventListener('click', () => fullscreen.click())
+find('#pause-diagnostics').addEventListener('click', () => find('#open-diagnostics').click())
+find('#pause-restart').addEventListener('click', () => { pause.close(); find('#restart').click() })
 const fullscreenLabel = find('#fullscreen-label')
-fullscreen.disabled = !document.fullscreenEnabled
+fullscreen.disabled = pauseFullscreen.disabled = !document.fullscreenEnabled
 fullscreen.addEventListener('click', async () => {
   try {
     if (document.fullscreenElement) await document.exitFullscreen()
     else await document.documentElement.requestFullscreen()
   } catch {
-    fullscreenLabel.textContent = 'Pantalla completa no disponible'
+    fullscreenLabel.textContent = pauseFullscreen.textContent = 'Pantalla completa no disponible'
   }
-  if (arena.active) arena.focus()
+  if (arena.active && !pause.open) arena.focus()
 })
 document.addEventListener('fullscreenchange', () => {
-  fullscreenLabel.textContent = document.fullscreenElement ? 'Salir de pantalla completa' : 'Pantalla completa'
+  fullscreenLabel.textContent = pauseFullscreen.textContent = document.fullscreenElement ? 'Salir de pantalla completa' : 'Pantalla completa'
 })
 
 show('home')

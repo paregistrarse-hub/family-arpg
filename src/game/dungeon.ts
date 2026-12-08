@@ -1,3 +1,4 @@
+import { forestResidents } from '../domain/residents.ts'
 import { FOREST_DIFFICULTIES, forestMapIdentity } from '../content/forest-campaign.ts'
 import Phaser from 'phaser'
 import { COMBAT, ENEMIES } from '../content/combat.ts'
@@ -50,6 +51,7 @@ export interface DungeonView {
   goal?: Point
   prompt?: string
   lootPrompt?: string
+  pendingLoot?: boolean
   boss?: { name: string; life: number; maximum: number; phase?: number; tell?: string }
   result?: DungeonSave
 }
@@ -64,6 +66,9 @@ export class Dungeon {
   private chestViews = new Map<string, Phaser.GameObjects.Graphics>()
   private definitions: EncounterDefinition[]
   private active: ActivePack[] = []
+  private residents = new Map<string, ActivePack>()
+  private homes: ReturnType<typeof forestResidents>
+  private nextPresence = 0
   private fallen: Enemy[] = []
   private scales = new WeakMap<Enemy, number>()
   private readonly discovered: Set<number>
@@ -71,14 +76,16 @@ export class Dungeon {
   private lastReveal = ''
   private notice?: { message: string; until: number }
   private hint?: string
+  private readonly chestNearby = new Set<number>()
   private objective = 0
   private entranceMarker: Phaser.GameObjects.Graphics
   private readonly loot?: DungeonLoot
   readonly dropPositions = new Map<string, Point>()
 
   constructor(private scene: Phaser.Scene, readonly map: DungeonMap, save: DungeonSave,
-    private resources?: EnemyResources, private effects?: EnemyEffects, access?: LootAccess) {
+    private resources?: EnemyResources, private effects?: EnemyEffects, access?: LootAccess, readonly inhabited = true) {
     this.state = structuredClone(save)
+    this.homes = inhabited ? forestResidents(map, save.players.length) : new Map()
     this.discovered = new Set(save.seen)
     this.gates = activeGates(map, this.state)
     this.objective = unlockedZone(map, this.state)
@@ -109,7 +116,22 @@ export class Dungeon {
     }
   }
 
-  get enemies(): Enemy[] { return this.active.flatMap(pack => pack.enemies) }
+  private accessible(entry: EncounterDefinition): boolean {
+    return entry.zoneIndex <= this.objective &&
+      !(entry.pack.requires?.some(id => !this.state.cleared.includes(id)))
+  }
+
+  get enemies(): Enemy[] {
+    return [...this.active, ...Array.from(this.residents.values()).filter(entry => this.accessible(entry))]
+      .flatMap(pack => pack.enemies)
+  }
+
+  drawWaiting(time: number, delta: number, visible: (enemy: Enemy) => boolean): void {
+    for (const resident of this.residents.values()) if (!this.accessible(resident)) {
+      for (const enemy of resident.enemies) enemy.render(time, delta, visible(enemy))
+    }
+  }
+  get combatCount(): number { return this.active.reduce((sum, pack) => sum + pack.enemies.filter(enemy => enemy.alive).length, 0) }
   get ordinaryEnemies(): Enemy[] { return this.active.flatMap(pack => pack.guardian ? pack.enemies.slice(1) : pack.enemies) }
   get won(): boolean { return zoneCleared(this.map.zones.at(-1)!, this.state) }
 
@@ -117,7 +139,7 @@ export class Dungeon {
     return adventureScale(zone.life, zone.damage, this.state.players.length)
   }
 
-  private addPack(definition: EncounterDefinition, states = encounterSpawn(definition.pack, this.state.players.length, this.collision)): void {
+  private addPack(definition: EncounterDefinition, states = encounterSpawn(definition.pack, this.state.players.length, this.collision), dormant = false): ActivePack {
     const { pack, zone } = definition
     const scale = this.scale(zone)
     const current = packArchetypes(pack, this.state.players.length)
@@ -137,7 +159,10 @@ export class Dungeon {
     const guardian = pack.boss?.strategy === 'guardian'
       ? new Guardian(this.scene, enemies[0]!, scale.damage, this.collision,
         this.state.players.length === 1 ? pack.boss.soloRecovery : undefined, this.effects) : undefined
-    this.active.push({ ...definition, enemies, guardian })
+    const entry = { ...definition, enemies, guardian }
+    if (dormant) this.residents.set(pack.id, entry)
+    else this.active.push(entry)
+    return entry
   }
 
   enemyDamage(enemy: Enemy): number {
@@ -169,6 +194,7 @@ export class Dungeon {
     this.reveal(living)
     let changed = false
     this.hint = undefined
+    this.chestNearby.clear()
 
     const nextCheckpoint = this.state.checkpoint + 1
     const checkpoint = this.map.zones[nextCheckpoint]
@@ -192,6 +218,7 @@ export class Dungeon {
       this.chestViews.get(chest.id)?.setVisible(living.some(player => this.reachable(player.position, chest.position, 218)))
       for (const [index, player] of players.entries()) {
         if (!player.alive || !this.reachable(player.position, chest.position, DUNGEON.interactionRange)) continue
+        this.chestNearby.add(index)
         this.hint = `${chest.name} · E o △ para abrir`
         const command = commands[index]
         if (!command?.interact || command.x || command.y || players.some(other => !other.alive &&
@@ -206,9 +233,19 @@ export class Dungeon {
         break
       }
     }
-    this.loot?.update(players, commands, time, this.hint)
+    this.loot?.update(players, commands, time, this.chestNearby)
 
-    if (this.active.length < DUNGEON.activeLimit && time >= this.nextPack) {
+    if (this.inhabited) {
+      changed = this.populate(living, time) || changed
+      for (const [id, resident] of this.residents) {
+        if (!this.accessible(resident)) continue
+        if (!resident.enemies.some(enemy => enemy.alive && living.some(player =>
+            this.reachable(player.position, enemy.position, DUNGEON.activationRange)))) continue
+        this.residents.delete(id)
+        this.active.push(resident)
+        changed = true
+      }
+    } else if (this.active.length < DUNGEON.activeLimit && time >= this.nextPack) {
       const encounter = this.nearestEncounter(living)
       if (encounter) {
         this.addPack(encounter)
@@ -216,6 +253,34 @@ export class Dungeon {
         floatText(this.scene, encounter.pack.position, encounter.pack.boss?.name ?? '¡Patrulla!', '#ffd991')
         changed = true
       }
+    }
+    return changed
+  }
+
+  private populate(players: readonly Player[], time: number, snap = false): boolean {
+    if (!this.inhabited || (!snap && time < this.nextPresence)) return false
+    this.nextPresence = time + 180
+    const camera = this.scene.cameras.main
+    const radius = Math.max(WIDTH, WIDTH / camera.zoom) / 2 + 300
+    const vertical = Math.max(HEIGHT, HEIGHT / camera.zoom) / 2 + 300
+    const center = { x: camera.scrollX + WIDTH / 2, y: camera.scrollY + HEIGHT / 2 }
+    let changed = false
+    for (const entry of this.definitions) {
+      const { pack } = entry
+      if (entry.zoneIndex > this.objective + 1 || this.state.cleared.includes(pack.id) || this.residents.has(pack.id) ||
+          this.active.some(active => active.pack.id === pack.id)) continue
+      const mask = this.state.defeats?.[pack.id] ?? 0
+      const states = this.homes.get(pack.id)!.map((at, index) => ({ ...at, life: mask & (1 << index) ? 0 : at.life }))
+      if (this.accessible(entry) && states.every(at => at.life === 0)) {
+        this.addPack(entry, states)
+        changed = true
+        continue
+      }
+      if (!states.some(at => at.life > 0 && (
+        Math.abs(at.x - center.x) <= radius && Math.abs(at.y - center.y) <= vertical ||
+        players.some(player => distance(at, player.position) <= 740)))) continue
+      this.addPack(entry, states, true)
+      changed = true
     }
     return changed
   }
@@ -246,6 +311,15 @@ export class Dungeon {
   }
 
   afterCombat(players: readonly Player[], allies: readonly Enemy[], time: number, delta: number): boolean {
+    let awakened = false
+    for (const [id, pack] of this.residents) {
+      if (!this.accessible(pack)) continue
+      if (!pack.enemies.some((enemy, index) => !(this.state.defeats?.[id] && this.state.defeats[id]! & (1 << index)) &&
+          enemy.life < enemy.maxLife)) continue
+      this.residents.delete(id)
+      this.active.push(pack)
+      awakened = true
+    }
     for (const pack of this.active) pack.guardian?.update(players, allies, time, delta)
     let defeated = false
     for (const { pack, enemies } of this.active) {
@@ -263,7 +337,7 @@ export class Dungeon {
       }
     }
     const cleared = this.active.filter(pack => pack.enemies.every(enemy => !enemy.alive))
-    if (!cleared.length) return defeated
+    if (!cleared.length) return defeated || awakened
     const previousObjective = this.objective
     for (const pack of cleared) {
       this.state.cleared.push(pack.pack.id)
@@ -298,8 +372,8 @@ export class Dungeon {
     return true
   }
 
-  victoryLoot(players: readonly Player[], commands: readonly (Command | undefined)[], time: number): void {
-    this.loot?.update(players, commands, time, undefined, true)
+  victoryLoot(players: readonly Player[], commands: readonly (Command | undefined)[], time: number, claim = false): void {
+    this.loot?.update(players, commands, time, undefined, true, claim)
   }
 
   drawFallen(time: number, delta: number): void {
@@ -324,6 +398,7 @@ export class Dungeon {
     camera.centerOn(Phaser.Math.Linear(camera.scrollX + WIDTH / 2, center.x, blend),
       Phaser.Math.Linear(camera.scrollY + HEIGHT / 2, center.y, blend))
     this.terrain.update(camera)
+    if (snap) this.populate(active, -1, true)
   }
 
   private goal(players: readonly Player[]): Point | undefined {
@@ -333,8 +408,8 @@ export class Dungeon {
       !optional && !this.state.cleared.includes(pack.id) && (!pack.requires || pack.requires.every(id => this.state.cleared.includes(id))))
       .map(({ pack }) => pack)
     const origin = players.find(player => player.alive)?.position ?? players[0]!.position
-    const positions = targets.flatMap(pack => this.active.find(entry => entry.pack === pack)?.enemies
-      .filter(enemy => enemy.alive).map(enemy => enemy.position) ?? [pack.position])
+    const positions = targets.flatMap(pack => (this.active.find(entry => entry.pack === pack) ?? this.residents.get(pack.id))?.enemies
+      .filter(enemy => enemy.alive).map(enemy => enemy.position) ?? this.homes.get(pack.id)?.filter((_, index) => !(this.state.defeats?.[pack.id] && this.state.defeats[pack.id]! & (1 << index))) ?? [pack.position])
     return positions.sort((a, b) => distance(a, origin) - distance(b, origin))[0]
   }
 
@@ -354,7 +429,7 @@ export class Dungeon {
       map: this.map, zone: this.objective, completed: this.map.zones.filter(zone => zoneCleared(zone, this.state)).length,
       cleared: necessary.filter(id => this.state.cleared.includes(id)).length, required: necessary.length,
       xp: dungeonXp(this.map, this.state), elapsed: this.state.elapsed, seen: this.discovered, chests: this.state.chests, goal: target, prompt: hint,
-      lootPrompt: this.loot?.hint,
+      lootPrompt: this.loot?.hint, pendingLoot: this.loot?.pending,
       players: players.map(player => player.position), result: victory ? this.snapshot(players) : undefined,
       boss: boss && { name: boss.pack.boss!.name, life: boss.enemies[0]!.life, maximum: boss.enemies[0]!.maxLife,
         phase: boss.guardian?.phase, tell: boss.guardian?.tell },

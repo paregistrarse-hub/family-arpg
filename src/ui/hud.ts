@@ -61,6 +61,7 @@ export function createHud(characters: readonly (Character | undefined)[], challe
   const phaseTitle = find('#phase-title')
   const phaseText = find('#phase-text')
   const village = find('#victory-village')
+  const claimLoot = find('#claim-victory-loot')
   const playAgain = find<HTMLButtonElement>('#play-again')
   const save = find('#save-status')
   const saveLabel = find('#save-label')
@@ -95,6 +96,7 @@ export function createHud(characters: readonly (Character | undefined)[], challe
           setText(card.skillStatus, label)
           card.skillStatus.classList.toggle('ready', !!ready)
         }
+        card.skillStatus.classList.toggle('essential-status', (view.life[index] ?? 0) <= 0 || (view.reviving[index] ?? 0) > 0)
         const values = [Math.ceil(view.life[index] ?? 0), Math.floor(view.mana[index] ?? 0)]
         for (const [meterIndex, { meter, output }] of card.meters.entries()) {
           const value = values[meterIndex]!
@@ -110,6 +112,7 @@ export function createHud(characters: readonly (Character | undefined)[], challe
       const finished = view.phase === 'victory' || view.phase === 'defeat' || view.phase === 'checkpoint'
       const justFinished = finished && (challenge ? village.hidden : playAgain.hidden)
       playAgain.hidden = !finished || challenge
+      claimLoot.hidden = view.phase !== 'victory' || !view.dungeon?.pendingLoot
       village.hidden = !view.dungeon || (challenge ? !finished : view.phase !== 'victory')
       if (justFinished && !document.querySelector('dialog[open]')) (challenge ? village : playAgain).focus({ preventScroll: true })
       setText(playAgain, view.phase === 'checkpoint' ? 'Siguiente encuentro' :

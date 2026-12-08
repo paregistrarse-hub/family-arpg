@@ -75,7 +75,7 @@ export function equipmentModifiers(character: Character, items = equippedItems(c
   return modifiers
 }
 
-export type InventoryAction = { kind: 'equip' | 'favorite'; id: string } | { kind: 'unequip'; slot: Slot }
+export type InventoryAction = { kind: 'equip' | 'favorite' | 'destroy'; id: string } | { kind: 'unequip'; slot: Slot }
 
 export function changeInventory(character: Character, action: InventoryAction): Character {
   if (action.kind === 'unequip') {
@@ -87,6 +87,11 @@ export function changeInventory(character: Character, action: InventoryAction): 
   }
   const item = character.items?.find(candidate => candidate.id === action.id)
   if (!item) return character
+  if (action.kind === 'destroy') {
+    if (item.favorite) throw new Error('Quita la marca de favorito antes de destruir.')
+    if (Object.values(character.equipment).includes(item.id)) throw new Error('Desequipa la pieza antes de destruir.')
+    return { ...character, items: character.items!.filter(candidate => candidate !== item) }
+  }
   if (action.kind === 'favorite') return { ...character, items: character.items!.map(candidate =>
     candidate === item ? { ...candidate, favorite: candidate.favorite ? undefined : true } : candidate) }
   const message = reasonToEquip(character, item)
