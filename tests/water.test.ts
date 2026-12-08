@@ -72,7 +72,7 @@ test('v10 conserva el Bosque y cada perfil debe desbloquear Agua antes de guarda
   const old = { ...legacySave(), version: 10, profiles: members,
     dungeons: [{ characters: ['hero'], dungeon: startDungeon(forest, 1, 'forest-v10') }] }
   const upgraded = parseImport(JSON.stringify(old), legacySave()).data
-  assert.equal(upgraded.version, 11)
+  assert.equal(upgraded.version, 12)
   assert.deepEqual(upgraded.profiles[0]?.forestVictories, forestVictories)
   assert.equal(upgraded.profiles[0]?.characters[0]?.gold, 70)
   assert.equal(campaignUnlocked(upgraded.profiles, ['hero', 'guest'], water.id), false)

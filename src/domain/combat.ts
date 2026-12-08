@@ -19,14 +19,14 @@ export function distance(a: Point, b: Point): number {
   return Math.hypot(a.x - b.x, a.y - b.y)
 }
 
-export function aim<T extends { position: Point; alive: boolean }>(
+export function aim<T extends { position: Point; alive: boolean; extraReach?: number }>(
   origin: Point, heading: number, range: number, targets: readonly T[], halfAngle = COMBAT.targetHalfAngle, map = ARENA_COLLISION,
 ): T | undefined {
   let nearest: T | undefined
   let limit = range
   for (const target of targets) {
     if (!target.alive) continue
-    const radius = distance(origin, target.position)
+    const radius = Math.max(0, distance(origin, target.position) - (target.extraReach ?? 0))
     const angle = Math.atan2(target.position.y - origin.y, target.position.x - origin.x) - heading
     if (radius > limit || (radius > 0 && Math.cos(angle) < Math.cos(halfAngle)) ||
         !clearPath(origin, target.position, 0, map)) continue
@@ -36,6 +36,22 @@ export function aim<T extends { position: Point; alive: boolean }>(
     }
   }
   return nearest
+}
+
+/** Predict a short straight flight. Keeping the time bounded leaves room to dodge. */
+export function leadProjectile(origin: Point, target: Point, velocity: Point, speed: number, range: number): Point {
+  const x = target.x - origin.x, y = target.y - origin.y
+  const a = velocity.x ** 2 + velocity.y ** 2 - speed ** 2
+  const b = 2 * (x * velocity.x + y * velocity.y)
+  const c = x * x + y * y
+  if (speed <= 0 || a >= 0 || c === 0) return target
+  const seconds = Math.min(.38, range / speed, (-b - Math.sqrt(b * b - 4 * a * c)) / (2 * a))
+  return { x: target.x + velocity.x * seconds, y: target.y + velocity.y * seconds }
+}
+
+export function movingTraceFraction(from: Point, to: Point, previous: Point, current: Point, radius: number) {
+  return traceFraction({ x: from.x - previous.x, y: from.y - previous.y },
+    { x: to.x - current.x, y: to.y - current.y }, { x: 0, y: 0 }, radius)
 }
 
 export function outgoingDamage(base: number, species: SpeciesId | undefined, kind: AttackKind,

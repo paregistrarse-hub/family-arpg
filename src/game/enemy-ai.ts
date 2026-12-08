@@ -1,6 +1,7 @@
 import type { WorldId } from '../content/maps/types.ts'
 import { audioMapping } from '../content/water/assets.ts'
 import { waterImage } from '../graphics/water-art.ts'
+import { boltImpact, boltTrail } from '../graphics/projectile-art.ts'
 import { sound } from '../audio/game-audio.ts'
 import type { Sfx } from '../audio/wildverse-audio.ts'
 import { approachScore, attackJitter, flank } from '../domain/tactics.ts'
@@ -34,7 +35,8 @@ interface State {
 
 interface Projectile {
   enemy: Enemy
-  image: Phaser.GameObjects.Arc | Phaser.GameObjects.Image
+  image?: Phaser.GameObjects.Image
+  trail: Phaser.GameObjects.Graphics
   position: Point
   direction: Point
   remaining: number
@@ -64,7 +66,7 @@ export class EnemyAI {
   get reinforcements(): readonly Enemy[] { return this.temporary }
 
   clearProjectiles(): void {
-    for (const projectile of this.projectiles) projectile.image.destroy()
+    for (const { image, trail } of this.projectiles) { image?.destroy(); trail.destroy() }
     this.projectiles.length = 0
   }
 
@@ -295,10 +297,11 @@ export class EnemyAI {
       if (distanceToMark > 0) {
         audible(this.world === 'water' ? audioMapping.shooter : 'plant-shot')
         const direction = { x: (intent.position.x - origin.x) / distanceToMark, y: (intent.position.y - origin.y) / distanceToMark }
-        const image = (this.world === 'water' ? waterImage(this.scene, origin, 'bubble-shot', 17) : undefined) ??
-          this.scene.add.circle(origin.x, origin.y, 6, this.world === 'water' ? 0x8feaff : 0xacf270).setStrokeStyle(2, 0x243b27).setDepth(5)
-        image.setDepth(5)
-        this.projectiles.push({ enemy, image, position: { ...origin }, direction,
+        const water = this.world === 'water'
+        const image = water ? waterImage(this.scene, origin, 'bubble-shot', 17)?.setDepth(5) : undefined
+        const trail = boltTrail(this.scene, origin, Math.atan2(direction.y, direction.x), water ? 'water' : 'seed',
+          water ? 0x8feaff : 0xacf270)
+        this.projectiles.push({ enemy, image, trail, position: { ...origin }, direction,
           remaining: distanceToMark, speed: enemy.profile!.projectileSpeed! })
       }
       return
@@ -349,7 +352,7 @@ export class EnemyAI {
   }
 
   private moveProjectile(projectile: Projectile, targets: readonly Target[], time: number, delta: number): boolean {
-    const { enemy, image, position, direction } = projectile
+    const { enemy, image, trail, position, direction } = projectile
     const step = Math.min(projectile.remaining, projectile.speed * delta / 1000)
     const goal = { x: position.x + direction.x * step, y: position.y + direction.y * step }
     const end = clipPath(position, goal, 4, this.map)
@@ -363,14 +366,21 @@ export class EnemyAI {
         impact = target
       }
     }
-    if (impact) this.damage(enemy, impact, time, position)
+    if (impact) {
+      this.damage(enemy, impact, time, position)
+      const water = this.world === 'water'
+      boltImpact(this.scene, { x: position.x + (end.x - position.x) * first, y: position.y + (end.y - position.y) * first },
+        Math.atan2(direction.y, direction.x), water ? 0x8feaff : 0xacf270, water ? 'water' : 'seed')
+    }
     projectile.remaining -= step
     if (impact || end !== goal || projectile.remaining <= 0) {
-      image.destroy()
+      image?.destroy()
+      trail.destroy()
       return false
     }
     projectile.position = end
-    image.setPosition(end.x, end.y)
+    image?.setPosition(end.x, end.y)
+    trail.setPosition(end.x, end.y)
     return true
   }
 

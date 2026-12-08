@@ -18,7 +18,7 @@ import { isRecord, readLocal } from '../storage.ts'
 import { seal } from './immutable.ts'
 
 export const FORMAT = 'wildverse.save'
-export const SAVE_VERSION = 11
+export const SAVE_VERSION = 12
 export const LEGACY_CONTROLS_KEY = 'family-arpg.controls.v1'
 export const MAX_PASTE_BYTES = 4 * 1024 * 1024
 
@@ -80,7 +80,7 @@ export function legacySave(): GameSave {
 }
 
 function supportedVersion(version: unknown): boolean {
-  return version === SAVE_VERSION || version === 10 || version === 9 || version === 8 || version === 7 || version === 6 || version === 5 || version === 4 || version === 3 || version === 2
+  return version === SAVE_VERSION || version === 11 || version === 10 || version === 9 || version === 8 || version === 7 || version === 6 || version === 5 || version === 4 || version === 3 || version === 2
 }
 
 const sealedArenas = new WeakSet<Checkpoint>()
@@ -88,10 +88,11 @@ const sealedDungeons = new WeakSet<DungeonCheckpoint>()
 
 export function parseSave(value: unknown, reuse = false): GameSave | undefined {
   if (!isRecord(value) || value.format !== FORMAT || !supportedVersion(value.version) || !Array.isArray(value.arenas)) return
-  const campaign = value.version === SAVE_VERSION || value.version === 10 || value.version === 9
+  const water = value.version === SAVE_VERSION || value.version === 11
+  const campaign = water || value.version === 10 || value.version === 9
   const economy = campaign || value.version === 8
   const inventory = economy || value.version === 7
-  const profiles = parseRoster(value.profiles, value.version === 2 || value.version === 3, inventory, reuse, economy, campaign, value.version === SAVE_VERSION)
+  const profiles = parseRoster(value.profiles, value.version === 2 || value.version === 3, inventory, reuse, economy, campaign, water)
   const calibrations = parseCalibrations(value.calibrations)
   const legacyRound = value.legacyRound === undefined ? undefined : parseRound(value.legacyRound)
   if (!profiles || !calibrations || (value.legacyRound !== undefined && legacyRound?.version !== 1)) return
@@ -136,7 +137,8 @@ export function parseSave(value: unknown, reuse = false): GameSave | undefined {
         ? entry as unknown as DungeonCheckpoint : undefined
       const dungeon = cached?.dungeon ?? parseDungeon(entry.dungeon, entry.characters.length)
       if (!dungeon || (dungeonMap(dungeon.mapId)?.bestiary === 'water' &&
-          (value.version !== SAVE_VERSION || !campaignUnlocked(profiles, entry.characters, dungeon.mapId)))) return
+          (!water || !campaignUnlocked(profiles, entry.characters, dungeon.mapId)))) return
+      if (value.version !== SAVE_VERSION && dungeon.wildDefeats?.length) return
       const key = dungeonKey(dungeon.mapId, entry.characters)
       if (keys.has(key)) return
       keys.add(key)

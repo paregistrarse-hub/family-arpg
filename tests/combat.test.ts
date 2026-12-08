@@ -94,7 +94,7 @@ test('escala vida, daño y cantidad a 8, 10 y 12 y convierte una ronda v0.2 sin 
   old.enemies.forEach(enemy => { enemy.life = 0 })
   assert.ok(combatRound(2, undefined, old).enemies.every(enemy => enemy.life === 0))
   const previous = { ...legacySave(), version: 2, legacyRound: freshRound() }
-  assert.equal(parseSave(previous)?.version, 11)
+  assert.equal(parseSave(previous)?.version, 12)
   assert.equal(parseImport(JSON.stringify(previous), legacySave()).data.legacyRound?.version, 1)
 })
 

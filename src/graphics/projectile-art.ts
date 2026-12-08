@@ -9,8 +9,39 @@ export interface ProjectileArt {
   destroy(): void
 }
 
+export type BoltStyle = 'arrow' | 'magic' | 'spirit' | 'water' | 'seed'
+
+export function boltTrail(scene: Phaser.Scene, position: Point, heading: number, style: BoltStyle, color: number) {
+  const narrow = style === 'arrow' || style === 'seed'
+  const length = style === 'arrow' ? 32 : style === 'spirit' ? 24 : 20
+  const width = narrow ? 3 : 6
+  const graphic = scene.add.graphics().setPosition(position.x, position.y).setRotation(heading).setDepth(4.99)
+  graphic.fillStyle(color, .28).fillPoints([
+    { x: -length, y: 0 }, { x: -5, y: -width }, { x: 5, y: 0 }, { x: -5, y: width },
+  ], true)
+  graphic.fillStyle(color, .78).fillEllipse(-3, 0, narrow ? 16 : 21, width * 1.15)
+  graphic.fillStyle(0xfff3d9, .88).fillEllipse(narrow ? 2 : 1, 0, narrow ? 8 : 10, narrow ? 2 : 6)
+  if (!narrow) {
+    graphic.fillStyle(color, .72).fillCircle(-13, width, 1.5).fillCircle(-18, -width * .5, 1)
+  }
+  return graphic
+}
+
+export function boltImpact(scene: Phaser.Scene, point: Point, heading: number, color: number, style: BoltStyle): void {
+  const effect = scene.add.graphics().setPosition(point.x, point.y).setRotation(heading).setDepth(5.1)
+  const wide = style !== 'arrow' && style !== 'seed'
+  effect.fillStyle(color, .75).fillEllipse(0, 0, wide ? 23 : 15, wide ? 18 : 8)
+  effect.fillStyle(0xfff4df, .93).fillEllipse(2, 0, 10, wide ? 10 : 4)
+  for (const [x, y, radius] of [[11, -7, 2], [-10, 4, 2.5], [4, 11, 1.5], [-4, -10, 1.5]]) {
+    effect.fillStyle(color, .85).fillCircle(x!, y!, radius!)
+  }
+  scene.tweens.add({ targets: effect, alpha: 0, scale: wide ? 1.5 : 1.15, duration: wide ? 190 : 125,
+    onComplete: () => effect.destroy() })
+}
+
 export function projectileArt(scene: Phaser.Scene, resources: CharacterResources | undefined,
-  skill: Skill, origin: Point, heading: number, direction: Point, started: number): ProjectileArt {
+  skill: Skill, origin: Point, heading: number, started: number, style: BoltStyle): ProjectileArt {
+  const trail = boltTrail(scene, origin, heading, style, skill.color)
   const clip = resources?.namedEffect(projectileEffects[skill.id] ?? '')
   if (clip) {
     const image = scene.add.image(origin.x, origin.y, clip.key, String(clip.frames[0]!.id))
@@ -25,14 +56,10 @@ export function projectileArt(scene: Phaser.Scene, resources: CharacterResources
         selected = index
       }
       image.setPosition(position.x, position.y)
+      trail.setPosition(position.x, position.y)
     }
     move(origin, started)
-    return { move, destroy: () => image.destroy() }
+    return { move, destroy: () => { image.destroy(); trail.destroy() } }
   }
-  const fast = skill.speed! >= 550
-  const graphic = scene.add.graphics().setDepth(5).setPosition(origin.x, origin.y)
-  graphic.lineStyle(skill.projectileRadius ?? (fast ? 2 : 5), skill.color, 0.95)
-    .lineBetween(-direction.x * 17, -direction.y * 17, 0, 0)
-  if (!fast) graphic.fillStyle(skill.color).fillCircle(0, 0, skill.projectileRadius ?? 5)
-  return { move: position => { graphic.setPosition(position.x, position.y) }, destroy: () => graphic.destroy() }
+  return { move: position => { trail.setPosition(position.x, position.y) }, destroy: () => trail.destroy() }
 }

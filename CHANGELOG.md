@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.1] — auditoría de combate y exploración
+
+- Barras superiores con vida real, jefes sellados hasta activar su combate y cuerpo sólido del Kraken. Se normalizaron las hojas del Tiburón y el Kraken.
+- Marcha sur articulada en las cuatro especies, libro animado en cuatro direcciones, disparos con adelanto limitado y efectos diferenciados de proyectil e impacto.
+- Fauna opcional con semilla y bajas persistentes en Bosque y Agua. Guardados v12 con migración desde v11 y anteriores.
+- Suelos y márgenes de mayor definición y contrato de incorporación del paquete del Desierto. [Auditoría y evidencias](docs/PLAYABLE_091.md)
+
 ## [0.9.0] — Reino de las mareas
 
 - Segundo mundo prediseñado con cinco fases, cuatro dificultades, 45 encuentros, diez cofres, minimapa y puntos de control.

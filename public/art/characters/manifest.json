@@ -9186,29 +9186,99 @@
           ]
         },
         "north": {
-          "texture": "weapon-spellbook",
-          "fps": 6,
-          "scale": 0.36,
-          "frames": [
-            {
-              "id": 1,
-              "pivot": [
-                64,
-                76
-              ]
-            }
-          ]
-        },
-        "south": {
-          "texture": "weapon-spellbook",
-          "fps": 6,
+          "texture": "pilot-spellbook-basic-west",
+          "fps": 16,
           "scale": 0.36,
           "frames": [
             {
               "id": 0,
               "pivot": [
                 63,
-                76
+                64
+              ]
+            },
+            {
+              "id": 1,
+              "pivot": [
+                63,
+                64
+              ]
+            },
+            {
+              "id": 2,
+              "pivot": [
+                63,
+                64
+              ]
+            },
+            {
+              "id": 3,
+              "pivot": [
+                63,
+                64
+              ]
+            },
+            {
+              "id": 4,
+              "pivot": [
+                63,
+                64
+              ]
+            },
+            {
+              "id": 5,
+              "pivot": [
+                63,
+                64
+              ]
+            }
+          ]
+        },
+        "south": {
+          "texture": "pilot-spellbook-basic-east",
+          "fps": 16,
+          "scale": 0.36,
+          "frames": [
+            {
+              "id": 0,
+              "pivot": [
+                64,
+                64
+              ]
+            },
+            {
+              "id": 1,
+              "pivot": [
+                64,
+                64
+              ]
+            },
+            {
+              "id": 2,
+              "pivot": [
+                64,
+                64
+              ]
+            },
+            {
+              "id": 3,
+              "pivot": [
+                64,
+                64
+              ]
+            },
+            {
+              "id": 4,
+              "pivot": [
+                64,
+                64
+              ]
+            },
+            {
+              "id": 5,
+              "pivot": [
+                64,
+                64
               ]
             }
           ]
@@ -9342,29 +9412,127 @@
           ]
         },
         "north": {
-          "texture": "weapon-spellbook",
-          "fps": 6,
-          "scale": 0.36,
-          "frames": [
-            {
-              "id": 1,
-              "pivot": [
-                64,
-                76
-              ]
-            }
-          ]
-        },
-        "south": {
-          "texture": "weapon-spellbook",
-          "fps": 6,
+          "texture": "pilot-spellbook-special-west",
+          "fps": 12,
           "scale": 0.36,
           "frames": [
             {
               "id": 0,
               "pivot": [
                 63,
-                76
+                64
+              ]
+            },
+            {
+              "id": 1,
+              "pivot": [
+                63,
+                64
+              ]
+            },
+            {
+              "id": 2,
+              "pivot": [
+                63,
+                64
+              ]
+            },
+            {
+              "id": 3,
+              "pivot": [
+                63,
+                64
+              ]
+            },
+            {
+              "id": 4,
+              "pivot": [
+                63,
+                64
+              ]
+            },
+            {
+              "id": 5,
+              "pivot": [
+                63,
+                64
+              ]
+            },
+            {
+              "id": 6,
+              "pivot": [
+                63,
+                64
+              ]
+            },
+            {
+              "id": 7,
+              "pivot": [
+                63,
+                64
+              ]
+            }
+          ]
+        },
+        "south": {
+          "texture": "pilot-spellbook-special-east",
+          "fps": 12,
+          "scale": 0.36,
+          "frames": [
+            {
+              "id": 0,
+              "pivot": [
+                64,
+                64
+              ]
+            },
+            {
+              "id": 1,
+              "pivot": [
+                64,
+                64
+              ]
+            },
+            {
+              "id": 2,
+              "pivot": [
+                64,
+                64
+              ]
+            },
+            {
+              "id": 3,
+              "pivot": [
+                64,
+                64
+              ]
+            },
+            {
+              "id": 4,
+              "pivot": [
+                64,
+                64
+              ]
+            },
+            {
+              "id": 5,
+              "pivot": [
+                64,
+                64
+              ]
+            },
+            {
+              "id": 6,
+              "pivot": [
+                64,
+                64
+              ]
+            },
+            {
+              "id": 7,
+              "pivot": [
+                64,
+                64
               ]
             }
           ]

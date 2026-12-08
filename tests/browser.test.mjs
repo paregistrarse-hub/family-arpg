@@ -287,7 +287,7 @@ test('exporta JSON, valida y restaura una copia y recupera la versión anterior 
     const { readFile } = await import('node:fs/promises')
     const exported = JSON.parse(await readFile(await download.path(), 'utf8'))
     assert.equal(exported.profiles[0].characters[0].name, 'Luz')
-    assert.equal(exported.version, 11)
+    assert.equal(exported.version, 12)
     assert.equal(exported.profiles[0].characters[0].species, 'dragon')
 
     await page.locator('#import-save').click()
@@ -1113,7 +1113,9 @@ test('Bosque con tres dispositivos: Guardián, victoria, estadísticas, copia pr
     await ready(page)
     assert.equal(await page.locator('#party article').count(), 3)
     await page.getByText('Guardián del bosque · Fase 1/2', { exact: true }).waitFor()
-    assert.equal(await page.getByLabel('Guardián del bosque · Fase 1/2').evaluate(meter => meter.max), FOREST_BOSSES.guardian.life * 2.64)
+    const restoredBar = page.getByLabel('Guardián del bosque · Fase 1/2')
+    assert.equal(Number(await restoredBar.getAttribute('aria-valuemax')), FOREST_BOSSES.guardian.life * 2.64)
+    assert.ok(Math.abs(Number(await restoredBar.evaluate(bar => bar.style.getPropertyValue('--boss-health'))) - 22.04 / 44) < 1e-8)
     await page.keyboard.down('j')
     await page.getByText('Guardián del bosque · Fase 2/2', { exact: true }).waitFor()
     await page.keyboard.up('j')
@@ -1446,7 +1448,7 @@ test('una aventura de nivel 1 da botín real y permite comparar, equipar, combat
     await page.locator('#apply-import').click()
     await page.locator('#menu-notice').getByText('Copia restaurada.').waitFor()
     const migrated = await saved(page)
-    assert.equal(migrated.version, 11)
+    assert.equal(migrated.version, 12)
     assert.equal(migrated.profiles[0].characters[0].legacyEquipment.helmet, 'referencia-v06')
     await page.keyboard.press('Escape')
     await page.locator('#open-party').click()
@@ -2393,7 +2395,7 @@ test('portal de Agua migra v10, reanuda el punto de control y permite volver al 
     await page.getByText('Listos para explorar', { exact: true }).waitFor()
     await page.locator('#save-label').getByText('Guardado local activo').waitFor()
     const current = await saved(page)
-    assert.equal(current.version, 11)
+    assert.equal(current.version, 12)
     assert.deepEqual(new Set(current.dungeons.map(entry => entry.dungeon.mapId)),
       new Set(['agua-fase-1', FOREST_DUNGEON.id]))
     assert.equal(current.profiles[0].characters[0].gold, 89)
@@ -2575,7 +2577,7 @@ test('la plaza presenta seis portales espaciales y confirma rutas solo con una s
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
     await hub.locator('[data-portal=desert]').click()
     assert.equal(await enter.isHidden(), true)
-    assert.equal((await saved(page)).version, 11)
+    assert.equal((await saved(page)).version, 12)
 
     await page.setViewportSize({ width: 1366, height: 768 })
     await water.click()
@@ -2595,4 +2597,65 @@ test('la plaza presenta seis portales espaciales y confirma rutas solo con una s
     await hub.locator('#forest-route-status').getByText(/Bloqueado.*Visita/).waitFor()
     assert.equal(await enter.isHidden(), true)
   }, undefined, false)
+})
+
+test('los proyectiles interceptan movimiento lateral, permiten esquivar y respetan las paredes', async () => {
+  const { createServer } = await import('vite')
+  const fixture = await createServer({ server: { host: '127.0.0.1', port: 0 } })
+  let page
+  try {
+    await fixture.listen()
+    const blank = fixture.resolvedUrls.local[0] + 'transversal-091.html'
+    page = await browser.newPage({ viewport: { width: 1366, height: 768 } })
+    await page.route(blank, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
+    await page.goto(blank)
+    const result = await page.evaluate(async () =>
+      (await import('/tests/fixtures/transversal-091-probe.mjs')).exerciseRangedPrecision())
+    assert.deepEqual(result, { archer: [1, 0, 0], mage: [1, 0, 0], summoner: [1, 0, 0], 'double-arrow': [1, 0, 0] })
+  } finally { await page?.close(); await fixture.close() }
+})
+
+test('los cinco jefes permanecen ausentes hasta abrir combate y muestran vida real', async () => {
+  const { createServer } = await import('vite')
+  const fixture = await createServer({ server: { host: '127.0.0.1', port: 0 } })
+  let page
+  try {
+    await fixture.listen()
+    const blank = fixture.resolvedUrls.local[0] + 'bosses-091.html'
+    page = await browser.newPage({ viewport: { width: 1366, height: 768 } })
+    await page.route(blank, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
+    await page.goto(blank)
+    const result = await page.evaluate(async () =>
+      (await import('/tests/fixtures/transversal-091-probe.mjs')).exerciseBosses())
+    assert.equal(result.length, 5)
+    for (const boss of result) {
+      assert.equal(boss.pending, false, boss.mapId)
+      assert.equal(boss.full, 1, boss.mapId)
+      assert.ok(Math.abs(boss.part - .63) < 1e-8, boss.mapId)
+      assert.ok(Math.abs(boss.healed - .81) < 1e-8, boss.mapId)
+      assert.equal(boss.empty, 0, boss.mapId)
+    }
+    const kraken = result.at(-1)
+    assert.ok(kraken.separation.closest >= kraken.separation.radius + 3, JSON.stringify(kraken))
+    assert.ok(kraken.separation.closest <= kraken.separation.radius + 24 &&
+      kraken.separation.start - kraken.separation.closest > 28, JSON.stringify(kraken))
+  } finally { await page?.close(); await fixture.close() }
+})
+
+test('la fauna de Bosque y Agua se precarga fuera de cámara, patrulla y conserva sus bajas', async () => {
+  const { createServer } = await import('vite')
+  const fixture = await createServer({ server: { host: '127.0.0.1', port: 0 } })
+  let page
+  try {
+    await fixture.listen()
+    const blank = fixture.resolvedUrls.local[0] + 'wildlife-091.html'
+    page = await browser.newPage()
+    await page.route(blank, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
+    await page.goto(blank)
+    const result = await page.evaluate(async () =>
+      (await import('/tests/fixtures/transversal-091-probe.mjs')).exerciseWildlife())
+    assert.equal(result.length, 2)
+    for (const entry of result) assert.deepEqual(entry,
+      { appearedOnScreen: false, patrolled: true, engaged: true, fallen: 1, deaths: ['fauna-0-0'], restored: false })
+  } finally { await page?.close(); await fixture.close() }
 })

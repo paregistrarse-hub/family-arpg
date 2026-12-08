@@ -74,16 +74,21 @@ export class Enemy {
     this.movementFactor = this.slows.reduce((factor, slow) => Math.min(factor, slow.factor), 1)
   }
   collider?: Phaser.Physics.Arcade.Collider
+  private playerCollider?: Phaser.Physics.Arcade.Collider
 
-  constructor(scene: Phaser.Scene, initial: RoundState['enemies'][number], scale = 1, readonly ally = false,
+  constructor(private scene: Phaser.Scene, initial: RoundState['enemies'][number], scale = 1, readonly ally = false,
     private tint?: number, private boss?: BossAppearance, private map = ARENA_COLLISION,
     readonly profile?: EnemyProfile, resources?: EnemyResources) {
     this.archetype = initial.archetype
     this.maxLife = (this.definition?.life ?? ENEMY_LIFE) * scale
-    this.sprite = scene.add.circle(initial.x, initial.y, ENEMY_RADIUS).setVisible(false)
+    this.sprite = scene.add.circle(initial.x, initial.y, this.hitRadius).setVisible(false)
     scene.physics.add.existing(this.sprite)
     this.body = this.sprite.body as Phaser.Physics.Arcade.Body
-    this.body.setCircle(ENEMY_RADIUS).setCollideWorldBounds()
+    this.body.setCircle(this.hitRadius).setCollideWorldBounds()
+    if (boss === 'kraken') {
+      this.body.immovable = true
+      this.body.moves = false
+    }
     this.visual = scene.add.graphics().setDepth(3)
     if (ally) this.rabbit = new RabbitView(scene)
     if (profile && resources) {
@@ -100,6 +105,14 @@ export class Enemy {
   get definition() { return this.profile?.definition ?? (this.archetype ? ENEMIES[this.archetype] : undefined) }
   get alive(): boolean { return this.life > 0 }
   get position(): Point { return this.body.center }
+  get hitRadius(): number { return this.boss === 'kraken' ? 62 : ENEMY_RADIUS }
+  get extraReach(): number { return this.hitRadius - ENEMY_RADIUS }
+
+  blockPlayers(players: readonly { sprite: Phaser.GameObjects.GameObject }[]): void {
+    if (this.boss === 'kraken' && this.alive && !this.playerCollider) {
+      this.playerCollider = this.scene.physics.add.collider(this.sprite, players.map(player => player.sprite))
+    }
+  }
 
   chase(targets: readonly BodyTarget[], navigation: Navigation, delta: number, speed = this.definition?.speed ?? 68): void {
     const closest = nearest(this.position, targets)
@@ -152,7 +165,7 @@ export class Enemy {
       this.tint ?? (this.ally ? 0x64f3dc : this.definition?.color ?? 0xff8a82)) : undefined
     const slowed = this.alive && this.movementFactor < 1
     this.visual.setPosition(x, y)
-    const depth = actorDepth(y) + 0.001
+    const depth = actorDepth(y + this.extraReach * .55) + 0.001
     if (this.visual.depth !== depth) this.visual.setDepth(depth)
     if (this.rabbit) {
       const attack = this.swing && time < this.swing.start + this.swing.duration ? this.swing.start : undefined
@@ -182,7 +195,8 @@ export class Enemy {
     }
 
     if (drawnArt) {
-      g.fillStyle(0x080f12, 0.33).fillEllipse(0, 9, this.boss ? 43 : this.profile?.visual === 'ent' ? 34 : 24, 9)
+      g.fillStyle(0x080f12, 0.33).fillEllipse(0, 9, this.boss === 'kraken' ? 154 : this.boss ? 43 : this.profile?.visual === 'ent' ? 34 : 24,
+        this.boss === 'kraken' ? 38 : 9)
       if (slowed) g.lineStyle(1, 0xa2e9ff, 0.9).strokeCircle(0, 0, 19)
       if (this.life < this.maxLife && !this.boss) {
         g.fillStyle(0x192125).fillRect(-12, -60, 24, 3)
@@ -240,6 +254,8 @@ export class Enemy {
   releaseCollider(): void {
     this.collider?.destroy()
     this.collider = undefined
+    this.playerCollider?.destroy()
+    this.playerCollider = undefined
   }
 
   destroy(): void {

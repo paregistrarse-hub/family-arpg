@@ -315,8 +315,14 @@ summary { color: #d3e2e8; font-size: 0.82rem; cursor: pointer; }
   color: #ffe4c1;
   font-size: 0.83rem;
 }
-.forest-boss meter { width: 100%; accent-color: #e88779; }
-.forest-boss meter::-webkit-meter-optimum-value { background: #e88779; }
+#forest-boss-life { height: 8px; overflow: hidden; border-radius: 4px; background: #3a282d; }
+#forest-boss-life > span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #a94752, #ffd599);
+  transform: scaleX(var(--boss-health, 0));
+  transform-origin: left center;
+}
 #forest-boss-tell { grid-column: 1 / -1; min-height: 1.15em; color: #ffbfa2; }
 .forest-results { margin-top: 6px; }
 .forest-results h2 { font-size: 0.9rem; }

@@ -109,7 +109,7 @@ export function challengeCharacter(character: Character, star?: CampaignStar): C
 }
 
 export function challengeDungeon(map: DungeonMap): DungeonMap {
-  return { ...map, victoryXp: 0, zones: map.zones.map(zone => ({ ...zone, xp: 0 })),
+  return { ...map, wildlife: false, victoryXp: 0, zones: map.zones.map(zone => ({ ...zone, xp: 0 })),
     chests: map.chests.map(chest => ({ ...chest, xp: 0 })) }
 }
 

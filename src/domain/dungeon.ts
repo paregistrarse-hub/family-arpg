@@ -5,6 +5,7 @@ import { dungeonCollision, mapWalls, tileRectangle } from './map-geometry.ts'
 import { ENEMY_LIFE, ENEMY_RADIUS, MAX_LIFE, MAX_MANA, PLAYER_RADIUS, canOccupy, clearPath, type CollisionMap } from '../game/arena.ts'
 import type { RoundState } from '../game/save.ts'
 import { isRecord } from '../storage.ts'
+import { dungeonWildlife, wildlifeXp } from './wildlife.ts'
 
 export interface DungeonProgress {
   mapId: string
@@ -15,6 +16,7 @@ export interface DungeonProgress {
   seen: number[]
   elapsed: number
   stats: CombatStats[]
+  wildDefeats?: string[]
 }
 
 export interface SavedPack {
@@ -66,6 +68,7 @@ export function dungeonWon(map: DungeonMap, progress: DungeonProgress): boolean 
 
 export function dungeonXp(map: DungeonMap, progress: DungeonProgress): number {
   let total = dungeonWon(map, progress) ? map.victoryXp : 0
+  total += (progress.wildDefeats?.length ?? 0) * wildlifeXp(map)
   for (const zone of map.zones) if (zoneCleared(zone, progress)) total += zone.xp
   for (const chest of map.chests) if (progress.chests.includes(chest.id)) total += chest.xp
   return total
@@ -186,6 +189,11 @@ export function parseDungeon(value: unknown, count: number): DungeonSave | undef
   const progress: DungeonProgress = { mapId: map.id, run, checkpoint, cleared: [...cleared], chests: [...chests],
     seen: [...seen], elapsed, stats: resultStats }
   const unlocked = unlockedZone(map, progress)
+  if (value.wildDefeats !== undefined) {
+    const permitted = new Set(dungeonWildlife(map, run).filter(actor => actor.zone <= unlocked).map(actor => actor.id))
+    if (!ids(value.wildDefeats, permitted)) return
+    if (value.wildDefeats.length) progress.wildDefeats = [...value.wildDefeats]
+  }
   if (checkpoint > unlocked || cleared.some(id => packs.get(id)!.index > unlocked ||
       packs.get(id)!.pack.requires?.some(dependency => !cleared.includes(dependency))) ||
       chests.some(id => map.zones.findIndex(zone => zone.id === map.chests.find(chest => chest.id === id)!.zone) > unlocked)) return

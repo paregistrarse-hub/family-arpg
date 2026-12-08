@@ -43,9 +43,15 @@ export function drawWaterChunk(ctx:CanvasRenderingContext2D,geometry:WaterGeomet
    ctx.save();ctx.fillStyle='rgba(9,24,39,.24)';ctx.beginPath();ctx.ellipse(cx,cy,side*.59,side*.43,0,0,Math.PI*2);ctx.fill();ctx.restore()
    stamp(art.blocked[n%art.blocked.length]!,cx+(n%7-3)*side*.018,cy,side*(.70+(n%4)*.06))
    for(const [dx,dy,angle]of [[0,-1,0],[1,0,Math.PI/2],[0,1,Math.PI],[-1,0,-Math.PI/2]] as const){
-    if(waterTileOpen(geometry,x+dx,y+dy))stamp(art.edge,cx+dx*side*.41,cy+dy*side*.41,side*1.1,side*.23,angle,.95)
+    if(waterTileOpen(geometry,x+dx,y+dy)){
+     const sway=((n>>>5)%7-3)*side*.024
+     stamp(art.edge,cx+dx*side*.41+dy*sway,cy+dy*side*.41+dx*sway,side*(1.07+n%3*.065),side*.26,angle+(n%5-2)*.052,.96)
+     stamp(art.small[(n>>>9)%art.small.length]!,cx+dx*side*.62+dy*sway,cy+dy*side*.62+dx*sway,
+      side*(.16+n%4*.025),undefined,(n%7-3)*.10,.85)
+    }
    }
-  }else if(n%5===0){stamp(art.small[n%art.small.length]!,px+side*(.25+(n%6)*.09),py+side*(.25+((n>>>7)%6)*.09),side*(.16+(n%3)*.035),undefined,0,.76)}
+  }else if(n%5<2){stamp(art.small[(n>>>3)%art.small.length]!,px+side*(.25+(n%6)*.09),py+side*(.25+((n>>>7)%6)*.09),
+    side*(.13+(n%3)*.033),undefined,(n%9-4)*.08,.67)}
  }
  ctx.restore()
 }

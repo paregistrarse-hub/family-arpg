@@ -1,4 +1,4 @@
-import type Phaser from 'phaser'
+import Phaser from 'phaser'
 import { interactivesCrops, interactivesSize, itemsCrops, itemsSize, uiCrops, uiSize } from '../content/water/assets.ts'
 import type { Point } from '../content/maps/types.ts'
 import type { WaterFrameLookup } from '../content/water/terrain.ts'
@@ -6,6 +6,7 @@ import type { WaterFrameLookup } from '../content/water/terrain.ts'
 const atlases = ['floor', 'terrain', 'interactives', 'fx', 'items'] as const
 const key = (atlas: string) => `water-${atlas}`
 const root = () => new URL('art/water/', document.baseURI)
+const filtered = new WeakSet<Phaser.Textures.Texture>()
 
 export function preloadWater(scene: Phaser.Scene): void {
   for (const atlas of atlases) if (!scene.textures.exists(key(atlas))) {
@@ -25,6 +26,11 @@ export function waterFrames(scene: Phaser.Scene): WaterFrameLookup {
 export function waterImage(scene: Phaser.Scene, point: Point, id: string, width: number, height?: number) {
   const atlas = atlases.find(atlas => scene.textures.exists(key(atlas)) && scene.textures.get(key(atlas)).has(id))
   if (!atlas) return
+  const texture = scene.textures.get(key(atlas))
+  if (!filtered.has(texture)) {
+    texture.setFilter(Phaser.Textures.FilterMode.NEAREST)
+    filtered.add(texture)
+  }
   const image = scene.add.image(point.x, point.y, key(atlas), id)
   return image.setDisplaySize(width, height ?? width * image.height / image.width)
 }

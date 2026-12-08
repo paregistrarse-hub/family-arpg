@@ -89,4 +89,5 @@ export interface DungeonMap {
   encounters: readonly MapEncounter[]
   chests: readonly MapChest[]
   victoryXp: number
+  wildlife?: false
 }

@@ -1,0 +1,226 @@
+{
+  "browser": "Chromium 156.0.8078.79",
+  "renderer": "Canvas 2D por software",
+  "realGpu": false,
+  "arena": {
+    "warmupMs": 3000,
+    "sampleMs": 15000,
+    "enemies": 60,
+    "players": 3,
+    "audioMode": "on",
+    "v0.9": [
+      {
+        "mode": "final",
+        "audioMode": "on",
+        "audioVoices": 8,
+        "actors": 63,
+        "activity": 943,
+        "peaks": {
+          "display": 222,
+          "projectiles": 6,
+          "areas": 4,
+          "companions": 4,
+          "reinforcements": 3,
+          "labels": 65
+        },
+        "hardware": "Canvas 2D (sin contexto WebGL)",
+        "frames": 884,
+        "readyMs": 390.1,
+        "artPngs": 42,
+        "referencePngs": 0,
+        "rgbaMiB": 14.73,
+        "fps": 58.94,
+        "frameP50": 16.7,
+        "frameP95": 16.8,
+        "frameP99": 33.3,
+        "updateP95": 2.4,
+        "renderP95": 3.1,
+        "heapActiveMiB": 22.97,
+        "heapAfterDestroyMiB": 21.57
+      },
+      {
+        "mode": "final",
+        "audioMode": "on",
+        "audioVoices": 8,
+        "actors": 63,
+        "activity": 924,
+        "peaks": {
+          "display": 218,
+          "projectiles": 5,
+          "areas": 4,
+          "companions": 4,
+          "reinforcements": 3,
+          "labels": 59
+        },
+        "hardware": "Canvas 2D (sin contexto WebGL)",
+        "frames": 838,
+        "readyMs": 563.3,
+        "artPngs": 42,
+        "referencePngs": 0,
+        "rgbaMiB": 14.73,
+        "fps": 55.87,
+        "frameP50": 16.7,
+        "frameP95": 16.8,
+        "frameP99": 50,
+        "updateP95": 4.5,
+        "renderP95": 5.6,
+        "heapActiveMiB": 22.85,
+        "heapAfterDestroyMiB": 21.56
+      }
+    ],
+    "v0.9.1": [
+      {
+        "mode": "final",
+        "audioMode": "on",
+        "audioVoices": 8,
+        "actors": 63,
+        "activity": 933,
+        "peaks": {
+          "display": 232,
+          "projectiles": 6,
+          "areas": 4,
+          "companions": 4,
+          "reinforcements": 3,
+          "labels": 80
+        },
+        "hardware": "Canvas 2D (sin contexto WebGL)",
+        "frames": 818,
+        "readyMs": 797.7,
+        "artPngs": 42,
+        "referencePngs": 0,
+        "rgbaMiB": 14.73,
+        "fps": 54.54,
+        "frameP50": 16.7,
+        "frameP95": 33.3,
+        "frameP99": 50,
+        "updateP95": 5,
+        "renderP95": 5.7,
+        "heapActiveMiB": 23.05,
+        "heapAfterDestroyMiB": 21.63
+      },
+      {
+        "mode": "final",
+        "audioMode": "on",
+        "audioVoices": 8,
+        "actors": 63,
+        "activity": 916,
+        "peaks": {
+          "display": 225,
+          "projectiles": 5,
+          "areas": 4,
+          "companions": 4,
+          "reinforcements": 3,
+          "labels": 70
+        },
+        "hardware": "Canvas 2D (sin contexto WebGL)",
+        "frames": 890,
+        "readyMs": 913.3,
+        "artPngs": 42,
+        "referencePngs": 0,
+        "rgbaMiB": 14.73,
+        "fps": 59.27,
+        "frameP50": 16.7,
+        "frameP95": 16.8,
+        "frameP99": 16.8,
+        "updateP95": 2.5,
+        "renderP95": 3.9,
+        "heapActiveMiB": 22.85,
+        "heapAfterDestroyMiB": 21.59
+      }
+    ]
+  },
+  "water": {
+    "map": "agua-fase-3",
+    "viewport": "1920x1080",
+    "canvas": "960x480",
+    "sampleMs": 7000,
+    "players": 3,
+    "audioMode": "on",
+    "v0.9": {
+      "suite": "world",
+      "zones": 3,
+      "voices": 7,
+      "readyMs": 734.6000000014901,
+      "hardware": "Canvas 2D (sin contexto WebGL)",
+      "mapTextures": 12,
+      "mapMiB": 4.12,
+      "enemyTextures": 5,
+      "enemyMiB": 6.84,
+      "landAtlasTextures": 5,
+      "landAtlasMiB": 4.08,
+      "otherBestiary": 0,
+      "lootTextures": 3,
+      "lootMiB": 2.44,
+      "display": 119,
+      "colliders": 15,
+      "jsonEntries": 0,
+      "frames": 419,
+      "fps": 59.86,
+      "frame": {
+        "p50": 16.7,
+        "p95": 16.7,
+        "p99": 16.8
+      },
+      "update": {
+        "p50": 0.6,
+        "p95": 2.7,
+        "p99": 5.3
+      },
+      "render": {
+        "p50": 1,
+        "p95": 2.5,
+        "p99": 4.2
+      },
+      "heapMiB": {
+        "before": 0.58,
+        "active": 22.74,
+        "destroyed": 21.91
+      },
+      "lifecycleSeconds": 0,
+      "lifecycle": []
+    },
+    "v0.9.1": {
+      "suite": "world",
+      "zones": 3,
+      "voices": 7,
+      "readyMs": 589.2999999970198,
+      "hardware": "Canvas 2D (sin contexto WebGL)",
+      "mapTextures": 12,
+      "mapMiB": 5.93,
+      "enemyTextures": 5,
+      "enemyMiB": 6.84,
+      "landAtlasTextures": 5,
+      "landAtlasMiB": 4.08,
+      "otherBestiary": 0,
+      "lootTextures": 3,
+      "lootMiB": 2.44,
+      "display": 121,
+      "colliders": 16,
+      "jsonEntries": 0,
+      "frames": 418,
+      "fps": 59.72,
+      "frame": {
+        "p50": 16.7,
+        "p95": 16.8,
+        "p99": 16.8
+      },
+      "update": {
+        "p50": 0.5,
+        "p95": 2.4,
+        "p99": 5
+      },
+      "render": {
+        "p50": 0.9,
+        "p95": 2.5,
+        "p99": 3.7
+      },
+      "heapMiB": {
+        "before": 0.58,
+        "active": 22.94,
+        "destroyed": 22.09
+      },
+      "lifecycleSeconds": 0,
+      "lifecycle": []
+    }
+  }
+}
