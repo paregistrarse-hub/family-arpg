@@ -1,3 +1,4 @@
+import { music, playerSound, resetSounds, sound } from '../audio/game-audio.ts'
 import { preloadEnrichment } from '../graphics/enrichment.ts'
 import Phaser from 'phaser'
 import type { DungeonMap } from '../content/maps/types.ts'
@@ -151,6 +152,8 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   create(): void {
+    resetSounds()
+    if (this.options.dungeon) sound('portal', { priority: 3, gain: .5 })
     const forest = this.forest
     const config = this.options.dungeon
     const enemyArt = config?.map.bestiary === 'forest' ? this.enemyResources : undefined
@@ -204,7 +207,11 @@ export class ArenaScene extends Phaser.Scene {
       if (character?.items) view.setEquipment(character)
       this.playerViews.push(view)
       const stats = forest?.players[index] ?? dungeon?.state.stats[index]
-      const player = new Player(this, state, color, index + 1, character, signal => view.signal(signal), stats && ((amount, fell) => {
+      const player: Player = new Player(this, state, color, index + 1, character, signal => {
+        view.signal(signal)
+        playerSound(signal, index + 1, player.loadout?.role ?? 'warrior',
+          signal.kind === 'special' && player.stats?.special.shape === 'summon')
+      }, stats && ((amount, fell) => {
         stats.received += amount
         if (fell) stats.downs++
       }))
@@ -372,6 +379,10 @@ export class ArenaScene extends Phaser.Scene {
       this.nextView = this.elapsed + FOREST.respiteMs
       this.guardian?.clear()
       this.enemyAI?.clearProjectiles()
+      if (this.phase === 'victory' || this.phase === 'defeat') {
+        resetSounds()
+        sound(this.phase, { priority: 5, gain: .65 })
+      } else if (this.phase === 'checkpoint') sound('checkpoint', { priority: 3 })
       if (this.phase === 'victory') for (const player of this.players) {
         if (player.alive) player.signal({ kind: 'celebrate' })
       }
@@ -422,6 +433,7 @@ export class ArenaScene extends Phaser.Scene {
       player.gainXp(xp)
       const level = player.progression?.level ?? previous
       if (level > previous) {
+        sound('level-up', { priority: 3, cooldownMs: 300, gain: .5 })
         const unlocked = SKILL_LEVELS.some(step => step > previous && step <= level)
         floatText(this, player.position, unlocked ? `Nivel ${level} · Nuevas habilidades` : `¡Nivel ${level}!`, '#ffe191')
       } else if (level < PROGRESSION.maxLevel) floatText(this, player.position, `+${xp} XP`, '#a8ddff')
@@ -498,9 +510,14 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   private updateView(): void {
+    const dungeon = this.dungeon?.view(this.players, this.elapsed, this.phase === 'victory')
+    if (!this.options.laboratory) {
+      const terminal = this.phase === 'victory' || this.phase === 'defeat' || this.phase === 'checkpoint'
+      music(terminal ? undefined : dungeon?.boss || this.boss?.alive ? 'boss' : 'forest')
+    }
     this.show({
       phase: this.phase,
-      dungeon: this.dungeon?.view(this.players, this.elapsed, this.phase === 'victory'),
+      dungeon,
       forest: this.forest && {
         encounter: this.forest.encounter,
         wave: this.forest.wave,

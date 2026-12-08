@@ -1,3 +1,4 @@
+import { impactSound } from '../audio/game-audio.ts'
 import { actorDepth } from '../graphics/animation.ts'
 import Phaser from 'phaser'
 import { ENEMIES, type EnemyId } from '../content/combat.ts'
@@ -121,6 +122,7 @@ export class Enemy {
   hit(damage: number, time: number): number {
     const dealt = Math.min(this.life, damage)
     this.life -= dealt
+    if (!this.ally && dealt > 0) impactSound(dealt >= 28)
     this.flashUntil = time + 130
     if (!this.alive) {
       this.diedAt ??= time

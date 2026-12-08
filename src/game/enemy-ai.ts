@@ -1,3 +1,5 @@
+import { sound } from '../audio/game-audio.ts'
+import type { Sfx } from '../audio/wildverse-audio.ts'
 import { approachScore, attackJitter, flank } from '../domain/tactics.ts'
 import type Phaser from 'phaser'
 import { COMBAT, ENEMY_TUNING } from '../content/combat.ts'
@@ -164,6 +166,9 @@ export class EnemyAI {
       if (state.intent) {
         enemy.body.stop()
         const swing = enemy.profile?.visual === 'wolf' || enemy.profile?.visual === 'ent'
+        if (enemy.profile?.visual === 'spider' && targets.some(target => distance(enemy.position, target.position) < 280)) {
+          sound('boss-warning', { cooldownMs: 300, priority: 4, gain: .5 })
+        }
         enemy.anticipate(state.intent.position, time,
           swing && (state.intent.kind === 'strike' || state.intent.kind === 'area') ? enemy.definition.windup * 2 : undefined)
         this.warn(enemy, state.intent)
@@ -233,11 +238,18 @@ export class EnemyAI {
 
   private resolve(enemy: Enemy, intent: Intent, state: State, targets: readonly Target[], time: number): void {
     const origin = enemy.position
+    const camera = this.scene.cameras.main
+    const visible = Math.abs(origin.x - camera.scrollX - camera.width / 2) <= camera.width / (2 * camera.zoom) + 60 &&
+      Math.abs(origin.y - camera.scrollY - camera.height / 2) <= camera.height / (2 * camera.zoom) + 60
+    const audible = (id: Sfx, priority = 1) => {
+      if (visible) sound(id, { cooldownMs: 280, gain: .4, priority })
+    }
     if (intent.kind === 'heal') {
       const target = intent.target
       if (target?.alive && distance(origin, target.position) <= enemy.definition!.range && clearPath(origin, target.position, 0, this.map)) {
         target.life = Math.min(target.maxLife, target.life + ENEMY_TUNING.heal * this.damageScale(enemy))
         if (enemy.profile?.visual === 'shaman') this.effects?.play('shaman-heal', target.position, time, { duration: 720 })
+        audible('shaman-heal')
         this.report('Sanador: curación enemiga')
       }
       return
@@ -258,6 +270,8 @@ export class EnemyAI {
       return
     }
     if (intent.kind === 'charge') {
+      if (enemy.profile?.visual === 'spider') audible('boss-impact', 4)
+      else if (enemy.profile?.visual === 'ent') audible('ent-charge', 2)
       state.dash = { goal: intent.position, previous: { ...origin }, until: time + 650, hit: new Set() }
       if (enemy.profile?.charge) {
         state.chargeReady = time + enemy.profile.charge.interval
@@ -268,6 +282,7 @@ export class EnemyAI {
     if (intent.kind === 'projectile') {
       const distanceToMark = distance(origin, intent.position)
       if (distanceToMark > 0) {
+        audible('plant-shot')
         const direction = { x: (intent.position.x - origin.x) / distanceToMark, y: (intent.position.y - origin.y) / distanceToMark }
         const image = this.scene.add.circle(origin.x, origin.y, 6, 0xacf270).setStrokeStyle(2, 0x243b27).setDepth(5)
         this.projectiles.push({ enemy, image, position: { ...origin }, direction,
@@ -275,6 +290,7 @@ export class EnemyAI {
       }
       return
     }
+    if (enemy.profile?.visual === 'wolf') audible('wolf-attack')
     const beam = intent.kind === 'beam'
     const range = enemy.archetype === 'healer' ? ENEMY_TUNING.supportReach : enemy.definition!.range
     for (const target of targets) {

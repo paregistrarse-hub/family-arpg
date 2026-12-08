@@ -1,3 +1,4 @@
+import { pauseSounds, resetSounds, sound } from '../audio/game-audio.ts'
 import { BACKPACK_CAPACITY } from '../content/items.ts'
 import { LOOT_PREFERENCE } from './dungeon-loot.ts'
 import { readLocal } from '../storage.ts'
@@ -220,11 +221,24 @@ export class ArenaRuntime {
           challenge.textContent = saved ? 'Estrella acreditada.' : 'No se pudo guardar la estrella.'
           return saved
         }
+        let rarity: 'rare-drop' | 'legendary-drop' | undefined
         const saved = await this.saves.confirm(data => {
+          const previous = findDungeonCheckpoint(data, map.id, ids)?.loot ?? EMPTY_LOOT
           const next = recordDungeon(data, map, ids, snapshot, positions)
-          return next === data ? undefined : next
+          if (next === data) return
+          const drops = findDungeonCheckpoint(next, map.id, ids)?.loot ?? EMPTY_LOOT
+          if (drops.length > previous.length) {
+            const old = new Set(previous.map(drop => drop.item.id))
+            for (const drop of drops) {
+              if (old.has(drop.item.id)) continue
+              if (drop.item.rarity === 'legendary') { rarity = 'legendary-drop'; break }
+              if (drop.item.rarity === 'rare' || drop.item.rarity === 'epic') rarity = 'rare-drop'
+            }
+          }
+          return next
         })
         if (saved) {
+          if (rarity) sound(rarity, { priority: 4, cooldownMs: 240, gain: .5 })
           const next = balances()
           if (next.some((amount, index) => amount !== lastGold[index])) {
             showGold(next, lastGold)
@@ -438,6 +452,7 @@ export class ArenaRuntime {
   }
 
   pause(paused: boolean): void {
+    pauseSounds(paused)
     this.resetSample()
     this.controls.suspend(paused || !this.active)
     if (!this.arena?.scene || !this.game?.isBooted) return
@@ -458,6 +473,8 @@ export class ArenaRuntime {
     this.arena.scene?.pause()
     const saved = await this.arena.persist()
     if (!saved && requireSave) return false
+    resetSounds()
+    pauseSounds(false)
     window.clearInterval(this.timer)
     window.clearTimeout(this.goldNotice)
     this.game = undefined

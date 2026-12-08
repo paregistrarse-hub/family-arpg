@@ -6,6 +6,8 @@
 - Menús adaptados al viewport, HUD unificado y resultados con progreso, estadísticas, recompensas y selección deliberada tras soltar los controles.
 - Arena y laboratorio accesibles desde diagnóstico interno. Retratos y desplazamiento vinculados a los modelos canónicos. La marcha vertical definitiva sigue pendiente de fotogramas aprobados. [Capturas, controles y validación](docs/PLAYABLE_072.md)
 
+- Audio original de aldea, bosque y jefes, efectos ligados al juego y ajustes persistentes de sonido. [Integración de audio](docs/AUDIO_INTEGRATION.md)
+
 ## [0.7.1] — revisión de jugabilidad del Bosque
 
 - Lienzo a pantalla completa con HUD compacto, residentes dispersos y tácticas por arquetipo.

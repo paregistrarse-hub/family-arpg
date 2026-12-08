@@ -1,3 +1,4 @@
+import { sound } from '../audio/game-audio.ts'
 import { expeditionChoice } from './expedition-choice.ts'
 import type { Controls } from '../input/controls.ts'
 
@@ -31,6 +32,7 @@ export function setupNavigation(
     }
     const focus = document.activeElement
     if (action === 'back' || action === 'pause') {
+      sound('ui-back', { gain: .32 })
       if (dialog) dialog.close()
       else goBack()
       return
@@ -45,6 +47,11 @@ export function setupNavigation(
 
     if (dialog?.dispatchEvent(new CustomEvent('inventory-navigation', { cancelable: true, detail: action })) === false) return
     const elements = visibleControls()
+    if (focus instanceof HTMLInputElement && focus.type === 'range' && (action === 'left' || action === 'right')) {
+      focus.stepUp(action === 'right' ? 5 : -5)
+      focus.dispatchEvent(new Event('input', { bubbles: true }))
+      return
+    }
     if (focus instanceof HTMLSelectElement && (action === 'left' || action === 'right')) {
       const step = action === 'right' ? 1 : -1
       for (let index = focus.selectedIndex + step; index >= 0 && index < focus.options.length; index += step) {
@@ -65,7 +72,7 @@ export function setupNavigation(
     if (!action || event.altKey || event.ctrlKey || event.metaKey) return
     const target = event.target
     const dialog = activeDialog()
-    if (action === 'back' && dialog) return // Escape keeps the browser’s native dialog behavior.
+    if (action === 'back' && dialog) { sound('ui-back', { gain: .32 }); return } // Escape keeps the browser’s native dialog behavior.
     if (action !== 'back' && (playing() && !dialog ||
         target instanceof HTMLElement && target.matches('input, textarea, select'))) return
     event.preventDefault()

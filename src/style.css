@@ -372,3 +372,9 @@ summary { color: #d3e2e8; font-size: 0.82rem; cursor: pointer; }
   .compact-play .arena-footer { right: 4px; bottom: 4px; flex-direction: column-reverse; gap: 2px; }
   .compact-play #save-status { font-size: .58rem; }
 }
+
+#audio-settings { width: min(440px, calc(100vw - 28px)); }
+#audio-settings .field { margin-top: .75rem; }
+#audio-settings input[type="range"] { width: 100%; accent-color: #9fdb9a; }
+#audio-settings .toolbar { margin-top: 1rem; }
+#audio-status { min-height: 2lh; font-size: .85rem; }

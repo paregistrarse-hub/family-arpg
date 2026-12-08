@@ -15,6 +15,7 @@
         </div>
         <div class="toolbar">
           <button type="button" id="open-diagnostics"><span class="button-icon pad-icon" aria-hidden="true"></span>Diagnóstico de mandos</button>
+          <button type="button" id="open-audio">Sonido</button>
           <button type="button" id="fullscreen"><span class="button-icon screen-icon" aria-hidden="true"></span><span id="fullscreen-label">Pantalla completa</span></button>
         </div>
       </header>
@@ -237,11 +238,28 @@
         <button type="button" id="pause-inventory" hidden>Inventario</button>
         <label id="auto-loot-field" hidden><input type="checkbox" id="auto-loot" checked> Recogida automática de botín</label>
         <button type="button" id="pause-restart">Reiniciar o reintentar</button>
+        <button type="button" id="pause-audio">Sonido</button>
         <button type="button" id="pause-fullscreen">Pantalla completa</button>
         <button type="button" id="pause-diagnostics">Diagnóstico de mandos</button>
         <button type="button" id="change-team">Cambiar equipo</button>
         <button type="button" id="leave-arena">Volver al inicio</button>
       </div>
+    </dialog>
+    <dialog id="audio-settings" aria-labelledby="audio-title">
+      <header class="menu-heading"><h2 id="audio-title">Sonido</h2>
+        <form method="dialog"><button type="submit">Cerrar sonido</button></form>
+      </header>
+      <label class="field" for="audio-master">Volumen general</label>
+      <input id="audio-master" type="range" min="0" max="100" step="1">
+      <label class="field" for="audio-music">Música</label>
+      <input id="audio-music" type="range" min="0" max="100" step="1">
+      <label class="field" for="audio-sfx">Efectos</label>
+      <input id="audio-sfx" type="range" min="0" max="100" step="1">
+      <div class="toolbar">
+        <label><input id="audio-muted" type="checkbox"> Silenciar</label>
+        <button type="button" id="audio-unlock">Activar sonido</button>
+      </div>
+      <p id="audio-status" role="status"></p>
     </dialog>
     <dialog id="restart-campaign-dialog" tabindex="-1" aria-labelledby="restart-campaign-title">
       <h2 id="restart-campaign-title">Confirmar reinicio</h2>

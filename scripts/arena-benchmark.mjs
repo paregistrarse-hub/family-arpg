@@ -1,7 +1,8 @@
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
 
-const cases = process.env.WILDVERSE_BENCHMARK_ALL ? [12, 30, 60, 100] : [12, 60]
+const audioMode = process.env.WILDVERSE_BENCHMARK_AUDIO
+const cases = audioMode ? [60] : process.env.WILDVERSE_BENCHMARK_ALL ? [12, 30, 60, 100] : [12, 60]
 const modes = process.env.WILDVERSE_BENCHMARK_ALL ? ['provisional', 'final'] : ['final']
 const entry = '/__wildverse_benchmark'
 const server = await createServer({
@@ -19,9 +20,10 @@ try {
   const url = server.resolvedUrls.local[0]
   browser = await chromium.launch({
     executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
-    args: ['--enable-unsafe-swiftshader'],
+    args: ['--enable-unsafe-swiftshader', ...(audioMode ? ['--autoplay-policy=no-user-gesture-required'] : [])],
+    ignoreDefaultArgs: audioMode ? ['--mute-audio'] : undefined,
   })
-  console.log(JSON.stringify({ chromium: browser.version(), cases, modes, warmupMs: 3000, sampleMs: 15000 }))
+  console.log(JSON.stringify({ chromium: browser.version(), cases, modes, warmupMs: 3000, sampleMs: 15000, audioMode }))
   for (const [mode, count] of modes.flatMap(mode => cases.map(count => [mode, count]))) {
     const page = await browser.newPage({ viewport: { width: 1366, height: 768 } })
     await page.route(url + 'benchmark.html', route => route.fulfill({
@@ -29,13 +31,21 @@ try {
       body: '<!doctype html><meta charset="utf-8"><div id="game"></div>',
     }))
     await page.goto(url + 'benchmark.html')
-    const result = await page.evaluate(async ({ count, entry, mode }) => {
+    const result = await page.evaluate(async ({ count, entry, mode, audioMode }) => {
       const { default: Phaser } = await import(entry)
       const { ArenaScene } = await import('/src/game/arena-scene.ts')
       const { combatRound } = await import('/src/game/save.ts')
       const { ENEMY_ORDER } = await import('/src/content/combat.ts')
       const { canOccupy } = await import('/src/game/arena.ts')
 
+      let audio
+      if (audioMode) {
+        const { appAudio } = await import('/src/audio/game-audio.ts')
+        audio = appAudio()
+        audio.setSettings({ muted: audioMode !== 'on' })
+        if (!await audio.unlock()) throw new Error('AudioContext no se pudo activar en el banco')
+        await audio.playMusic('forest')
+      }
       const characters = [
         ['archer', 'monkey', 'spectral-arrow', 'arrow-storm'],
         ['mage', 'tiger', 'arcane-orb', 'meteor-shower'],
@@ -96,6 +106,7 @@ try {
       const samples = []
       const peaks = { display: 0, projectiles: 0, areas: 0, companions: 0, reinforcements: 0, labels: 0 }
       let previous
+      let audioVoices = 0
       let renderStart = 0
       await new Promise(resolve => {
         game.events.on('prerender', () => { renderStart = performance.now() })
@@ -105,6 +116,7 @@ try {
             frame: time - previous, update: updateMs, render: performance.now() - renderStart,
           })
           previous = time
+          audioVoices = Math.max(audioVoices, audio?.activeVoices ?? 0)
           const display = scene.children.list
           peaks.display = Math.max(peaks.display, display.length)
           peaks.labels = Math.max(peaks.labels, display.filter(object => object.type === 'Text').length)
@@ -124,7 +136,7 @@ try {
       const debugRenderer = gl.getExtension('WEBGL_debug_renderer_info')
       const hardware = gl.getParameter(debugRenderer?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER)
       const summary = {
-        mode, actors: count + characters.length, activity, peaks, hardware, frames: samples.length,
+        mode, audioMode, audioVoices, actors: count + characters.length, activity, peaks, hardware, frames: samples.length,
         readyMs: round2(readyMs),
         artPngs: Object.keys(game.textures.list).filter(id => id.startsWith('wildverse-art-')).length,
         referencePngs: Object.keys(game.textures.list).filter(id => id.startsWith('wildverse-art-approved-')).length,
@@ -136,11 +148,11 @@ try {
       }
       // Keep game alive for a DevTools heap sample, then destroy it and sample after GC.
       window.destroyBenchmark = () => new Promise(resolve => {
-        game.events.once('destroy', () => queueMicrotask(resolve))
+        game.events.once('destroy', () => { audio?.dispose(); queueMicrotask(resolve) })
         game.destroy(true)
       })
       return summary
-    }, { count, entry, mode })
+    }, { count, entry, mode, audioMode })
     const session = await page.context().newCDPSession(page)
     async function heap() {
       await session.send('HeapProfiler.collectGarbage')

@@ -1,3 +1,5 @@
+import { music, resetSounds } from './audio/game-audio.ts'
+import { setupAudioSettings } from './ui/audio-settings.ts'
 import { FOREST_DUNGEON } from './content/maps/forest.ts'
 import { campaignUnlocked, challengeUnlocked, type DungeonRoute } from './domain/campaign.ts'
 import { ArenaRuntime } from './game/runtime.ts'
@@ -64,6 +66,7 @@ function enterForest(route: DungeonRoute): void {
 const pauseInventory = find<HTMLButtonElement>('#pause-inventory')
 pauseInventory.addEventListener('click', () => inventory(arena.inventoryCharacters, pauseInventory))
 
+setupAudioSettings()
 setupScreenKeyboard()
 setupSaveMenu(saves, announce, () => {
   controls.restore(saves.data.calibrations)
@@ -71,6 +74,7 @@ setupSaveMenu(saves, announce, () => {
 })
 
 function show(screen: 'home' | 'profiles' | 'party' | 'village' | 'saves' | 'arena', ids?: string[], resumeMode?: GameMode): void {
+  if (screen !== 'arena') { resetSounds(); music('village') }
   document.body.classList.toggle('compact-play', screen === 'arena' && compactPlay)
   document.body.classList.toggle('internal-laboratory', screen === 'arena' && !compactPlay)
   for (const route of ['home', 'profiles', 'party', 'village', 'saves', 'arena']) find(`#${route}-screen`).hidden = screen !== route
@@ -109,6 +113,7 @@ function enterArena(participants?: Participant[], mode: GameMode = 'arena', rout
   }
   inForest = mode === 'dungeon'
   compactPlay = mode !== 'laboratory'
+  if (!compactPlay) music(undefined)
   find('#play-again').hidden = true
   show('arena')
   arena.start(participants, mode, route)

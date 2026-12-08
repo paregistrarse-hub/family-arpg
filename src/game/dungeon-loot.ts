@@ -1,3 +1,4 @@
+import { sound } from '../audio/game-audio.ts'
 import type Phaser from 'phaser'
 import { DROP_RARITIES, ITEMS, RARITIES } from '../content/items.ts'
 import { COMBAT } from '../content/combat.ts'
@@ -95,6 +96,7 @@ export class DungeonLoot {
       if (!await this.access.collect(this.run, owner, drops.map(drop => drop.item.id))) throw new Error('No se pudo guardar la recogida.')
       if (!this.live) return
       this.effects.play('pickup', first.position, player.position)
+      sound('pickup', { cooldownMs: 140, gain: .54, priority: 3 })
       const name = drops.length === 1 ? itemName(first.item) : `${drops.length} piezas`
       floatText(this.scene, player.position, name, '#f4e3ba')
       this.notices.set(owner, { message: `J${player.number} · Recogido: ${name}`, until: time + 2100 })

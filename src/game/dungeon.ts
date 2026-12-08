@@ -1,3 +1,4 @@
+import { sound } from '../audio/game-audio.ts'
 import { forestResidents } from '../domain/residents.ts'
 import { FOREST_DIFFICULTIES, forestMapIdentity } from '../content/forest-campaign.ts'
 import Phaser from 'phaser'
@@ -206,6 +207,7 @@ export class Dungeon {
     if (checkpoint && nextCheckpoint <= this.objective &&
         living.some(player => this.reachable(player.position, checkpoint.checkpoint, DUNGEON.checkpointRange))) {
       this.state.checkpoint = nextCheckpoint
+      sound('checkpoint', { priority: 3, gain: .6 })
       checkpointArt(this.scene, checkpoint.checkpoint, true, this.shrines[nextCheckpoint])
       for (const [index, player] of players.entries()) {
         if (!player.alive) {
@@ -230,6 +232,7 @@ export class Dungeon {
         if (!command?.interact || command.x || command.y || players.some(other => !other.alive &&
             this.reachable(player.position, other.position, COMBAT.reviveRange))) continue
         this.state.chests.push(chest.id)
+        sound('chest', { priority: 3, gain: .6 })
         const art = this.chestViews.get(chest.id)
         if (art) openChestArt(this.scene, art)
         this.loot?.effects.play('chest-open', chest.position)

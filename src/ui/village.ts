@@ -1,3 +1,4 @@
+import { sound } from '../audio/game-audio.ts'
 import { FOREST_DIFFICULTIES, FOREST_DIFFICULTY_IDS, FOREST_PHASES, FOREST_STARS, forestMapId, forestMapIdentity, type ForestDifficulty, type ForestPhaseId } from '../content/forest-campaign.ts'
 import { dungeonMap } from '../content/maps/index.ts'
 import { campaignUnlocked, challengeMapId, challengeUnlocked, isForestStar, participantProfiles, type DungeonRoute } from '../domain/campaign.ts'
@@ -296,8 +297,10 @@ export function setupVillage(saves: SaveSession, openInventory: (ids: string[], 
         return order.kind === 'upgrade' ? recordEquipment(data, before, after) : { ...data, profiles: replaceCharacter(data.profiles, after) }
       })
       if (!ok) throw new Error('No se guardó la operación. Si hay otra pestaña abierta, recarga la partida.')
+      sound('trade', { priority: 3, gain: .55 })
       status.textContent = order.kind === 'buy' ? 'Pieza comprada.' : order.kind === 'sell' ? 'Pieza vendida.' : 'Pieza mejorada.'
     } catch (error) {
+      sound('ui-denied', { priority: 3, gain: .42 })
       status.textContent = error instanceof Error ? error.message : 'No se pudo completar la operación.'
     } finally {
       setBusy(false)

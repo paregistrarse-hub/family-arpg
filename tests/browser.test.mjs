@@ -1842,6 +1842,24 @@ test('la campaña recorre sus cinco mapas y prueba un jefe Veterano con un trío
     page = await browser.newPage()
     await page.route(blank, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
     await page.goto(blank)
+    const musicRequests = new Set()
+    page.on('request', request => {
+      const match = /\/audio\/wildverse\/music\/(.+)\.ogg$/.exec(request.url())
+      if (match) musicRequests.add(match[1])
+    })
+    await page.mouse.click(10, 10)
+    const voiceLimit = await page.evaluate(async () => {
+      const audio = (await import('/src/audio/game-audio.ts')).appAudio()
+      if (!await audio.unlock()) throw new Error('No se pudo activar el audio del recorrido')
+      await audio.playMusic('forest')
+      await Promise.all(Array.from({ length: 20 }, (_, index) =>
+        audio.play('ui-confirm', { group: 'voice-' + index, gain: .03 })))
+      const voices = audio.activeVoices
+      audio.resetScene()
+      return [voices, audio.activeVoices]
+    })
+    assert.deepEqual(voiceLimit, [14, 0])
+
     const roster = ['warrior', 'archer', 'summoner']
     const times = []
     let adventurerBoss
@@ -1849,7 +1867,7 @@ test('la campaña recorre sus cinco mapas y prueba un jefe Veterano con un trío
     for (const [mapId, normal] of [['bosque-fase-1', true], ['bosque-fase-2', true], ['bosque-fase-3', true],
       ['bosque-fase-4', true], ['bosque-fase-5', true], ['bosque-fase-4-veteran', true]]) {
       const result = await page.evaluate(async ({ roster, mapId, normal, characters }) =>
-        (await import('/tests/fixtures/dungeon-probe.mjs')).exerciseDungeon(roster, { mapId, normal, characters }), { roster, mapId, normal, characters })
+        (await import('/tests/fixtures/dungeon-probe.mjs')).exerciseDungeon(roster, { mapId, normal, characters, audio: true }), { roster, mapId, normal, characters })
       if (normal) characters = result.characters
       times.push([mapId, Math.round(result.snapshot.elapsed / 1000)])
       assert.equal(result.phase, 'victory', JSON.stringify({ mapId, normal, phase: result.phase, cleared: result.cleared,
@@ -1866,11 +1884,62 @@ test('la campaña recorre sus cinco mapas y prueba un jefe Veterano con un trío
     assert.equal(challenge.xp, 0)
     assert.ok(challengePassed('contrarreloj', dungeonMap('bosque-fase-2-heroic'), challenge.snapshot))
     times.push(['contrarreloj', Math.round(challenge.snapshot.elapsed / 1000)])
+    assert.ok(musicRequests.has('forest') && musicRequests.has('boss'))
     console.log('Tiempo activo automatizado por fase en segundos', JSON.stringify(times))
   } finally {
     await page?.close()
     await fixture.close()
   }
+})
+
+test('sonido requiere gesto y conserva volumen y silencio entre sesiones con teclado y mando', async () => {
+  await scenario(async page => {
+    const assets = []
+    page.on('request', request => {
+      if (request.url().includes('/audio/wildverse/')) assets.push(request.url())
+    })
+    await page.evaluate(() => {
+      const Native = window.AudioContext
+      window.AudioContext = class extends Native {
+        constructor() { super(); window.probeAudio = this }
+      }
+    })
+    assert.equal(await page.evaluate(() => window.probeAudio), undefined)
+    assert.deepEqual(assets, [])
+    const villageTrack = page.waitForRequest(request => request.url().endsWith('/music/village.ogg'))
+    await page.locator('#open-audio').click()
+    await villageTrack
+    await page.locator('#audio-status').getByText('Audio disponible.').waitFor()
+    await page.waitForFunction(() => window.probeAudio.state === 'running')
+    assert.ok(assets.some(url => url.endsWith('/music/village.ogg')))
+    const master = page.getByLabel('Volumen general')
+    await page.keyboard.press('ArrowLeft')
+    assert.equal(await master.inputValue(), '79')
+    await pressPad(page, 0, 14)
+    assert.equal(await master.inputValue(), '74')
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hasFocus', { configurable: true, value: () => false })
+      window.dispatchEvent(new Event('blur'))
+    })
+    await page.waitForFunction(() => window.probeAudio.state === 'suspended')
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hasFocus', { configurable: true, value: () => true })
+      window.dispatchEvent(new Event('focus'))
+    })
+    await page.waitForFunction(() => window.probeAudio.state === 'running')
+    await page.getByLabel('Silenciar').focus()
+    await pressPad(page, 0, 0)
+    assert.ok(await page.getByLabel('Silenciar').isChecked())
+    const output = process.env.WILDVERSE_VISUAL_OUT
+    if (output) {
+      await mkdir(output, { recursive: true })
+      await page.screenshot({ path: join(output, 'ajustes-sonido.png'), animations: 'disabled' })
+    }
+    await page.reload()
+    await page.locator('#open-audio').click()
+    assert.equal(await master.inputValue(), '74')
+    assert.ok(await page.getByLabel('Silenciar').isChecked())
+  }, undefined, false)
 })
 
 test('portal de campaña con tres dispositivos, victoria real, fase siguiente y vuelta a la aldea', async () => {

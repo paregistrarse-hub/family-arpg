@@ -1,3 +1,4 @@
+import { sound } from '../audio/game-audio.ts'
 import Phaser from 'phaser'
 import { LEGENDARY_RULES } from '../content/items.ts'
 import { COMBAT, type AttackKind, type Skill } from '../content/combat.ts'
@@ -95,6 +96,9 @@ export class Skills {
         if (!actor) continue
         actor.expiresAt = time + summon.duration
         this.allies.push({ actor, cast, readyAt: time, summon })
+      }
+      if (this.allies.some(ally => ally.cast === cast)) {
+        sound('summon', { group: `special:${player.number}`, cooldownMs: 250, priority: 2, gain: .53 })
       }
       this.report(`Aliados activos: ${this.companions.length}`)
     } else if (skill.shape === 'bolt') {
