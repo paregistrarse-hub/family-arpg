@@ -233,7 +233,7 @@ export class Dungeon {
   }
 
   enemyDamage(enemy: Enemy): number {
-    return this.scales.get(enemy) ?? this.scale(this.map.zones[this.state.checkpoint]!).damage
+    return this.scales.get(enemy) ?? this.wildlife.damageScale(enemy) ?? this.scale(this.map.zones[this.state.checkpoint]!).damage
   }
 
   reinforcementLife(): number {
