@@ -36,7 +36,7 @@ Puedes usar el **teclado en pantalla** para escribir los nombres con mando. El s
 
 ### Bosque encantado
 
-Recorre el Umbral del bosque, la Bifurcación de los helechos y la Hondonada de la emboscada hasta el nido de la Araña gigante y el Santuario del Guardián. La cámara sigue al equipo y el minimapa revela las casillas que podéis ver. Seguid el sendero de tierra o tomaos un desvío para buscar cofres. Pulsad **E** o **△** cerca de uno para compartir su XP. Las patrullas ya están en el escenario cuando os acercáis y el paso a la siguiente zona se abre al vencer a las patrullas necesarias.
+Recorre el Umbral del bosque, la Bifurcación de los helechos y la Hondonada de la emboscada hasta el nido de la Araña gigante y el Santuario del Guardián. La cámara sigue al equipo y el minimapa revela las casillas que podéis ver. Seguid el sendero de tierra o tomaos un desvío para buscar cofres. Pulsad **E** o **△** cerca de uno para compartir su XP. Las patrullas ya están en el escenario cuando os acercáis y el paso a la siguiente zona se abre al vencer a las patrullas necesarias. Los jefes solo aparecen al cumplir sus dependencias y acercarse a su encuentro.
 
 Las piedras luminosas marcan los puntos de control. Al alcanzar una nueva, el equipo recupera vida y maná. **Continuar exploración** recupera el último equipo que jugó la mazmorra, su posición, las patrullas activas y lo descubierto. Si todos caen, **Volver al punto de control** conserva la XP, el minimapa y los cofres abiertos. Si ese equipo tenía una partida del Bosque v0.4.2, **Continuar Bosque Alpha** abre su recorrido anterior.
 
@@ -46,7 +46,13 @@ Las marcas del Guardián anticipan el pisotón, el barrido de espinas y las raí
 
 El Reino de las mareas se abre cuando todos los perfiles del equipo han superado en Aventurero las cinco fases del Bosque. Explora **La costa de los ajolotes**, **El arrecife luminoso**, **El puerto naufragado**, **La fosa del tiburón** y **El templo del Kraken**. Lee los avisos del suelo, aprovecha las corrientes y busca los dos cofres de cada fase. Podéis salir a la aldea y continuar el recorrido con el mismo equipo.
 
-La plaza muestra seis destinos. Elige un portal, revisa la fase, dificultad y requisitos, y confirma con el botón del panel de campaña. Los cuatro destinos restantes se muestran como Próximamente. Cada mundo guarda sus victorias y estrellas por separado. Tras vencer al Kraken en Aventurero se habilitan tres retos acuáticos. Ganar sus tres estrellas otorga +5 % de velocidad de ataque a los personajes del perfil. [Reglas, validación y capturas](docs/PLAYABLE_090.md)
+La plaza muestra seis destinos. Elige un portal, revisa la fase, dificultad y requisitos, y confirma con el botón del panel de campaña. Desierto también es jugable; los tres destinos posteriores se muestran como Próximamente. Cada mundo guarda sus victorias y estrellas por separado. Tras vencer al Kraken en Aventurero se habilitan tres retos acuáticos. Ganar sus tres estrellas otorga +5 % de velocidad de ataque a los personajes del perfil. [Reglas, validación y capturas](docs/PLAYABLE_090.md)
+
+### Desierto perdido
+
+Accede cuando todos los perfiles participantes hayan completado las cinco fases del Reino de las mareas en Aventurero. Recorre **Las dunas del exilio**, **El oasis de los espejismos**, **La necrópolis de los escarabajos**, **El hormiguero de la reina** y **El templo del Faraón eterno** (niveles orientativos 17–24). Las cuatro dificultades y tres retos se desbloquean progresivamente. Las tres estrellas del Desierto conceden +5 % de regeneración de maná al perfil. [Entrega y evidencias](docs/DESERT_091.md).
+
+Los tres mundos incluyen patrullas de objetivo y enemigos individuales opcionales con bajas persistentes por expedición. Los jefes se instancian cuando se cumplen sus requisitos y la zona está abierta; su barra refleja la vida real. La fauna individual no bloquea la progresión.
 
 ### Mandos USB tipo PS3
 
