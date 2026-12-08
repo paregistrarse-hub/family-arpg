@@ -2,7 +2,7 @@ import { music, resetSounds } from './audio/game-audio.ts'
 import { setupAudioSettings } from './ui/audio-settings.ts'
 import { FOREST_DUNGEON } from './content/maps/forest.ts'
 import { campaignIdentity } from './content/worlds.ts'
-import { dungeonRouteUnlocked, nextCampaignMap, portalProgress, type DungeonRoute } from './domain/campaign.ts'
+import { campaignCompletionNotice, dungeonRouteUnlocked, nextCampaignMap, portalProgress, type DungeonRoute } from './domain/campaign.ts'
 import { ArenaRuntime } from './game/runtime.ts'
 import { Controls } from './input/controls.ts'
 import { SaveSession } from './persistence/repository.ts'
@@ -160,9 +160,7 @@ async function stopArena(screen: 'home' | 'party' | 'village', next?: string): P
     const world = completed.world
     const participants = villageParty.map(({ character }) => character.id)
     if (portalProgress(saves.committed.profiles, participants, world).complete) {
-      find('#village-status').textContent = world === 'forest'
-        ? 'El portal al Reino de las mareas está abierto para este equipo.'
-        : 'Reino de las mareas completado. Desierto perdido · Próximamente.'
+      find('#village-status').textContent = campaignCompletionNotice(world)
     }
   }
   returning = false
