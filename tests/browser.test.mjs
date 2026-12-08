@@ -540,7 +540,8 @@ test('el laboratorio prueba un desbloqueo de nivel 40 con atributos y especie si
     await page.keyboard.down('k')
     await page.locator('#combat-log').getByText(/Lluvia de meteoritos: .* daño.*Furia ancestral/).first().waitFor()
     await page.keyboard.up('k')
-    await page.keyboard.press('Escape')
+    // The meteor can end the round before the result overlay accepts keyboard shortcuts.
+    await page.locator('#pause-arena').click()
     await page.getByLabel('Clase simulada').selectOption('summoner')
     await page.getByLabel('Ataque especial activo').selectOption('summon-wolves')
     await page.locator('#laboratory-apply').click()
