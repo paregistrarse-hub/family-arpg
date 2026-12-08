@@ -39,7 +39,8 @@ export class WaterHazards {
   private readonly outlines: Phaser.GameObjects.Graphics
   private readonly geometry: Phaser.GameObjects.Graphics
   private readonly mask: Phaser.Display.Masks.GeometryMask
-  private readonly views = new Map<string, { image?: Phaser.GameObjects.Image; state?: HazardState }>()
+  private readonly views = new Map<string, { image?: Phaser.GameObjects.Image; state?: HazardState; frame?: string }>()
+  private outlineSignature: string | undefined
   private readonly previous = new Map<number, Point>()
   private readonly entries = new Map<number, Set<string>>()
   private readonly warned = new Map<number, Set<string>>()
@@ -126,7 +127,7 @@ export class WaterHazards {
 
   draw(elapsed: number, audible: boolean): void {
     this.hint = undefined
-    this.outlines.clear()
+    const visibleOutlines: { hazard: Hazard; state: HazardState }[] = []
     const camera = this.scene.cameras.main
     for (const hazard of this.hazards) {
       const { x, y, width, height } = hazard.bounds
@@ -138,12 +139,22 @@ export class WaterHazards {
       const theme: { label: string; art: string; warning?: Sfx; active?: Sfx } | undefined = hazard.desert ? desertEffects[hazard.desert] : undefined
       const art = hazardArt[hazard.kind] as Partial<Record<HazardState, string>>
       if (state !== view?.state) {
-        view?.image?.destroy()
         const frame = theme ? state === 'idle' ? undefined : theme.art : art[state]
-        const image = frame ? (theme ? desertImage : waterImage)(this.scene, { x, y }, frame, width, height) : undefined
-        image?.setDepth(-1).setAlpha(state === 'warning' ? .55 : .32).setMask(this.mask)
-        if (hazard.kind === 'current') image?.setRotation(Math.atan2(hazard.vector.y, hazard.vector.x))
-        view = { image, state }
+        let image = view?.image
+        if (!view || frame !== view.frame) {
+          image?.destroy()
+          // Desert sprites are illustrative motifs, not full-area stretched masks.
+          image = frame ? theme ? desertImage(this.scene, { x, y }, frame, Math.min(width * .7, 180)) :
+            waterImage(this.scene, { x, y }, frame, width, height) : undefined
+          if (theme && image) {
+            const fit = Math.min(1, height * .7 / image.displayHeight, 180 / image.displayHeight)
+            image.setDisplaySize(image.displayWidth * fit, image.displayHeight * fit)
+          }
+          image?.setDepth(-1).setMask(this.mask)
+          if (hazard.kind === 'current') image?.setRotation(Math.atan2(hazard.vector.y, hazard.vector.x))
+        }
+        image?.setAlpha(state === 'warning' ? .55 : .32)
+        view = { image, state, frame }
         this.views.set(hazard.id, view)
       }
       view?.image?.setVisible(true)
@@ -153,7 +164,14 @@ export class WaterHazards {
         if (clip) sound(clip, { cooldownMs: 1100, gain: .40, priority: state === 'warning' ? 3 : 2 })
       }
       if (audible) this.audible.set(hazard.id, state)
-      this.drawOutline(hazard, state)
+      if (state !== 'idle') visibleOutlines.push({ hazard, state })
+    }
+    // Static geometry is identical until a phase or the visible hazard set changes.
+    const signature = visibleOutlines.map(({ hazard, state }) => `${hazard.id}:${state}`).join('|')
+    if (signature !== this.outlineSignature) {
+      this.outlineSignature = signature
+      this.outlines.clear()
+      for (const { hazard, state } of visibleOutlines) this.drawOutline(hazard, state)
     }
   }
 
@@ -162,6 +180,7 @@ export class WaterHazards {
     const { x, y, width, height } = hazard.bounds
     const cue = state === 'warning' ? 0xffd98c : hazard.damage ? 0xffa788 : 0x9fe5f4
     const g = this.outlines.lineStyle(state === 'warning' ? 3 : 2, cue, .82)
+    if (hazard.desert) g.fillStyle(cue, state === 'warning' ? .13 : .09).fillRect(x - width / 2, y - height / 2, width, height)
     if (hazard.kind === 'whirlpool' || hazard.kind === 'jelly') g.strokeEllipse(x, y, width, height)
     else g.strokeRoundedRect(x - width / 2, y - height / 2, width, height, 12)
     if (hazard.kind === 'current' || !hazard.desert && hazard.kind === 'geyser' && state === 'active') {
