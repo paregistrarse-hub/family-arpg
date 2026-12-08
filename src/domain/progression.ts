@@ -105,3 +105,12 @@ export function deriveStats(character: Character, modifiers: Attributes = {}) {
     recovery: COMBAT.healthPerSecond + guardian.recovery + reef.recovery,
     haste: Math.min(caps.haste, earned('agility') * c.agility + (character.waterMastery ? WATER_MASTERY_HASTE : 0)) }
 }
+
+/** Advisory inventory ordering: losing any world's set piece or legendary effect lowers priority. */
+export function equipmentLossPenalty(before: ReturnType<typeof deriveStats>, after: ReturnType<typeof deriveStats>): number {
+  const losesSet = after.guardian.count < before.guardian.count || after.reef.count < before.reef.count || after.dynasty < before.dynasty
+  const losesLegendary = !!(before.legendary && before.legendary !== after.legendary ||
+    before.tideLegendary && before.tideLegendary.id !== after.tideLegendary?.id ||
+    before.sunLegendary && before.sunLegendary.id !== after.sunLegendary?.id)
+  return (losesSet ? 10 : 0) + (losesLegendary ? 10 : 0)
+}
