@@ -401,9 +401,9 @@ test('migra una ronda cooperativa v0.2 y revive con interacción continua', asyn
     data.version = 2
     const characters = data.profiles[0].characters.map(character => character.id)
     const round = freshRound(2)
-    round.players[0].y = 420
-    round.players[1] = { ...round.players[1], x: 450, y: 420, life: 0 }
-    // A distant tank leaves enough simulation time to interrupt and retry the rescue.
+    Object.assign(round.players[0], { x: 70, y: 420 })
+    Object.assign(round.players[1], { x: 100, y: 420, life: 0 })
+    // Keep the rescue away from the living tank and the two spawns added by migration.
     const { ENEMY_ORDER } = await import('../src/content/combat.ts')
     const tank = ENEMY_ORDER.indexOf('tank')
     round.enemies.forEach((enemy, index) => {
