@@ -106,3 +106,17 @@ test('mantiene mandos antiguos y acepta interacción estándar o calibrada', () 
   assert.equal(readInteraction(pad, {}, false), false)
   assert.equal(readInteraction(pad, { interaction: { interact: { kind: 'button', index: 8 } } }, false), true)
 })
+
+test('el apuntado conserva selección, alcance adicional, empates y bloqueo por pared', () => {
+  const origin = { x: 100, y: 100 }
+  const map = { width: 1000, height: 1000, cellSize: 30, obstacles: [{ x: 150, y: 100, width: 10, height: 10 }] }
+  const first = { position: { x: 140, y: 120 }, alive: true }
+  const tied = { position: { x: 140, y: 80 }, alive: true }
+  const blocked = { position: { x: 180, y: 100 }, alive: true, extraReach: 60 }
+  const distant = { position: { x: 500, y: 100 }, alive: true }
+  assert.equal(aim(origin, 0, 100, [distant, first, tied, blocked], Math.PI / 3, map), first)
+  assert.equal(aim(origin, 0, 100, [tied, first], Math.PI / 3, map), tied)
+  const large = { position: { x: 230, y: 160 }, alive: true, extraReach: 60 }
+  assert.equal(aim(origin, 0, 100, [large], Math.PI / 3, { ...map, obstacles: [] }), large)
+  assert.equal(aim(origin, 0, 100, [blocked], Math.PI / 3, map), undefined)
+})
