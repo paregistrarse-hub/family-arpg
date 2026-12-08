@@ -1,3 +1,4 @@
+import { desertEquipment, type DesertLegendary } from '../content/desert/equipment.ts'
 import { WATER_ITEMS } from '../content/water/equipment.ts'
 import { VILLAGE_ALPHA } from '../content/village-alpha.ts'
 import { BACKPACK_CAPACITY, DROP_RARITIES, ITEMS, RARITIES, SLOTS, itemDefinition, GUARDIAN_SET, LEGENDARY, isLegendaryKind, type Rarity, type ItemKind, type Slot } from '../content/items.ts'
@@ -14,8 +15,8 @@ export interface Item {
   level: number
   affixes: Attributes
   favorite?: true
-  set?: 'guardian' | 'ancestral-reef'
-  variant?: WaterLegendary['id']
+  set?: 'guardian' | 'ancestral-reef' | 'eternal-dynasty'
+  variant?: WaterLegendary['id'] | DesertLegendary['id']
   upgrade?: number
 }
 
@@ -30,12 +31,13 @@ export function parseItem(value: unknown): Item | undefined {
       !isRecord(value.affixes) || value.favorite !== undefined && value.favorite !== true) return
   const kind = value.kind as ItemKind
   const rarity = value.rarity as Rarity
-  const variant = WATER_ITEMS.legendary.find(item => item.id === value.variant)
+  const variant = [...WATER_ITEMS.legendary, ...desertEquipment.legendaries].find(item => item.id === value.variant)
   if (rarity === 'legendary' && !isLegendaryKind(kind) ||
       value.variant !== undefined && (!variant || variant.kind !== kind || rarity !== 'legendary' || value.set !== undefined)) return
   const set = value.set
   if (set !== undefined && !(set === 'guardian' && GUARDIAN_SET.pieces.includes(kind) ||
-      set === 'ancestral-reef' && (rarity === 'rare' || rarity === 'epic') && WATER_ITEMS.set.pieces.some(piece => piece.kind === kind))) return
+      set === 'ancestral-reef' && (rarity === 'rare' || rarity === 'epic') && WATER_ITEMS.set.pieces.some(piece => piece.kind === kind) ||
+      set === 'eternal-dynasty' && (rarity === 'rare' || rarity === 'epic') && desertEquipment.set.pieces.some(piece => piece === kind))) return
   if (value.upgrade !== undefined && (typeof value.upgrade !== 'number' || !Number.isInteger(value.upgrade) ||
       value.upgrade < 1 || value.upgrade > VILLAGE_ALPHA.forge.maxUpgrade)) return
   const affixes: Attributes = {}
@@ -128,14 +130,16 @@ export function replaceCharacter(profiles: PlayerProfile[], character: Character
 }
 
 export const waterLegendary = (item: Item | undefined) => WATER_ITEMS.legendary.find(variant => variant.id === item?.variant)
-export const waterItemIcon = (item: Item) => waterLegendary(item)?.icon ??
+export const desertLegendary = (item: Item | undefined) => desertEquipment.legendaries.find(variant => variant.id === item?.variant)
+export const waterItemIcon = (item: Item) => waterLegendary(item)?.icon ?? desertLegendary(item)?.id ??
+  (item.set === 'eternal-dynasty' ? `dynasty-${item.kind}` : undefined) ??
   (item.set === 'ancestral-reef' ? WATER_ITEMS.set.pieces.find(piece => piece.kind === item.kind)?.icon : undefined)
 
 export function itemName(item: Item): string {
-  const special = waterLegendary(item)
+  const special = waterLegendary(item) ?? desertLegendary(item)
   if (special) return special.name
   if (item.rarity === 'legendary' && isLegendaryKind(item.kind)) return LEGENDARY[item.kind].name
-  return item.set ? `${ITEMS[item.kind].name} · ${item.set === 'guardian' ? GUARDIAN_SET.name : WATER_ITEMS.set.name}` : ITEMS[item.kind].name
+  return item.set ? `${ITEMS[item.kind].name} · ${item.set === 'guardian' ? GUARDIAN_SET.name : item.set === 'eternal-dynasty' ? desertEquipment.set.name : WATER_ITEMS.set.name}` : ITEMS[item.kind].name
 }
 
 export function guardianBonuses(items: readonly Item[], set: Item['set'] = 'guardian') {

@@ -1,0 +1,125 @@
+import type Phaser from 'phaser'
+import { sound } from '../audio/game-audio.ts'
+import { DESERT } from '../content/desert/catalog.ts'
+import { sandLarva } from '../content/desert/bestiary.ts'
+import { distance, traceFraction } from '../domain/combat.ts'
+import { desertImage } from '../graphics/campaign-art.ts'
+import type { EnemyResources } from '../graphics/enemy-art.ts'
+import { canOccupy, clearPath, clipPath, ENEMY_LIFE, ENEMY_RADIUS, type CollisionMap, type Point } from './arena.ts'
+import { Enemy, nearest } from './enemy.ts'
+import type { Player } from './player.ts'
+import { floatDamage } from './skills.ts'
+import type { BossBehavior } from './water-boss.ts'
+
+type Strategy = keyof typeof DESERT.patterns
+type Pattern = typeof DESERT.patterns[Strategy][number]
+const labels = {
+  'stone-spear': 'Lanza de piedra', 'sand-wall': 'Muro de arena', 'royal-jaws': 'Mandíbulas reales',
+  hatch: 'Eclosión', 'sun-rays': 'Rayos solares', curse: 'Maldición', storm: 'Tormenta solar',
+} as const
+
+export class DesertBoss implements BossBehavior {
+  private stage: 'rest' | 'warning' | 'active' = 'rest'
+  private until = 0
+  private index = 0
+  private target?: Point
+  private pattern?: Pattern
+  private hit = new Set<Player | Enemy>()
+  private effect?: Phaser.GameObjects.Image
+  private readonly cue: Phaser.GameObjects.Graphics
+  readonly adds: Enemy[] = []
+  phase = 1
+  tell: string | undefined
+
+  constructor(private scene: Phaser.Scene, private actor: Enemy, private kind: Strategy, private damage: number,
+    private map: CollisionMap, private solo: number, private walls: Phaser.Physics.Arcade.StaticGroup, private resources?: EnemyResources) {
+    this.cue = scene.add.graphics().setDepth(2.5)
+  }
+
+  update(players: readonly Player[], allies: readonly Enemy[], time: number): void {
+    this.phase = this.actor.life <= this.actor.maxLife * .45 ? 2 : 1
+    this.cue.clear()
+    if (!this.actor.alive) { this.effect?.setVisible(false); return }
+    const origin = this.actor.position
+    if (time >= this.until) {
+      if (this.stage === 'active') {
+        this.stage = 'rest'
+        this.until = time + this.pattern!.recoverMs * this.solo
+        this.tell = undefined
+        this.effect?.destroy()
+        this.effect = undefined
+      } else if (this.stage === 'warning') {
+        this.stage = 'active'
+        this.until = time + this.pattern!.activeMs
+        const { id, fx, shape } = this.pattern!
+        sound(id === 'storm' ? 'desert-pharaoh-storm' : id === 'hatch' ? 'desert-queen-swarm' :
+          this.kind === 'desert-pharaoh' ? 'desert-sun-strike' : 'desert-guardian-strike', { priority: 4, gain: .5 })
+        const effectAt = shape === 'lane' ? { x: (origin.x + this.target!.x) / 2, y: (origin.y + this.target!.y) / 2 } : this.target!
+        this.effect = desertImage(this.scene, effectAt, fx, shape === 'sector' ? 350 : 170)
+          ?.setDepth(2.6).setAlpha(.68)
+        if (shape === 'lane') this.effect?.setRotation(Math.atan2(this.target!.y - origin.y, this.target!.x - origin.x))
+        if (id === 'hatch') this.hatch(origin)
+      } else {
+        const opponent = nearest(origin, players, true, this.map, 435)
+        if (!opponent) return
+        const list: readonly Pattern[] = DESERT.patterns[this.kind]
+        const choices = this.phase === 1 ? list.filter(pattern => !('healthThreshold' in pattern)) : list
+        const pattern = this.pattern = choices[this.index++ % choices.length]!
+        const aim = opponent.position
+        const angle = Math.atan2(aim.y - origin.y, aim.x - origin.x)
+        this.target = pattern.shape === 'lane' ? clipPath(origin, { x: origin.x + 390 * Math.cos(angle), y: origin.y + 390 * Math.sin(angle) }, 0, this.map) :
+          pattern.shape === 'arc' || pattern.shape === 'summon' ? { ...origin } : { ...aim }
+        this.stage = 'warning'
+        this.until = time + pattern.warningMs
+        this.tell = labels[pattern.id]
+        this.hit.clear()
+        this.actor.anticipate(aim, time, pattern.warningMs + pattern.activeMs)
+        sound(this.kind === 'desert-queen' ? 'desert-queen-warning' :
+          this.kind === 'desert-pharaoh' ? 'desert-pharaoh-warning' : 'desert-guardian-warning', { priority: 4, gain: .55 })
+      }
+    }
+    if (this.stage === 'rest' || !this.pattern || !this.target) return
+    const { shape } = this.pattern
+    const target = this.target
+    const width = shape === 'lane' ? 37 : shape === 'sector' ? 155 : shape === 'arc' ? 122 : 92
+    const active = this.stage === 'active'
+    this.cue.lineStyle(3, active ? 0xff8167 : 0xffdb87, .92)
+    if (shape === 'lane') this.cue.lineStyle(width * 2, 0xffbd66, active ? .49 : .26).lineBetween(origin.x, origin.y, target.x, target.y)
+      .lineStyle(2, 0xffdf99, .95).lineBetween(origin.x, origin.y, target.x, target.y)
+    else this.cue.strokeCircle(target.x, target.y, width)
+    if (!active || shape === 'summon') return
+    for (const actor of [...players, ...allies]) {
+      if (!actor.alive || this.hit.has(actor) || !clearPath(origin, actor.position, 0, this.map)) continue
+      const inside = shape === 'lane' ? traceFraction(origin, target, actor.position, width) !== undefined : distance(target, actor.position) <= width
+      if (!inside) continue
+      this.hit.add(actor)
+      const amount = this.damage * (this.phase === 2 ? 31 : 26)
+      const dealt = actor instanceof Enemy ? actor.hit(amount, time) : actor.hurt(amount, time)
+      floatDamage(this.scene, actor.position, dealt, false, true)
+    }
+  }
+
+  private hatch(origin: Point): void {
+    for (let index = this.adds.length - 1; index >= 0; index--) {
+      if (this.adds[index]!.alive) continue
+      this.adds.splice(index, 1)[0]!.destroy()
+    }
+    for (const [x, y] of [[-105, 0], [52, 94], [52, -94]] as const) {
+      if (this.adds.length >= 3) break
+      const at = { x: origin.x + x, y: origin.y + y }
+      if (!canOccupy(at, ENEMY_RADIUS, this.map) || !clearPath(origin, at, 0, this.map) ||
+          this.adds.some(enemy => distance(enemy.position, at) < 70)) continue
+      const enemy = new Enemy(this.scene, { ...at, life: ENEMY_LIFE, archetype: 'basic' }, 1.8, false,
+        undefined, undefined, this.map, sandLarva, this.resources)
+      enemy.collider = this.scene.physics.add.collider(enemy.sprite, this.walls)
+      this.adds.push(enemy)
+    }
+  }
+
+  destroy(): void {
+    this.cue.destroy()
+    this.effect?.destroy()
+    for (const enemy of this.adds) enemy.destroy()
+    this.adds.length = 0
+  }
+}

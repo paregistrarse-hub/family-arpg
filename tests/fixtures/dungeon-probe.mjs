@@ -17,6 +17,7 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
     progression: { level: 1, xp: 0, points: 0 },
   }))
   const water = map.bestiary === 'water'
+  const desert = map.bestiary === 'desert'
   const hazards = waterHazards(map.id)
   const characters = options.challenge ? roster.map(member => challengeCharacter(member, options.star)) : roster
   const idle = { x: 0, y: 0, basic: false, special: false, interact: false }
@@ -36,7 +37,7 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
   const scene = new ArenaScene({
     characters,
     dungeon: {
-      map, inhabited: !options.challenge || water, state: startDungeon(map, characters.length, 'expedition-probe'), recovered: false,
+      map, inhabited: !options.challenge || water || desert, state: startDungeon(map, characters.length, 'expedition-probe'), recovered: false,
       save: async snapshot => {
         if (!parseDungeon(snapshot, characters.length)) invalid++
         saved = snapshot
@@ -76,7 +77,7 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
         }
       }
       const visibleEnemy = options.normal && scene.enemies.find(enemy => enemy.alive &&
-        distance(origin, enemy.position) <= player.stats.basic.range && clearPath(origin, enemy.position, 0, collision))
+        distance(origin, enemy.position) <= player.stats.basic.range + enemy.extraReach && clearPath(origin, enemy.position, 0, collision))
       if (chestGoal && distance(origin, chestGoal) <= DUNGEON.interactionRange && clearPath(origin, chestGoal, 0, collision)) {
         return { ...idle, interact: true }
       }
@@ -102,7 +103,7 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
         x = x * speed / length - velocity.x
         y = y * speed / length - velocity.y
       }
-      return { ...idle, x, y, basic: true, special: !!options.normal }
+      return { ...idle, x, y, basic: true, special: !!options.normal && !(options.star === 'desierto-dominio' && scene.dungeon.desertBossActive) }
     }),
     save: async () => { throw new Error('La mazmorra debe guardar su propia partida') },
   }, current => { view = current })
@@ -114,7 +115,7 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
   const delta = 1000 / 60
   const tick = () => game.headlessStep(time += delta, delta)
   const terrain = () => Object.keys(game.textures.list).filter(key => key.startsWith(`map-${map.id}-`))
-  const bestiary = () => Object.keys(game.textures.list ?? {}).filter(key => key.startsWith(water ? 'water-enemy-' : 'forest-enemy-')).sort()
+  const bestiary = () => Object.keys(game.textures.list ?? {}).filter(key => key.startsWith((map.bestiary ?? 'forest') + '-enemy-')).sort()
   let destroyed = false
   const random = Math.random
   try {

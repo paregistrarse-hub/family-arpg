@@ -1,9 +1,11 @@
 import type { waterMusicIds, waterSoundIds } from '../content/water/assets.ts'
 
 /** Standalone Wildverse audio mixer. Connect to game events, never to raw held buttons. */
-export type Music = 'village' | 'forest' | 'boss' | typeof waterMusicIds[number]
+export type DesertMusic = `desert-${'dunes' | 'oasis' | 'necropolis' | 'hive' | 'temple' | 'boss'}`
+export type DesertSfx = `desert-${'ant' | 'checkpoint' | 'chest' | 'dart' | 'guardian-strike' | 'guardian-warning' | 'mummy-heal' | 'mummy-summon' | 'pharaoh-storm' | 'pharaoh-warning' | 'poison-hit' | 'poison-shot' | 'portal' | 'queen-swarm' | 'queen-warning' | 'quicksand' | 'sandstorm-warning' | 'sandstorm' | 'scarab-charge' | 'spikes-warning' | 'spikes' | 'sun-strike'}`
+export type Music = DesertMusic | 'village' | 'forest' | 'boss' | typeof waterMusicIds[number]
 export type AudioBus = 'master' | 'music' | 'sfx'
-export type Sfx = 'sword-1' | 'sword-2' | 'sword-special' | 'arrow-1' | 'arrow-2' | 'arrow-special' |
+export type Sfx = DesertSfx | 'sword-1' | 'sword-2' | 'sword-special' | 'arrow-1' | 'arrow-2' | 'arrow-special' |
   'magic-1' | 'magic-2' | 'magic-special' | 'spirit-1' | 'spirit-2' | 'summon' |
   'hit-1' | 'hit-2' | 'hit-heavy' | 'hurt' | 'down' | 'revive' | 'wolf-attack' | 'plant-shot' |
   'shaman-heal' | 'ent-charge' | 'boss-warning' | 'boss-impact' | 'pickup' | 'rare-drop' | 'legendary-drop' |

@@ -1,0 +1,149 @@
+{
+  "floors": {
+    "image": "floors.png",
+    "data": "floors.json",
+    "width": 1024,
+    "height": 1048,
+    "count": 10
+  },
+  "forest": {
+    "image": "forest.png",
+    "data": "forest.json",
+    "width": 1024,
+    "height": 837,
+    "count": 20
+  },
+  "water": {
+    "image": "water.png",
+    "data": "water.json",
+    "width": 1024,
+    "height": 295,
+    "count": 13
+  },
+  "projectiles": {
+    "arrow": {
+      "image": "vfx/arrow.png",
+      "frameWidth": 128,
+      "frameHeight": 64,
+      "flight": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "impact": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "fps": 12,
+      "facing": "east",
+      "tip": [
+        108,
+        32
+      ],
+      "impactPivot": [
+        64,
+        32
+      ]
+    },
+    "arcane": {
+      "image": "vfx/arcane.png",
+      "frameWidth": 128,
+      "frameHeight": 64,
+      "flight": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "impact": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "fps": 12,
+      "facing": "east",
+      "tip": [
+        108,
+        32
+      ],
+      "impactPivot": [
+        64,
+        32
+      ]
+    },
+    "spirit": {
+      "image": "vfx/spirit.png",
+      "frameWidth": 128,
+      "frameHeight": 64,
+      "flight": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "impact": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "fps": 12,
+      "facing": "east",
+      "tip": [
+        108,
+        32
+      ],
+      "impactPivot": [
+        64,
+        32
+      ]
+    },
+    "poison": {
+      "image": "vfx/poison.png",
+      "frameWidth": 128,
+      "frameHeight": 64,
+      "flight": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "impact": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "fps": 12,
+      "facing": "east",
+      "tip": [
+        108,
+        32
+      ],
+      "impactPivot": [
+        64,
+        32
+      ]
+    }
+  }
+}

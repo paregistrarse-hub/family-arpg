@@ -17,6 +17,8 @@ export interface DungeonProgress {
   elapsed: number
   stats: CombatStats[]
   wildDefeats?: string[]
+  trapHits?: number
+  bossSpecials?: number
 }
 
 export interface SavedPack {
@@ -188,6 +190,12 @@ export function parseDungeon(value: unknown, count: number): DungeonSave | undef
   }
   const progress: DungeonProgress = { mapId: map.id, run, checkpoint, cleared: [...cleared], chests: [...chests],
     seen: [...seen], elapsed, stats: resultStats }
+  for (const key of ['trapHits', 'bossSpecials'] as const) {
+    if (value[key] !== undefined) {
+      if (map.bestiary !== 'desert' || !integer(value[key], Number.MAX_SAFE_INTEGER)) return
+      progress[key] = value[key]
+    }
+  }
   const unlocked = unlockedZone(map, progress)
   if (value.wildDefeats !== undefined) {
     const permitted = new Set(dungeonWildlife(map, run).filter(actor => actor.zone <= unlocked).map(actor => actor.id))

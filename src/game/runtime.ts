@@ -207,7 +207,7 @@ export class ArenaRuntime {
     showGold(lastGold)
     const dungeon = dungeonMode ? {
       map,
-      inhabited: !star || map.bestiary === 'water',
+      inhabited: !star || map.bestiary !== 'forest',
       state: (!route?.fresh && dungeonCheckpoint?.dungeon) || startDungeon(map, ids.length, crypto.randomUUID()),
       recovered: !!dungeonCheckpoint && !route?.fresh,
       save: async (snapshot: DungeonSave, positions: ReadonlyMap<string, Point>) => {

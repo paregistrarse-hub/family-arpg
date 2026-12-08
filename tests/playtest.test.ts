@@ -51,7 +51,7 @@ test('destrucción protegida, recogida por lote y migración v9 sin pérdida ni 
   const loot = ['a', 'b', 'c'].map(id => ({ owner: hero.id, item: item(id), position: dungeon.players[0]! }))
   const data = parseSave(JSON.parse(JSON.stringify({ ...legacySave(), version: 9,
     profiles: [{ id: 'profile', name: 'Familia', characters: [after] }], dungeons: [{ characters: [hero.id], dungeon, loot }] })))!
-  assert.equal(data.version, 12)
+  assert.equal(data.version, 13)
   assert.equal(collectDungeonLootBatch(data, dungeon.mapId, ['hero'], 'hero', ['a'], 'otra'), undefined)
   const next = collectDungeonLootBatch(data, dungeon.mapId, ['hero'], 'hero', ['a', 'a', 'b'], 'lote')!
   assert.deepEqual(next.profiles[0]!.characters[0]!.items?.map(item => item.id), ['equipado', 'favorito', 'a', 'b'])

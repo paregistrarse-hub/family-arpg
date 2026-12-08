@@ -9,7 +9,28 @@ export interface ProjectileArt {
   destroy(): void
 }
 
-export type BoltStyle = 'arrow' | 'magic' | 'spirit' | 'water' | 'seed'
+export type BoltStyle = 'arrow' | 'magic' | 'spirit' | 'water' | 'seed' | 'poison'
+
+function boltSheet(scene: Phaser.Scene, position: Point, heading: number, style: BoltStyle, frame: number) {
+  const name = style === 'magic' ? 'arcane' : style
+  const key = 'polish-091-bolt-' + name
+  if (!scene.textures.exists(key)) return
+  return scene.add.image(position.x, position.y, key, frame).setScale(.40).setDepth(5)
+    .setOrigin(frame < 6 ? 108 / 128 : .5, .5).setRotation(heading)
+}
+
+export function polishFlight(scene: Phaser.Scene, position: Point, heading: number, style: BoltStyle, started: number): ProjectileArt | undefined {
+  const image = boltSheet(scene, position, heading, style, 0)
+  if (!image) return
+  return {
+    move(at, time) {
+      image.setPosition(at.x, at.y)
+      const frame = Math.floor(Math.max(0, time - started) * .012) % 6
+      if (String(image.frame.name) !== String(frame)) image.setFrame(frame)
+    },
+    destroy: () => image.destroy(),
+  }
+}
 
 export function boltTrail(scene: Phaser.Scene, position: Point, heading: number, style: BoltStyle, color: number) {
   const narrow = style === 'arrow' || style === 'seed'
@@ -28,6 +49,14 @@ export function boltTrail(scene: Phaser.Scene, position: Point, heading: number,
 }
 
 export function boltImpact(scene: Phaser.Scene, point: Point, heading: number, color: number, style: BoltStyle): void {
+  const sprite = boltSheet(scene, point, heading, style, 6)
+  if (sprite) {
+    scene.tweens.addCounter({ from: 6, to: 11.99, duration: 235, onUpdate: tween => {
+      const frame = Math.floor(tween.getValue()!)
+      if (String(sprite.frame.name) !== String(frame)) sprite.setFrame(frame)
+    }, onComplete: () => sprite.destroy() })
+    return
+  }
   const effect = scene.add.graphics().setPosition(point.x, point.y).setRotation(heading).setDepth(5.1)
   const wide = style !== 'arrow' && style !== 'seed'
   effect.fillStyle(color, .75).fillEllipse(0, 0, wide ? 23 : 15, wide ? 18 : 8)
@@ -41,6 +70,8 @@ export function boltImpact(scene: Phaser.Scene, point: Point, heading: number, c
 
 export function projectileArt(scene: Phaser.Scene, resources: CharacterResources | undefined,
   skill: Skill, origin: Point, heading: number, started: number, style: BoltStyle): ProjectileArt {
+  const polished = polishFlight(scene, origin, heading, style, started)
+  if (polished) return polished
   const trail = boltTrail(scene, origin, heading, style, skill.color)
   const clip = resources?.namedEffect(projectileEffects[skill.id] ?? '')
   if (clip) {

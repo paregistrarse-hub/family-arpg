@@ -79,7 +79,7 @@ export class Player {
 
   move(command: Command, delta: number, time: number): void {
     if (!this.alive) return
-    this.restoreMana(COMBAT.manaPerSecond * delta / 1000)
+    this.restoreMana(COMBAT.manaPerSecond * (this.stats?.manaRegen ?? 1) * delta / 1000)
     if (this.stats && time >= this.recoveryAt) {
       this.life = Math.min(this.maxLife, this.life + this.stats.recovery * delta / 1000)
     }

@@ -1,3 +1,5 @@
+import { DESERT_AMBIENT, DESERT } from '../content/desert/catalog.ts'
+import { desertIdentity } from '../content/desert/rules.ts'
 import type { EnemyId } from '../content/combat.ts'
 import type { DungeonMap, Point } from '../content/maps/types.ts'
 import { campaignIdentity } from '../content/worlds.ts'
@@ -15,7 +17,7 @@ const species: Record<string, readonly EnemyId[]> = {
 export interface WildlifeResident { id: string; home: Point; zone: number; archetype: EnemyId; heading: number }
 const layouts = new WeakMap<DungeonMap, { run: string; actors: readonly WildlifeResident[] }>()
 
-export const wildlifeXp = (map: DungeonMap) => map.wildlife === false ? 0 : map.bestiary === 'water' ? 22 : 14
+export const wildlifeXp = (map: DungeonMap) => map.wildlife === false ? 0 : map.bestiary === 'desert' ? 34 : map.bestiary === 'water' ? 22 : 14
 
 export function dungeonWildlife(map: DungeonMap, run: string): readonly WildlifeResident[] {
   if (map.wildlife === false || !campaignIdentity(map.id)) return []
@@ -35,6 +37,24 @@ export function dungeonWildlife(map: DungeonMap, run: string): readonly Wildlife
     ...map.encounters.map(pack => ({ point: pack.position, radius: pack.boss ? 370 : 135 })),
     ...map.chests.map(chest => ({ point: chest.position, radius: 105 }))]
   const actors: WildlifeResident[] = []
+  const desert = desertIdentity(map.id)
+  if (desert) {
+    const candidates = DESERT_AMBIENT[desert.phase].map(anchor => ({ anchor, order: random() })).sort((a, b) => a.order - b.order)
+    const target = 6 + Math.floor(random() * 3)
+    for (const { anchor } of candidates) {
+      const home = anchor.position
+      const zone = map.zones.findIndex(entry => entry.id === anchor.zone)
+      if (zone < 0 || !canOccupy(home, ENEMY_RADIUS + 14, collision) ||
+          safe.some(({ point, radius }) => distance(home, point) < radius) ||
+          actors.some(actor => distance(actor.home, home) < 225)) continue
+      const appearance = anchor.speciesPool[Math.floor(random() * anchor.speciesPool.length)]!
+      const archetype = (['basic', 'shooter', 'healer', 'tank'] as const).find(id => DESERT.roles[id] === appearance) ?? 'basic'
+      actors.push({ id: anchor.id, home, zone, archetype, heading: random() * Math.PI * 2 })
+      if (actors.length >= target) break
+    }
+    layouts.set(map, { run, actors })
+    return actors
+  }
   const visited = new Set<string>()
   for (const [zone, { checkpoint }] of map.zones.entries()) {
     const queue = [{ x: Math.floor(checkpoint.x / side), y: Math.floor(checkpoint.y / side) }]

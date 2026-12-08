@@ -1,3 +1,6 @@
+import { DESERT_PHASES, DESERT_DIFFICULTIES } from '../content/desert/catalog.ts'
+import { desertEquipment } from '../content/desert/equipment.ts'
+import { desertIdentity } from '../content/desert/rules.ts'
 import { WATER_ITEMS } from '../content/water/equipment.ts'
 import { waterIdentity, waterLootLevel, waterRarityWeight } from '../content/water/rules.ts'
 import { forestLootLevel, forestMapIdentity, forestRarityWeight } from '../content/forest-campaign.ts'
@@ -29,7 +32,8 @@ export function rollLoot(id: string, character: Character, chance: number, zone:
   if (random() >= chance) return
   const water = !!waterIdentity(mapId)
   const rarityWeight = water ? waterRarityWeight : forestRarityWeight
-  const weights = DROP_RARITIES.map(rarity => rarityWeight(mapId, rarity,
+  const desert = desertIdentity(mapId)
+  const weights = DROP_RARITIES.map(rarity => (desert && rarity !== 'common' ? DESERT_DIFFICULTIES[desert.difficulty].rareWeight : 1) * rarityWeight(mapId, rarity,
     rarity === 'legendary' && source === 'boss' ? LOOT.bossLegendaryWeight : RARITIES[rarity].weight))
   let roll = random() * weights.reduce((sum, weight) => sum + weight, 0)
   const rarity = DROP_RARITIES.find((_, index) => (roll -= weights[index]!) < 0) ?? 'legendary'
@@ -39,13 +43,14 @@ export function rollLoot(id: string, character: Character, chance: number, zone:
   })
   const kindRoll = random()
   const setChance = source === 'boss' ? LOOT.bossSetChance : source === 'chest' ? LOOT.chestSetChance : 0
-  const set = rarity !== 'legendary' && (!water || rarity === 'rare' || rarity === 'epic') && setChance > 0 && random() < setChance
-  const pool = set ? water ? WATER_ITEMS.set.pieces.map(piece => piece.kind) : GUARDIAN_SET.pieces : available
+  const set = rarity !== 'legendary' && (!water && !desert || rarity === 'rare' || rarity === 'epic') && setChance > 0 && random() < setChance
+  const pool = set ? desert ? desertEquipment.set.pieces : water ? WATER_ITEMS.set.pieces.map(piece => piece.kind) : GUARDIAN_SET.pieces : available
   const kind = pool[Math.floor(kindRoll * pool.length)]!
-  const level = waterLootLevel(mapId, zone, character.progression.level) ?? forestLootLevel(mapId, zone, character.progression.level)
-  const variant = water && rarity === 'legendary' && WATER_ITEMS.legendary.find(item => item.kind === kind)
+  const phase = desert && DESERT_PHASES.find(p => p.id === desert.phase)
+  const level = phase ? Math.min(character.progression.level, phase.lootMax, phase.lootMin + zone) : waterLootLevel(mapId, zone, character.progression.level) ?? forestLootLevel(mapId, zone, character.progression.level)
+  const variant = rarity === 'legendary' && (desert ? desertEquipment.legendaries : water ? WATER_ITEMS.legendary : []).find(item => item.kind === kind)
   return { ...generateItem(id, kind, rarity, level, random),
-    ...(set ? { set: water ? 'ancestral-reef' : 'guardian' } : {}), ...(variant ? { variant: variant.id } : {}) }
+    ...(set ? { set: desert ? 'eternal-dynasty' : water ? 'ancestral-reef' : 'guardian' } : {}), ...(variant ? { variant: variant.id } : {}) }
 }
 
 export function generateItem(id: string, kind: ItemKind, rarity: Rarity, level: number, random: () => number): Item {
@@ -67,7 +72,7 @@ export function adventureRewards(map: DungeonMap, characters: readonly Character
   previous: DungeonSave | undefined, unclaimed: readonly LootDrop[], positions?: ReadonlyMap<string, Point>) {
   const prior = previous?.run === next.run ? previous : undefined
   const drops = prior ? [...unclaimed] : unclaimed.map(drop => ({ ...drop, position: map.zones[0]!.checkpoint }))
-  const prefix = (forestMapIdentity(map.id) || waterIdentity(map.id)) ? `loot-${map.id}-` : 'loot-'
+  const prefix = (forestMapIdentity(map.id) || waterIdentity(map.id) || desertIdentity(map.id)) ? `loot-${map.id}-` : 'loot-'
   const place = (event: string, position: Point | undefined, chance: number, zone: number, source?: 'boss' | 'chest') => {
     for (const [index, character] of characters.entries()) {
       const id = `${prefix}${next.run}-${event}-${character.id}`

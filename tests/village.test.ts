@@ -22,7 +22,7 @@ test('migra v7 sin oro retroactivo ni pérdida de equipo y rechaza saldos e inst
   const old = { ...save({ ...hero('Forja'), items: [piece('viejo')], equipment: { helmet: 'viejo' } }),
     version: 7, dungeons: [{ characters: ['Forja'], dungeon: active }] }
   const migrated = parseSave(JSON.parse(JSON.stringify(old)))!
-  assert.equal(migrated.version, 12)
+  assert.equal(migrated.version, 13)
   assert.equal(goldOf(owner(migrated)), 0)
   assert.equal(owner(migrated).equipment.helmet, 'viejo')
   assert.equal(goldOf(owner(recordDungeon(migrated, map, ['Forja'], active))), 0)

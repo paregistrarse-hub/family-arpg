@@ -1,6 +1,6 @@
 # Wildverse · v0.9.1
 
-ARPG familiar para 1–3 jugadores en pantalla compartida. Crea tus perfiles y personajes, elige quién juega con cada dispositivo y parte de la Aldea del Umbral hacia el Bosque encantado y el Reino de las mareas. Wildverse usa Phaser 3, TypeScript y Vite. El sitio funciona en el navegador sin backend.
+ARPG familiar para 1–3 jugadores en pantalla compartida. Crea tus perfiles y personajes, elige quién juega con cada dispositivo y parte de la Aldea del Umbral hacia el Bosque encantado, el Reino de las mareas y el Desierto perdido. Wildverse usa Phaser 3, TypeScript y Vite. El sitio funciona en el navegador sin backend.
 
 [Jugar en GitHub Pages](https://paregistrarse-hub.github.io/family-arpg/)
 
@@ -87,7 +87,7 @@ El [paquete gráfico integrado](docs/ART_INTEGRATION_REPORT.md) incluye retratos
 
 Los perfiles, personajes, calibraciones y rondas se guardan automáticamente en IndexedDB. Cada equipo ordenado puede conservar partidas independientes de la arena, la aventura Alpha y la mazmorra por mapa. **Continuar partida** preselecciona el último equipo registrado. En el modo de diagnóstico, **Arena del prototipo v0.1** permite continuar una ronda v0.1 conservada en el navegador. Los datos originales de `localStorage` permanecen disponibles. Los personajes de copias tempranas de v0.2 se convierten de lobo a tigre y de zorro a mono, conservando el resto de sus datos.
 
-En **Copias de partidas**, puedes exportar JSON y revisar una copia antes de restaurarla. Restaurar una copia compatible reemplaza el guardado activo. La versión 0.9.1 migra los guardados anteriores al esquema v12 y conserva las partidas de ambos mundos. Las bajas de fauna opcional se guardan por expedición. Para volver a v0.9 conserva una copia v11 exportada antes de actualizar. Puedes descargar el estado anterior desde **Exportar copia anterior a la importación**. Las rondas de v0.2 mantienen las posiciones y proporciones de vida y maná al reanudarse en la arena actual. Una ronda JSON de v0.1 se restaura en la arena del prototipo. Conserva una exportación antes de borrar los datos del navegador o cambiar de origen.
+En **Copias de partidas**, puedes exportar JSON y revisar una copia antes de restaurarla. Restaurar una copia compatible reemplaza el guardado activo. La versión 0.9.1 migra los guardados anteriores al esquema v13 y conserva las partidas de Bosque y Agua. Las bajas de fauna opcional se guardan por expedición. Para volver a una revisión anterior, conserva la exportación que corresponde a esa revisión (v12 para el pulido previo al Desierto y v11 para v0.9). Puedes descargar el estado anterior desde **Exportar copia anterior a la importación**. Las rondas de v0.2 mantienen las posiciones y proporciones de vida y maná al reanudarse en la arena actual. Una ronda JSON de v0.1 se restaura en la arena del prototipo. Conserva una exportación antes de borrar los datos del navegador o cambiar de origen.
 
 Para copias de más de 4 MiB, selecciona el archivo JSON en el importador. Si otra pestaña ha escrito desde que abriste la partida, el guardado local rechaza la revisión anterior. Exporta el progreso de esa pestaña antes de recargarla si quieres conservarlo.
 

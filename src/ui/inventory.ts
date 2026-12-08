@@ -1,4 +1,6 @@
 import { WATER_ITEMS } from '../content/water/equipment.ts'
+import { desertCrop } from '../graphics/campaign-art.ts'
+import { desertEquipment } from '../content/desert/equipment.ts'
 import { waterCrop } from '../graphics/water-art.ts'
 import { sound } from '../audio/game-audio.ts'
 import { CLASSES, SPECIES } from '../content/characters.ts'
@@ -32,7 +34,8 @@ function icon(model: ItemKind, rarity?: Item['rarity'], water?: string): HTMLEle
   if (water) {
     const image = element('span', '', 'item-water-icon')
     image.setAttribute('aria-hidden', 'true')
-    waterCrop(image, 'items', water)
+    const crop = water.startsWith('dynasty-') || desertEquipment.legendaries.some(item => item.id === water) ? desertCrop : waterCrop
+    crop(image, 'items', water)
     tile.append(image)
     return tile
   }
@@ -132,6 +135,7 @@ function compareStats(member: Character, projected: Character): HTMLElement {
   if (before.reef.count !== after.reef.count) {
     panel.append(element('p', `◆ ${WATER_ITEMS.set.name} ${before.reef.count}/5 → ${after.reef.count}/5`))
   }
+  if (before.dynasty !== after.dynasty) panel.append(element('p', `◆ Dinastía eterna ${before.dynasty}/5 → ${after.dynasty}/5`))
   if (before.tideLegendary && before.tideLegendary !== after.tideLegendary) {
     panel.append(element('p', `Pierdes el efecto de ${before.tideLegendary.name}`, 'loss'))
   }
@@ -202,6 +206,9 @@ export function setupInventory(saves: SaveSession, refreshCombat: (character: Ch
     const derived = deriveStats(member)
     const baseline = stats(derived)
     find('#inventory-stats').replaceChildren(...baseline.slice(0, 2).map(stat => element('span', `${stat.name} ${stat.format(stat.value)}`)))
+    if (derived.dynasty > 0) {
+      find('#inventory-stats').append(element('span', `◆ Dinastía eterna ${derived.dynasty}/5 · 2: +3 % defensa · 3: +8 % regeneración de maná · 5: +10 % daño especial`))
+    }
     for (const [count, set] of [[derived.guardian.count, GUARDIAN_SET],
       [derived.reef.count, { ...GUARDIAN_SET, name: WATER_ITEMS.set.name }]] as const) {
       if (!count) continue

@@ -1,7 +1,8 @@
+import { desertImage } from '../graphics/campaign-art.ts'
 import type { WorldId } from '../content/maps/types.ts'
 import { audioMapping } from '../content/water/assets.ts'
 import { waterImage } from '../graphics/water-art.ts'
-import { boltImpact, boltTrail } from '../graphics/projectile-art.ts'
+import { boltImpact, boltTrail, polishFlight, type ProjectileArt } from '../graphics/projectile-art.ts'
 import { sound } from '../audio/game-audio.ts'
 import type { Sfx } from '../audio/wildverse-audio.ts'
 import { approachScore, attackJitter, flank } from '../domain/tactics.ts'
@@ -36,6 +37,7 @@ interface State {
 interface Projectile {
   enemy: Enemy
   image?: Phaser.GameObjects.Image
+  flight?: ProjectileArt
   trail: Phaser.GameObjects.Graphics
   position: Point
   direction: Point
@@ -66,7 +68,7 @@ export class EnemyAI {
   get reinforcements(): readonly Enemy[] { return this.temporary }
 
   clearProjectiles(): void {
-    for (const { image, trail } of this.projectiles) { image?.destroy(); trail.destroy() }
+    for (const { image, flight, trail } of this.projectiles) { image?.destroy(); flight?.destroy(); trail.destroy() }
     this.projectiles.length = 0
   }
 
@@ -170,12 +172,12 @@ export class EnemyAI {
       }
       if (state.intent) {
         enemy.body.stop()
-        const swing = enemy.profile?.visual === 'wolf' || enemy.profile?.visual === 'ent' || this.world === 'water'
+        const swing = enemy.profile?.visual === 'wolf' || enemy.profile?.visual === 'ent' || this.world === 'water' || this.world === 'desert'
         if (enemy.profile?.visual === 'spider' && targets.some(target => distance(enemy.position, target.position) < 280)) {
           sound('boss-warning', { cooldownMs: 300, priority: 4, gain: .5 })
         }
         enemy.anticipate(state.intent.position, time,
-          swing && (this.world === 'water' || state.intent.kind === 'strike' || state.intent.kind === 'area') ? enemy.definition.windup * 2 : undefined)
+          swing && (this.world === 'water' || this.world === 'desert' || state.intent.kind === 'strike' || state.intent.kind === 'area') ? enemy.definition.windup * 2 : undefined)
         this.warn(enemy, state.intent)
       } else if (support && !inRange(support, enemy.definition.range * 0.8)) {
         this.healingNavigation.update([support.position])
@@ -191,7 +193,7 @@ export class EnemyAI {
 
   private position(enemy: Enemy, target: Target, index: number, grid: ReadonlyMap<number, Enemy[]>, cell: number, delta: number, recovering: boolean): boolean {
     const origin = enemy.position
-    const role = this.world === 'water'
+    const role = this.world === 'water' || this.world === 'desert'
       ? { basic: 'wolf', shooter: 'plant', healer: 'shaman', tank: 'ent' }[enemy.archetype as 'basic' | 'shooter' | 'healer' | 'tank']
       : enemy.profile?.visual
     const skillRange = enemy.definition!.range
@@ -256,8 +258,8 @@ export class EnemyAI {
       if (target?.alive && distance(origin, target.position) <= enemy.definition!.range && clearPath(origin, target.position, 0, this.map)) {
         target.life = Math.min(target.maxLife, target.life + ENEMY_TUNING.heal * this.damageScale(enemy))
         if (enemy.profile?.visual === 'shaman') this.effects?.play('shaman-heal', target.position, time, { duration: 720 })
-        if (this.world === 'water') this.waterEffect('heal-ring', target.position)
-        audible(this.world === 'water' ? audioMapping.healer : 'shaman-heal')
+        if (this.world === 'water' || this.world === 'desert') this.waterEffect('heal-ring', target.position)
+        audible(this.world === 'water' ? audioMapping.healer : this.world === 'desert' ? 'desert-mummy-heal' : 'shaman-heal')
         this.report('Sanador: curación enemiga')
       }
       return
@@ -275,6 +277,9 @@ export class EnemyAI {
           if (this.world === 'water') {
             this.waterEffect('summon-ring', summon.position)
             audible(audioMapping.summon)
+          } else if (this.world === 'desert') {
+            this.waterEffect('summon-ring', summon.position)
+            audible('desert-mummy-summon')
           }
         }
         this.report('Invocador enemigo: refuerzo temporal')
@@ -284,6 +289,7 @@ export class EnemyAI {
     if (intent.kind === 'charge') {
       if (enemy.profile?.visual === 'spider') audible('boss-impact', 4)
       else if (this.world === 'water') audible(audioMapping.tank, 2)
+      else if (this.world === 'desert') { audible('desert-scarab-charge', 2); this.waterEffect('charge-dust', origin) }
       else if (enemy.profile?.visual === 'ent') audible('ent-charge', 2)
       state.dash = { goal: intent.position, previous: { ...origin }, until: time + 650, hit: new Set() }
       if (enemy.profile?.charge) {
@@ -295,18 +301,21 @@ export class EnemyAI {
     if (intent.kind === 'projectile') {
       const distanceToMark = distance(origin, intent.position)
       if (distanceToMark > 0) {
-        audible(this.world === 'water' ? audioMapping.shooter : 'plant-shot')
+        audible(this.world === 'water' ? audioMapping.shooter : this.world === 'desert' ? 'desert-poison-shot' : 'plant-shot')
         const direction = { x: (intent.position.x - origin.x) / distanceToMark, y: (intent.position.y - origin.y) / distanceToMark }
         const water = this.world === 'water'
-        const image = water ? waterImage(this.scene, origin, 'bubble-shot', 17)?.setDepth(5) : undefined
+        const flight = this.world === 'desert' ? polishFlight(this.scene, origin, Math.atan2(direction.y, direction.x), 'poison', time) : undefined
+        const image = water ? waterImage(this.scene, origin, 'bubble-shot', 17)?.setDepth(5) : this.world === 'desert' ? desertImage(this.scene, origin, 'poison-shot', 22)?.setDepth(5).setRotation(Math.atan2(direction.y, direction.x)) : undefined
+        if (flight) image?.destroy()
         const trail = boltTrail(this.scene, origin, Math.atan2(direction.y, direction.x), water ? 'water' : 'seed',
           water ? 0x8feaff : 0xacf270)
-        this.projectiles.push({ enemy, image, trail, position: { ...origin }, direction,
+        this.projectiles.push({ enemy, image: flight ? undefined : image, flight, trail, position: { ...origin }, direction,
           remaining: distanceToMark, speed: enemy.profile!.projectileSpeed! })
       }
       return
     }
     if (this.world === 'water' && enemy.profile?.visual === 'axolotl') audible(audioMapping.basic)
+    else if (this.world === 'desert' && enemy.profile?.visual === 'ant-soldier') audible('desert-ant')
     else if (enemy.profile?.visual === 'wolf') audible('wolf-attack')
     const beam = intent.kind === 'beam'
     const range = enemy.archetype === 'healer' ? ENEMY_TUNING.supportReach : enemy.definition!.range
@@ -319,7 +328,7 @@ export class EnemyAI {
   }
 
   private waterEffect(id: string, at: Point): void {
-    const art = waterImage(this.scene, at, id, 68)?.setDepth(4)
+    const art = (this.world === 'desert' ? desertImage : waterImage)(this.scene, at, id, 68)?.setDepth(4)
     if (art) this.scene.tweens.add({ targets: art, alpha: 0, duration: 430, onComplete: () => art.destroy() })
   }
 
@@ -352,7 +361,7 @@ export class EnemyAI {
   }
 
   private moveProjectile(projectile: Projectile, targets: readonly Target[], time: number, delta: number): boolean {
-    const { enemy, image, trail, position, direction } = projectile
+    const { enemy, image, flight, trail, position, direction } = projectile
     const step = Math.min(projectile.remaining, projectile.speed * delta / 1000)
     const goal = { x: position.x + direction.x * step, y: position.y + direction.y * step }
     const end = clipPath(position, goal, 4, this.map)
@@ -367,18 +376,21 @@ export class EnemyAI {
       }
     }
     if (impact) {
-      this.damage(enemy, impact, time, position)
+      const dealt = this.damage(enemy, impact, time, position)
+      if (dealt > 0 && this.world === 'desert') sound('desert-poison-hit', { cooldownMs: 260, gain: .38 })
       const water = this.world === 'water'
       boltImpact(this.scene, { x: position.x + (end.x - position.x) * first, y: position.y + (end.y - position.y) * first },
-        Math.atan2(direction.y, direction.x), water ? 0x8feaff : 0xacf270, water ? 'water' : 'seed')
+        Math.atan2(direction.y, direction.x), water ? 0x8feaff : 0xacf270, water ? 'water' : this.world === 'desert' ? 'poison' : 'seed')
     }
     projectile.remaining -= step
     if (impact || end !== goal || projectile.remaining <= 0) {
       image?.destroy()
+      flight?.destroy()
       trail.destroy()
       return false
     }
     projectile.position = end
+    flight?.move(end, time)
     image?.setPosition(end.x, end.y)
     trail.setPosition(end.x, end.y)
     return true

@@ -1,3 +1,4 @@
+import type { DesertEnemy } from '../desert/bestiary.ts'
 import { ENEMIES, type EnemyId } from '../combat.ts'
 import { forestArchetype, type ForestEnemy, type ForestEnemyProfile } from '../forest-enemies.ts'
 import type { BossAppearance } from '../maps/types.ts'
@@ -14,11 +15,11 @@ const enemies = {
 export const WATER_BODIES = ['axolotl', 'archerfish', 'jelly-shaman', 'crab', 'jellyling'] as const
 export const WATER_BOSS_BODIES = ['crab-captain', 'shark', 'kraken'] as const
 export type WaterEnemy = typeof WATER_BODIES[number] | typeof WATER_BOSS_BODIES[number]
-export type EnemyArtwork = ForestEnemy | WaterEnemy
+export type EnemyArtwork = ForestEnemy | WaterEnemy | DesertEnemy
 export type EnemyProfile = Omit<ForestEnemyProfile, 'visual'> & { readonly visual: EnemyArtwork }
 
 export function waterEnemyProfile(archetype: EnemyId, boss?: BossAppearance): EnemyProfile {
-  if (boss && boss !== 'spider' && boss !== 'guardian') return { visual: boss }
+  if (boss === 'crab-captain' || boss === 'shark' || boss === 'kraken') return { visual: boss }
   return enemies[forestArchetype[archetype]]
 }
 

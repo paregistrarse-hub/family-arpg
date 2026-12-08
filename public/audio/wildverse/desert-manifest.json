@@ -1,0 +1,132 @@
+{
+  "version": 1,
+  "music": {
+    "desert-dunes": {
+      "file": "music/desert-dunes.ogg",
+      "duration": 40.851,
+      "loop": true,
+      "bpm": 94
+    },
+    "desert-oasis": {
+      "file": "music/desert-oasis.ogg",
+      "duration": 43.636,
+      "loop": true,
+      "bpm": 88
+    },
+    "desert-necropolis": {
+      "file": "music/desert-necropolis.ogg",
+      "duration": 46.829,
+      "loop": true,
+      "bpm": 82
+    },
+    "desert-hive": {
+      "file": "music/desert-hive.ogg",
+      "duration": 34.286,
+      "loop": true,
+      "bpm": 112
+    },
+    "desert-temple": {
+      "file": "music/desert-temple.ogg",
+      "duration": 37.647,
+      "loop": true,
+      "bpm": 102
+    },
+    "desert-boss": {
+      "file": "music/desert-boss.ogg",
+      "duration": 28.235,
+      "loop": true,
+      "bpm": 136
+    }
+  },
+  "sfx": {
+    "desert-sandstorm-warning": {
+      "file": "sfx/desert-sandstorm-warning.ogg",
+      "duration": 0.55
+    },
+    "desert-sandstorm": {
+      "file": "sfx/desert-sandstorm.ogg",
+      "duration": 0.82
+    },
+    "desert-quicksand": {
+      "file": "sfx/desert-quicksand.ogg",
+      "duration": 0.55
+    },
+    "desert-spikes-warning": {
+      "file": "sfx/desert-spikes-warning.ogg",
+      "duration": 0.56
+    },
+    "desert-spikes": {
+      "file": "sfx/desert-spikes.ogg",
+      "duration": 0.34
+    },
+    "desert-dart": {
+      "file": "sfx/desert-dart.ogg",
+      "duration": 0.17
+    },
+    "desert-ant": {
+      "file": "sfx/desert-ant.ogg",
+      "duration": 0.33
+    },
+    "desert-poison-shot": {
+      "file": "sfx/desert-poison-shot.ogg",
+      "duration": 0.25
+    },
+    "desert-poison-hit": {
+      "file": "sfx/desert-poison-hit.ogg",
+      "duration": 0.23
+    },
+    "desert-mummy-heal": {
+      "file": "sfx/desert-mummy-heal.ogg",
+      "duration": 0.78
+    },
+    "desert-mummy-summon": {
+      "file": "sfx/desert-mummy-summon.ogg",
+      "duration": 0.98
+    },
+    "desert-scarab-charge": {
+      "file": "sfx/desert-scarab-charge.ogg",
+      "duration": 0.51
+    },
+    "desert-guardian-warning": {
+      "file": "sfx/desert-guardian-warning.ogg",
+      "duration": 0.91
+    },
+    "desert-guardian-strike": {
+      "file": "sfx/desert-guardian-strike.ogg",
+      "duration": 0.5
+    },
+    "desert-queen-warning": {
+      "file": "sfx/desert-queen-warning.ogg",
+      "duration": 0.72
+    },
+    "desert-queen-swarm": {
+      "file": "sfx/desert-queen-swarm.ogg",
+      "duration": 0.71
+    },
+    "desert-pharaoh-warning": {
+      "file": "sfx/desert-pharaoh-warning.ogg",
+      "duration": 1.03
+    },
+    "desert-sun-strike": {
+      "file": "sfx/desert-sun-strike.ogg",
+      "duration": 0.94
+    },
+    "desert-pharaoh-storm": {
+      "file": "sfx/desert-pharaoh-storm.ogg",
+      "duration": 0.8
+    },
+    "desert-chest": {
+      "file": "sfx/desert-chest.ogg",
+      "duration": 0.89
+    },
+    "desert-checkpoint": {
+      "file": "sfx/desert-checkpoint.ogg",
+      "duration": 0.89
+    },
+    "desert-portal": {
+      "file": "sfx/desert-portal.ogg",
+      "duration": 1.02
+    }
+  },
+  "license": "Original procedural composition and synthesis for Wildverse; no external samples."
+}

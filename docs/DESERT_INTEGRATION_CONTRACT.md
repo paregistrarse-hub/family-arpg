@@ -1,3 +1,5 @@
+> Contrato de preparación de la revisión inicial. La integración posterior se documenta en [Desierto perdido v0.9.1](DESERT_091.md).
+
 # Desierto perdido · contrato para el paquete pendiente
 
 El destino conserva el ID visual `desert` y la estación existente de la Aldea del Umbral. Sigue mostrando Próximamente. Se registrará como mundo jugable cuando exista su catálogo completo y la prueba de acceso cubra todos los perfiles del equipo.

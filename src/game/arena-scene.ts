@@ -1,3 +1,6 @@
+import { DESERT_BODIES, sandLarva } from '../content/desert/bestiary.ts'
+import { desertMusic } from '../content/desert/rules.ts'
+import { preloadCampaignArt, preloadPolishBolts } from '../graphics/campaign-art.ts'
 import { WATER_BODIES, jellyling } from '../content/water/bestiary.ts'
 import { audioMapping } from '../content/water/assets.ts'
 import { waterMusic } from '../content/water/rules.ts'
@@ -149,9 +152,11 @@ export class ArenaScene extends Phaser.Scene {
     if (world && config) {
       this.enemyResources ??= new EnemyResources(this, world)
       if (world === 'water') preloadWater(this)
+      preloadCampaignArt(this, world)
+      preloadPolishBolts(this, world === 'desert')
       const progress = this.nextDungeon ?? config.state
       const objective = unlockedZone(config.map, progress)
-      this.enemyResources.preload([...(world === 'water' ? WATER_BODIES : FOREST_BODIES), ...upcomingBosses(config.map, objective, progress.cleared)])
+      this.enemyResources.preload([...(world === 'water' ? WATER_BODIES : world === 'desert' ? DESERT_BODIES : FOREST_BODIES), ...upcomingBosses(config.map, objective, progress.cleared)])
     } else if (preview) {
       this.enemyResources ??= new EnemyResources(this)
       this.enemyResources.preload([preview.enemy], true)
@@ -160,7 +165,7 @@ export class ArenaScene extends Phaser.Scene {
 
   create(): void {
     resetSounds()
-    if (this.options.dungeon) sound(this.options.dungeon.map.bestiary === 'water' ? audioMapping.portal : 'portal', { priority: 3, gain: .5 })
+    if (this.options.dungeon) sound(this.options.dungeon.map.bestiary === 'desert' ? 'desert-portal' : this.options.dungeon.map.bestiary === 'water' ? audioMapping.portal : 'portal', { priority: 3, gain: .5 })
     const forest = this.forest
     const config = this.options.dungeon
     const enemyArt = config?.map.bestiary ? this.enemyResources : undefined
@@ -245,7 +250,7 @@ export class ArenaScene extends Phaser.Scene {
     this.revives.clear()
     if (this.modern) {
       this.skills = new Skills(this, this.spawn.bind(this), this.report, () => !!this.options.laboratory?.critical, (player, at) =>
-        this.players.every(other => other === player || !other.alive ||
+        (!dungeon || dungeon.clearBossBody(player.position, at)) && this.players.every(other => other === player || !other.alive ||
           distance(at, other.position) <= Math.max(COMBAT.separation, distance(player.position, other.position))),
       graphics === 'final' ? this.resources : undefined,
       (forest || dungeon) && ((player, amount) => {
@@ -359,7 +364,10 @@ export class ArenaScene extends Phaser.Scene {
       const strike = (kind: 'basic' | 'special') => this.skills
         ? this.skills.attack(player, opponents, kind, this.elapsed)
         : attack(this, player, this.enemies, kind, this.elapsed)
-      if (command.special && strike('special')) continue
+      if (command.special && strike('special')) {
+        if (dungeon?.desertBossActive) dungeon.state.bossSpecials = (dungeon.state.bossSpecials ?? 0) + 1
+        continue
+      }
       if (command.basic) strike('basic')
     }
 
@@ -546,7 +554,7 @@ export class ArenaScene extends Phaser.Scene {
     if (!this.options.laboratory) {
       const terminal = this.phase === 'victory' || this.phase === 'defeat' || this.phase === 'checkpoint'
       const boss = !!dungeon?.boss || !!this.boss?.alive
-      music(terminal ? undefined : waterMusic(this.dungeon?.map.id ?? '', boss) ?? (boss ? 'boss' : 'forest'))
+      music(terminal ? undefined : (desertMusic(this.dungeon?.map.id ?? '', boss) ?? waterMusic(this.dungeon?.map.id ?? '', boss)) ?? (boss ? 'boss' : 'forest'))
     }
     this.show({
       phase: this.phase,
@@ -640,7 +648,7 @@ export class ArenaScene extends Phaser.Scene {
       cooperativeScale(this.players.length).life)
     const actor = new Enemy(this, { ...point, life: ENEMY_LIFE, archetype: 'basic' },
       ally ? life / ENEMIES.basic.life : lifeScale, ally, color, undefined, map,
-      ally ? undefined : this.dungeon?.water ? jellyling :
+      ally ? undefined : this.dungeon?.map.bestiary === 'desert' ? sandLarva : this.dungeon?.water ? jellyling :
         this.dungeon?.map.bestiary === 'forest' ? FOREST_BESTIARY.basic : undefined, this.enemyResources)
     actor.collider = this.physics.add.collider(actor.sprite, this.walls!)
     return actor

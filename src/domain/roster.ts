@@ -1,4 +1,6 @@
 import { FOREST_PHASES, FOREST_STARS } from '../content/forest-campaign.ts'
+import { DESERT_PHASES } from '../content/desert/catalog.ts'
+import { desertUnlocked, isDesertStar, type DesertStar } from '../content/desert/rules.ts'
 import { WATER_PHASES } from '../content/water/catalog.ts'
 import { WATER_STARS, validWaterVictories, type WaterStar } from '../content/water/rules.ts'
 import { isWaterStar } from '../content/worlds.ts'
@@ -35,6 +37,7 @@ export interface Character {
   stock?: MerchantStock
   forestMastery?: true
   waterMastery?: true
+  desertMastery?: true
   legacyEquipment?: Partial<Record<Slot, string>>
 }
 
@@ -46,6 +49,8 @@ export interface PlayerProfile {
   forestStars?: ForestStar[]
   waterVictories?: string[]
   waterStars?: WaterStar[]
+  desertVictories?: string[]
+  desertStars?: DesertStar[]
 }
 
 type Appearance = Pick<Character, 'name' | 'species' | 'role' | 'color'>
@@ -153,7 +158,7 @@ function parseCharacter(value: unknown, legacy: boolean, inventory: boolean, eco
 
 const sealedProfiles = new WeakSet<PlayerProfile>()
 
-export function parseRoster(value: unknown, legacy = false, inventory = false, reuse = false, economy = false, campaign = false, water = false): PlayerProfile[] | undefined {
+export function parseRoster(value: unknown, legacy = false, inventory = false, reuse = false, economy = false, campaign = false, water = false, desert = false): PlayerProfile[] | undefined {
   if (!Array.isArray(value)) return
   const profiles: PlayerProfile[] = []
   const ids = new Set<string>()
@@ -172,6 +177,14 @@ export function parseRoster(value: unknown, legacy = false, inventory = false, r
         !FOREST_PHASES.every(phase => (victories as string[] | undefined)?.includes(phase.id)))) return
     const waterVictories = water ? profile.waterVictories : undefined
     const waterStars = water ? profile.waterStars : undefined
+    const desertVictories = desert ? profile.desertVictories : undefined
+    const desertStars = desert ? profile.desertStars : undefined
+    const waterDone = Array.isArray(waterVictories) && WATER_PHASES.every(phase => waterVictories.includes(phase.id))
+    if (!sealed && desertVictories !== undefined && (!Array.isArray(desertVictories) || desertVictories.length > 20 ||
+        new Set(desertVictories).size !== desertVictories.length || !desertVictories.every(id =>
+          typeof id === 'string' && desertUnlocked(id, desertVictories, waterDone)))) return
+    if (!sealed && desertStars !== undefined && (!Array.isArray(desertStars) || !desertStars.every(isDesertStar) ||
+        new Set(desertStars).size !== desertStars.length || !DESERT_PHASES.every(p => (desertVictories as string[] | undefined)?.includes(p.id)))) return
     const forestDone = FOREST_PHASES.every(phase => (victories as string[] | undefined)?.includes(phase.id))
     if (!sealed && waterVictories !== undefined && !validWaterVictories(waterVictories, forestDone)) return
     if (!sealed && waterStars !== undefined && (!Array.isArray(waterStars) || !waterStars.every(isWaterStar) ||
@@ -188,6 +201,7 @@ export function parseRoster(value: unknown, legacy = false, inventory = false, r
       characterIds.add(character.id)
       if (!sealed && Array.isArray(stars) && stars.length === FOREST_STARS.length) character.forestMastery = true
       if (!sealed && Array.isArray(waterStars) && waterStars.length === WATER_STARS.length) character.waterMastery = true
+      if (!sealed && Array.isArray(desertStars) && desertStars.length === 3) character.desertMastery = true
       characters.push(character)
     }
     ids.add(profile.id)
@@ -195,7 +209,9 @@ export function parseRoster(value: unknown, legacy = false, inventory = false, r
       ...(Array.isArray(victories) && victories.length ? { forestVictories: [...victories] } : {}),
       ...(Array.isArray(stars) && stars.length ? { forestStars: [...stars] } : {}),
       ...(Array.isArray(waterVictories) && waterVictories.length ? { waterVictories: [...waterVictories] } : {}),
-      ...(Array.isArray(waterStars) && waterStars.length ? { waterStars: [...waterStars] } : {}) }
+      ...(Array.isArray(waterStars) && waterStars.length ? { waterStars: [...waterStars] } : {}),
+      ...(Array.isArray(desertVictories) && desertVictories.length ? { desertVictories: [...desertVictories] } : {}),
+      ...(Array.isArray(desertStars) && desertStars.length ? { desertStars: [...desertStars] } : {}) }
     if (reuse && water && !sealed) sealedProfiles.add(seal(parsed))
     profiles.push(parsed)
   }

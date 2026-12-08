@@ -1,3 +1,4 @@
+import { isDesertBoss } from '../content/desert/bestiary.ts'
 import { impactSound } from '../audio/game-audio.ts'
 import { actorDepth } from '../graphics/animation.ts'
 import Phaser from 'phaser'
@@ -85,7 +86,7 @@ export class Enemy {
     scene.physics.add.existing(this.sprite)
     this.body = this.sprite.body as Phaser.Physics.Arcade.Body
     this.body.setCircle(this.hitRadius).setCollideWorldBounds()
-    if (boss === 'kraken') {
+    if (boss === 'kraken' || isDesertBoss(boss)) {
       this.body.immovable = true
       this.body.moves = false
     }
@@ -103,13 +104,14 @@ export class Enemy {
   }
 
   get definition() { return this.profile?.definition ?? (this.archetype ? ENEMIES[this.archetype] : undefined) }
+  get isBoss(): boolean { return this.boss !== undefined }
   get alive(): boolean { return this.life > 0 }
   get position(): Point { return this.body.center }
-  get hitRadius(): number { return this.boss === 'kraken' ? 62 : ENEMY_RADIUS }
+  get hitRadius(): number { return this.boss === 'kraken' ? 62 : isDesertBoss(this.boss) ? 43 : ENEMY_RADIUS }
   get extraReach(): number { return this.hitRadius - ENEMY_RADIUS }
 
   blockPlayers(players: readonly { sprite: Phaser.GameObjects.GameObject }[]): void {
-    if (this.boss === 'kraken' && this.alive && !this.playerCollider) {
+    if ((this.boss === 'kraken' || isDesertBoss(this.boss)) && this.alive && !this.playerCollider) {
       this.playerCollider = this.scene.physics.add.collider(this.sprite, players.map(player => player.sprite))
     }
   }

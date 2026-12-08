@@ -1,9 +1,10 @@
+import { desertEquipment } from '../content/desert/equipment.ts'
 import { WATER_MASTERY_HASTE } from '../content/water/equipment.ts'
 import { COMBAT, COMBAT_CLASSES, type AttackKind, type CombatClass } from '../content/combat.ts'
 import { ATTRIBUTES, CLASS_GROWTH, PROGRESSION, type Attribute, type Attributes } from '../content/progression.ts'
 import { SKILLS } from '../content/skills.ts'
 import type { Character, PlayerProfile } from './roster.ts'
-import { equipmentModifiers, equippedItems, guardianBonuses, waterLegendary } from './inventory.ts'
+import { equipmentModifiers, equippedItems, guardianBonuses, desertLegendary, waterLegendary } from './inventory.ts'
 
 export interface Progression {
   level: number
@@ -77,26 +78,30 @@ export function deriveStats(character: Character, modifiers: Attributes = {}) {
   const reef = guardianBonuses(items, 'ancestral-reef')
   const legendaryItem = items.find(item => item.rarity === 'legendary')
   const tideLegendary = waterLegendary(legendaryItem)
-  const legendary = tideLegendary ? undefined : legendaryItem?.kind
+  const sunLegendary = desertLegendary(legendaryItem)
+  const dynasty = items.filter(item => item.set === 'eternal-dynasty').length
+  const bonuses = desertEquipment.set.bonuses
+  const legendary = tideLegendary || sunLegendary ? undefined : legendaryItem?.kind
   const earned = (key: Attribute) => Math.max(0,
     Math.floor((character.progression.level - PROGRESSION.firstLevel) * growth[key]) +
     (character.attributes[key] ?? 0) + (equipment[key] ?? 0) + (modifiers[key] ?? 0))
   const attributes = Object.fromEntries(ATTRIBUTES.map(key => [key, baseAttribute + earned(key)])) as Record<Attribute, number>
   const damage = {
     basic: Math.min(caps.damage, 1 + earned('strength') * c.strength),
-    special: Math.min(caps.damage, 1 + earned('power') * c.power),
+    special: Math.min(caps.damage, (1 + earned('power') * c.power) * (dynasty >= 5 ? bonuses[5].specialDamageMultiplier : 1)),
   }
   const mastery = character.forestMastery ? forestMasteryLife : 1
   const stats: CombatClass = {
     ...base,
     life: Math.min(caps.life, Math.round((base.life + guardian.life + reef.life + earned('vitality') * c.vitality) * mastery)),
     mana: Math.min(caps.mana, Math.round(base.mana + earned('energy') * c.energy)),
-    defense: Math.min(caps.defense, base.defense + guardian.defense + reef.defense + earned('defense') * c.defense),
+    defense: Math.min(caps.defense, base.defense + guardian.defense + reef.defense + (dynasty >= 2 ? bonuses[2].defense / 100 : 0) + earned('defense') * c.defense),
     critical: Math.min(caps.critical, base.critical + earned('luck') * c.luck),
     basic: activeSkill(character, 'basic'),
     special: activeSkill(character, 'special'),
   }
-  return { ...stats, attributes, damage, guardian, reef, legendary, tideLegendary,
+  return { ...stats, attributes, damage, guardian, reef, legendary, tideLegendary, sunLegendary, dynasty,
+    manaRegen: (character.desertMastery ? 1.05 : 1) * (dynasty >= 3 ? bonuses[3].manaRegenMultiplier : 1),
     recovery: COMBAT.healthPerSecond + guardian.recovery + reef.recovery,
     haste: Math.min(caps.haste, earned('agility') * c.agility + (character.waterMastery ? WATER_MASTERY_HASTE : 0)) }
 }

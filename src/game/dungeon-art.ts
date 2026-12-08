@@ -1,3 +1,6 @@
+import { DESERT } from '../content/desert/catalog.ts'
+import { DETAIL_BIOMES, drawDetailChunk } from '../content/polish091/terrain.ts'
+import { campaignFrames } from '../graphics/campaign-art.ts'
 import { drawWaterChunk } from '../content/water/terrain.ts'
 import { waterFrames, waterImage } from '../graphics/water-art.ts'
 import { forestAtlas } from '../graphics/enrichment.ts'
@@ -21,7 +24,12 @@ const UNDERGROWTH = {
 function drawChunk(scene: Phaser.Scene, map: DungeonMap, startX: number, startY: number):
   { key: string; image: Phaser.GameObjects.Image } | undefined {
   const { columns, rows, tileSize } = map.geometry
-  const side = Math.min(72, Math.floor(tileSize / 2))
+  const motif = map.regions[0]?.motif ?? 'glade'
+  const frames = campaignFrames(scene, map.bestiary ?? 'forest')
+  const desert = DESERT.terrain[motif as keyof typeof DESERT.terrain]
+  const art = map.bestiary === 'desert' ? desert && { ...desert, shade: map.regions[0]!.palette.shade } : DETAIL_BIOMES[motif]
+  const detailed = art && frames(art.floor)
+  const side = detailed ? 120 : Math.min(72, Math.floor(tileSize / 2))
   const scale = tileSize / side
   const width = Math.min(CHUNK, columns - startX) * side
   const height = Math.min(CHUNK, rows - startY) * side
@@ -33,7 +41,8 @@ function drawChunk(scene: Phaser.Scene, map: DungeonMap, startX: number, startY:
       Phaser.Display.Canvas.CanvasPool.remove(canvas)
       return
     }
-    if (map.bestiary === 'water') drawWaterChunk(ctx, map.geometry, map.regions[0]!.motif ?? 'reef',
+    if (detailed) drawDetailChunk(ctx, map.geometry, art, frames, startX, startY, width / side, height / side, side, map.paths)
+    else if (map.bestiary === 'water') drawWaterChunk(ctx, map.geometry, map.regions[0]!.motif ?? 'reef',
       waterFrames(scene), startX, startY, width / side, height / side, side, map.paths)
     else paintForest(scene, ctx, map, startX, startY, width, height, side, scale)
     // The terrain is immutable. Register the finished canvas to upload it once, without a pixel readback.
@@ -213,7 +222,7 @@ export class DungeonTerrain {
         const { x, y } = map.zones[1]!.checkpoint
         waterImage(scene, { x: x + 110, y: y - 70 }, 'temple-gate', 122)?.setOrigin(.5, .82).setDepth(-2)
       }
-    } else for (const landmark of map.landmarks) landmarkArt(scene, landmark)
+    } else if (map.bestiary !== 'desert') for (const landmark of map.landmarks) landmarkArt(scene, landmark)
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, this.release)
     scene.events.once(Phaser.Scenes.Events.DESTROY, this.release)
   }
@@ -246,7 +255,7 @@ export class DungeonTerrain {
 
     // Fill one neighboring chunk per update so scrolling usually meets a prepared texture.
     const next = this.pending.shift()
-    if (next !== undefined) this.load(next)
+    if (next !== undefined && this.views.size < 12) this.load(next)
   }
 
   private column(x: number): number {

@@ -1,10 +1,11 @@
 import type { EnemyId } from '../combat.ts'
 
 
-export type WorldId = 'forest' | 'water'
+export type WorldId = 'forest' | 'water' | 'desert'
+export type DesertBiome = 'dunes' | 'oasis' | 'necropolis' | 'hive' | 'temple'
 export type ForestMotif = 'glade' | 'trail' | 'hollow' | 'silk' | 'runes'
 export type WaterBiome = 'reef' | 'kelp' | 'ruins' | 'abyss' | 'temple'
-export type BossAppearance = 'spider' | 'guardian' | 'crab-captain' | 'shark' | 'kraken'
+export type BossAppearance = 'spider' | 'guardian' | 'crab-captain' | 'shark' | 'kraken' | 'temple-guardian' | 'ant-queen' | 'eternal-pharaoh'
 export interface Point { x: number; y: number }
 export interface Rectangle extends Point { width: number; height: number }
 export type TileRect = readonly [column: number, row: number, columns: number, rows: number]
@@ -28,7 +29,7 @@ export interface MapPalette {
 }
 
 export interface MapRegion {
-  motif?: ForestMotif | WaterBiome
+  motif?: ForestMotif | WaterBiome | DesertBiome
   bounds: TileRect
   palette: MapPalette
 }
@@ -42,7 +43,7 @@ export interface MapLandmark {
 export interface MapBoss {
   name: string
   appearance: BossAppearance
-  strategy?: 'guardian' | 'kraken'
+  strategy?: 'guardian' | 'kraken' | 'desert-guardian' | 'desert-queen' | 'desert-pharaoh' | 'temple-guardian' | 'ant-queen' | 'eternal-pharaoh'
   archetype: EnemyId
   life: number
   soloRecovery?: number
