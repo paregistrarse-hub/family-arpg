@@ -1,5 +1,6 @@
 import { sound } from '../audio/game-audio.ts'
 import { DIFFICULTIES, WORLDS, campaignIdentity, campaignMapId, campaignStar, type CampaignStar, type Difficulty } from '../content/worlds.ts'
+import { desertCrop } from '../graphics/campaign-art.ts'
 import { waterCrop } from '../graphics/water-art.ts'
 import { dungeonMap } from '../content/maps/index.ts'
 import { campaignUnlocked, challengeMapId, challengeUnlocked, participantProfiles, playableWorld, portalProgress, type DungeonRoute } from '../domain/campaign.ts'
@@ -110,7 +111,7 @@ export function setupVillage(saves: SaveSession, openInventory: (ids: string[], 
       portal.hidden = oldLoot.hidden = find('#forest-difficulty-field').hidden = true
       portal.disabled = true
       routeStatus.textContent = world
-        ? `${definition.name} · ${level} · Bloqueado. Completa el Bosque en Aventurero.${
+        ? `${definition.name} · ${level} · Bloqueado. Completa ${world === 'desert' ? 'el Reino de las mareas' : 'el Bosque'} en Aventurero.${
           progress?.missing.length ? ' Pendiente para ' + progress.missing.join(' y ') + '.' : ''}`
         : `${definition.name} · ${level} · Próximamente`
       return
@@ -166,11 +167,12 @@ export function setupVillage(saves: SaveSession, openInventory: (ids: string[], 
     cards.replaceChildren(...catalogue.phases.map((phase, index) => {
       const control = button('', () => { phases.value = phase.id; drawRoutes() })
       control.dataset.phase = phase.id
-      if (worlds.value === 'water') {
+      if (world === 'water' || world === 'desert') {
         const image = document.createElement('span')
         image.setAttribute('aria-hidden', 'true')
         image.className = 'campaign-card-art'
-        waterCrop(image, 'ui', `phase-card-${index + 1}`)
+        const crop = world === 'desert' ? desertCrop : waterCrop
+        crop(image, 'ui', `phase-card-${index + 1}`)
         control.append(image)
       }
       const title = document.createElement('strong')

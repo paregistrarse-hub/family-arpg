@@ -64,9 +64,13 @@ export class WaterBoss implements BossBehavior {
     if (cue.stage === 'rest' || cue.stage === 'recovery') {
       this.tell = undefined
       this.effect?.setVisible(false)
-      this.navigation.update(players.map(player => player.position))
-      if (!target() || distance(at, target()!.position) > 160) this.actor.chase(players, this.navigation, delta)
-      else this.actor.body.stop()
+      const opponent = target()
+      if (this.kind === 'kraken') this.actor.body.stop()
+      else {
+        this.navigation.update(players.map(player => player.position))
+        if (!opponent || distance(at, opponent.position) > 160) this.actor.chase(players, this.navigation, delta)
+        else this.actor.body.stop()
+      }
       return
     }
     if (cue.changed && cue.stage === 'warning' && cue.pattern && cue.target) {

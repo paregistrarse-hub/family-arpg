@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#0c1219" />
-    <title>Wildverse v0.9 · Reino de las mareas</title>
+    <title>Wildverse v0.9.1 · Desierto perdido</title>
   </head>
   <body>
     <main id="app">
@@ -130,8 +130,9 @@
           <div class="enemy-count"><span class="enemy-symbol" aria-hidden="true"></span><span>Enemigos</span><strong id="enemies">8</strong></div>
         </div>
         <div id="forest-boss" class="forest-boss" hidden>
-          <label for="forest-boss-life" id="forest-boss-name"></label>
-          <meter id="forest-boss-life" min="0" max="1" value="1"></meter>
+          <span id="forest-boss-name"></span>
+          <div id="forest-boss-life" role="progressbar" aria-labelledby="forest-boss-name" aria-valuemin="0"
+            aria-valuemax="100" aria-valuenow="0"><span aria-hidden="true"></span></div>
           <span id="forest-boss-tell" role="status"></span>
         </div>
         <div class="stage">

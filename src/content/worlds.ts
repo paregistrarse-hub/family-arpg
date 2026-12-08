@@ -1,10 +1,12 @@
 import { FOREST_DIFFICULTIES, FOREST_PHASES, FOREST_STARS, forestMapIdentity } from './forest-campaign.ts'
 import type { WorldId } from './maps/types.ts'
+import { DESERT_PHASES } from './desert/catalog.ts'
+import { DESERT_STARS, desertIdentity, type DesertStar } from './desert/rules.ts'
 import { WATER_PHASES } from './water/catalog.ts'
 import { WATER_STARS, waterIdentity, type WaterStar } from './water/rules.ts'
 
 export type ForestStar = typeof FOREST_STARS[number]['id']
-export type CampaignStar = ForestStar | WaterStar
+export type CampaignStar = ForestStar | WaterStar | DesertStar
 export type Difficulty = keyof typeof FOREST_DIFFICULTIES
 export const DIFFICULTIES = FOREST_DIFFICULTIES
 
@@ -18,6 +20,11 @@ export const WORLDS = {
     name: 'Reino de las mareas', portal: 'Portal a las Mareas', phases: WATER_PHASES, stars: WATER_STARS,
     identity: waterIdentity, victories: 'waterVictories', earned: 'waterStars', mastery: 'waterMastery',
     bonus: '+5 % velocidad de ataque',
+  },
+  desert: {
+    name: 'Desierto perdido', portal: 'Portal al Desierto', phases: DESERT_PHASES, stars: DESERT_STARS,
+    identity: desertIdentity, victories: 'desertVictories', earned: 'desertStars', mastery: 'desertMastery',
+    bonus: '+5 % regeneración de maná',
   },
 } as const
 
@@ -33,7 +40,7 @@ export function campaignMapId(phase: string, difficulty: Difficulty): string {
 }
 
 export function campaignStar(id: string) {
-  return [...FOREST_STARS, ...WATER_STARS].find(star => star.id === id)
+  return [...FOREST_STARS, ...WATER_STARS, ...DESERT_STARS].find(star => star.id === id)
 }
 
 export function isWaterStar(id: unknown): id is WaterStar {

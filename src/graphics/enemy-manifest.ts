@@ -1,3 +1,4 @@
+import { DESERT_BODIES, DESERT_BOSSES } from '../content/desert/bestiary.ts'
 import type { WorldId } from '../content/maps/types.ts'
 import { WATER_BODIES, WATER_BOSS_BODIES, type EnemyArtwork } from '../content/water/bestiary.ts'
 import { FOREST_EFFECTS, FOREST_POSES, type ForestEffect, type ForestEnemy, type ForestPose } from '../content/forest-enemies.ts'
@@ -45,7 +46,7 @@ export function readEnemyManifest(value: unknown, world: WorldId = 'forest') {
   if (!isRecord(value) || value.version !== 1 || value.world !== world || !isRecord(value.enemies) || !isRecord(value.effects)) {
     return { enemies, effects }
   }
-  const ids = world === 'water' ? [...WATER_BODIES, ...WATER_BOSS_BODIES] : Object.keys(FOREST_EFFECTS) as ForestEnemy[]
+  const ids = world === 'water' ? [...WATER_BODIES, ...WATER_BOSS_BODIES] : world === 'desert' ? [...DESERT_BODIES, ...DESERT_BOSSES] : Object.keys(FOREST_EFFECTS) as ForestEnemy[]
   for (const id of ids) {
     const entry = value.enemies[id]
     if (isRecord(entry) && isRecord(entry.clips) && entry.facing === 'east' && validNumber(entry.scale, 0.1, 2)) {

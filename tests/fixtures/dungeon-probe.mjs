@@ -1,3 +1,5 @@
+import { DESERT_HAZARDS } from '../../src/content/desert/catalog.ts'
+import { desertIdentity } from '../../src/content/desert/rules.ts'
 import Phaser from 'phaser'
 import { FOREST_DUNGEON } from '../../src/content/maps/forest.ts'
 import { challengeCharacter, challengeDungeon } from '../../src/domain/campaign.ts'
@@ -17,7 +19,9 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
     progression: { level: 1, xp: 0, points: 0 },
   }))
   const water = map.bestiary === 'water'
+  const desert = map.bestiary === 'desert'
   const hazards = waterHazards(map.id)
+  const desertHazards = options.challenge && desert ? DESERT_HAZARDS[desertIdentity(map.id).phase] : []
   const characters = options.challenge ? roster.map(member => challengeCharacter(member, options.star)) : roster
   const idle = { x: 0, y: 0, basic: false, special: false, interact: false }
   const checkpoints = new Set([0])
@@ -36,7 +40,7 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
   const scene = new ArenaScene({
     characters,
     dungeon: {
-      map, inhabited: !options.challenge || water, state: startDungeon(map, characters.length, 'expedition-probe'), recovered: false,
+      map, inhabited: !options.challenge || water || desert, state: startDungeon(map, characters.length, 'expedition-probe'), recovered: false,
       save: async snapshot => {
         if (!parseDungeon(snapshot, characters.length)) invalid++
         saved = snapshot
@@ -75,8 +79,22 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
           }
         }
       }
+      if (desertHazards.length) {
+        const trap = desertHazards.find(hazard => hazard.damage > 0 && hazardState(hazard, scene.elapsed) !== 'idle' &&
+          Math.abs(origin.x - hazard.bounds.x) < hazard.bounds.width / 2 + 28 &&
+          Math.abs(origin.y - hazard.bounds.y) < hazard.bounds.height / 2 + 28)
+        if (trap) {
+          const { x, y, width, height } = trap.bounds
+          const escapes = [{ x: x - width / 2 - 35, y: origin.y }, { x: x + width / 2 + 35, y: origin.y },
+            { x: origin.x, y: y - height / 2 - 35 }, { x: origin.x, y: y + height / 2 + 35 }]
+            .sort((a, b) => distance(origin, a) - distance(origin, b))
+          const at = escapes.find(end => canOccupy(end, 15, collision) && clearPath(origin, end, 12, collision))
+          const inside = Math.abs(origin.x - x) <= width / 2 + 4 && Math.abs(origin.y - y) <= height / 2 + 4
+          if (at && inside) return { ...idle, x: at.x - origin.x, y: at.y - origin.y, basic: true }
+        }
+      }
       const visibleEnemy = options.normal && scene.enemies.find(enemy => enemy.alive &&
-        distance(origin, enemy.position) <= player.stats.basic.range && clearPath(origin, enemy.position, 0, collision))
+        distance(origin, enemy.position) <= player.stats.basic.range + enemy.extraReach && clearPath(origin, enemy.position, 0, collision))
       if (chestGoal && distance(origin, chestGoal) <= DUNGEON.interactionRange && clearPath(origin, chestGoal, 0, collision)) {
         return { ...idle, interact: true }
       }
@@ -102,7 +120,7 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
         x = x * speed / length - velocity.x
         y = y * speed / length - velocity.y
       }
-      return { ...idle, x, y, basic: true, special: !!options.normal }
+      return { ...idle, x, y, basic: true, special: !!options.normal && !(options.star === 'desierto-dominio' && scene.dungeon.desertBossActive) }
     }),
     save: async () => { throw new Error('La mazmorra debe guardar su propia partida') },
   }, current => { view = current })
@@ -114,7 +132,7 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
   const delta = 1000 / 60
   const tick = () => game.headlessStep(time += delta, delta)
   const terrain = () => Object.keys(game.textures.list).filter(key => key.startsWith(`map-${map.id}-`))
-  const bestiary = () => Object.keys(game.textures.list ?? {}).filter(key => key.startsWith(water ? 'water-enemy-' : 'forest-enemy-')).sort()
+  const bestiary = () => Object.keys(game.textures.list ?? {}).filter(key => key.startsWith((map.bestiary ?? 'forest') + '-enemy-')).sort()
   let destroyed = false
   const random = Math.random
   try {

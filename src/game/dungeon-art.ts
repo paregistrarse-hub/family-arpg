@@ -1,3 +1,6 @@
+import { DESERT } from '../content/desert/catalog.ts'
+import { DETAIL_BIOMES, drawDetailChunk } from '../content/polish091/terrain.ts'
+import { campaignFrames } from '../graphics/campaign-art.ts'
 import { drawWaterChunk } from '../content/water/terrain.ts'
 import { waterFrames, waterImage } from '../graphics/water-art.ts'
 import { forestAtlas } from '../graphics/enrichment.ts'
@@ -21,7 +24,12 @@ const UNDERGROWTH = {
 function drawChunk(scene: Phaser.Scene, map: DungeonMap, startX: number, startY: number):
   { key: string; image: Phaser.GameObjects.Image } | undefined {
   const { columns, rows, tileSize } = map.geometry
-  const side = Math.min(60, Math.floor(tileSize / 2))
+  const motif = map.regions[0]?.motif ?? 'glade'
+  const frames = campaignFrames(scene, map.bestiary ?? 'forest')
+  const desert = DESERT.terrain[motif as keyof typeof DESERT.terrain]
+  const art = map.bestiary === 'desert' ? desert && { ...desert, shade: map.regions[0]!.palette.shade } : DETAIL_BIOMES[motif]
+  const detailed = art && frames(art.floor)
+  const side = detailed ? 120 : Math.min(72, Math.floor(tileSize / 2))
   const scale = tileSize / side
   const width = Math.min(CHUNK, columns - startX) * side
   const height = Math.min(CHUNK, rows - startY) * side
@@ -33,7 +41,15 @@ function drawChunk(scene: Phaser.Scene, map: DungeonMap, startX: number, startY:
       Phaser.Display.Canvas.CanvasPool.remove(canvas)
       return
     }
-    if (map.bestiary === 'water') drawWaterChunk(ctx, map.geometry, map.regions[0]!.motif ?? 'reef',
+    if (detailed) {
+      const biome = (column: number, row: number) => {
+        if (map.regions.length < 2 || map.bestiary === 'desert') return art
+        const local = map.regions.find(region => inTiles(column, row, region.bounds))?.motif
+        return local && DETAIL_BIOMES[local] || art
+      }
+      drawDetailChunk(ctx, map.geometry, biome, frames, startX, startY, width / side, height / side, side, map.paths)
+    }
+    else if (map.bestiary === 'water') drawWaterChunk(ctx, map.geometry, map.regions[0]!.motif ?? 'reef',
       waterFrames(scene), startX, startY, width / side, height / side, side, map.paths)
     else paintForest(scene, ctx, map, startX, startY, width, height, side, scale)
     // The terrain is immutable. Register the finished canvas to upload it once, without a pixel readback.
@@ -64,8 +80,19 @@ function paintForest(scene: Phaser.Scene, ctx: CanvasRenderingContext2D, map: Du
   ctx.translate(-startX * side, -startY * side)
   const paths = new Path2D()
   for (const path of map.paths) for (const [index, at] of path.entries()) {
-    if (index === 0) paths.moveTo(at.x / scale, at.y / scale)
-    else paths.lineTo(at.x / scale, at.y / scale)
+    const previous = path[index - 1], next = path[index + 1]
+    if (!previous) paths.moveTo(at.x / scale, at.y / scale)
+    else if (!next) paths.lineTo(at.x / scale, at.y / scale)
+    else {
+      const before = Math.hypot(previous.x - at.x, previous.y - at.y)
+      const after = Math.hypot(next.x - at.x, next.y - at.y)
+      const bend = Math.min(before * .23, after * .23, side * scale * .33)
+      if (!bend) continue
+      paths.lineTo((at.x + (previous.x - at.x) * bend / before) / scale,
+        (at.y + (previous.y - at.y) * bend / before) / scale)
+      paths.quadraticCurveTo(at.x / scale, at.y / scale, (at.x + (next.x - at.x) * bend / after) / scale,
+        (at.y + (next.y - at.y) * bend / after) / scale)
+    }
   }
   for (let row = startY; row < startY + height / side; row++) {
     for (let col = startX; col < startX + width / side; col++) {
@@ -103,14 +130,14 @@ function paintForest(scene: Phaser.Scene, ctx: CanvasRenderingContext2D, map: Du
       ctx.lineJoin = 'round'
       ctx.lineCap = 'round'
       ctx.strokeStyle = palette.shade
-      ctx.lineWidth = side * .67
-      ctx.globalAlpha = .25
+      ctx.lineWidth = side * .76
+      ctx.globalAlpha = .31
       ctx.stroke(paths)
       ctx.strokeStyle = palette.path
       ctx.lineWidth = side * .52
-      ctx.globalAlpha = .82
+      ctx.globalAlpha = .68
       ctx.stroke(paths)
-      ctx.globalAlpha = .17
+      ctx.globalAlpha = .14
       ctx.strokeStyle = palette.light
       ctx.lineWidth = side * .35
       ctx.stroke(paths)
@@ -126,6 +153,14 @@ function paintForest(scene: Phaser.Scene, ctx: CanvasRenderingContext2D, map: Du
       if (atlas && edges.some(Boolean)) {
         const px = x + (west ? 9 : east ? side - 9 : 15 + seed % 31)
         const py = y + (north ? 15 : south ? side - 3 : 16 + (seed >>> 11) % 33)
+        const spread = side / 72
+        ctx.fillStyle = palette.shade
+        ctx.globalAlpha = .26
+        ctx.beginPath()
+        ctx.ellipse(px + 2, py + 1, 13 * spread, 5 * spread, (seed % 7 - 3) * .12, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.globalAlpha = .52
+        stamp('roots', px + 2, py + 3, spread * (.30 + seed % 4 * .04))
         ctx.globalAlpha = .77
         stamp(UNDERGROWTH[motif][seed % 3]!, px, py, .31 + (seed % 3) * .035)
         ctx.globalAlpha = 1
@@ -194,7 +229,7 @@ export class DungeonTerrain {
         const { x, y } = map.zones[1]!.checkpoint
         waterImage(scene, { x: x + 110, y: y - 70 }, 'temple-gate', 122)?.setOrigin(.5, .82).setDepth(-2)
       }
-    } else for (const landmark of map.landmarks) landmarkArt(scene, landmark)
+    } else if (map.bestiary !== 'desert') for (const landmark of map.landmarks) landmarkArt(scene, landmark)
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, this.release)
     scene.events.once(Phaser.Scenes.Events.DESTROY, this.release)
   }
@@ -227,7 +262,7 @@ export class DungeonTerrain {
 
     // Fill one neighboring chunk per update so scrolling usually meets a prepared texture.
     const next = this.pending.shift()
-    if (next !== undefined) this.load(next)
+    if (next !== undefined && this.views.size < 12) this.load(next)
   }
 
   private column(x: number): number {

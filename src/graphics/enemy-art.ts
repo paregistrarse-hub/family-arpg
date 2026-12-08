@@ -140,9 +140,9 @@ export class EnemyView {
     if (frame !== this.selected) image.setFrame(frame)
     this.pose = pose
     this.selected = frame
-    const depth = actorDepth(position.y)
+    const depth = actorDepth(position.y + (this.id === 'kraken' ? 27 : 0))
     if (image.depth !== depth) image.setDepth(depth)
-    image.setVisible(true).setPosition(position.x, position.y + 10)
+    image.setVisible(true).setPosition(position.x, position.y + (this.id === 'kraken' ? 31 : 10))
     if (flash) image.setTintFill(0xffddd8)
     else if (image.isTinted) image.clearTint()
     return true

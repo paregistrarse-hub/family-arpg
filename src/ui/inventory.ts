@@ -1,10 +1,12 @@
 import { WATER_ITEMS } from '../content/water/equipment.ts'
+import { desertCrop } from '../graphics/campaign-art.ts'
+import { desertEquipment } from '../content/desert/equipment.ts'
 import { waterCrop } from '../graphics/water-art.ts'
 import { sound } from '../audio/game-audio.ts'
 import { CLASSES, SPECIES } from '../content/characters.ts'
 import { BACKPACK_CAPACITY, DROP_RARITIES, GUARDIAN_SET, ITEMS, LEGENDARY, RARITIES, SLOTS, SLOT_NAMES, isLegendaryKind, type ItemKind, type Slot } from '../content/items.ts'
 import { ATTRIBUTES, ATTRIBUTE_LABELS } from '../content/progression.ts'
-import { backpack, changeInventory, characterById, itemModifiers, itemName, waterItemIcon, waterLegendary, reasonToEquip, replaceCharacter, transferItem, type InventoryAction, type Item } from '../domain/inventory.ts'
+import { backpack, changeInventory, characterById, itemModifiers, itemName, waterItemIcon, desertLegendary, waterLegendary, reasonToEquip, replaceCharacter, transferItem, type InventoryAction, type Item } from '../domain/inventory.ts'
 import { deriveStats } from '../domain/progression.ts'
 import type { Character } from '../domain/roster.ts'
 import { equipmentLook } from '../graphics/equipment-look.ts'
@@ -32,7 +34,8 @@ function icon(model: ItemKind, rarity?: Item['rarity'], water?: string): HTMLEle
   if (water) {
     const image = element('span', '', 'item-water-icon')
     image.setAttribute('aria-hidden', 'true')
-    waterCrop(image, 'items', water)
+    const crop = water.startsWith('dynasty-') || desertEquipment.legendaries.some(item => item.id === water) ? desertCrop : waterCrop
+    crop(image, 'items', water)
     tile.append(image)
     return tile
   }
@@ -61,13 +64,19 @@ export function itemDetail(title: string, item?: Item): HTMLElement {
   section.append(values)
   if (item.rarity === 'legendary' && isLegendaryKind(item.kind)) {
     const water = waterLegendary(item)
+    const desert = desertLegendary(item)
     const descriptions = {
+      'solar-sword': 'El básico causa un 20 % del daño a otro enemigo cercano. Se recarga en 2,5 s.',
+      'horizon-bow': 'El básico perfora un objetivo adicional con un 45 % del daño si lo alcanza.',
+      'dune-grimoire': 'El básico ralentiza un 15 % a enemigos comunes durante 1,5 s.',
+      'ra-scepter': 'Las invocaciones infligen un 12 % más de daño.',
       'tide-sword': 'El básico tiene un 25 % de probabilidad de crear una onda de 78 px con un 40 % del daño.',
       'coral-bow': 'El primer impacto de un proyectil básico alcanza un objetivo adicional visible con un 45 % del daño.',
       'abyss-grimoire': 'El primer impacto del básico crea un pulso de 65 px con un 35 % del daño a enemigos secundarios.',
       'current-scepter': 'Las invocaciones se mueven un 15 % más rápido y su intervalo de ataque se multiplica por 0,88.',
     }
-    section.append(element('p', water ? descriptions[water.id] : LEGENDARY[item.kind].description))
+    const exclusive = water ?? desert
+    section.append(element('p', exclusive ? descriptions[exclusive.id] : LEGENDARY[item.kind].description))
   }
   return section
 }
@@ -131,6 +140,10 @@ function compareStats(member: Character, projected: Character): HTMLElement {
   }
   if (before.reef.count !== after.reef.count) {
     panel.append(element('p', `◆ ${WATER_ITEMS.set.name} ${before.reef.count}/5 → ${after.reef.count}/5`))
+  }
+  if (before.dynasty !== after.dynasty) panel.append(element('p', `◆ Dinastía eterna ${before.dynasty}/5 → ${after.dynasty}/5`))
+  if (before.sunLegendary && before.sunLegendary !== after.sunLegendary) {
+    panel.append(element('p', `Pierdes el efecto de ${before.sunLegendary.name}`, 'loss'))
   }
   if (before.tideLegendary && before.tideLegendary !== after.tideLegendary) {
     panel.append(element('p', `Pierdes el efecto de ${before.tideLegendary.name}`, 'loss'))
@@ -202,6 +215,9 @@ export function setupInventory(saves: SaveSession, refreshCombat: (character: Ch
     const derived = deriveStats(member)
     const baseline = stats(derived)
     find('#inventory-stats').replaceChildren(...baseline.slice(0, 2).map(stat => element('span', `${stat.name} ${stat.format(stat.value)}`)))
+    if (derived.dynasty > 0) {
+      find('#inventory-stats').append(element('span', `◆ Dinastía eterna ${derived.dynasty}/5 · 2: +3 % defensa · 3: +8 % regeneración de maná · 5: +10 % daño especial`))
+    }
     for (const [count, set] of [[derived.guardian.count, GUARDIAN_SET],
       [derived.reef.count, { ...GUARDIAN_SET, name: WATER_ITEMS.set.name }]] as const) {
       if (!count) continue

@@ -47,6 +47,18 @@ export async function inspectProductionArt(save) {
         cells++
       }
     }
+    if (id.endsWith('-chibi')) {
+      const signature = (frame, from, rows) => {
+        const x = frame % (bitmap.width / width) * width, y = Math.floor(frame / (bitmap.width / width)) * height
+        context.clearRect(0, 0, width, height)
+        context.drawImage(bitmap, x, y, width, height, 0, 0, width, height)
+        return context.getImageData(0, from, width, rows).data.join(',')
+      }
+      const south = [20, 21, 22, 23, 24, 25]
+      check(new Set(south.map(frame => signature(frame, 70, 16))).size >= 5, id + ' walking feet south')
+      check(new Set(south.map(frame => signature(frame, 0, 64))).size === 1, id + ' canonical torso south')
+      check(new Set([14, 15, 16, 17, 18, 19].map(frame => signature(frame, 70, 16))).size >= 3, id + ' walking feet north')
+    }
     bitmap.close()
   }
 
@@ -109,6 +121,11 @@ export async function inspectProductionArt(save) {
           Math.abs(weapon.y - (body.y + (frame.anchors.weapon[1] - body.displayOriginY) * body.scaleY)) < 0.01,
         'weapon anchor')
       }
+      if (!reference && outfit.role === 'mage' && (pose === 'basic' || pose === 'special')) {
+        const expected = Math.min(art.weapon.frames.length - 1, Math.floor(fraction * art.weapon.frames.length))
+        check(art.weapon.frames.length >= 6 &&
+          String(art.weapon.frames[expected].id) === String(view.layers.weapon.frame.name), 'book cast ' + direction)
+      }
       if (pose === 'fall' && fraction >= 1 || pose === 'downed') {
         check(view.animation.pose === 'downed' && view.frame === art.body.frames.at(-1).id, 'terminal fall')
         const before = view.frame
@@ -147,8 +164,8 @@ export async function inspectProductionArt(save) {
     let probe = await ready
     const referenceTextures = () => Object.keys(game.textures.list).filter(id => id.startsWith('wildverse-art-approved-'))
     check(referenceTextures().length === 0, 'reference textures leaked into combat')
-    for (const [role, id] of [['archer', 'basic-bow'], ['mage', 'basic-spellbook'], ['summoner', 'basic-scepter']]) {
-      const shot = projectileArt(probe, probe.resources, COMBAT_CLASSES[role].basic, { x: 20, y: 20 }, Math.PI / 2, { x: 0, y: 1 }, 500)
+    for (const [role, id, style] of [['archer', 'basic-bow', 'arrow'], ['mage', 'basic-spellbook', 'magic'], ['summoner', 'basic-scepter', 'spirit']]) {
+      const shot = projectileArt(probe, probe.resources, COMBAT_CLASSES[role].basic, { x: 20, y: 20 }, Math.PI / 2, 500, style)
       const image = probe.children.list.at(-1)
       shot.move({ x: 20, y: 90 }, 650)
       check(image.texture.key === 'wildverse-art-' + id && image.x === 20 && image.y === 90 &&

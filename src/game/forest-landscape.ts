@@ -142,18 +142,24 @@ export function forestMargin(ctx: CanvasRenderingContext2D, ink: Ink, x: number,
     ctx.beginPath()
     ctx.moveTo(0, 0)
     ctx.lineTo(size, 0)
-    for (let step = 6; step >= 0; step--) {
-      const ridge = (((seed >>> (side * 3 + step * 2)) & 7) + 2) * size / 60
-      ctx.lineTo(step * size / 6, ridge)
+    for (let step = 8; step >= 0; step--) {
+      const ridge = (((seed >>> (side * 3 + step * 2)) & 15) + 6) * size / 76
+      ctx.lineTo(step * size / 8, ridge)
     }
     ctx.closePath()
     ctx.fillStyle = ink.shade
-    ctx.globalAlpha = 0.35
+    ctx.globalAlpha = 0.48
     ctx.fill()
     ctx.strokeStyle = ink.moss
     ctx.lineWidth = 1.5
     ctx.globalAlpha = 0.38
     ctx.stroke()
+    for (let detail = 0; detail < 9; detail++) {
+      const sample = terrainSeed(seed & 255, side * 9 + detail)
+      const along = sample % size, offset = 3 + (sample >>> 9) % 18
+      ctx.globalAlpha = .28 + (sample % 5) * .045
+      oval(ctx, sample & 1 ? ink.moss : ink.light, along, offset, 1 + sample % 4, 1 + (sample >>> 16) % 2)
+    }
     ctx.restore()
   }
 }
@@ -163,8 +169,8 @@ export function woodlandFloor(ctx: CanvasRenderingContext2D, ink: Ink, x: number
   for (let layer = 0; layer < 5; layer++) {
     const px = x + ((seed >>> (layer * 4)) % size)
     const py = y + ((seed >>> (layer * 5 + 2)) % size)
-    ctx.globalAlpha = 0.13
-    oval(ctx, layer % 2 ? ink.moss : ink.shade, px, py, 7 + (seed >>> layer) % 9, 3 + layer)
+    ctx.globalAlpha = open ? 0.22 : 0.13
+    oval(ctx, layer % 2 ? ink.moss : ink.shade, px, py, 8 + (seed >>> layer) % 12, 4 + layer)
   }
   ctx.globalAlpha = open ? 0.38 : 0.29
   for (let detail = 0; detail < (open ? 43 : 24); detail++) {

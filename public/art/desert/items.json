@@ -1,0 +1,192 @@
+{
+  "frames": {
+    "dune-grimoire": {
+      "frame": {
+        "x": 3,
+        "y": 3,
+        "w": 110,
+        "h": 135
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 110,
+        "h": 135
+      },
+      "sourceSize": {
+        "w": 110,
+        "h": 135
+      }
+    },
+    "dynasty-armor": {
+      "frame": {
+        "x": 119,
+        "y": 3,
+        "w": 48,
+        "h": 49
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 49
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 49
+      }
+    },
+    "dynasty-belt": {
+      "frame": {
+        "x": 173,
+        "y": 3,
+        "w": 48,
+        "h": 45
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 45
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 45
+      }
+    },
+    "dynasty-boots": {
+      "frame": {
+        "x": 227,
+        "y": 3,
+        "w": 50,
+        "h": 45
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 50,
+        "h": 45
+      },
+      "sourceSize": {
+        "w": 50,
+        "h": 45
+      }
+    },
+    "dynasty-gloves": {
+      "frame": {
+        "x": 283,
+        "y": 3,
+        "w": 46,
+        "h": 49
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 46,
+        "h": 49
+      },
+      "sourceSize": {
+        "w": 46,
+        "h": 49
+      }
+    },
+    "dynasty-helmet": {
+      "frame": {
+        "x": 335,
+        "y": 3,
+        "w": 54,
+        "h": 50
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 54,
+        "h": 50
+      },
+      "sourceSize": {
+        "w": 54,
+        "h": 50
+      }
+    },
+    "horizon-bow": {
+      "frame": {
+        "x": 395,
+        "y": 3,
+        "w": 95,
+        "h": 127
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 95,
+        "h": 127
+      },
+      "sourceSize": {
+        "w": 95,
+        "h": 127
+      }
+    },
+    "ra-scepter": {
+      "frame": {
+        "x": 496,
+        "y": 3,
+        "w": 85,
+        "h": 141
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 85,
+        "h": 141
+      },
+      "sourceSize": {
+        "w": 85,
+        "h": 141
+      }
+    },
+    "solar-sword": {
+      "frame": {
+        "x": 587,
+        "y": 3,
+        "w": 117,
+        "h": 129
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 117,
+        "h": 129
+      },
+      "sourceSize": {
+        "w": 117,
+        "h": 129
+      }
+    }
+  },
+  "meta": {
+    "image": "items.png",
+    "size": {
+      "w": 1024,
+      "h": 147
+    },
+    "scale": "1"
+  }
+}

@@ -10,7 +10,7 @@ export function createForestHud(names: readonly string[]) {
   const objective = find('#forest-objective')
   const bossPanel = find('#forest-boss')
   const bossName = find('#forest-boss-name')
-  const bossLife = find<HTMLMeterElement>('#forest-boss-life')
+  const bossLife = find('#forest-boss-life')
   const tell = find('#forest-boss-tell')
   const results = find('#forest-results')
   const summary = find('#forest-results-summary')
@@ -51,8 +51,15 @@ export function createForestHud(names: readonly string[]) {
       const title = dungeon?.boss?.name ?? encounter?.title ?? ''
       const name = boss.phase ? `${title} · Fase ${boss.phase}/2` : title
       if (bossName.textContent !== name) bossName.textContent = name
-      if (bossLife.max !== boss.maximum) bossLife.max = boss.maximum
-      if (bossLife.value !== boss.life) bossLife.value = boss.life
+    }
+    const ratio = boss && boss.maximum > 0 ? Math.max(0, Math.min(1, boss.life / boss.maximum)) : 0
+    const fill = String(ratio)
+    const maximum = boss?.maximum || 100
+    const hp = String(maximum * ratio)
+    if (bossLife.getAttribute('aria-valuemax') !== String(maximum)) bossLife.setAttribute('aria-valuemax', String(maximum))
+    if (bossLife.getAttribute('aria-valuenow') !== hp) bossLife.setAttribute('aria-valuenow', hp)
+    if (bossLife.style.getPropertyValue('--boss-health') !== fill) {
+      bossLife.style.setProperty('--boss-health', fill)
     }
     if (tell.textContent !== (boss?.tell ?? '')) tell.textContent = boss?.tell ?? ''
 

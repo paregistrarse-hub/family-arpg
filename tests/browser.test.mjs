@@ -287,7 +287,7 @@ test('exporta JSON, valida y restaura una copia y recupera la versión anterior 
     const { readFile } = await import('node:fs/promises')
     const exported = JSON.parse(await readFile(await download.path(), 'utf8'))
     assert.equal(exported.profiles[0].characters[0].name, 'Luz')
-    assert.equal(exported.version, 11)
+    assert.equal(exported.version, 13)
     assert.equal(exported.profiles[0].characters[0].species, 'dragon')
 
     await page.locator('#import-save').click()
@@ -1113,7 +1113,9 @@ test('Bosque con tres dispositivos: Guardián, victoria, estadísticas, copia pr
     await ready(page)
     assert.equal(await page.locator('#party article').count(), 3)
     await page.getByText('Guardián del bosque · Fase 1/2', { exact: true }).waitFor()
-    assert.equal(await page.getByLabel('Guardián del bosque · Fase 1/2').evaluate(meter => meter.max), FOREST_BOSSES.guardian.life * 2.64)
+    const restoredBar = page.getByLabel('Guardián del bosque · Fase 1/2')
+    assert.equal(Number(await restoredBar.getAttribute('aria-valuemax')), FOREST_BOSSES.guardian.life * 2.64)
+    assert.ok(Math.abs(Number(await restoredBar.evaluate(bar => bar.style.getPropertyValue('--boss-health'))) - 22.04 / 44) < 1e-8)
     await page.keyboard.down('j')
     await page.getByText('Guardián del bosque · Fase 2/2', { exact: true }).waitFor()
     await page.keyboard.up('j')
@@ -1446,7 +1448,7 @@ test('una aventura de nivel 1 da botín real y permite comparar, equipar, combat
     await page.locator('#apply-import').click()
     await page.locator('#menu-notice').getByText('Copia restaurada.').waitFor()
     const migrated = await saved(page)
-    assert.equal(migrated.version, 11)
+    assert.equal(migrated.version, 13)
     assert.equal(migrated.profiles[0].characters[0].legacyEquipment.helmet, 'referencia-v06')
     await page.keyboard.press('Escape')
     await page.locator('#open-party').click()
@@ -2393,7 +2395,7 @@ test('portal de Agua migra v10, reanuda el punto de control y permite volver al 
     await page.getByText('Listos para explorar', { exact: true }).waitFor()
     await page.locator('#save-label').getByText('Guardado local activo').waitFor()
     const current = await saved(page)
-    assert.equal(current.version, 11)
+    assert.equal(current.version, 13)
     assert.deepEqual(new Set(current.dungeons.map(entry => entry.dungeon.mapId)),
       new Set(['agua-fase-1', FOREST_DUNGEON.id]))
     assert.equal(current.profiles[0].characters[0].gold, 89)
@@ -2491,7 +2493,7 @@ test('la plaza presenta seis portales espaciales y confirma rutas solo con una s
     await show()
     assert.equal(await forest.getAttribute('data-state'), 'open')
     assert.equal(await water.getAttribute('data-state'), 'locked')
-    assert.equal(await hub.locator('[data-state=future]').count(), 4)
+    assert.equal(await hub.locator('[data-state=future]').count(), 3)
     await forest.focus()
     await page.keyboard.press('ArrowRight')
     assert.equal(await water.evaluate(button => button === document.activeElement), true)
@@ -2573,9 +2575,11 @@ test('la plaza presenta seis portales espaciales y confirma rutas solo con una s
     await capture('maestria')
     await page.setViewportSize({ width: 390, height: 844 })
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
-    await hub.locator('[data-portal=desert]').click()
-    assert.equal(await enter.isHidden(), true)
-    assert.equal((await saved(page)).version, 11)
+    const desert = hub.locator('[data-portal=desert]')
+    assert.equal(await desert.getAttribute('data-state'), 'open')
+    await desert.click()
+    assert.equal(await enter.isHidden(), false)
+    assert.equal((await saved(page)).version, 13)
 
     await page.setViewportSize({ width: 1366, height: 768 })
     await water.click()
@@ -2595,4 +2599,140 @@ test('la plaza presenta seis portales espaciales y confirma rutas solo con una s
     await hub.locator('#forest-route-status').getByText(/Bloqueado.*Visita/).waitFor()
     assert.equal(await enter.isHidden(), true)
   }, undefined, false)
+})
+
+test('los proyectiles interceptan movimiento lateral, permiten esquivar y respetan las paredes', async () => {
+  const { createServer } = await import('vite')
+  const fixture = await createServer({ server: { host: '127.0.0.1', port: 0 } })
+  let page
+  try {
+    await fixture.listen()
+    const blank = fixture.resolvedUrls.local[0] + 'transversal-091.html'
+    page = await browser.newPage({ viewport: { width: 1366, height: 768 } })
+    await page.route(blank, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
+    await page.goto(blank)
+    const result = await page.evaluate(async () =>
+      (await import('/tests/fixtures/transversal-091-probe.mjs')).exerciseRangedPrecision())
+    assert.deepEqual(result, { archer: [1, 0, 0], mage: [1, 0, 0], summoner: [1, 0, 0], 'double-arrow': [1, 0, 0] })
+  } finally { await page?.close(); await fixture.close() }
+})
+
+test('los cinco jefes permanecen ausentes hasta abrir combate y muestran vida real', async () => {
+  const { createServer } = await import('vite')
+  const fixture = await createServer({ server: { host: '127.0.0.1', port: 0 } })
+  let page
+  try {
+    await fixture.listen()
+    const blank = fixture.resolvedUrls.local[0] + 'bosses-091.html'
+    page = await browser.newPage({ viewport: { width: 1366, height: 768 } })
+    await page.route(blank, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
+    await page.goto(blank)
+    const result = await page.evaluate(async () =>
+      (await import('/tests/fixtures/transversal-091-probe.mjs')).exerciseBosses())
+    assert.equal(result.length, 5)
+    for (const boss of result) {
+      assert.equal(boss.pending, false, boss.mapId)
+      assert.equal(boss.full, 1, boss.mapId)
+      assert.ok(Math.abs(boss.part - .63) < 1e-8, boss.mapId)
+      assert.ok(Math.abs(boss.healed - .81) < 1e-8, boss.mapId)
+      assert.equal(boss.empty, 0, boss.mapId)
+    }
+    const kraken = result.at(-1)
+    assert.ok(kraken.separation.closest >= kraken.separation.radius + 3, JSON.stringify(kraken))
+    assert.ok(kraken.separation.closest <= kraken.separation.radius + 24 &&
+      kraken.separation.start - kraken.separation.closest > 28, JSON.stringify(kraken))
+  } finally { await page?.close(); await fixture.close() }
+})
+
+test('la fauna de Bosque y Agua se precarga fuera de cámara, patrulla y conserva sus bajas', async () => {
+  const { createServer } = await import('vite')
+  const fixture = await createServer({ server: { host: '127.0.0.1', port: 0 } })
+  let page
+  try {
+    await fixture.listen()
+    const blank = fixture.resolvedUrls.local[0] + 'wildlife-091.html'
+    page = await browser.newPage()
+    await page.route(blank, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
+    await page.goto(blank)
+    const result = await page.evaluate(async () =>
+      (await import('/tests/fixtures/transversal-091-probe.mjs')).exerciseWildlife())
+    assert.equal(result.length, 2)
+    for (const entry of result) assert.deepEqual(entry,
+      { appearedOnScreen: false, patrolled: true, engaged: true, fallen: 1, deaths: ['fauna-0-0'], restored: false })
+  } finally { await page?.close(); await fixture.close() }
+})
+
+test('Desierto recorre las cinco fases, aplica recompensas y alcanza el nivel 24', async () => {
+  const { createServer } = await import('vite')
+  const { DESERT_PHASES } = await import('../src/content/desert/catalog.ts')
+  const { WATER_PHASES } = await import('../src/content/water/catalog.ts')
+  const { legacySave, recordDungeon } = await import('../src/persistence/schema.ts')
+  const { campaignUnlocked } = await import('../src/domain/campaign.ts')
+  const fixture = await createServer({ server: { host: '127.0.0.1', port: 0 } })
+  let page
+  try {
+    await fixture.listen()
+    const blank = fixture.resolvedUrls.local[0] + 'desert-probe.html'
+    page = await browser.newPage({ viewport: { width: 1366, height: 768 } })
+    const errors = []
+    const music = new Set()
+    page.on('pageerror', error => errors.push(error.message))
+    page.on('request', request => {
+      const match = /\/music\/(desert-[a-z]+)\.ogg$/.exec(request.url())
+      if (match) music.add(match[1])
+    })
+    await page.route(blank, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
+    await page.goto(blank)
+    await page.mouse.click(10, 10)
+    await page.evaluate(async () => {
+      if (!await (await import('/src/audio/game-audio.ts')).appAudio().unlock()) throw new Error('Audio sin habilitar')
+    })
+    const roles = ['warrior', 'archer', 'summoner']
+    let campaign = { ...legacySave(), profiles: [{ id: 'desert', name: 'Expedición',
+      forestVictories: FOREST_PHASES.map(p => p.id), waterVictories: WATER_PHASES.map(p => p.id),
+      characters: roles.map((role, i) => ({ id: role, name: role, role, species: ['tiger','monkey','panda'][i],
+        color: '#67edbc', skills: {}, equipment: {}, attributes: { vitality: 9, defense: 5, strength: 8, power: 8 },
+        progression: { level: 16, xp: 0, points: 0 } }))
+    }] }
+    const route = []
+    for (const phase of DESERT_PHASES) {
+      assert.ok(campaignUnlocked(campaign.profiles, roles, phase.id))
+      const result = await page.evaluate(async ({ id, roles, characters }) => {
+        const { exerciseDungeon } = await import('/tests/fixtures/dungeon-probe.mjs')
+        return exerciseDungeon(roles, { mapId: id, normal: true, characters, audio: true, debug: true, telemetry: true })
+      }, { id: phase.id, roles, characters: campaign.profiles[0].characters })
+      assert.equal(result.phase, 'victory', JSON.stringify({ id: phase.id, goal: result.goal, position: result.finalPosition,
+        stats: result.snapshot.stats, cleared: result.cleared, commands: result.inputAtEnd }))
+      assert.deepEqual(result.checkpoints, [0, 1, 2])
+      assert.equal(result.invalid, 0)
+      assert.ok(result.initialBestiary.some(key => key.includes('desert-enemy-')))
+      assert.deepEqual(result.terrainAfterShutdown, [])
+      campaign = recordDungeon(campaign, dungeonMap(phase.id), roles, result.snapshot)
+      route.push({ id: phase.id, elapsed: Math.round(result.snapshot.elapsed / 1000), level: campaign.profiles[0].characters[0].progression.level,
+        guards: result.packs.length, stats: result.snapshot.stats, tells: result.tells })
+    }
+    for (const [phase, count] of [['desierto-fase-1', 1], ['desierto-fase-2', 2]]) {
+      const members = campaign.profiles[0].characters.slice(0, count)
+      const result = await page.evaluate(async ({ phase, members }) => {
+        const { exerciseDungeon } = await import('/tests/fixtures/dungeon-probe.mjs')
+        return exerciseDungeon(members.map(hero => hero.role), { mapId: phase, normal: true, characters: members })
+      }, { phase, members })
+      assert.equal(result.phase, 'victory', JSON.stringify({ phase, count, goal: result.goal, position: result.finalPosition }))
+    }
+    const { DESERT_STARS } = await import('../src/content/desert/rules.ts')
+    for (const star of DESERT_STARS) {
+      const result = await page.evaluate(async ({ star, roles }) => {
+        const { exerciseDungeon } = await import('/tests/fixtures/dungeon-probe.mjs')
+        return exerciseDungeon(roles, { mapId: star.mapId, normal: true, challenge: true, star: star.id,
+          chests: star.id === 'desierto-equipo' })
+      }, { star, roles })
+      assert.equal(result.phase, 'victory', star.id)
+      assert.ok(challengePassed(star.id, dungeonMap(star.mapId), result.snapshot), JSON.stringify({
+        star: star.id, stats: result.snapshot.stats, traps: result.snapshot.trapHits, specials: result.snapshot.bossSpecials }))
+    }
+    console.log('Desierto · recorrido', JSON.stringify(route))
+    assert.ok(campaign.profiles[0].characters.every(character => character.progression.level === 24))
+    assert.ok(music.has('desert-dunes') && music.has('desert-temple') && music.has('desert-boss'))
+    assert.deepEqual(errors, [])
+  } finally { await page?.close(); await fixture.close() }
 })

@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "world": "desert",
+  "atlases": {
+    "floor": {
+      "image": "floor.png",
+      "data": "floor.json",
+      "width": 1024,
+      "height": 524,
+      "count": 5
+    },
+    "terrain": {
+      "image": "terrain.png",
+      "data": "terrain.json",
+      "width": 1024,
+      "height": 1010,
+      "count": 58
+    },
+    "interactives": {
+      "image": "interactives.png",
+      "data": "interactives.json",
+      "width": 1024,
+      "height": 210,
+      "count": 13
+    },
+    "items": {
+      "image": "items.png",
+      "data": "items.json",
+      "width": 1024,
+      "height": 147,
+      "count": 9
+    },
+    "ui": {
+      "image": "ui.png",
+      "data": "ui.json",
+      "width": 1024,
+      "height": 396,
+      "count": 5
+    },
+    "fx": {
+      "image": "fx.png",
+      "data": "fx.json",
+      "width": 1024,
+      "height": 231,
+      "count": 20
+    }
+  },
+  "biomes": [
+    "dunes",
+    "oasis",
+    "necropolis",
+    "hive",
+    "temple"
+  ],
+  "enemies": [
+    "ant-soldier",
+    "scorpion",
+    "mummy-priest",
+    "armored-scarab",
+    "sand-larva",
+    "ant-queen",
+    "temple-guardian",
+    "eternal-pharaoh"
+  ]
+}

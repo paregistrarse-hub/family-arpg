@@ -2,16 +2,17 @@ import { sound } from '../audio/game-audio.ts'
 import Phaser from 'phaser'
 import { LEGENDARY_RULES } from '../content/items.ts'
 import { COMBAT, type AttackKind, type Skill } from '../content/combat.ts'
-import { aim, distance, effectiveCast, outgoingDamage, payForSkill, traceFraction, type Cast } from '../domain/combat.ts'
-import { ARENA_COLLISION, ENEMY_RADIUS, PLAYER_RADIUS, clearPath, clipPath, type Point } from './arena.ts'
+import { aim, distance, effectiveCast, leadProjectile, movingTraceFraction, outgoingDamage, payForSkill, traceFraction, type Cast } from '../domain/combat.ts'
+import { ARENA_COLLISION, PLAYER_RADIUS, clearPath, clipPath, type Point } from './arena.ts'
 import { Enemy, nearest } from './enemy.ts'
 import { Navigation } from './navigation.ts'
 import type { Player } from './player.ts'
+import { desertImage } from '../graphics/campaign-art.ts'
 import { waterImage } from '../graphics/water-art.ts'
-import { projectileArt, type ProjectileArt } from '../graphics/projectile-art.ts'
+import { boltImpact, projectileArt, type BoltStyle, type ProjectileArt } from '../graphics/projectile-art.ts'
 import type { CharacterResources } from '../graphics/resources.ts'
 
-type Execution = Cast & { player: Player; skill: Skill; damage: number; legendary?: NonNullable<Player['stats']>['legendary']; tideLegendary?: NonNullable<Player['stats']>['tideLegendary']; procUsed?: boolean }
+type Execution = Cast & { player: Player; skill: Skill; damage: number; legendary?: NonNullable<Player['stats']>['legendary']; tideLegendary?: NonNullable<Player['stats']>['tideLegendary']; sun?: NonNullable<Player['stats']>['sunLegendary']; procUsed?: boolean }
 interface Projectile {
   cast: Execution
   position: Point
@@ -20,6 +21,7 @@ interface Projectile {
   hit: Set<Enemy>
   extraHit?: Enemy
   art: ProjectileArt
+  style: BoltStyle
 }
 interface Area {
   cast: Execution
@@ -54,6 +56,7 @@ export class Skills {
   private areas: Area[] = []
   private allies: Ally[] = []
   private navigation: Navigation
+  private solarReady = new Map<Player, number>()
 
   constructor(private scene: Phaser.Scene, private spawn: (near: Point, ally: boolean, life?: number, color?: number) => Enemy | undefined,
     private report: (event: string) => void, private forceCritical: () => boolean,
@@ -77,10 +80,15 @@ export class Skills {
     player.nextAttack = time + Math.round(skill.cooldown * (1 - player.stats!.haste))
     player.recoveryAt = time + COMBAT.recoveryDelay
     const buff = kind === 'basic' && player.buff && player.buff.until > time ? player.buff.damage : 1
-    const cast: Execution = { player, skill, kind, effective: false, legendary: player.stats!.legendary, tideLegendary: player.stats!.tideLegendary, damage: skill.damage * player.stats!.damage[kind] * buff }
+    const cast: Execution = { player, skill, kind, effective: false, legendary: player.stats!.legendary, tideLegendary: player.stats!.tideLegendary, sun: player.stats!.sunLegendary, damage: skill.damage * player.stats!.damage[kind] * buff }
     const origin = { ...player.position }
-    const target = aim(origin, player.heading, skill.range, enemies, undefined, this.map)
-    const angle = target ? Phaser.Math.Angle.BetweenPoints(origin, target.position) : player.heading
+    const target = aim(origin, player.heading, skill.range, enemies, skill.halfAngle, this.map)
+    let destination = target?.position
+    if (target && skill.shape === 'bolt' && skill.speed) {
+      const prediction = leadProjectile(origin, target.position, target.body.velocity, skill.speed, skill.range)
+      if (clearPath(origin, prediction, 0, this.map)) destination = prediction
+    }
+    const angle = destination ? Phaser.Math.Angle.BetweenPoints(origin, destination) : player.heading
     player.signal({ kind, heading: angle, cooldown: player.nextAttack - time, skill: skill.id })
     this.report(`${skill.name} · ${skill.cost ? `−${skill.cost} maná` : 'básico'}`)
 
@@ -108,11 +116,16 @@ export class Skills {
       this.report(`Aliados activos: ${this.companions.length}`)
     } else if (skill.shape === 'bolt') {
       const { count, spread } = skill.projectiles ?? { count: 1, spread: 0 }
+      const style = player.loadout?.role === 'archer' ? 'arrow' : player.loadout?.role === 'summoner' ? 'spirit' : 'magic'
+      // When a pair locks on, keep one shaft on the aim point and the other on the flank.
+      const flank = Math.sin(angle - player.heading) > 0 ? -1 : 1
       for (let index = 0; index < count; index++) {
-        const heading = angle + (count > 1 ? spread * (index / (count - 1) - 0.5) : 0)
+        const offset = count === 2 && target ? index * spread * flank : count > 1 ? spread * (index / (count - 1) - 0.5) : 0
+        const heading = angle + offset
         const direction = { x: Math.cos(heading), y: Math.sin(heading) }
-        const art = projectileArt(this.scene, this.resources, skill, origin, heading, direction, time)
-        this.projectiles.push({ cast, position: origin, direction, remaining: skill.range, hit: new Set(), art })
+        const muzzle = clipPath(origin, { x: origin.x + direction.x * 10, y: origin.y + direction.y * 10 }, 0, this.map)
+        const art = projectileArt(this.scene, this.resources, skill, muzzle, heading, time, style)
+        this.projectiles.push({ cast, position: muzzle, direction, remaining: skill.range - distance(origin, muzzle), hit: new Set(), art, style })
       }
     } else if (skill.shape === 'chain') {
       this.chain(cast, origin, target, enemies, time)
@@ -177,7 +190,7 @@ export class Skills {
         actor.body.stop()
         if (time >= ally.readyAt) {
           actor.anticipate(target.position, time, Math.min(280, ally.summon.interval))
-          this.hit(cast, target, time)
+          this.hit(cast, target, time, cast.sun?.id === 'ra-scepter' ? 1.12 : 1)
           ally.readyAt = time + ally.summon.interval
         }
       } else if (inReach.length) {
@@ -202,7 +215,7 @@ export class Skills {
     const arc = skill.shape === 'arc'
     const halfAngle = skill.halfAngle ?? COMBAT.targetHalfAngle
     for (const enemy of enemies) {
-      if (!enemy.alive || distance(origin, enemy.position) > skill.range || !clearPath(origin, enemy.position, 0, this.map)) continue
+      if (!enemy.alive || distance(origin, enemy.position) > skill.range + enemy.extraReach || !clearPath(origin, enemy.position, 0, this.map)) continue
       if (arc && !aim(origin, angle, skill.range, [enemy], halfAngle, this.map)) continue
       this.hit(cast, enemy, time)
       this.waterProc(cast, enemy, enemies, time)
@@ -242,18 +255,28 @@ export class Skills {
     const travel = Math.min(projectile.remaining, cast.skill.speed! * delta / 1000)
     const wanted = { x: position.x + direction.x * travel, y: position.y + direction.y * travel }
     const end = clipPath(position, wanted, 0, this.map)
-    const allowance = (cast.skill.pierce ?? 0) + 1
+    const baseAllowance = (cast.skill.pierce ?? 0) + 1
+    const allowance = baseAllowance + Number(cast.kind === 'basic' && cast.sun?.id === 'horizon-bow')
+    const step = travel > 0 ? distance(position, end) / travel : 0
     const hits = []
     for (const enemy of enemies) {
       if (!enemy.alive || projectile.hit.has(enemy) || enemy === projectile.extraHit) continue
-      const fraction = traceFraction(position, end, enemy.position, ENEMY_RADIUS + (cast.skill.projectileRadius ?? 3))
-      if (fraction !== undefined && clearPath(position, enemy.position, 0, this.map)) hits.push({ enemy, fraction })
+      const { center, position: bodyPosition, prevFrame } = enemy.body
+      const dx = bodyPosition.x - prevFrame.x, dy = bodyPosition.y - prevFrame.y
+      const previous = { x: center.x - dx, y: center.y - dy }
+      const current = { x: previous.x + dx * step, y: previous.y + dy * step }
+      const fraction = movingTraceFraction(position, end, previous, current, enemy.hitRadius + (cast.skill.projectileRadius ?? 3))
+      if (fraction !== undefined && clearPath(position, {
+        x: previous.x + dx * step * fraction, y: previous.y + dy * step * fraction,
+      }, 0, this.map)) hits.push({ enemy, fraction })
     }
     hits.sort((left, right) => left.fraction - right.fraction)
-    for (const { enemy } of hits) {
+    for (const { enemy, fraction } of hits) {
       if (!enemy.alive || enemy === projectile.extraHit) continue
       projectile.hit.add(enemy)
-      this.hit(cast, enemy, time)
+      boltImpact(this.scene, { x: position.x + (end.x - position.x) * fraction, y: position.y + (end.y - position.y) * fraction },
+        Math.atan2(direction.y, direction.x), cast.skill.color, projectile.style)
+      this.hit(cast, enemy, time, projectile.hit.size > baseAllowance ? .45 : 1)
       this.waterProc(cast, enemy, enemies, time, projectile)
       if (cast.skill.radius) this.impact(cast, enemy.position, enemies, time, enemy)
       if (cast.kind === 'basic' && !cast.procUsed) {
@@ -285,6 +308,17 @@ export class Skills {
   }
 
   private waterProc(cast: Execution, primary: Enemy, enemies: readonly Enemy[], time: number, projectile?: Projectile): void {
+    if (cast.kind === 'basic' && cast.sun?.id === 'solar-sword' && !cast.procUsed &&
+        time >= (this.solarReady.get(cast.player) ?? 0)) {
+      const target = nearest(primary.position, enemies.filter(enemy => enemy !== primary), true, this.map, 82)
+      if (target) {
+        this.solarReady.set(cast.player, time + 2500)
+        cast.procUsed = true
+        this.hit(cast, target, time, .20)
+        const flash = desertImage(this.scene, target.position, 'legendary-impact', 54)?.setDepth(5)
+        if (flash) this.scene.tweens.add({ targets: flash, alpha: 0, duration: 250, onComplete: () => flash.destroy() })
+      }
+    }
     const variant = cast.tideLegendary
     if (cast.kind !== 'basic' || cast.procUsed || !variant || variant.id === 'current-scepter') return
     if (variant.id === 'coral-bow' && !projectile) return
@@ -295,7 +329,7 @@ export class Skills {
       const { direction, remaining, hit } = projectile
       const end = clipPath(origin, { x: origin.x + direction.x * remaining, y: origin.y + direction.y * remaining }, 0, this.map)
       const target = nearest(origin, enemies.filter(enemy => !hit.has(enemy) &&
-        traceFraction(origin, end, enemy.position, ENEMY_RADIUS + 4) !== undefined), true, this.map)
+        traceFraction(origin, end, enemy.position, enemy.hitRadius + 4) !== undefined), true, this.map)
       if (target) {
         this.hit(cast, target, time, variant.bonusDamage)
         projectile.extraHit = target
@@ -343,6 +377,7 @@ export class Skills {
     const damage = outgoingDamage(cast.damage * factor, player.species, cast.kind, ratio, critical)
     const dealt = enemy.hit(damage, time)
     this.onDamage?.(player, dealt)
+    if (dealt > 0 && enemy.alive && !enemy.isBoss && cast.kind === 'basic' && cast.sun?.id === 'dune-grimoire') enemy.applySlow(.85, time + 1500, time)
     if (enemy.alive && skill.slow) enemy.applySlow(skill.slow.factor, time + skill.slow.duration, time)
     floatDamage(this.scene, enemy.position, dealt, critical)
     player.recoveryAt = time + COMBAT.recoveryDelay
