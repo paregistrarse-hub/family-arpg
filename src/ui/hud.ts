@@ -110,11 +110,9 @@ export function createHud(characters: readonly (Character | undefined)[], challe
       message.hidden = view.phase === 'playing'
       message.dataset.phase = view.phase
       const finished = view.phase === 'victory' || view.phase === 'defeat' || view.phase === 'checkpoint'
-      const justFinished = finished && (challenge ? village.hidden : playAgain.hidden)
       playAgain.hidden = !finished || challenge
       claimLoot.hidden = view.phase !== 'victory' || !view.dungeon?.pendingLoot
-      village.hidden = !view.dungeon || (challenge ? !finished : view.phase !== 'victory')
-      if (justFinished && !document.querySelector('dialog[open]')) (challenge ? village : playAgain).focus({ preventScroll: true })
+      village.hidden = !view.dungeon || !finished
       setText(playAgain, view.phase === 'checkpoint' ? 'Siguiente encuentro' :
         view.phase === 'defeat' && characters.some(Boolean) ? 'Volver al punto de control' :
         view.forest || view.dungeon ? 'Repetir aventura' : 'Volver a jugar')

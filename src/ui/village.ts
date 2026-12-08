@@ -51,7 +51,7 @@ export function setupVillage(saves: SaveSession, openInventory: (ids: string[], 
     const fresh = won()
     if (fresh && forestMapIdentity(selection.mapId)) {
       repeat.showModal()
-      find('button', repeat).focus()
+      repeat.focus({ preventScroll: true })
     } else enter({ ...selection, fresh })
   })
   find('#confirm-campaign-repeat').addEventListener('click', () => {
@@ -119,6 +119,7 @@ export function setupVillage(saves: SaveSession, openInventory: (ids: string[], 
   for (const { id, x, y } of V.stations) {
     const control = controls[id]
     if (id === 'portal') control.id = 'enter-dungeon'
+    control.dataset.station = id
     control.style.left = `${100 * x / V.background.width}%`
     control.style.top = `${100 * y / V.background.height}%`
     stations.append(control)
@@ -152,7 +153,7 @@ export function setupVillage(saves: SaveSession, openInventory: (ids: string[], 
       const portrait = document.createElement('canvas')
       portrait.width = portrait.height = 52
       portrait.setAttribute('aria-hidden', 'true')
-      drawPortrait(portrait, character.species, character.color)
+      drawPortrait(portrait, character.species)
       const details = document.createElement('p')
       details.append(`Nivel ${character.progression.level} · `, goldLabel(`${goldOf(character)} oro`))
       const actions = document.createElement('div')
@@ -250,6 +251,7 @@ export function setupVillage(saves: SaveSession, openInventory: (ids: string[], 
     forge = smith
     confirming = false
     status.textContent = ''
+    dialog.dataset.station = smith ? 'forge' : 'merchant'
     find('#village-shop-title').textContent = smith ? 'Herrero' : 'Mercader'
     find('#shop-mode-field').hidden = smith
     actor.replaceChildren(...ids.map(id => new Option(characterById(saves.data.profiles, id)!.name, id)))

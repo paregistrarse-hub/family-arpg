@@ -167,6 +167,7 @@ export class Skills {
       if (target && distance(actor.position, target.position) <= ally.summon.range) {
         actor.body.stop()
         if (time >= ally.readyAt) {
+          actor.anticipate(target.position, time, Math.min(280, ally.summon.interval))
           this.hit(cast, target, time)
           ally.readyAt = time + ally.summon.interval
         }

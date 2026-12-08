@@ -118,11 +118,11 @@ export class ArenaRuntime {
     }
     for (const selector of ['#restart', '#play-again']) find(selector).addEventListener('click', () => {
       if (this.route?.star) return
-      if (!this.route || !forestMapIdentity(this.route.mapId)) { restart(); return }
+      if (!this.route || (!forestMapIdentity(this.route.mapId) && selector === '#play-again')) { restart(); return }
       this.pause(true)
       find('#campaign-restart-status').textContent = ''
       confirmation.showModal()
-      find('button', confirmation).focus()
+      confirmation.focus({ preventScroll: true })
     })
     let confirmed = false
     const confirmButton = find<HTMLButtonElement>('#confirm-campaign-restart')
@@ -146,9 +146,11 @@ export class ArenaRuntime {
     })
     confirmation.addEventListener('cancel', event => { if (confirmButton.disabled) event.preventDefault() })
     confirmation.addEventListener('close', () => {
-      this.pause(false)
-      if (confirmed) restart()
-      else this.focus()
+      if (confirmed || !document.querySelector('dialog[open]')) {
+        this.pause(false)
+        if (confirmed) restart()
+        else this.focus()
+      }
       confirmed = false
     })
   }
@@ -183,6 +185,7 @@ export class ArenaRuntime {
     const selected = this.route ? dungeonMap(this.route.mapId) ?? FOREST_DUNGEON : FOREST_DUNGEON
     const map = star ? challengeDungeon(selected) : selected
     const dungeonCheckpoint = dungeonMode && !star ? findDungeonCheckpoint(this.saves.data, map.id, ids) : undefined
+    find('#forest-progress').hidden = true
     const challenge = find('#challenge-status')
     challenge.hidden = !star
     const challengeRule = star ? FOREST_STARS.find(entry => entry.id === star)!.description : ''
@@ -399,7 +402,8 @@ export class ArenaRuntime {
   }
 
   private showLoading(): void {
-    find('#phase-title').textContent = 'Cargando arena…'
+    delete find('#arena-message').dataset.phase
+    find('#phase-title').textContent = 'Cargando escenario…'
     find('#phase-text').textContent = 'Preparando personajes y escenario'
     find('#play-again').hidden = true
     find('#arena-message').hidden = false

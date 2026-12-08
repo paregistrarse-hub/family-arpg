@@ -13,7 +13,8 @@ import { dungeonCollision, sharedView } from '../domain/map-geometry.ts'
 import type { Command } from '../input/controls.ts'
 import type { EnemyEffects, EnemyResources } from '../graphics/enemy-art.ts'
 import { HEIGHT, WIDTH, clearPath, type CollisionMap } from './arena.ts'
-import { chestArt, gateArt, DungeonTerrain } from './dungeon-art.ts'
+import { gateArt, DungeonTerrain } from './dungeon-art.ts'
+import { checkpointArt, chestArt, openChestArt } from './forest-props.ts'
 import { Enemy } from './enemy.ts'
 import { Guardian } from './guardian.ts'
 import type { Player } from './player.ts'
@@ -63,6 +64,7 @@ export class Dungeon {
   private readonly terrain: DungeonTerrain
   private readonly gates: ReturnType<typeof activeGates>
   private gateViews = new Map<number, { body: Phaser.GameObjects.Rectangle; art: Phaser.GameObjects.Graphics }>()
+  private readonly shrines: Phaser.GameObjects.Graphics[]
   private chestViews = new Map<string, Phaser.GameObjects.Graphics>()
   private definitions: EncounterDefinition[]
   private active: ActivePack[] = []
@@ -98,6 +100,7 @@ export class Dungeon {
       return { pack, zone, zoneIndex, optional: !zone.required.includes(pack.id) }
     })
     this.terrain = new DungeonTerrain(scene, map)
+    this.shrines = map.zones.map((zone, index) => checkpointArt(scene, zone.checkpoint, index <= save.checkpoint))
     for (const rect of dungeonWalls(map)) {
       this.walls.add(scene.add.rectangle(rect.x, rect.y, rect.width, rect.height).setVisible(false))
     }
@@ -108,9 +111,11 @@ export class Dungeon {
     }
     for (const chest of map.chests) {
       const opened = save.chests.includes(chest.id)
-      this.chestViews.set(chest.id, chestArt(scene, chest, opened).setVisible(opened))
+      this.chestViews.set(chest.id, chestArt(scene, chest.position, opened).setVisible(opened))
     }
-    this.entranceMarker = scene.add.graphics().setDepth(1)
+    this.entranceMarker = scene.add.graphics().setDepth(1).setVisible(false)
+    this.entranceMarker.fillStyle(0x1d2b30, 0.85).fillTriangle(-8, -56, 8, -56, 0, -46)
+    this.entranceMarker.fillStyle(0xffdd9d, 0.95).fillTriangle(-5, -55, 5, -55, 0, -49)
     for (const entry of save.active) {
       this.addPack(this.definitions.find(({ pack }) => pack.id === entry.id)!, entry.enemies)
     }
@@ -201,6 +206,7 @@ export class Dungeon {
     if (checkpoint && nextCheckpoint <= this.objective &&
         living.some(player => this.reachable(player.position, checkpoint.checkpoint, DUNGEON.checkpointRange))) {
       this.state.checkpoint = nextCheckpoint
+      checkpointArt(this.scene, checkpoint.checkpoint, true, this.shrines[nextCheckpoint])
       for (const [index, player] of players.entries()) {
         if (!player.alive) {
           player.revive(time)
@@ -224,8 +230,8 @@ export class Dungeon {
         if (!command?.interact || command.x || command.y || players.some(other => !other.alive &&
             this.reachable(player.position, other.position, COMBAT.reviveRange))) continue
         this.state.chests.push(chest.id)
-        this.chestViews.get(chest.id)?.destroy()
-        this.chestViews.set(chest.id, chestArt(this.scene, chest, true))
+        const art = this.chestViews.get(chest.id)
+        if (art) openChestArt(this.scene, art)
         this.loot?.effects.play('chest-open', chest.position)
         this.notice = { message: `${chest.name} · +${chest.xp} XP para cada jugador`, until: time + 4200 }
         this.hint = undefined
@@ -420,11 +426,8 @@ export class Dungeon {
     const target = this.goal(players)
     const hint = this.hint ?? (this.notice && this.notice.until > time ? this.notice.message : undefined)
     const marking = target && this.discovered.has(tileIndex(this.map.geometry, target))
-    this.entranceMarker.clear()
-    if (marking) {
-      this.entranceMarker.setPosition(target.x, target.y)
-      this.entranceMarker.lineStyle(2, 0xffdd9d, 0.78).strokeCircle(0, 0, 27)
-    }
+    this.entranceMarker.setVisible(!!marking)
+    if (marking) this.entranceMarker.setPosition(target.x, target.y)
     return {
       map: this.map, zone: this.objective, completed: this.map.zones.filter(zone => zoneCleared(zone, this.state)).length,
       cleared: necessary.filter(id => this.state.cleared.includes(id)).length, required: necessary.length,

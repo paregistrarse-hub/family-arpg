@@ -170,7 +170,7 @@ export function setupInventory(saves: SaveSession, refreshCombat: (character: Ch
     const member = character()
     if (!member) return
     find('#inventory-owner').textContent = `${member.name} · ${SPECIES[member.species].name} ${CLASSES[member.role].name.toLowerCase()} · Niv. ${member.progression.level}`
-    drawPortrait(find<HTMLCanvasElement>('#inventory-portrait'), member.species, member.color)
+    drawPortrait(find<HTMLCanvasElement>('#inventory-portrait'), member.species)
     find('#inventory-appearance').replaceChildren(...equipmentLook(member).map(layer => {
       const marker = icon(layer.model)
       marker.style.borderColor = `#${layer.color.toString(16)}`

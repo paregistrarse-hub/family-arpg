@@ -13,11 +13,11 @@ export const VILLAGE_ALPHA = {
     stockRarities: ['common', 'uncommon'],
   },
   forge: { maxUpgrade: 5, basePrice: 12, levelPrice: 3, stepMultiplier: 2 },
-  background: { path: 'art/village/hub.svg', width: 960, height: 480 },
+  background: { path: 'art/village/umbral.png', width: 960, height: 480 },
   goldIcon: 'art/village/gold.svg',
   stations: [
-    { id: 'merchant', label: 'Mercader', x: 220, y: 222 },
-    { id: 'portal', label: 'Portal al Bosque', x: 480, y: 215 },
-    { id: 'forge', label: 'Herrero', x: 740, y: 222 },
+    { id: 'merchant', label: 'Mercader', x: 222, y: 310 },
+    { id: 'portal', label: 'Portal al Bosque', x: 480, y: 291 },
+    { id: 'forge', label: 'Herrero', x: 749, y: 310 },
   ],
 } as const

@@ -114,7 +114,7 @@ export function setupParty(controls: Controls, saves: SaveSession, start: (parti
       card.portrait.dataset.character = name
       if (character) {
         card.portrait.setAttribute('title', SPECIES[character.species].name)
-        drawPortrait(card.portrait, character.species, character.color)
+        drawPortrait(card.portrait, character.species)
       } else card.portrait.getContext('2d')?.clearRect(0, 0, 80, 80)
     }
   }

@@ -1,3 +1,5 @@
+import { FOREST_PHASES, forestMapIdentity } from '../content/forest-campaign.ts'
+import { dungeonMap } from '../content/maps/index.ts'
 import { FOREST, FOREST_ENCOUNTERS } from '../content/forest.ts'
 import type { CombatStats } from '../domain/combat.ts'
 import { forestXp } from '../domain/forest.ts'
@@ -12,6 +14,7 @@ export function createForestHud(names: readonly string[]) {
   const tell = find('#forest-boss-tell')
   const results = find('#forest-results')
   const summary = find('#forest-results-summary')
+  const route = find('#result-route')
   const players = find('#forest-results-players')
   const party = find('#forest-results-party')
   const number = new Intl.NumberFormat('es', { maximumFractionDigits: 0 })
@@ -55,14 +58,35 @@ export function createForestHud(names: readonly string[]) {
 
     const result = dungeon?.result ?? forest?.result
     results.hidden = !result
+    route.hidden = !result || !dungeon || !forestMapIdentity(dungeon.map.id)
     if (result && renderedRun !== result.run) {
       renderedRun = result.run
       const seconds = Math.floor(result.elapsed / 1000)
       const time = `${Math.floor(seconds / 60)} min ${String(seconds % 60).padStart(2, '0')} s`
       const stats = 'stats' in result ? result.stats : result.players
-      summary.textContent = dungeon && 'chests' in result
-        ? `${dungeon.completed}/${dungeon.map.zones.length} zonas · ${result.chests.length}/${dungeon.map.chests.length} cofres · ${time} · ${number.format(dungeon.xp)} XP por participante`
-        : `${FOREST_ENCOUNTERS.length}/${FOREST_ENCOUNTERS.length} encuentros · ${time} de combate · ${number.format(forestXp(forest!.result!))} XP por participante`
+      const identity = dungeon && forestMapIdentity(dungeon.map.id)
+      if (identity) {
+        const current = FOREST_PHASES.findIndex(phase => phase.id === identity.phase)
+        route.replaceChildren(...FOREST_PHASES.map((phase, index) => {
+          const entry = document.createElement('li')
+          entry.textContent = dungeonMap(phase.id)!.name
+          entry.dataset.state = index === current ? 'current' : index < current ? 'previous' : 'later'
+          if (index === current) entry.setAttribute('aria-current', 'step')
+          return entry
+        }))
+      }
+      const metrics = dungeon && 'chests' in result
+        ? [['Zonas', `${dungeon.completed}/${dungeon.map.zones.length}`], ['Cofres', `${result.chests.length}/${dungeon.map.chests.length}`],
+          ['Tiempo', time], ['XP por participante', number.format(dungeon.xp)]]
+        : [['Encuentros', `${FOREST_ENCOUNTERS.length}/${FOREST_ENCOUNTERS.length}`], ['Tiempo', time],
+          ['XP por participante', number.format(forestXp(forest!.result!))]]
+      summary.replaceChildren(...metrics.map(([label, amount]) => {
+        const metric = document.createElement('span')
+        const value = document.createElement('b')
+        value.textContent = amount!
+        metric.append(value, label!)
+        return metric
+      }))
       players.replaceChildren(...stats.map((stats, index) => row(names[index]!, stats)))
       const total = stats.reduce((sum, stats) => ({
         damage: sum.damage + stats.damage, received: sum.received + stats.received,

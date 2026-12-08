@@ -17,6 +17,7 @@ import { setupSaveMenu } from './ui/save-menu.ts'
 import { setupScreenKeyboard } from './ui/screen-keyboard.ts'
 import './style.css'
 import './ui/menu.css'
+import './ui/presentation.css'
 
 const saves = await SaveSession.open()
 const controls = new Controls(saves.data.calibrations, calibrations => saves.update({ ...saves.data, calibrations }))
@@ -24,6 +25,8 @@ const arena = new ArenaRuntime(controls, saves)
 const notice = find('#menu-notice')
 const pause = find<HTMLDialogElement>('#arena-menu')
 const home = find('#open-party')
+const internalTools = new URLSearchParams(location.search).get('diagnostico') === '1'
+for (const selector of ['#enter-arena', '#enter-laboratory']) find(selector).hidden = !internalTools
 let returning = false
 let villageParty: Participant[] = []
 let inForest = false
@@ -73,11 +76,12 @@ function show(screen: 'home' | 'profiles' | 'party' | 'village' | 'saves' | 'are
   find('#menu-hints').hidden = screen === 'arena'
   announce('')
   if (screen === 'home') {
-    find('#open-legacy').hidden = saves.data.legacyRound === undefined
+    find('#open-legacy').hidden = !internalTools || saves.data.legacyRound === undefined
     find('#resume-dungeon').hidden = !saves.data.dungeons?.length
     const resume = find('#resume-party')
-    resume.hidden = saves.data.arenas.length === 0
-    resume.textContent = saves.data.arenas[0]?.forest ? 'Continuar Bosque encantado' : 'Continuar partida'
+    const checkpoint = saves.data.arenas.find(entry => entry.forest || internalTools)
+    resume.hidden = !checkpoint
+    resume.textContent = checkpoint?.forest ? 'Continuar Bosque encantado' : 'Continuar partida'
     home.focus()
   } else if (screen === 'profiles') {
     profiles.render()
@@ -88,7 +92,7 @@ function show(screen: 'home' | 'profiles' | 'party' | 'village' | 'saves' | 'are
 }
 
 function enterArena(participants?: Participant[], mode: GameMode = 'arena', route?: DungeonRoute): void {
-  if (returning || arena.active) return
+  if (returning || arena.active || !internalTools && (mode === 'arena' || mode === 'laboratory')) return
   if (participants && mode !== 'laboratory' && !route?.star) {
     const preferences = new Map<string, DevicePreference>(participants.map(({ character, device }) => [
       character.id, device.kind === 'keyboard' ? device : { kind: 'pad', fingerprint: device.fingerprint },
@@ -158,7 +162,7 @@ find('#resume-dungeon').addEventListener('click', () => {
   show('party', checkpoint?.characters, 'dungeon')
 })
 find('#resume-party').addEventListener('click', () => {
-  const checkpoint = saves.data.arenas[0]
+  const checkpoint = saves.data.arenas.find(entry => entry.forest || internalTools)
   show('party', checkpoint?.characters, checkpoint?.forest ? 'forest' : undefined)
 })
 for (const button of document.querySelectorAll('[data-home]')) button.addEventListener('click', () => show('home'))

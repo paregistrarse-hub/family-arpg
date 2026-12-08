@@ -64,11 +64,11 @@ export const FOREST_DUNGEON: DungeonMap = {
     ],
   },
   regions: [
-    { bounds: [0,0,10,21], palette: { ground: '#466752', path: '#97765a', shade: '#243c34', moss: '#609155', light: '#aeca72', accent: '#ffe2a0' } },
-    { bounds: [10,0,13,21], palette: { ground: '#375952', path: '#826952', shade: '#223936', moss: '#4f845c', light: '#8bb381', accent: '#ffcb81' } },
-    { bounds: [23,0,12,21], palette: { ground: '#314b49', path: '#725c50', shade: '#202e34', moss: '#50746b', light: '#82a798', accent: '#caafd8' } },
-    { bounds: [35,0,11,21], palette: { ground: '#303b4d', path: '#675761', shade: '#211e35', moss: '#485772', light: '#8290b4', accent: '#eab5d0' } },
-    { bounds: [46,0,12,21], palette: { ground: '#243e44', path: '#546169', shade: '#162931', moss: '#3a6668', light: '#70b4a1', accent: '#9cf0d3' } },
+    { bounds: [0,0,10,21], motif: 'glade', palette: { ground: '#466752', path: '#97765a', shade: '#243c34', moss: '#609155', light: '#aeca72', accent: '#ffe2a0' } },
+    { bounds: [10,0,13,21], motif: 'trail', palette: { ground: '#375952', path: '#826952', shade: '#223936', moss: '#4f845c', light: '#8bb381', accent: '#ffcb81' } },
+    { bounds: [23,0,12,21], motif: 'hollow', palette: { ground: '#314b49', path: '#725c50', shade: '#202e34', moss: '#50746b', light: '#82a798', accent: '#caafd8' } },
+    { bounds: [35,0,11,21], motif: 'silk', palette: { ground: '#303b4d', path: '#675761', shade: '#211e35', moss: '#485772', light: '#8290b4', accent: '#eab5d0' } },
+    { bounds: [46,0,12,21], motif: 'runes', palette: { ground: '#243e44', path: '#546169', shade: '#162931', moss: '#3a6668', light: '#70b4a1', accent: '#9cf0d3' } },
   ],
   paths: routes.map(route => route.map(([x, y]) => point(x, y))),
   landmarks: [

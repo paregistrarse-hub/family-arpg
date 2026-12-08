@@ -318,19 +318,6 @@ summary { color: #d3e2e8; font-size: 0.82rem; cursor: pointer; }
 .forest-boss meter { width: 100%; accent-color: #e88779; }
 .forest-boss meter::-webkit-meter-optimum-value { background: #e88779; }
 #forest-boss-tell { grid-column: 1 / -1; min-height: 1.15em; color: #ffbfa2; }
-.stage:has(#forest-results:not([hidden])) {
-  display: grid;
-  place-items: center;
-  min-height: 270px;
-}
-.arena-message:has(#forest-results:not([hidden])) {
-  position: relative;
-  inset: auto;
-  transform: none;
-  width: min(94%, 520px);
-  max-width: none;
-  padding: 12px clamp(8px, 2vw, 22px);
-}
 .forest-results { margin-top: 6px; }
 .forest-results h2 { font-size: 0.9rem; }
 
@@ -378,7 +365,6 @@ summary { color: #d3e2e8; font-size: 0.82rem; cursor: pointer; }
 .compact-play .player-card header { margin: 0 0 2px; }
 .compact-play .resource { margin: 0; font-size: .73rem; }
 .compact-play .player-token { height: 19px; flex-basis: 21px; }
-.compact-play .arena-message:has(#forest-results:not([hidden])) { max-height: 84vh; overflow-y: auto; }
 @media (max-width: 700px) {
   .compact-play #party { width: min(75%, 510px); left: 4px; bottom: 4px; gap: 3px; }
   .compact-play .player-card { padding: 3px 4px; }

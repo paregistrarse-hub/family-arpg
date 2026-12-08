@@ -1,3 +1,4 @@
+import { expeditionChoice } from './expedition-choice.ts'
 import type { Controls } from '../input/controls.ts'
 
 type NavigationAction = 'up' | 'down' | 'left' | 'right' | 'confirm' | 'back' | 'pause'
@@ -9,6 +10,7 @@ const KEY_ACTIONS: Record<string, NavigationAction> = {
 export function setupNavigation(
   controls: Controls, playing: () => boolean, goBack: () => void, openPause: () => void,
 ): void {
+  const handleExpedition = expeditionChoice(controls, openPause)
   let last: NavigationAction | undefined
   let repeatAfter = 0
   const activeDialog = () => [...document.querySelectorAll<HTMLDialogElement>('dialog[open]')].at(-1)
@@ -71,6 +73,11 @@ export function setupNavigation(
 
   function tick(time: number): void {
     controls.poll()
+    if (handleExpedition()) {
+      last = undefined
+      requestAnimationFrame(tick)
+      return
+    }
     const actions = controls.pads.map(pad => controls.menuInput(pad))
     const direction = actions.find(input => input.x || input.y)
     const dialog = activeDialog()
