@@ -14,7 +14,6 @@ export const CHALLENGE_PHASE: Record<ForestStar, ForestPhaseId> = {
 export interface DungeonRoute { mapId: string; fresh?: boolean; star?: ForestStar }
 export const challengeMapId = (star: ForestStar) => forestMapId(CHALLENGE_PHASE[star], 'heroic')
 export const CHALLENGE_TIME = 5 * 60_000
-export const MASTERY_LIFE = 1.05
 export const isForestStar = (value: unknown): value is ForestStar => FOREST_STARS.some(star => star.id === value)
 
 export function participantProfiles(profiles: readonly PlayerProfile[], ids: readonly string[]) {

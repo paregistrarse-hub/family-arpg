@@ -1,4 +1,3 @@
-import { MASTERY_LIFE } from './campaign.ts'
 import { COMBAT, COMBAT_CLASSES, type AttackKind, type CombatClass } from '../content/combat.ts'
 import { ATTRIBUTES, CLASS_GROWTH, PROGRESSION, type Attribute, type Attributes } from '../content/progression.ts'
 import { SKILLS } from '../content/skills.ts'
@@ -70,7 +69,7 @@ export function activeSkill(character: Character, kind: AttackKind) {
 export function deriveStats(character: Character, modifiers: Attributes = {}) {
   const base = COMBAT_CLASSES[character.role]
   const growth = CLASS_GROWTH[character.role]
-  const { baseAttribute, coefficients: c, caps } = PROGRESSION
+  const { baseAttribute, coefficients: c, caps, forestMasteryLife } = PROGRESSION
   const items = equippedItems(character)
   const equipment = equipmentModifiers(character, items)
   const guardian = guardianBonuses(items)
@@ -83,9 +82,10 @@ export function deriveStats(character: Character, modifiers: Attributes = {}) {
     basic: Math.min(caps.damage, 1 + earned('strength') * c.strength),
     special: Math.min(caps.damage, 1 + earned('power') * c.power),
   }
+  const mastery = character.forestMastery ? forestMasteryLife : 1
   const stats: CombatClass = {
     ...base,
-    life: Math.min(caps.life, Math.round((base.life + guardian.life + earned('vitality') * c.vitality) * (character.forestMastery ? MASTERY_LIFE : 1))),
+    life: Math.min(caps.life, Math.round((base.life + guardian.life + earned('vitality') * c.vitality) * mastery)),
     mana: Math.min(caps.mana, Math.round(base.mana + earned('energy') * c.energy)),
     defense: Math.min(caps.defense, base.defense + guardian.defense + earned('defense') * c.defense),
     critical: Math.min(caps.critical, base.critical + earned('luck') * c.luck),

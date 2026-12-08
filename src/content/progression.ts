@@ -26,6 +26,7 @@ export const PROGRESSION = {
     basic: 22, shooter: 24, tank: 44, swift: 20, charger: 32, healer: 30, caller: 34, explosive: 24,
   } satisfies Record<EnemyId, number>,
   arenaObjectiveXp: 85,
+  forestMasteryLife: 1.05,
 } as const
 
 export const CLASS_GROWTH: Record<ClassId, Record<Attribute, number>> = {

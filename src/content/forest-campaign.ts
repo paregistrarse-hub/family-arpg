@@ -45,7 +45,6 @@ export function forestPhaseUnlocked(phase: ForestPhaseId, difficulty: ForestDiff
 
 /** Shared immutable map data; each difficulty has a stable, independent checkpoint key.
  * Boss HP scaling must be applied once by the consumer, not twice via zone and boss.
- * Start with Adventurer only in the UI until the advanced tiers are fully integrated.
  */
 export const FOREST_CAMPAIGN_VARIANTS: readonly DungeonMap[] = FOREST_CAMPAIGN_MAPS.flatMap(map => {
   const phase = FOREST_PHASES.find(entry => entry.id === map.id)!
