@@ -56,3 +56,18 @@ Se seleccionó el contenido de `audio@24ad212`. El ZIP original tiene SHA-256 `e
 **Ciclo de vida.** El contexto musical cambia entre aldea, bosque y jefes desde el estado de la expedición. Los resultados retiran la música con fundido y reproducen victoria o derrota al resolverse. En pausa se atenúa la música y se detienen los efectos anteriores. Pérdida de foco o visibilidad suspende el contexto. Reiniciar o salir invalida los efectos pendientes. La caché conserva una pista musical decodificada y carga efectos bajo demanda, con un calentamiento reducido y un máximo de 14 voces. La puntuación de prioridad reserva espacio para golpes de jefe, caídas y resurrecciones. Un error de reproducción deja avanzar la escena.
 
 **Pruebas.** Las pruebas de navegador cubren activación por gesto, suspensión, reanudación, navegación mediante teclado y mando simulado y persistencia de ajustes. El recorrido automatizado con audio activo cruza las cinco fases con tres héroes y verifica las solicitudes de música de bosque y jefe y el límite de voces. Falta validar en Windows con Chrome/Edge y mandos físicos y escuchar los bucles y la mezcla en una partida familiar.
+
+[Captura de los ajustes en Chromium](../art-reference/audio-playtest/ajustes-sonido.webp)
+
+## Rendimiento del mezclador
+
+Se alternaron dos pasadas de `WILDVERSE_BENCHMARK_AUDIO=off npm run benchmark:arena` y dos con `on` sobre el mismo código. Chromium 156, ANGLE/SwiftShader, semilla y escena iguales, 1366×768, tres jugadores y 60 enemigos. Se activó Web Audio en ambos casos. El modo silenciado evitó cargar y reproducir los sonidos. Cada pasada usó 3 s de calentamiento y 15 s de simulación. El banco autoriza la reproducción mediante un parámetro de Chromium. Las pruebas del producto usan gestos de usuario.
+
+| Pasada | FPS | Fotograma p50 / p95 / p99 en ms | CPU p95 actualización / renderizado en ms | Heap JS activo / tras cerrar en MiB | Pico de voces SFX |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Silencio 1 | 6,79 | 133,4 / 216,7 / 250,1 | 8,8 / 8,1 | 23,37 / 21,29 | 0 |
+| Audio 1 | 6,71 | 133,3 / 266,6 / 366,7 | 8,5 / 12,2 | 22,43 / 21,34 | 6 |
+| Silencio 2 | 7,21 | 116,7 / 200,0 / 283,3 | 8,5 / 6,9 | 23,81 / 21,29 | 0 |
+| Audio 2 | 6,52 | 150,0 / 216,7 / 266,6 | 9,2 / 8,2 | 23,74 / 21,33 | 5 |
+
+Con audio, el p95 de fotograma aumentó entre 16,7 y 49,9 ms en este entorno. La diferencia de heap JS tras cerrar fue de 0,04–0,05 MiB. El heap JS omite la memoria nativa de Web Audio. El audio decodificado se limita principalmente al contexto musical y al solapamiento temporal del fundido. La prueba de ráfaga verificó el límite de 14 voces y su limpieza. La latencia y la mezcla en el equipo familiar siguen pendientes.
