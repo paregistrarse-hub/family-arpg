@@ -41,7 +41,14 @@ function drawChunk(scene: Phaser.Scene, map: DungeonMap, startX: number, startY:
       Phaser.Display.Canvas.CanvasPool.remove(canvas)
       return
     }
-    if (detailed) drawDetailChunk(ctx, map.geometry, art, frames, startX, startY, width / side, height / side, side, map.paths)
+    if (detailed) {
+      const biome = (column: number, row: number) => {
+        if (map.regions.length < 2 || map.bestiary === 'desert') return art
+        const local = map.regions.find(region => inTiles(column, row, region.bounds))?.motif
+        return local && DETAIL_BIOMES[local] || art
+      }
+      drawDetailChunk(ctx, map.geometry, biome, frames, startX, startY, width / side, height / side, side, map.paths)
+    }
     else if (map.bestiary === 'water') drawWaterChunk(ctx, map.geometry, map.regions[0]!.motif ?? 'reef',
       waterFrames(scene), startX, startY, width / side, height / side, side, map.paths)
     else paintForest(scene, ctx, map, startX, startY, width, height, side, scale)
