@@ -18,6 +18,26 @@ Se compararon visualmente las celdas frontales y traseras de tigre, mono, panda 
 
 ## Capturas y validación
 
-Comparativas reales del build de `580c136` y de v0.7.2 en Chromium, con los mismos perfiles, posiciones y resoluciones de viewport, a 1366×768 y 1920×1080. La captura de resultado usa un punto de control completado con estadísticas de ejemplo. Las pruebas de navegador también completan fases con combate y guardado reales. [Capturas](../art-reference/playtest-072/)
+Comparativas reales del build de `580c136` y de v0.7.2 en Chromium, con los mismos perfiles, posiciones y resoluciones de viewport, a 1366×768 y 1920×1080. La captura de resultado usa un punto de control completado con estadísticas de ejemplo. Las pruebas de navegador también completan fases con combate y guardado reales.
+
+| Escenas | 1366×768 | 1920×1080 |
+| --- | --- | --- |
+| Inicio, perfiles, selección e inventario | [Comparativa](../art-reference/playtest-072/menus-1366.webp) | [Comparativa](../art-reference/playtest-072/menus-1920.webp) |
+| Aldea, mercader y herrero | [Comparativa](../art-reference/playtest-072/aldea-1366.webp) | [Comparativa](../art-reference/playtest-072/aldea-1920.webp) |
+| Invocaciones, santuarios, cofres, HUD y nido | [Comparativa](../art-reference/playtest-072/bosque-1366.webp) | [Comparativa](../art-reference/playtest-072/bosque-1920.webp) |
+| Pausa, victoria y derrota | [Comparativa](../art-reference/playtest-072/transiciones-1366.webp) | [Comparativa](../art-reference/playtest-072/transiciones-1920.webp) |
+
+[Plancha de héroes y direcciones](../art-reference/playtest-072/heroes-direcciones.webp)
 
 Queda pendiente probar mandos físicos, GPU física y la aceptación del acabado en otra partida familiar.
+
+## Comprobación de rendimiento
+
+Una pasada por revisión de `npm run benchmark:arena` en Chromium 156, con tres jugadores, resolución de 1366×768 y ANGLE/SwiftShader. La arena sintética incluye invocaciones y efectos, con 3 s de calentamiento y 15 s de simulación. El recorrido automatizado del Bosque verifica aparte el límite de bloques de terreno residentes y su liberación al salir.
+
+| Enemigos | FPS antes → después | Fotograma p95 (ms) | CPU p95 actualización / renderizado (ms) | Heap activo / tras destruir (MiB) |
+| --- | ---: | ---: | ---: | ---: |
+| 12 | 5,33 → 5,34 | 250,0 → 266,7 | 5,1 / 36,3 → 9,7 / 32,4 | 22,34 / 20,76 → 23,56 / 20,89 |
+| 60 | 4,53 → 4,32 | 283,4 → 383,3 | 12,5 / 38,1 → 7,2 / 35,8 | 24,07 / 21,14 → 24,04 / 21,20 |
+
+El heap tras destruir varió entre 0,06 y 0,13 MiB. El p95 de fotograma empeoró en la muestra de 60 enemigos por software. Las métricas se obtuvieron con una sola pasada y la arena de estrés omite el terreno de campaña. Queda por contrastar el p95 en GPU física.
