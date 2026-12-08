@@ -1105,7 +1105,10 @@ test('Bosque con tres dispositivos: Guardián, victoria, estadísticas, copia pr
     await overwriteSave(page, data)
     await page.reload()
     await page.locator('#resume-party').click()
-    await pressPad(page, 0, 0)
+    await page.waitForFunction(() => document.activeElement?.id === 'enter-forest')
+    await setButton(page, 0, 0, true)
+    try { await page.locator('#arena-screen').waitFor() }
+    finally { await setButton(page, 0, 0, false) }
     await ready(page)
     assert.equal(await page.locator('#party article').count(), 3)
     await page.getByText('Guardián del bosque · Fase 1/2', { exact: true }).waitFor()

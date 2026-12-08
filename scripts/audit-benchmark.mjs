@@ -5,7 +5,9 @@ const entry = '/__wildverse_audit'
 const root = process.env.WILDVERSE_AUDIT_ROOT ?? process.cwd()
 const suites = new Set((process.env.WILDVERSE_AUDIT_SUITES ?? 'world,storage,navigation').split(','))
 const renderer = process.env.WILDVERSE_AUDIT_RENDERER ?? 'canvas'
+const cycles = Number(process.env.WILDVERSE_AUDIT_CYCLES ?? 2)
 if (!['canvas', 'webgl'].includes(renderer)) throw new Error('WILDVERSE_AUDIT_RENDERER debe ser canvas o webgl')
+if (!Number.isSafeInteger(cycles) || cycles < 0) throw new Error('WILDVERSE_AUDIT_CYCLES debe ser un entero no negativo')
 const server = await createServer({
   root, server: { host: '127.0.0.1', port: 0 }, optimizeDeps: { include: ['phaser'] },
   plugins: [{
@@ -77,7 +79,8 @@ try {
             campaign = recordDungeon(campaign, map, ids, snapshot, positions)
             return true
           },
-          loot: { visible: run => campaign.dungeons?.[0]?.dungeon.run === run ? campaign.dungeons[0].loot ?? noLoot : noLoot,
+          loot: { automatic: () => true, capacity: () => 30,
+            visible: run => campaign.dungeons?.[0]?.dungeon.run === run ? campaign.dungeons[0].loot ?? noLoot : noLoot,
             collect: async () => false },
         }, save: async () => true,
         commands: () => characters.map((_, index) => ({
@@ -181,7 +184,7 @@ try {
     }, { entry, renderer })
     const active = await heap()
     const lifecycle = []
-    for (const index of [1, 2, 3, 4, 0, 1, 2, 3, 4, 0]) {
+    for (let cycle = 0; cycle < cycles; cycle++) for (const index of [1, 2, 3, 4, 0]) {
       const sample = await page.evaluate(index => window.advanceAudit(index, 60), index)
       lifecycle.push({ ...sample, heapMiB: await heap() })
     }
@@ -193,7 +196,7 @@ try {
       fps: Number((1000 * samples.length / samples.reduce((sum, sample) => sum + sample.frame, 0)).toFixed(2)),
       frame: percentiles(samples.map(sample => sample.frame)), update: percentiles(samples.map(sample => sample.update)),
       render: percentiles(samples.map(sample => sample.render)), heapMiB: { before, active, destroyed },
-      lifecycleSeconds: 600, lifecycle,
+      lifecycleSeconds: lifecycle.length * 60, lifecycle,
     }))
   }
 
@@ -258,9 +261,9 @@ try {
         const roster = Array.from({ length: players }, (_, index) => ({
           id: 'character-' + index, name: 'Personaje ' + index, species: 'panda', role: 'mage', color: '#67edbc',
           progression: { level: 1, xp: 0, points: 0 }, skills: {}, equipment: {}, attributes: {},
-          ...(inventory ? { inventory: Array.from({ length: inventory }, (_, slot) => ({
-            id: 'synthetic-' + index + '-' + slot, name: 'Objeto sintético', slot: 'arma', rarity: 'rare',
-            level: 9 + slot, modifiers: [{ stat: 'power', value: slot + 1 }, { stat: 'agility', value: 3 }],
+          ...(inventory ? { items: Array.from({ length: inventory }, (_, slot) => ({
+            id: 'synthetic-' + index + '-' + slot, kind: 'ring', rarity: 'rare',
+            level: 1 + slot, affixes: { vitality: 1, energy: 2 },
           })) } : {}),
         }))
         data.profiles = Array.from({ length: players / 8 }, (_, index) => ({
@@ -280,6 +283,7 @@ try {
           await new Promise((resolve, reject) => {
             const tx = db.transaction('saves', 'readwrite')
             const store = tx.objectStore('saves')
+            store.clear()
             for (const key of ['current', 'previous', 'before-import']) store.put({ revision: key, data }, key)
             tx.oncomplete = resolve
             tx.onabort = () => reject(tx.error)
@@ -287,8 +291,9 @@ try {
           const start = performance.now()
           const game = await SaveSession.open()
           const endRead = performance.now()
-          if (game.data.dungeons?.length !== teams) throw new Error('El escenario de guardado no se pudo abrir')
-          // Retain the synthetic payload for storage measurements. The v6 schema has no inventory fields.
+          if (game.data.dungeons?.length !== teams || inventory && game.data.profiles[0].characters[0].items?.length !== inventory) {
+            throw new Error('El escenario de guardado no se pudo abrir')
+          }
           if (!await game.update(data)) throw new Error('El escenario de guardado no se pudo confirmar')
           if (iteration >= 2) {
             sample.open.push(endRead - start)
