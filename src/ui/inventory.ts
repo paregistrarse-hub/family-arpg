@@ -3,11 +3,12 @@ import { desertCrop } from '../graphics/campaign-art.ts'
 import { desertEquipment } from '../content/desert/equipment.ts'
 import { waterCrop } from '../graphics/water-art.ts'
 import { sound } from '../audio/game-audio.ts'
+import { COMBAT } from '../content/combat.ts'
 import { CLASSES, SPECIES } from '../content/characters.ts'
 import { BACKPACK_CAPACITY, DROP_RARITIES, GUARDIAN_SET, ITEMS, LEGENDARY, RARITIES, SLOTS, SLOT_NAMES, isLegendaryKind, type ItemKind, type Slot } from '../content/items.ts'
 import { ATTRIBUTES, ATTRIBUTE_LABELS } from '../content/progression.ts'
 import { backpack, changeInventory, characterById, itemModifiers, itemName, waterItemIcon, desertLegendary, waterLegendary, reasonToEquip, replaceCharacter, transferItem, type InventoryAction, type Item } from '../domain/inventory.ts'
-import { deriveStats } from '../domain/progression.ts'
+import { deriveStats, equipmentLossPenalty } from '../domain/progression.ts'
 import type { Character } from '../domain/roster.ts'
 import { equipmentLook } from '../graphics/equipment-look.ts'
 import type { SaveSession } from '../persistence/repository.ts'
@@ -94,6 +95,7 @@ function stats(stat: ReturnType<typeof deriveStats>) {
     { name: 'Recuperación de vida/s', value: stat.recovery, format: number.format },
     { name: 'Crítico', value: stat.critical, format: percent },
     { name: 'Recarga', value: stat.haste, format: percent },
+    { name: 'Regeneración de maná/s', value: COMBAT.manaPerSecond * stat.manaRegen, format: number.format },
   ]
 }
 
@@ -255,8 +257,7 @@ export function setupInventory(saves: SaveSession, refreshCombat: (character: Ch
         if (reasonToEquip(member, item)) return [item.id, -100]
         const next = deriveStats(changeInventory(member, { kind: 'equip', id: item.id }))
         const total = stats(next).reduce((sum, row, index) => sum + Math.sign(row.value - baseline[index]!.value), 0)
-        return [item.id, total - (next.guardian.count < derived.guardian.count ? 10 : 0) -
-          (derived.legendary && next.legendary !== derived.legendary ? 10 : 0)]
+        return [item.id, total - equipmentLossPenalty(derived, next)]
       }))
       shown.sort((a, b) => score.get(b.id)! - score.get(a.id)!)
     }
