@@ -6,7 +6,7 @@ import { FOREST_DUNGEON as map } from '../src/content/maps/forest.ts'
 import { dungeonParty, retryDungeon, startDungeon } from '../src/domain/dungeon.ts'
 import { addToBackpack, backpack, changeInventory, equipmentModifiers, parseItem, transferItem, type Item } from '../src/domain/inventory.ts'
 import { rollLoot } from '../src/domain/loot.ts'
-import { deriveStats } from '../src/domain/progression.ts'
+import { deriveStats, equipmentLossPenalty } from '../src/domain/progression.ts'
 import type { Character } from '../src/domain/roster.ts'
 import { combatRound } from '../src/game/save.ts'
 import { legacySave, parseSave, collectDungeonLoot, recordDungeon, recordEquipment } from '../src/persistence/schema.ts'
@@ -178,4 +178,21 @@ test('transferencia pura entre perfiles preserva piezas, favoritos, capacidad y 
   assert.throws(() => transferItem([profile([changeInventory(from, { kind: 'favorite', id: item.id }), to])], party, from.id, to.id, item.id), /favorito/)
   assert.throws(() => transferItem([profile([from, { ...to, items: Array.from({ length: 30 }, (_, i) => piece('full-' + i)) }])],
     party, from.id, to.id, item.id), /llena/)
+})
+
+test('la mejora orientativa penaliza perder conjuntos y legendarios de cualquier mundo', () => {
+  const ordinary = deriveStats(hero())
+  for (const kind of ['guardian','reef','dynasty'] as const) {
+    const equipped = kind === 'dynasty' ? { ...ordinary, dynasty: 1 } : { ...ordinary, [kind]: { ...ordinary[kind], count: 1 } }
+    assert.equal(equipmentLossPenalty(equipped, ordinary), 10)
+    assert.equal(equipmentLossPenalty(ordinary, equipped), 0)
+  }
+  const member = hero()
+  for (const mapId of ['bosque-fase-1','agua-fase-1','desierto-fase-1']) {
+    const item = Array.from({ length: 1500 }, (_, i) => rollLoot('comparison-' + i, member, 1, 0, 'boss', mapId)).find(item => item?.rarity === 'legendary')!
+    assert.ok(item)
+    const equipped = deriveStats({ ...member, items: [item], equipment: { weapon: item.id } })
+    assert.equal(equipmentLossPenalty(equipped, ordinary), 10)
+    assert.equal(equipmentLossPenalty(equipped, equipped), 0)
+  }
 })
