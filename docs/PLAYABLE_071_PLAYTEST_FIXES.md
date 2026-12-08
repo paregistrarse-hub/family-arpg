@@ -1,5 +1,7 @@
 # Wildverse v0.7.1 — Revisión tras primera partida familiar
 
+La [dirección artística revisada en v0.8](ART_DIRECTION.md) sustituye la identificación histórica de `lateral.png` de este documento.
+
 ## Evidencia humana (7 de diciembre de 2026)
 Primera partida real realizada y validada por el propietario. Experiencia por debajo de expectativas: calidad gráfica general mediocre; enemigos siempre agrupados; escenario demasiado pequeño y demasiada información periférica; inventario pesado, ordenación difícil de encontrar/usar, comparación nivel vs rareza poco clara; recoger objetos cuesta y quedan muchas piezas en el suelo; necesidad de liberar espacio durante una fase. No se han aportado FPS físicos, duración por fase, capturas ni resultados individuales de cada prueba. No dar por resuelto el balance o la calidad visual solo porque la partida funcionó. No añadir mundos ni features de economía hasta corregir esta experiencia.
 

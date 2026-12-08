@@ -41,7 +41,7 @@ export class CharacterView {
 
   get source(): GraphicsMode { return this.artwork ? 'final' : 'provisional' }
   get variant(): string {
-    return this.artwork?.composed ? 'reference' : this.artwork?.modular ? 'modular' : this.source
+    return this.artwork?.fallback ? 'chibi-fallback' : this.artwork?.composed ? 'reference' : this.artwork?.modular ? 'modular' : this.source
   }
   get frame(): string | number { return this.frameLabel }
 
@@ -50,13 +50,13 @@ export class CharacterView {
     this.animation = new CharacterAnimation(directionOf(heading), alive)
     this.ground = scene.add.graphics().setDepth(2.9)
     if (outfit) {
-      this.fallback = resources.fallback(outfit.species, outfit.color)
-      this.body = scene.add.image(0, 0, this.fallback).setDepth(4.01)
+      if (mode === 'provisional') this.fallback = resources.fallback(outfit.species, outfit.color)
+      this.body = scene.add.image(0, 0, this.fallback ?? '__WHITE').setVisible(false).setDepth(4.01)
     }
   }
 
   signal(signal: PlayerSignal): void {
-    this.animation.signal(signal)
+    if (!this.animation.signal(signal)) return
     if (this.mode === 'final') {
       const clip = 'skill' in signal && signal.skill ? this.resources.effect(signal.skill) : this.resources.actionEffect(signal.kind)
       if (clip) this.effect = { clip, elapsed: 0 }
@@ -89,16 +89,15 @@ export class CharacterView {
     if (artwork) {
       const { body } = artwork
       const step = frameStep(elapsed, body.duration, body.frames.length, loops(pose))
-      const position = artwork.verticalStride
-        ? { x, y: y - Math.abs(Math.sin(elapsed / 105)) * 1.7 }
-        : actor.position
-      metadata = this.place(this.body, body, step % body.frames.length, position)
+      metadata = this.place(this.body, body, step % body.frames.length, actor.position)
+      this.body.setFlipX(artwork.mirror)
       this.frameLabel = metadata.id
       if (Number.isFinite(elapsed)) this.cues(body, step)
     } else {
       const step = frameStep(elapsed, provisionalDuration[clipPose], 8, loops(pose))
       this.frameLabel = step % 8
-      this.drawProvisional(actor, clipPose, elapsed, direction)
+      if (this.fallback) this.drawProvisional(actor, clipPose, elapsed, direction)
+      else this.body.setVisible(false)
     }
 
     for (const layer of LAYERS) {
@@ -152,7 +151,8 @@ export class CharacterView {
     const image = this.body!
     const point = frame.anchors[anchor]
     if (!point) return { x: image.x, y: image.y }
-    return { x: image.x + (point[0] - image.displayOriginX) * image.scaleX,
+    const horizontal = image.flipX ? image.width - point[0] - image.displayOriginX : point[0] - image.displayOriginX
+    return { x: image.x + horizontal * image.scaleX,
       y: image.y + (point[1] - image.displayOriginY) * image.scaleY }
   }
 
@@ -195,7 +195,7 @@ export class CharacterView {
       scaleY -= 0.34 * fallen
       y += 6 * fallen
     }
-    body.setPosition(Math.round(x), Math.round(y)).setScale(1, scaleY).setAngle(angle).setOrigin(0.5)
+    body.setVisible(true).setPosition(Math.round(x), Math.round(y)).setScale(1, scaleY).setAngle(angle).setOrigin(0.5)
   }
 
   private drawGround(actor: ActorView): void {

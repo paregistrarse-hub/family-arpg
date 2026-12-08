@@ -80,8 +80,7 @@ export function setupGraphicsLab(preview: (options: PreviewOptions | EnemyPrevie
         return
       }
       const label = source === 'reference' ? 'Variante compuesta de referencia' : source === 'modular' ? 'Ataque con respaldo modular' :
-        source === 'final' && (facing === 'north' || facing === 'south') && state === 'move' ? 'Pose canónica · marcha vertical provisional' :
-        source === 'final' ? 'Definitivo' : 'Provisional'
+        source === 'chibi-fallback' ? 'Reposo chibi de respaldo' : source === 'final' ? 'Modelo chibi' : 'Provisional'
       const detail = `${LABELS[state as Pose]} · Fotograma ${frame} · ${label}`
       if (status.textContent !== detail) status.textContent = detail
       status.hidden = false

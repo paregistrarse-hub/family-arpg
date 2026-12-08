@@ -158,7 +158,7 @@ export class Dungeon {
       const tint = boss?.appearance === 'spider' ? 0xd887be : boss ? 0x88ba87 : undefined
       const profile = this.map.bestiary === 'forest' && state.archetype ? forestProfile(state.archetype, boss?.appearance, legacy) : undefined
       const enemy = new Enemy(this.scene, state, lifeScale, false, tint, boss?.appearance, this.collision, profile, this.resources)
-      enemy.collider = this.scene.physics.add.collider(enemy.sprite, this.walls)
+      if (dormant) enemy.body.enable = false
       this.scales.set(enemy, scale.damage)
       return enemy
     })
@@ -167,8 +167,20 @@ export class Dungeon {
         this.state.players.length === 1 ? pack.boss.soloRecovery : undefined, this.effects) : undefined
     const entry = { ...definition, enemies, guardian }
     if (dormant) this.residents.set(pack.id, entry)
-    else this.active.push(entry)
+    else this.activate(entry)
     return entry
+  }
+
+  private activate(entry: ActivePack): void {
+    // Residents are rendered and can receive projectile hits before waking, but only
+    // moving enemies need Arcade collision against the map.
+    this.residents.delete(entry.pack.id)
+    for (const enemy of entry.enemies) {
+      if (!enemy.alive) continue
+      enemy.body.enable = true
+      enemy.collider = this.scene.physics.add.collider(enemy.sprite, this.walls)
+    }
+    this.active.push(entry)
   }
 
   enemyDamage(enemy: Enemy): number {
@@ -246,12 +258,11 @@ export class Dungeon {
 
     if (this.inhabited) {
       changed = this.populate(living, time) || changed
-      for (const [id, resident] of this.residents) {
+      for (const resident of this.residents.values()) {
         if (!this.accessible(resident)) continue
         if (!resident.enemies.some(enemy => enemy.alive && living.some(player =>
             this.reachable(player.position, enemy.position, DUNGEON.activationRange)))) continue
-        this.residents.delete(id)
-        this.active.push(resident)
+        this.activate(resident)
         changed = true
       }
     } else if (this.active.length < DUNGEON.activeLimit && time >= this.nextPack) {
@@ -279,16 +290,12 @@ export class Dungeon {
       if (entry.zoneIndex > this.objective + 1 || this.state.cleared.includes(pack.id) || this.residents.has(pack.id) ||
           this.active.some(active => active.pack.id === pack.id)) continue
       const mask = this.state.defeats?.[pack.id] ?? 0
-      const states = this.homes.get(pack.id)!.map((at, index) => ({ ...at, life: mask & (1 << index) ? 0 : at.life }))
-      if (this.accessible(entry) && states.every(at => at.life === 0)) {
-        this.addPack(entry, states)
-        changed = true
-        continue
-      }
-      if (!states.some(at => at.life > 0 && (
+      const homes = this.homes.get(pack.id)!
+      const allDefeated = this.accessible(entry) && homes.every((at, index) => !at.life || (mask & (1 << index)) !== 0)
+      if (!allDefeated && !homes.some((at, index) => at.life > 0 && !(mask & (1 << index)) && (
         Math.abs(at.x - center.x) <= radius && Math.abs(at.y - center.y) <= vertical ||
         players.some(player => distance(at, player.position) <= 740)))) continue
-      this.addPack(entry, states, true)
+      this.addPack(entry, homes.map((at, index) => ({ ...at, life: mask & (1 << index) ? 0 : at.life })), !allDefeated)
       changed = true
     }
     return changed
@@ -325,8 +332,7 @@ export class Dungeon {
       if (!this.accessible(pack)) continue
       if (!pack.enemies.some((enemy, index) => !(this.state.defeats?.[id] && this.state.defeats[id]! & (1 << index)) &&
           enemy.life < enemy.maxLife)) continue
-      this.residents.delete(id)
-      this.active.push(pack)
+      this.activate(pack)
       awakened = true
     }
     for (const pack of this.active) pack.guardian?.update(players, allies, time, delta)

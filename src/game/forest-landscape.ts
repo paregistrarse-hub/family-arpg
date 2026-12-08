@@ -107,6 +107,76 @@ export function terrainSeed(col: number, row: number): number {
   return (varied ^ varied >>> 13) >>> 0
 }
 
+export function denseFloor(ctx: CanvasRenderingContext2D, ink: Ink, x: number, y: number, size: number,
+  edges: readonly boolean[], seed: number): void {
+  const [north, east, south, west] = edges
+  const inset = (solid: boolean | undefined, step: number) => solid ? 0 : (3 + ((seed >>> step) & 7)) * size / 60
+  ctx.beginPath()
+  ctx.moveTo(x + inset(west, 0), y + inset(north, 2))
+  ctx.lineTo(x + size * .29, y + inset(north, 5))
+  ctx.lineTo(x + size * .62, y + inset(north, 8))
+  ctx.lineTo(x + size - inset(east, 11), y + inset(north, 14))
+  ctx.lineTo(x + size - inset(east, 17), y + size * .41)
+  ctx.lineTo(x + size - inset(east, 20), y + size * .73)
+  ctx.lineTo(x + size - inset(east, 23), y + size - inset(south, 3))
+  ctx.lineTo(x + size * .57, y + size - inset(south, 6))
+  ctx.lineTo(x + size * .28, y + size - inset(south, 9))
+  ctx.lineTo(x + inset(west, 12), y + size - inset(south, 15))
+  ctx.lineTo(x + inset(west, 19), y + size * .68)
+  ctx.lineTo(x + inset(west, 21), y + size * .32)
+  ctx.closePath()
+  ctx.fillStyle = ink.shade
+  ctx.fill()
+}
+
+// Draw only at chunk bake time. The dense side stays blocked; the scalloped fringe
+// is leaf litter and shadow on walkable ground, not a second collision edge.
+export function forestMargin(ctx: CanvasRenderingContext2D, ink: Ink, x: number, y: number, size: number,
+  edges: readonly boolean[], seed: number): void {
+  for (const [side, blocked] of edges.entries()) {
+    if (!blocked) continue
+    ctx.save()
+    ctx.translate(x + size / 2, y + size / 2)
+    ctx.rotate(side * Math.PI / 2)
+    ctx.translate(-size / 2, -size / 2)
+    ctx.beginPath()
+    ctx.moveTo(0, 0)
+    ctx.lineTo(size, 0)
+    for (let step = 6; step >= 0; step--) {
+      const ridge = (((seed >>> (side * 3 + step * 2)) & 7) + 2) * size / 60
+      ctx.lineTo(step * size / 6, ridge)
+    }
+    ctx.closePath()
+    ctx.fillStyle = ink.shade
+    ctx.globalAlpha = 0.35
+    ctx.fill()
+    ctx.strokeStyle = ink.moss
+    ctx.lineWidth = 1.5
+    ctx.globalAlpha = 0.38
+    ctx.stroke()
+    ctx.restore()
+  }
+}
+
+export function woodlandFloor(ctx: CanvasRenderingContext2D, ink: Ink, x: number, y: number,
+  size: number, seed: number, open: boolean): void {
+  for (let layer = 0; layer < 5; layer++) {
+    const px = x + ((seed >>> (layer * 4)) % size)
+    const py = y + ((seed >>> (layer * 5 + 2)) % size)
+    ctx.globalAlpha = 0.13
+    oval(ctx, layer % 2 ? ink.moss : ink.shade, px, py, 7 + (seed >>> layer) % 9, 3 + layer)
+  }
+  ctx.globalAlpha = open ? 0.38 : 0.29
+  for (let detail = 0; detail < (open ? 43 : 24); detail++) {
+    const local = terrainSeed(seed & 255, detail)
+    const px = x + local % size
+    const py = y + (local >>> 13) % size
+    rect(ctx, detail % 5 === 0 ? ink.light : detail % 2 === 0 ? ink.moss : ink.shade,
+      px, py, detail % 3 + 1, 1 + Number(detail % 7 === 0))
+  }
+  ctx.globalAlpha = 1
+}
+
 export function forestEdge(ctx: CanvasRenderingContext2D, ink: Ink, x: number, y: number, size: number,
   seed: number, motif: Motif): void {
   const conifer = motif === 'silk' || motif === 'runes' || seed % 3 === 0

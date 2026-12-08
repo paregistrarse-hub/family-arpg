@@ -1,6 +1,6 @@
 import Phaser from 'phaser'
 import { portraitPixels, type ClassId, type SpeciesId } from '../content/characters.ts'
-import type { ClipPose, Direction } from './animation.ts'
+import { provisionalDuration, type ClipPose, type Direction } from './animation.ts'
 import type { PreviewOptions } from './preview.ts'
 import { clipsFor, readAtlas, readGraphicsManifest, WEAPONS, type Clip, type ClipSet, type GraphicsManifest } from './manifest.ts'
 
@@ -26,10 +26,9 @@ const textureKey = (id: string) => `wildverse-art-${id}`
 // ArenaScene and the graphic laboratory share the cache for the lifetime of one Phaser.Game.
 export class CharacterResources {
   private manifest?: GraphicsManifest
-  private catalogRequested = false
   private requested = new Set<string>()
   private base?: URL
-  private prepared = new WeakMap<Clip, LoadedClip | null>()
+  private prepared = new WeakMap<Phaser.Textures.Texture, WeakMap<Clip, LoadedClip | null>>()
 
   constructor(private scene: Phaser.Scene) {}
 
@@ -63,12 +62,7 @@ export class CharacterResources {
         for (const outfit of preview ? [...outfits, preview] : outfits) {
           const { species, role } = outfit
           const bodies = data.bodies[species]
-          for (const [pose, directions] of Object.entries(bodies ?? {})) {
-            for (const [direction, clip] of Object.entries(directions)) {
-              if (pose === 'move' && (direction === 'north' || direction === 'south')) continue
-              add(clip)
-            }
-          }
+          for (const directions of Object.values(bodies ?? {})) for (const clip of Object.values(directions)) add(clip)
           for (const set of [data.weapons[WEAPONS[role]], data.armor[species], data.accessories[species]]) {
             for (const directions of Object.values(set ?? {})) for (const clip of Object.values(directions)) add(clip)
           }
@@ -90,9 +84,9 @@ export class CharacterResources {
       }
       for (const id of desired) {
         const entry = data.textures[id]
+        const key = textureKey(id)
         if (!entry || this.requested.has(id)) continue
         this.requested.add(id)
-        const key = textureKey(id)
         const image = new URL(entry.image, this.base).href
         if (entry.kind === 'sheet') {
           load.spritesheet({ key, url: image, frameConfig: { frameWidth: entry.width, frameHeight: entry.height }, xhrSettings: imageXhr })
@@ -104,15 +98,16 @@ export class CharacterResources {
         }
       }
     }
-    if (!this.catalogRequested) {
-      this.catalogRequested = true
+    if (!this.manifest) {
       json(MANIFEST, new URL('manifest.json', this.base).href, data => {
         this.manifest = readGraphicsManifest(data)
         queue()
       })
     } else queue()
-    if (pending.length) load.once(Phaser.Loader.Events.COMPLETE, () => {
+    load.once(Phaser.Loader.Events.COMPLETE, () => {
       for (const remove of pending) remove()
+      // Only a loaded texture is reusable on restart. Failed requests can be queued again.
+      for (const id of this.requested) if (!this.scene.textures.exists(textureKey(id))) this.requested.delete(id)
     })
   }
 
@@ -139,12 +134,15 @@ export class CharacterResources {
     }
     const variants = data?.combatVariants[outfit.species]?.[WEAPONS[outfit.role]]
     const composed = reference && this.clip(variants?.[pose]?.[direction])
-    if (composed) return { body: composed, verticalStride: false, composed: true, modular: false, armor: undefined, weapon: undefined, accessory: undefined }
-    const verticalStride = pose === 'move' && (direction === 'north' || direction === 'south')
-    const body = verticalStride ? this.clip(data?.bodies[outfit.species]?.idle?.[direction]) : layer(data?.bodies[outfit.species])
+    if (composed) return { body: composed, mirror: false, fallback: false, composed: true, modular: false, armor: undefined, weapon: undefined, accessory: undefined }
+    const bodies = data?.bodies[outfit.species]
+    const requested = layer(bodies)
+    const idle = requested ? undefined : this.clip(bodies?.idle?.[direction]) ?? this.clip(bodies?.idle?.all) ?? this.clip(bodies?.idle?.east)
+    const body = requested ?? (idle && { ...idle, duration: provisionalDuration[pose] })
     if (!body) return
     return {
-      body, verticalStride, composed: false, modular: Boolean(variants && (pose === 'basic' || pose === 'special')),
+      body, mirror: direction === 'west' && requested?.key === textureKey(bodies?.[pose]?.all?.texture ?? ''),
+      fallback: !requested, composed: false, modular: Boolean(variants && (pose === 'basic' || pose === 'special')),
       armor: layer(data?.armor[outfit.species]),
       weapon: layer(data?.weapons[WEAPONS[outfit.role]]),
       accessory: layer(data?.accessories[outfit.species]),
@@ -168,17 +166,22 @@ export class CharacterResources {
     const key = textureKey(clip.texture)
     const manager = this.scene.textures
     if (!manager.exists(key)) return
-    const entry = this.prepared.get(clip)
-    if (entry !== undefined) return entry ?? undefined
     const texture = manager.get(key)
-    const loaded = texture && clip.frames.every(({ id }) => {
+    let prepared = this.prepared.get(texture)
+    if (!prepared) {
+      prepared = new WeakMap()
+      this.prepared.set(texture, prepared)
+    }
+    const entry = prepared.get(clip)
+    if (entry !== undefined) return entry ?? undefined
+    const loaded = clip.frames.every(({ id }) => {
       if (!texture.has(String(id))) return false
       const frame = texture.get(String(id))
       return frame.cutX + frame.cutWidth <= frame.source.width && frame.cutY + frame.cutHeight <= frame.source.height
     })
       ? { ...clip, key, duration: clip.frames.length * 1000 / clip.fps } : undefined
-    if (loaded) texture?.setFilter(Phaser.Textures.FilterMode.NEAREST)
-    this.prepared.set(clip, loaded ?? null)
+    if (loaded) texture.setFilter(Phaser.Textures.FilterMode.NEAREST)
+    prepared.set(clip, loaded ?? null)
     return loaded
   }
 }

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0] — identidad chibi y consolidación del Bosque
+
+- Marcha direccional y retratos de los cuatro héroes chibi, con reposos, ataques laterales y estados de combate originales.
+- Suelo texturizado, vegetación diferenciada por fase, límites orgánicos y ajustes de la aldea y del HUD sobre las capas estáticas existentes.
+- Reintentos de carga de arte, retirada de la física de patrullas en espera y cancelación de efectos de audio pendientes al bajar el volumen a cero.
+- Revisión técnica de guardados, cooperación y preparación para futuros mundos. [Entrega y evidencias](docs/PLAYABLE_080.md) · [Auditoría](docs/TECHNICAL_AUDIT_080.md)
+
 ## [0.7.2] — revisión visual del Bosque y la aldea
 
 - Aldea ilustrada, paisaje de campaña con cinco ambientes, santuarios de control, cofres animados y conejos aliados.

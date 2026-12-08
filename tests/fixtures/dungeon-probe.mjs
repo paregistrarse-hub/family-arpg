@@ -80,7 +80,9 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
     if (!view) throw new Error('La mazmorra no terminó de cargar')
     game.loop.sleep()
 
-    const initialResidents = [...scene.dungeon.residents.values()].flatMap(pack => pack.enemies).filter(enemy => enemy.alive).length
+    const sleeping = [...scene.dungeon.residents.values()].flatMap(pack => pack.enemies).filter(enemy => enemy.alive)
+    if (sleeping.some(enemy => enemy.body.enable || enemy.collider)) throw new Error('Un residente en reposo ejecuta física')
+    const initialResidents = sleeping.length
     const initialTerrain = terrain()
     const initialBestiary = bestiary()
     paths = characters.map(() => new Navigation(scene.dungeon.collision))
@@ -91,6 +93,9 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
       const warrior = scene.players[0]
       for (const { pack, enemies } of dungeon.active) {
         if (activated.has(pack.id)) continue
+        if (enemies.some(enemy => enemy.alive && (!enemy.body.enable || !enemy.collider))) {
+          throw new Error('Un enemigo activo perdió sus colisiones')
+        }
         activated.add(pack.id)
         if (pack.boss) highestBossLife = Math.max(highestBossLife, enemies[0].maxLife)
         if (options.normal) continue

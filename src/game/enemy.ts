@@ -4,7 +4,6 @@ import Phaser from 'phaser'
 import { ENEMIES, type EnemyId } from '../content/combat.ts'
 import type { ForestBossId } from '../content/forest.ts'
 import type { ForestEnemyProfile, ForestPose } from '../content/forest-enemies.ts'
-import { distance } from '../domain/combat.ts'
 import { RabbitView } from '../graphics/rabbit-art.ts'
 import { EnemyView, type EnemyResources } from '../graphics/enemy-art.ts'
 import { ARENA_COLLISION, ENEMY_LIFE, ENEMY_RADIUS, clearPath, type Point } from './arena.ts'
@@ -24,10 +23,13 @@ const DEATH_HOLD = 1360
 export function nearest<T extends BodyTarget>(origin: Point, actors: readonly T[], visible = false, map = ARENA_COLLISION, maximum = Infinity): T | undefined {
   let target: T | undefined
   let best = Infinity
+  const maximumSquared = maximum < 0 ? -1 : maximum * maximum
   for (const actor of actors) {
     if (!actor.alive) continue
-    const range = distance(origin, actor.position)
-    if (range <= maximum && range < best && (!visible || clearPath(origin, actor.position, 0, map))) {
+    const position = actor.position
+    const x = position.x - origin.x, y = position.y - origin.y
+    const range = x * x + y * y
+    if (range <= maximumSquared && range < best && (!visible || clearPath(origin, position, 0, map))) {
       best = range
       target = actor
     }

@@ -4,6 +4,8 @@ import { createServer } from 'vite'
 const audioMode = process.env.WILDVERSE_BENCHMARK_AUDIO
 const cases = audioMode ? [60] : process.env.WILDVERSE_BENCHMARK_ALL ? [12, 30, 60, 100] : [12, 60]
 const modes = process.env.WILDVERSE_BENCHMARK_ALL ? ['provisional', 'final'] : ['final']
+const renderer = process.env.WILDVERSE_BENCHMARK_RENDERER ?? 'webgl'
+if (!['canvas', 'webgl'].includes(renderer)) throw new Error('WILDVERSE_BENCHMARK_RENDERER debe ser canvas o webgl')
 const entry = '/__wildverse_benchmark'
 const server = await createServer({
   server: { host: '127.0.0.1', port: 0 },
@@ -23,7 +25,7 @@ try {
     args: ['--enable-unsafe-swiftshader', ...(audioMode ? ['--autoplay-policy=no-user-gesture-required'] : [])],
     ignoreDefaultArgs: audioMode ? ['--mute-audio'] : undefined,
   })
-  console.log(JSON.stringify({ chromium: browser.version(), cases, modes, warmupMs: 3000, sampleMs: 15000, audioMode }))
+  console.log(JSON.stringify({ chromium: browser.version(), cases, modes, renderer, warmupMs: 3000, sampleMs: 15000, audioMode }))
   for (const [mode, count] of modes.flatMap(mode => cases.map(count => [mode, count]))) {
     const page = await browser.newPage({ viewport: { width: 1366, height: 768 } })
     await page.route(url + 'benchmark.html', route => route.fulfill({
@@ -31,7 +33,7 @@ try {
       body: '<!doctype html><meta charset="utf-8"><div id="game"></div>',
     }))
     await page.goto(url + 'benchmark.html')
-    const result = await page.evaluate(async ({ count, entry, mode, audioMode }) => {
+    const result = await page.evaluate(async ({ count, entry, mode, audioMode, renderer }) => {
       const { default: Phaser } = await import(entry)
       const { ArenaScene } = await import('/src/game/arena-scene.ts')
       const { combatRound } = await import('/src/game/save.ts')
@@ -99,7 +101,7 @@ try {
         readyMs = performance.now() - started
       }
       const game = new Phaser.Game({
-        type: Phaser.WEBGL, parent: 'game', width: 960, height: 480,
+        type: renderer === 'webgl' ? Phaser.WEBGL : Phaser.CANVAS, parent: 'game', width: 960, height: 480,
         banner: false, scene: [scene], physics: { default: 'arcade' },
         input: { keyboard: false, mouse: false, touch: false },
       })
@@ -133,8 +135,8 @@ try {
         return round2(values[Math.ceil(values.length * p) - 1])
       }
       const gl = game.renderer.gl
-      const debugRenderer = gl.getExtension('WEBGL_debug_renderer_info')
-      const hardware = gl.getParameter(debugRenderer?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER)
+      const debugRenderer = gl?.getExtension('WEBGL_debug_renderer_info')
+      const hardware = gl ? gl.getParameter(debugRenderer?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER) : 'Canvas 2D (sin contexto WebGL)'
       const summary = {
         mode, audioMode, audioVoices, actors: count + characters.length, activity, peaks, hardware, frames: samples.length,
         readyMs: round2(readyMs),
@@ -152,7 +154,7 @@ try {
         game.destroy(true)
       })
       return summary
-    }, { count, entry, mode, audioMode })
+    }, { count, entry, mode, audioMode, renderer })
     const session = await page.context().newCDPSession(page)
     async function heap() {
       await session.send('HeapProfiler.collectGarbage')

@@ -863,7 +863,7 @@ test('el laboratorio gráfico carga hojas y atlas, sostiene la caída y ofrece r
       if (file === 'equipment.json') return route.fulfill({ json: { frames: {
         staff: { frame: { x: 2, y: 0, w: 2, h: 2 } }, ignored: {},
       } } })
-      if (file === 'missing.png') return route.abort()
+      if (file === 'missing.png' && requests.filter(request => request === file).length === 1) return route.abort()
       return route.fulfill({ contentType: 'image/png', body: png })
     })
     await page.locator('#open-profiles').click()
@@ -890,36 +890,37 @@ test('el laboratorio gráfico carga hojas y atlas, sostiene la caída y ofrece r
     await page.locator('#graphics-direction').selectOption('north')
     await page.locator('#graphics-overlay').click()
     await page.locator('#graphics-play').click()
-    await status.filter({ hasText: 'Reposo y respiración · Fotograma 0 · Definitivo' }).waitFor()
+    await status.filter({ hasText: 'Reposo y respiración · Fotograma 0 · Modelo chibi' }).waitFor()
 
     await openEditor()
     await page.locator('#graphics-pose').selectOption('special')
     await page.locator('#graphics-speed').selectOption('0.25')
     await page.locator('#graphics-play').click()
-    await status.filter({ hasText: 'Ataque especial · Fotograma staff · Definitivo' }).waitFor()
+    await status.filter({ hasText: 'Ataque especial · Fotograma staff · Modelo chibi' }).waitFor()
 
     await openEditor()
     await page.locator('#graphics-pose').selectOption('fall')
     await page.locator('#graphics-speed').selectOption('2')
     await page.locator('#graphics-play').click()
-    await status.filter({ hasText: 'Derribado · Fotograma 1 · Definitivo' }).waitFor()
+    await status.filter({ hasText: 'Derribado · Fotograma 1 · Modelo chibi' }).waitFor()
     await page.waitForTimeout(500)
-    assert.equal(await status.textContent(), 'Derribado · Fotograma 1 · Definitivo')
+    assert.equal(await status.textContent(), 'Derribado · Fotograma 1 · Modelo chibi')
 
     await openEditor()
     await page.locator('#graphics-pose').selectOption('revive')
     await page.locator('#graphics-speed').selectOption('0.25')
     await page.locator('#graphics-play').click()
-    await status.filter({ hasText: /Resurrección .* Provisional/ }).waitFor()
+    await status.filter({ hasText: /Resurrección .* Reposo chibi de respaldo/ }).waitFor()
 
     await openEditor()
     await page.locator('#graphics-mode').selectOption('provisional')
     await page.locator('#graphics-pose').selectOption('idle')
     await page.locator('#graphics-play').click()
     await status.filter({ hasText: /Reposo y respiración .* Provisional/ }).waitFor()
-    for (const file of ['manifest.json', 'body.png', 'equipment.png', 'equipment.json', 'missing.png']) {
+    for (const file of ['manifest.json', 'body.png', 'equipment.png', 'equipment.json']) {
       assert.equal(requests.filter(request => request === file).length, 1, file)
     }
+    assert.equal(requests.filter(request => request === 'missing.png').length, 2)
     assert.deepEqual(await saved(page), original)
 
     await openEditor()
@@ -1859,6 +1860,31 @@ test('la campaña recorre sus cinco mapas y prueba un jefe Veterano con un trío
       return [voices, audio.activeVoices]
     })
     assert.deepEqual(voiceLimit, [14, 0])
+    let allowSound
+    const soundGate = new Promise(resolve => { allowSound = resolve })
+    await page.route('**/sfx/sword-special.ogg', async route => {
+      await soundGate
+      await route.continue()
+    })
+    const requested = page.waitForRequest('**/sfx/sword-special.ogg')
+    await page.evaluate(async () => {
+      const audio = (await import('/src/audio/game-audio.ts')).appAudio()
+      window.pendingEffect = audio.play('sword-special', { priority: 4 })
+    })
+    try {
+      await requested
+      await page.evaluate(async () => {
+        const audio = (await import('/src/audio/game-audio.ts')).appAudio()
+        const { sfx } = audio.values
+        audio.setSettings({ sfx: 0 })
+        audio.setSettings({ sfx })
+      })
+    } finally { allowSound() }
+    assert.equal(await page.evaluate(async () => {
+      await window.pendingEffect
+      return (await import('/src/audio/game-audio.ts')).appAudio().activeVoices
+    }), 0)
+    await page.unroute('**/sfx/sword-special.ogg')
 
     const roster = ['warrior', 'archer', 'summoner']
     const times = []

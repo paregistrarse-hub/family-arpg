@@ -1,10 +1,20 @@
 import { forestAtlas } from '../graphics/enrichment.ts'
 import Phaser from 'phaser'
 import type { DungeonMap, MapLandmark, Rectangle } from '../content/maps/types.ts'
-import { forestEdge, plant, stone, terrainSeed } from './forest-landscape.ts'
+import { denseFloor, forestEdge, forestMargin, plant, stone, terrainSeed, woodlandFloor } from './forest-landscape.ts'
 import { inTiles, walkableTile } from '../domain/map-geometry.ts'
 
 const CHUNK = 5
+const NEIGHBORS = [[0, -1], [1, 0], [0, 1], [-1, 0]] as const
+const TREES = { glade: ['tree-oak', 'tree-autumn'], trail: ['tree-oak', 'tree-pine'],
+  hollow: ['tree-mushroom', 'tree-dead'], silk: ['tree-dead', 'tree-pine'], runes: ['tree-wisteria', 'tree-pine'] }
+const UNDERGROWTH = {
+  glade: ['fern-wide', 'flowers-yellow', 'bush-green'],
+  trail: ['fern-wide', 'roots', 'rock-moss'],
+  hollow: ['mushrooms-purple', 'fern-wide', 'roots'],
+  silk: ['roots', 'rock-moss', 'mushrooms-purple'],
+  runes: ['crystal', 'roots', 'mushrooms-purple'],
+} as const
 
 function drawChunk(scene: Phaser.Scene, map: DungeonMap, startX: number, startY: number):
   { key: string; image: Phaser.GameObjects.Image } | undefined {
@@ -23,8 +33,6 @@ function drawChunk(scene: Phaser.Scene, map: DungeonMap, startX: number, startY:
     }
     ctx.imageSmoothingEnabled = false
     const atlas = scene.textures.exists(forestAtlas) ? scene.textures.get(forestAtlas) : undefined
-    const trees = { glade: ['tree-oak', 'tree-autumn'], trail: ['tree-oak', 'tree-pine'],
-      hollow: ['tree-mushroom', 'tree-dead'], silk: ['tree-dead', 'tree-pine'], runes: ['tree-wisteria', 'tree-pine'] }
     function stamp(name: string, x: number, y: number, size = 1): void {
       const frame = atlas?.get(name)
       if (!frame) return
@@ -33,93 +41,78 @@ function drawChunk(scene: Phaser.Scene, map: DungeonMap, startX: number, startY:
         Math.round(frame.cutWidth * size), Math.round(frame.cutHeight * size))
     }
     ctx.translate(-startX * side, -startY * side)
-    ctx.fillStyle = '#13232b'
-    ctx.fillRect(startX * side, startY * side, width, height)
+    const paths = new Path2D()
+    for (const path of map.paths) for (const [index, at] of path.entries()) {
+      if (index === 0) paths.moveTo(at.x / scale, at.y / scale)
+      else paths.lineTo(at.x / scale, at.y / scale)
+    }
     for (let row = startY; row < startY + height / side; row++) {
       for (let col = startX; col < startX + width / side; col++) {
         const region = (map.regions.find(region => inTiles(col, row, region.bounds)) ?? map.regions[0])!
         const { palette, motif = 'glade' } = region
         const x = col * side, y = row * side
         const open = walkableTile(map.geometry, col, row)
-        const edges = [[0, -1], [1, 0], [0, 1], [-1, 0]].map(([dx, dy]) => !walkableTile(map.geometry, col + dx!, row + dy!))
+        const edges = NEIGHBORS.map(([dx, dy]) => !walkableTile(map.geometry, col + dx, row + dy))
         const seed = terrainSeed(col, row)
-        ctx.fillStyle = open ? palette.ground : palette.shade
+        ctx.fillStyle = palette.ground
         ctx.fillRect(x, y, side, side)
         ctx.save()
         ctx.beginPath()
         ctx.rect(x, y, side, side)
         ctx.clip()
         if (!open) {
-          if (edges.some(edge => !edge) || seed % 5 < 3) {
+          denseFloor(ctx, palette, x, y, side, edges, seed)
+          woodlandFloor(ctx, palette, x, y, side, seed, false)
+          if (edges.some(edge => !edge) || seed % 5 < 4) {
             if (atlas) {
-              stamp(trees[motif][seed % 2]!, x + side / 2, y + side - 4, 0.85 + seed % 4 * 0.04)
-              stamp(seed % 2 ? 'rock-moss' : 'bush-green', x + 12, y + side - 3, 0.34)
+              const center = x + side * (.45 + (seed % 5) * .025)
+              const trunk = y + side * (.87 + (seed % 3) * .035)
+              ctx.globalAlpha = .43
+              stamp('roots', center, trunk + 4, .58)
+              ctx.globalAlpha = 1
+              stamp(TREES[motif][seed % 2]!, center, trunk, .72 + seed % 5 * .045)
+              stamp(UNDERGROWTH[motif][seed % 3]!, x + (seed % 2 ? 11 : side - 10), y + side - 3, .31)
             } else forestEdge(ctx, palette, x, y, side, seed, motif)
           }
           ctx.restore()
           continue
         }
 
-        const sunlight = Math.sin((col + 2 * row) * 0.63)
-        ctx.fillStyle = sunlight > 0 ? palette.light : palette.shade
-        ctx.globalAlpha = Math.abs(sunlight) * 0.065
-        ctx.fillRect(x, y, side, side)
-        ctx.globalAlpha = 1
         ctx.lineJoin = 'round'
         ctx.lineCap = 'round'
-        for (const path of map.paths) {
-          ctx.beginPath()
-          for (const [index, at] of path.entries()) {
-            if (index === 0) ctx.moveTo(at.x / scale, at.y / scale)
-            else ctx.lineTo(at.x / scale, at.y / scale)
-          }
-          ctx.strokeStyle = palette.shade
-          ctx.lineWidth = 39 + seed % 2
-          ctx.stroke()
-          ctx.strokeStyle = palette.path
-          ctx.lineWidth = 31
-          ctx.stroke()
-          ctx.globalAlpha = 0.12
-          ctx.strokeStyle = palette.light
-          ctx.lineWidth = 20
-          ctx.stroke()
-          ctx.globalAlpha = 1
-        }
-        ctx.globalAlpha = 0.35
-        for (let detail = 0; detail < 34; detail++) {
-          const px = x + (detail * 29 + seed % 61) % side
-          const py = y + (detail * 19 + (seed >>> 10) % 61) % side
-          ctx.fillStyle = detail % 4 === 0 ? palette.light : detail % 2 === 0 ? palette.moss : palette.shade
-          ctx.fillRect(px, py, detail % 3 + 1, 1 + Number(detail % 7 === 0))
-        }
+        ctx.strokeStyle = palette.shade
+        ctx.lineWidth = side * .67
+        ctx.globalAlpha = .25
+        ctx.stroke(paths)
+        ctx.strokeStyle = palette.path
+        ctx.lineWidth = side * .52
+        ctx.globalAlpha = .82
+        ctx.stroke(paths)
+        ctx.globalAlpha = .17
+        ctx.strokeStyle = palette.light
+        ctx.lineWidth = side * .35
+        ctx.stroke(paths)
         ctx.globalAlpha = 1
-        ctx.fillStyle = palette.shade
-        ctx.globalAlpha = 0.31
-        if (edges[0]) ctx.fillRect(x, y, side, 8)
-        if (edges[3]) ctx.fillRect(x, y, 7, side)
-        ctx.globalAlpha = 1
+        woodlandFloor(ctx, palette, x, y, side, seed, true)
+        forestMargin(ctx, palette, x, y, side, edges, seed)
         const [north, east, south, west] = edges
         if (north || west) {
           plant(ctx, palette, x + (west ? 7 : (seed % 41 + 9)), y + (north ? 11 : 35), motif, seed)
           if (seed % 3 < 2) stone(ctx, palette, x + (west ? 7 : 43), y + (north ? 8 : 48), 9 + seed % 6)
         }
         if (south || east) plant(ctx, palette, x + (east ? side - 7 : 26), y + (south ? side - 4 : 30), motif, seed >>> 1)
-        if (seed % 4 < 2) {
-          ctx.globalAlpha = 0.12
-          ctx.fillStyle = palette.accent
-          const offset = (seed >>> 7) % 12
-          ctx.beginPath()
-          ctx.ellipse(x + 24 + offset, y + 32, 16, 5, -0.58, 0, Math.PI * 2)
-          ctx.ellipse(x + 21 + offset, y + 38, 9, 3, -0.44, 0, Math.PI * 2)
-          ctx.fill()
+        if (atlas && edges.some(Boolean)) {
+          const px = x + (west ? 9 : east ? side - 9 : 15 + seed % 31)
+          const py = y + (north ? 15 : south ? side - 3 : 16 + (seed >>> 11) % 33)
+          ctx.globalAlpha = .77
+          stamp(UNDERGROWTH[motif][seed % 3]!, px, py, .31 + (seed % 3) * .035)
           ctx.globalAlpha = 1
         }
         if (seed % 3 === 0) {
           const px = x + 17 + (seed >>> 9) % 26
           const py = y + 15 + (seed >>> 15) % 29
           ctx.globalAlpha = 0.55
-          if (atlas) stamp({ glade: 'flowers-yellow', trail: 'fern-wide', hollow: 'mushrooms-purple',
-            silk: 'roots', runes: 'crystal' }[motif], px, py, 0.31)
+          if (atlas) stamp(UNDERGROWTH[motif][seed >>> 15 & 1]!, px, py, 0.28)
           else plant(ctx, palette, px, py, motif, seed)
         }
         ctx.restore()
@@ -249,11 +242,14 @@ export class DungeonTerrain {
 export function gateArt(scene: Phaser.Scene, gate: Rectangle): Phaser.GameObjects.Graphics {
   const g = scene.add.graphics({ x: gate.x, y: gate.y }).setDepth(1)
   const { width, height } = gate
-  g.fillStyle(0x1f3842, 0.92).fillRoundedRect(-width / 2, -height / 2, width, height, 8)
-  g.lineStyle(3, 0x9be4db, 0.75).strokeRoundedRect(-width / 2 + 5, -height / 2 + 5, width - 10, height - 10, 5)
-  for (let y = -height / 2 + 26; y < height / 2 - 8; y += 37) {
-    g.lineBetween(-width / 2 + 13, y + 8, width / 2 - 13, y - 8)
+  const left = -width / 2, top = -height / 2
+  for (let y = top + 8; y < height / 2; y += 14) {
+    g.fillStyle(0x172b27, .86).fillEllipse(0, y, width, 22)
+    const lean = Math.round(Math.sin(y / 29) * width * .16)
+    g.lineStyle(3, 0x645337, .9).lineBetween(left * .85, y + 5, width * .27 + lean, y - 6)
+    g.lineStyle(2, 0x90b777, .65).lineBetween(left * .56, y + 1, width * .22 - lean, y + 6)
   }
+  g.fillStyle(0x83dbc2, .22).fillCircle(0, 0, 21)
   g.fillStyle(0xd0f3db).fillPoints([{ x: 0, y: -11 }, { x: 9, y: 0 }, { x: 0, y: 11 }, { x: -9, y: 0 }], true)
   return g
 }

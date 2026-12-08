@@ -30,6 +30,7 @@ try {
   })
   const url = server.resolvedUrls.local[0] + 'audit-probe.html'
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } })
+  page.on('pageerror', error => console.error(error))
   await page.route(url, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><div id="game"></div>' }))
   await page.goto(url)
   console.log(JSON.stringify({ root, chromium: browser.version(), renderer, viewport: '1920x1080', canvas: '960x480' }))
@@ -122,7 +123,8 @@ try {
       let previous
       let startRender = 0
       const beforeRender = () => { startRender = performance.now() }
-      await new Promise(resolve => {
+      await new Promise((resolve, reject) => {
+        const timeout = setTimeout(() => reject(new Error(`La muestra de mundo no terminó (tick ${tick}, fase ${view?.phase})`)), 45000)
         const afterRender = (_renderer, time) => {
           if (tick < 3000) return
           if (previous !== undefined) samples.push({
@@ -130,6 +132,7 @@ try {
           })
           previous = time
           if (tick >= 10000) {
+            clearTimeout(timeout)
             game.events.off('prerender', beforeRender)
             game.events.off('postrender', afterRender)
             resolve()
