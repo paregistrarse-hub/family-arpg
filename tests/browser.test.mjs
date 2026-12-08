@@ -2736,3 +2736,34 @@ test('Desierto recorre las cinco fases, aplica recompensas y alcanza el nivel 24
     assert.deepEqual(errors, [])
   } finally { await page?.close(); await fixture.close() }
 })
+
+test('el minimapa repinta expediciones distintas con igual número de casillas y nombra el Desierto', async () => {
+  const { createServer } = await import('vite')
+  const fixture = await createServer({ server: { host: '127.0.0.1', port: 0 } })
+  let page
+  try {
+    await fixture.listen()
+    const blank = fixture.resolvedUrls.local[0] + 'hud-audit.html'
+    page = await browser.newPage()
+    await page.route(blank, route => route.fulfill({ contentType: 'text/html', body: `
+      <!doctype html><div id="dungeon-minimap"><canvas id="dungeon-map" width="300" height="150"></canvas></div>
+      <div id="dungeon-prompt"></div><div id="forest-objective"></div><progress id="forest-progress"></progress>
+      <div id="victory-loot-status"></div>` }))
+    await page.goto(blank)
+    const result = await page.evaluate(async () => {
+      const { createDungeonHud } = await import('/src/ui/dungeon-hud.ts')
+      const { dungeonMap } = await import('/src/content/maps/index.ts')
+      const map = dungeonMap('desierto-fase-1')
+      const render = createDungeonHud()
+      const view = { map, zone: 0, completed: 0, cleared: 0, required: 3, seen: new Set([0]), chests: [], players: [], xp: 0, elapsed: 0 }
+      render(view, false)
+      const canvas = document.querySelector('#dungeon-map')
+      const first = canvas.toDataURL()
+      render({ ...view, seen: new Set([1]) }, false)
+      const second = canvas.toDataURL()
+      render({ ...view, completed: map.zones.length }, true)
+      return { changed: first !== second, title: document.querySelector('#forest-objective').textContent }
+    })
+    assert.deepEqual(result, { changed: true, title: 'Desierto recorrido · 3/3 zonas' })
+  } finally { await page?.close(); await fixture.close() }
+})
