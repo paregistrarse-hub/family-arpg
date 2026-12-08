@@ -1462,7 +1462,7 @@ test('una aventura de nivel 1 da botín real y permite comparar, equipar, combat
     await page.keyboard.press('Escape')
     await page.locator('#pause-inventory').click()
     const inventory = page.locator('#inventory-dialog')
-    await inventory.locator('[data-item]').first().click()
+    await inventory.locator(`[data-item=${JSON.stringify(item.id)}]`).click()
     await inventory.getByRole('heading', { name: 'Comparación' }).waitFor()
     await inventory.getByText('Ranura vacía').waitFor()
     const output = process.env.WILDVERSE_VISUAL_OUT
@@ -1489,7 +1489,7 @@ test('una aventura de nivel 1 da botín real y permite comparar, equipar, combat
     assert.equal(await inventory.locator('#inventory-appearance img').count(), 1)
     const equipped = (await saved(page)).profiles[0].characters[0]
     assert.ok(Object.values(equipped.equipment).includes(item.id))
-    assert.equal(equipped.items[0].favorite, true)
+    assert.equal(equipped.items.find(piece => piece.id === item.id)?.favorite, true)
     await page.keyboard.press('Escape')
     await page.locator('#arena-menu[open]').waitFor()
     await page.waitForFunction(() => document.activeElement?.id === 'pause-inventory')
