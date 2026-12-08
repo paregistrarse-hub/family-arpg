@@ -42,7 +42,7 @@ function makeTexture(scene: Phaser.Scene): void {
       ctx.fillRect(frame * 24 + 1 + x + legs + lunge, y + 2 - leap + Number(frame === 4), 1, 1)
     }
   }
-  texture.refresh()
+  if (scene.game.renderer) texture.refresh()
   texture.setFilter(Phaser.Textures.FilterMode.NEAREST)
 }
 

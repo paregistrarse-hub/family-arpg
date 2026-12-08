@@ -72,6 +72,7 @@ setupSaveMenu(saves, announce, () => {
 
 function show(screen: 'home' | 'profiles' | 'party' | 'village' | 'saves' | 'arena', ids?: string[], resumeMode?: GameMode): void {
   document.body.classList.toggle('compact-play', screen === 'arena' && compactPlay)
+  document.body.classList.toggle('internal-laboratory', screen === 'arena' && !compactPlay)
   for (const route of ['home', 'profiles', 'party', 'village', 'saves', 'arena']) find(`#${route}-screen`).hidden = screen !== route
   find('#menu-hints').hidden = screen === 'arena'
   announce('')

@@ -8,7 +8,7 @@
 body:not(.compact-play) {
   background: radial-gradient(ellipse at 75% 4%, #253d38 0%, #142425 43%, #0c171c 100%);
 }
-body:not(.compact-play) #app {
+body:not(.compact-play, .internal-laboratory) #app {
   display: flex;
   flex-direction: column;
   width: 100%;

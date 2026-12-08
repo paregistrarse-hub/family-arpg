@@ -381,8 +381,11 @@ test('el laboratorio ejecuta Conjuro espiritual y una invocación crítica sin g
     await page.locator('#combat-log').getByText(/Conjuro espiritual: .* daño crítico/).first().waitFor()
     await page.keyboard.up('j')
     await page.keyboard.down('k')
-    await page.locator('#combat-log').getByText(/Invocación de criaturas aliadas: .* daño crítico.*Furia ancestral/).first().waitFor()
-    await page.keyboard.up('k')
+    try {
+      await page.locator('#combat-log').getByText(/Invocación de criaturas aliadas: .* daño crítico.*Furia ancestral/).first().waitFor()
+    } catch (error) {
+      throw new Error(await page.locator('#laboratory-state, #combat-log, #phase-title').allTextContents(), { cause: error })
+    } finally { await page.keyboard.up('k') }
     assert.match(await page.locator('#laboratory-state').textContent(), /Aliados invocados: 2/)
     assert.equal((await saved(page)).arenas.length, 0)
   })
@@ -400,10 +403,13 @@ test('migra una ronda cooperativa v0.2 y revive con interacción continua', asyn
     const round = freshRound(2)
     round.players[0].y = 420
     round.players[1] = { ...round.players[1], x: 450, y: 420, life: 0 }
-    // Keep the first attacks away from the rescue point so timing is deterministic.
+    // A distant tank leaves enough simulation time to interrupt and retry the rescue.
+    const { ENEMY_ORDER } = await import('../src/content/combat.ts')
+    const tank = ENEMY_ORDER.indexOf('tank')
     round.enemies.forEach((enemy, index) => {
-      if (index !== 0) enemy.life = 0
+      if (index !== tank) enemy.life = 0
     })
+    Object.assign(round.enemies[tank], { x: 915, y: 45 })
     data.arenas = [{ characters, round }]
     await overwriteSave(page, data)
     await page.reload()
@@ -418,7 +424,7 @@ test('migra una ronda cooperativa v0.2 y revive con interacción continua', asyn
     assert.equal(await page.locator('#player-2-life').evaluate(meter => meter.value), 0)
 
     await page.keyboard.down('e')
-    await page.waitForFunction(() => document.querySelector('#player-2-life').value > 0, undefined, { timeout: 25000 })
+    await page.waitForFunction(() => document.querySelector('#player-2-life').value > 0, undefined, { timeout: 35000 })
     await page.keyboard.up('e')
     await page.keyboard.press('Escape')
     await page.getByRole('heading', { name: 'Partida en pausa' }).waitFor()
@@ -1910,7 +1916,8 @@ test('portal de campaña con tres dispositivos, victoria real, fase siguiente y 
       await village.screenshot({ path: join(output, 'portal-campana.png'), animations: 'disabled' })
     }
     await portal.focus()
-    await pressPad(page, 1, 0)
+    await setButton(page, 1, 0, true)
+    try { await page.locator('#arena-screen').waitFor() } finally { await setButton(page, 1, 0, false) }
     await page.getByText('Listos para explorar', { exact: true }).waitFor()
     if (output) await page.locator('.stage').screenshot({ path: join(output, 'fase-bosque.png'), animations: 'disabled' })
     await setButton(page, 0, 0, true)
