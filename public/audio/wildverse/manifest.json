@@ -1,0 +1,192 @@
+{
+  "version": 1,
+  "format": "ogg/vorbis",
+  "music": {
+    "village": {
+      "file": "music/village.ogg",
+      "loop": true,
+      "duration": 43.636,
+      "bpm": 88
+    },
+    "forest": {
+      "file": "music/forest.ogg",
+      "loop": true,
+      "duration": 40.0,
+      "bpm": 96
+    },
+    "boss": {
+      "file": "music/boss.ogg",
+      "loop": true,
+      "duration": 29.091,
+      "bpm": 132
+    }
+  },
+  "sfx": {
+    "sword-1": {
+      "file": "sfx/sword-1.ogg",
+      "duration": 0.15
+    },
+    "sword-2": {
+      "file": "sfx/sword-2.ogg",
+      "duration": 0.18
+    },
+    "sword-special": {
+      "file": "sfx/sword-special.ogg",
+      "duration": 0.36
+    },
+    "arrow-1": {
+      "file": "sfx/arrow-1.ogg",
+      "duration": 0.145
+    },
+    "arrow-2": {
+      "file": "sfx/arrow-2.ogg",
+      "duration": 0.115
+    },
+    "arrow-special": {
+      "file": "sfx/arrow-special.ogg",
+      "duration": 0.33
+    },
+    "magic-1": {
+      "file": "sfx/magic-1.ogg",
+      "duration": 0.28
+    },
+    "magic-2": {
+      "file": "sfx/magic-2.ogg",
+      "duration": 0.275
+    },
+    "magic-special": {
+      "file": "sfx/magic-special.ogg",
+      "duration": 0.73
+    },
+    "spirit-1": {
+      "file": "sfx/spirit-1.ogg",
+      "duration": 0.36
+    },
+    "spirit-2": {
+      "file": "sfx/spirit-2.ogg",
+      "duration": 0.31
+    },
+    "summon": {
+      "file": "sfx/summon.ogg",
+      "duration": 0.78
+    },
+    "hit-1": {
+      "file": "sfx/hit-1.ogg",
+      "duration": 0.13
+    },
+    "hit-2": {
+      "file": "sfx/hit-2.ogg",
+      "duration": 0.15
+    },
+    "hit-heavy": {
+      "file": "sfx/hit-heavy.ogg",
+      "duration": 0.31
+    },
+    "hurt": {
+      "file": "sfx/hurt.ogg",
+      "duration": 0.19
+    },
+    "down": {
+      "file": "sfx/down.ogg",
+      "duration": 0.8
+    },
+    "revive": {
+      "file": "sfx/revive.ogg",
+      "duration": 0.85
+    },
+    "wolf-attack": {
+      "file": "sfx/wolf-attack.ogg",
+      "duration": 0.22
+    },
+    "plant-shot": {
+      "file": "sfx/plant-shot.ogg",
+      "duration": 0.18
+    },
+    "shaman-heal": {
+      "file": "sfx/shaman-heal.ogg",
+      "duration": 0.57
+    },
+    "ent-charge": {
+      "file": "sfx/ent-charge.ogg",
+      "duration": 0.53
+    },
+    "boss-warning": {
+      "file": "sfx/boss-warning.ogg",
+      "duration": 0.6
+    },
+    "boss-impact": {
+      "file": "sfx/boss-impact.ogg",
+      "duration": 0.6
+    },
+    "pickup": {
+      "file": "sfx/pickup.ogg",
+      "duration": 0.24
+    },
+    "rare-drop": {
+      "file": "sfx/rare-drop.ogg",
+      "duration": 0.55
+    },
+    "legendary-drop": {
+      "file": "sfx/legendary-drop.ogg",
+      "duration": 1.2
+    },
+    "chest": {
+      "file": "sfx/chest.ogg",
+      "duration": 0.8
+    },
+    "checkpoint": {
+      "file": "sfx/checkpoint.ogg",
+      "duration": 0.95
+    },
+    "level-up": {
+      "file": "sfx/level-up.ogg",
+      "duration": 1.1
+    },
+    "victory": {
+      "file": "sfx/victory.ogg",
+      "duration": 1.65
+    },
+    "defeat": {
+      "file": "sfx/defeat.ogg",
+      "duration": 1.3
+    },
+    "ui-focus": {
+      "file": "sfx/ui-focus.ogg",
+      "duration": 0.055
+    },
+    "ui-confirm": {
+      "file": "sfx/ui-confirm.ogg",
+      "duration": 0.18
+    },
+    "ui-back": {
+      "file": "sfx/ui-back.ogg",
+      "duration": 0.1
+    },
+    "ui-denied": {
+      "file": "sfx/ui-denied.ogg",
+      "duration": 0.23
+    },
+    "equip": {
+      "file": "sfx/equip.ogg",
+      "duration": 0.295
+    },
+    "trade": {
+      "file": "sfx/trade.ogg",
+      "duration": 0.37
+    },
+    "destroy": {
+      "file": "sfx/destroy.ogg",
+      "duration": 0.26
+    },
+    "portal": {
+      "file": "sfx/portal.ogg",
+      "duration": 1.0
+    }
+  },
+  "suggestedMix": {
+    "master": 0.8,
+    "music": 0.32,
+    "sfx": 0.65
+  },
+  "license": "Original synthesis created for Wildverse; no third-party recordings or samples."
+}

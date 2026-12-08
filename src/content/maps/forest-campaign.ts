@@ -98,6 +98,7 @@ export const FOREST_CAMPAIGN_MAPS: readonly DungeonMap[] = [
           26,
           14
         ],
+        "motif": "glade",
         "palette": {
           "ground": "#466752",
           "path": "#97765a",
@@ -430,6 +431,7 @@ export const FOREST_CAMPAIGN_MAPS: readonly DungeonMap[] = [
           26,
           14
         ],
+        "motif": "trail",
         "palette": {
           "ground": "#375952",
           "path": "#826952",
@@ -777,6 +779,7 @@ export const FOREST_CAMPAIGN_MAPS: readonly DungeonMap[] = [
           26,
           14
         ],
+        "motif": "hollow",
         "palette": {
           "ground": "#314b49",
           "path": "#725c50",
@@ -1127,6 +1130,7 @@ export const FOREST_CAMPAIGN_MAPS: readonly DungeonMap[] = [
           26,
           14
         ],
+        "motif": "silk",
         "palette": {
           "ground": "#303b4d",
           "path": "#675761",
@@ -1482,6 +1486,7 @@ export const FOREST_CAMPAIGN_MAPS: readonly DungeonMap[] = [
           26,
           14
         ],
+        "motif": "runes",
         "palette": {
           "ground": "#243e44",
           "path": "#546169",

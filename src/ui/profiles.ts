@@ -30,7 +30,7 @@ export function setupProfiles(saves: SaveSession, announce: (message: string) =>
     const choice = species.value as SpeciesId
     find('#preview-species').textContent = SPECIES[choice].name
     find('#preview-role').textContent = CLASSES[role.value as ClassId].name
-    drawPortrait(find<HTMLCanvasElement>('#character-preview'), choice, color.value)
+    drawPortrait(find<HTMLCanvasElement>('#character-preview'), choice)
   }
   for (const control of [species, role, color]) control.addEventListener('change', preview)
   preview()
@@ -47,7 +47,7 @@ export function setupProfiles(saves: SaveSession, announce: (message: string) =>
       const canvas = document.createElement('canvas')
       canvas.width = canvas.height = 52
       canvas.setAttribute('aria-hidden', 'true')
-      drawPortrait(canvas, character.species, character.color)
+      drawPortrait(canvas, character.species)
       const details = document.createElement('div')
       const name = document.createElement('strong')
       name.textContent = character.name

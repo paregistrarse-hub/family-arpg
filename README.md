@@ -1,6 +1,6 @@
-# Wildverse · v0.7.1
+# Wildverse · v0.7.2
 
-ARPG familiar para 1–3 jugadores en pantalla compartida. Crea tus perfiles y personajes, elige quién juega con cada dispositivo y entra en el Bosque encantado o en la arena. Wildverse usa Phaser 3, TypeScript y Vite. El sitio funciona en el navegador sin backend.
+ARPG familiar para 1–3 jugadores en pantalla compartida. Crea tus perfiles y personajes, elige quién juega con cada dispositivo y entra en el Bosque encantado desde la Aldea del Umbral. Wildverse usa Phaser 3, TypeScript y Vite. El sitio funciona en el navegador sin backend.
 
 [Jugar en GitHub Pages](https://paregistrarse-hub.github.io/family-arpg/)
 
@@ -19,7 +19,7 @@ Abre la URL que imprime Vite. Para probar los archivos de producción, ejecuta `
 
 1. En **Perfiles y personajes**, crea un perfil y hasta ocho personajes con nombre, especie, clase y color. Tigre, mono, panda y dragón se pueden combinar con cualquiera de las cuatro clases. Cada clase tiene cuatro básicos y cuatro especiales que se desbloquean en los niveles 1, 5, 20 y 40. Cada especie aporta una pasiva.
 2. En **Jugar**, elige de uno a tres participantes. Selecciona perfil, personaje y dispositivo por separado para cada jugador. Si dos jugadores quieren usar la misma combinación de especie y clase, crea dos personajes. El teclado y cada mando se asignan a un único participante.
-3. Elige **Bosque encantado** para explorar la mazmorra de cinco zonas o **Entrar en la arena** para la ronda libre. La ronda empieza con el primer movimiento o ataque. Derrotad a todos los enemigos para ganar. Podéis pausar, volver al menú y retomar la ronda con el mismo equipo. Mantened la interacción durante tres segundos cerca de un aliado caído. Si todos caen, el botón de resultado vuelve al último punto de control.
+3. Entra en la **Aldea del Umbral** y elige fase y dificultad en el portal. La expedición empieza con el primer movimiento o ataque. Podéis pausar, comerciar en la aldea y continuar con el mismo equipo. Mantened la interacción durante tres segundos cerca de un aliado caído. Si todos caen, el resultado permite volver al punto de control.
 
 | Acción | Teclado | Mando con mapeo estándar |
 | --- | --- | --- |
@@ -29,13 +29,14 @@ Abre la URL que imprime Vite. Para probar los archivos de producción, ejecuta `
 | Interactuar y resucitar | E, mantener 3 s | △ (triángulo), mantener 3 s |
 | Pausar en arena | Esc | Start |
 | Navegar | Tab o flechas, Enter para aceptar y Esc para volver | Cruceta o joystick, ✕ para aceptar y ○ para volver |
+| Resultados y reinicio | Soltar controles, Tab y Enter | Soltar controles, cruceta y Start (o pausa calibrada) |
 | Cambiar una opción | Flechas en el selector | Izquierda y derecha sobre el selector |
 
 Puedes usar el **teclado en pantalla** para escribir los nombres con mando. El selector de archivos de importación usa los controles propios del navegador y del sistema. **Pantalla completa** amplía la interfaz conservando la arena compartida.
 
 ### Bosque encantado
 
-Recorre el Umbral del bosque, la Bifurcación de los helechos y la Hondonada de la emboscada hasta el nido de la Araña gigante y el Santuario del Guardián. La cámara sigue al equipo y el minimapa revela las casillas que podéis ver. Seguid el sendero de tierra o tomaos un desvío para buscar cofres. Pulsad **E** o **△** cerca de uno para compartir su XP. Las patrullas aparecen al acercaros y el paso a la siguiente zona se abre al vencer a las patrullas necesarias.
+Recorre el Umbral del bosque, la Bifurcación de los helechos y la Hondonada de la emboscada hasta el nido de la Araña gigante y el Santuario del Guardián. La cámara sigue al equipo y el minimapa revela las casillas que podéis ver. Seguid el sendero de tierra o tomaos un desvío para buscar cofres. Pulsad **E** o **△** cerca de uno para compartir su XP. Las patrullas ya están en el escenario cuando os acercáis y el paso a la siguiente zona se abre al vencer a las patrullas necesarias.
 
 Las piedras luminosas marcan los puntos de control. Al alcanzar una nueva, el equipo recupera vida y maná. **Continuar exploración** recupera el último equipo que jugó la mazmorra, su posición, las patrullas activas y lo descubierto. Si todos caen, **Volver al punto de control** conserva la XP, el minimapa y los cofres abiertos. Si ese equipo tenía una partida del Bosque v0.4.2, **Continuar Bosque Alpha** abre su recorrido anterior.
 
@@ -68,7 +69,7 @@ Volver al punto de control conserva la XP. Repetir una baja del mismo encuentro 
 
 Mira hacia el enemigo para apuntar. El juego busca el objetivo visible más cercano dentro del sector de orientación. El básico se repite al mantener el botón y el especial consume maná. Los impactos efectivos aceleran la recuperación de maná. La vida se regenera tras dejar de atacar y recibir daño. Las marcas de suelo anticipan los ataques enemigos y el HUD muestra cuándo está listo el especial.
 
-Desde **Formar equipo**, entra en **Laboratorio de combate** con cualquier combinación de clase y especie. En la pausa puedes cargar el encuentro completo o un arquetipo aislado y activar críticos garantizados. Abre **Progresión de prueba** para elegir nivel, especie, clase, atributos y habilidades simulados de cada participante. Pulsa **Aplicar escenario** para probarlos. El panel registra daño, recuperación de maná por impacto, pasivas e invocaciones. También muestra el escalado del equipo y el maná actual de cada jugador. La práctica se ejecuta en una sesión separada.
+Para diagnóstico interno, añade `?diagnostico=1` a la URL. En **Formar equipo** aparecen la arena y **Laboratorio de combate**. En la pausa puedes cargar el encuentro completo o un arquetipo aislado y activar críticos garantizados. Abre **Progresión de prueba** para elegir nivel, especie, clase, atributos y habilidades simulados de cada participante. Pulsa **Aplicar escenario** para probarlos. El panel registra daño, recuperación de maná por impacto, pasivas e invocaciones. También muestra el escalado del equipo y el maná actual de cada jugador. La práctica se ejecuta en una sesión separada.
 
 En la pausa del laboratorio puedes activar el **Monitor de rendimiento** y elegir una carga de **12, 30, 60 o 100 enemigos** en **Escenario de prueba**. El número de participantes se elige al formar el equipo. Sigue el [protocolo de medición a 1080p](docs/TECHNICAL_AUDIT.md#medición-con-gpu-real-a-1080p).
 
@@ -78,9 +79,9 @@ El [paquete gráfico integrado](docs/ART_INTEGRATION_REPORT.md) incluye retratos
 
 ### Guardado y copias
 
-Los perfiles, personajes, calibraciones y rondas se guardan automáticamente en IndexedDB. Cada equipo ordenado puede conservar partidas independientes de la arena, la aventura Alpha y la mazmorra por mapa. **Continuar partida** preselecciona el último equipo registrado. Si el mismo navegador conserva la ronda v0.1, **Arena del prototipo v0.1** permite continuarla con sus personajes genéricos. Los datos originales de `localStorage` permanecen disponibles. Los personajes de copias tempranas de v0.2 se convierten de lobo a tigre y de zorro a mono, conservando el resto de sus datos.
+Los perfiles, personajes, calibraciones y rondas se guardan automáticamente en IndexedDB. Cada equipo ordenado puede conservar partidas independientes de la arena, la aventura Alpha y la mazmorra por mapa. **Continuar partida** preselecciona el último equipo registrado. En el modo de diagnóstico, **Arena del prototipo v0.1** permite continuar una ronda v0.1 conservada en el navegador. Los datos originales de `localStorage` permanecen disponibles. Los personajes de copias tempranas de v0.2 se convierten de lobo a tigre y de zorro a mono, conservando el resto de sus datos.
 
-En **Copias de partidas**, puedes exportar JSON y revisar una copia antes de restaurarla. Restaurar una copia compatible reemplaza el guardado activo. El esquema v6 conserva las mazmorras y sigue leyendo copias de esquema v2 a v5. Puedes descargar el estado anterior desde **Exportar copia anterior a la importación**. Las rondas de v0.2 mantienen las posiciones y proporciones de vida y maná al reanudarse en la arena actual. Una ronda JSON de v0.1 se restaura en la arena del prototipo. Conserva una exportación antes de borrar los datos del navegador o cambiar de origen.
+En **Copias de partidas**, puedes exportar JSON y revisar una copia antes de restaurarla. Restaurar una copia compatible reemplaza el guardado activo. La versión 0.7.2 conserva el esquema v10 y las migraciones anteriores. Puedes descargar el estado anterior desde **Exportar copia anterior a la importación**. Las rondas de v0.2 mantienen las posiciones y proporciones de vida y maná al reanudarse en la arena actual. Una ronda JSON de v0.1 se restaura en la arena del prototipo. Conserva una exportación antes de borrar los datos del navegador o cambiar de origen.
 
 Para copias de más de 4 MiB, selecciona el archivo JSON en el importador. Si otra pestaña ha escrito desde que abriste la partida, el guardado local rechaza la revisión anterior. Exporta el progreso de esa pestaña antes de recargarla si quieres conservarlo.
 
@@ -98,6 +99,6 @@ Para usar un Chromium ya instalado, indica su ejecutable con `PLAYWRIGHT_CHROMIU
 
 La integración automatizada usa mandos simulados. En Windows, comprobad con los dos PS3 USB físicos y el teclado la calibración, los cambios de dispositivo, las diagonales, la pausa, la resurrección y el combate simultáneo en el monitor externo. Tras integrar la versión, comprobad la carga y un ciclo de exportación e importación en GitHub Pages.
 
-Los efectos, retratos provisionales y la ilustración del menú son geometría y pixel art originales creados para el repositorio. La [documentación técnica](docs/ARCHITECTURE.md) describe la organización y el formato de guardado. Consulta también el [catálogo completo de habilidades](docs/SKILLS.md).
+El paisaje, la aldea, los conejos aliados y las nuevas piezas del escenario son pixel art original de Wildverse. Los retratos proceden de las hojas aprobadas de los héroes. Consulta las [comparativas de v0.7.2](docs/PLAYABLE_072.md). La [documentación técnica](docs/ARCHITECTURE.md) describe la organización y el formato de guardado. Consulta también el [catálogo completo de habilidades](docs/SKILLS.md).
 
 El **Inventario** se abre desde personajes, selección de equipo o pausa. Recoge tu botín en el Bosque con **E** o **△**. Consulta las [correcciones de la partida familiar](docs/PLAYABLE_071.md), la [campaña del Bosque](docs/PLAYABLE_070.md), la [Aldea del Umbral](docs/PLAYABLE_060_ALPHA.md), el [botín avanzado y las transferencias](docs/PLAYABLE_052.md), el [inventario de v0.5.1](docs/INVENTORY_051.md), el [bestiario de v0.4.4](docs/BESTIARY_044.md) y el [registro de deuda técnica](docs/TECHNICAL_DEBT.md).

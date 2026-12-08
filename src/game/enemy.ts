@@ -1,9 +1,11 @@
+import { impactSound } from '../audio/game-audio.ts'
 import { actorDepth } from '../graphics/animation.ts'
 import Phaser from 'phaser'
 import { ENEMIES, type EnemyId } from '../content/combat.ts'
 import type { ForestBossId } from '../content/forest.ts'
 import type { ForestEnemyProfile, ForestPose } from '../content/forest-enemies.ts'
 import { distance } from '../domain/combat.ts'
+import { RabbitView } from '../graphics/rabbit-art.ts'
 import { EnemyView, type EnemyResources } from '../graphics/enemy-art.ts'
 import { ARENA_COLLISION, ENEMY_LIFE, ENEMY_RADIUS, clearPath, type Point } from './arena.ts'
 import { drawForestBoss } from './forest-art.ts'
@@ -47,6 +49,7 @@ export class Enemy {
   private drawnArt = false
   private hidden = false
   private art?: EnemyView
+  private rabbit?: RabbitView
   private pose?: ForestPose
   private poseTime = 0
   private diedAt?: number
@@ -79,6 +82,7 @@ export class Enemy {
     this.body = this.sprite.body as Phaser.Physics.Arcade.Body
     this.body.setCircle(ENEMY_RADIUS).setCollideWorldBounds()
     this.visual = scene.add.graphics().setDepth(3)
+    if (ally) this.rabbit = new RabbitView(scene)
     if (profile && resources) {
       this.art = new EnemyView(scene, resources, profile.visual)
       this.visual.setDepth(3.1)
@@ -118,6 +122,7 @@ export class Enemy {
   hit(damage: number, time: number): number {
     const dealt = Math.min(this.life, damage)
     this.life -= dealt
+    if (!this.ally && dealt > 0) impactSound(dealt >= 28)
     this.flashUntil = time + 130
     if (!this.alive) {
       this.diedAt ??= time
@@ -135,7 +140,7 @@ export class Enemy {
 
   render(time: number, delta = 0, visible = true): void {
     if (!visible) {
-      if (!this.hidden) { this.visual.setVisible(false); this.art?.hide(); this.hidden = true }
+      if (!this.hidden) { this.visual.setVisible(false); this.art?.hide(); this.rabbit?.hide(); this.hidden = true }
       return
     }
     if (this.hidden) { this.visual.setVisible(true); this.hidden = false }
@@ -146,6 +151,11 @@ export class Enemy {
     this.visual.setPosition(x, y)
     const depth = actorDepth(y) + 0.001
     if (this.visual.depth !== depth) this.visual.setDepth(depth)
+    if (this.rabbit) {
+      const attack = this.swing && time < this.swing.start + this.swing.duration ? this.swing.start : undefined
+      if (attack === undefined && Math.abs(this.body.velocity.x) > 5) this.facing = Math.sign(this.body.velocity.x)
+      this.rabbit.draw(x, y, time, this.body.velocity.lengthSq(), this.facing, time < this.flashUntil, attack)
+    }
     const drawnArt = this.drawArt(time, delta)
     if (this.art && !this.alive && this.deathFinished(time)) this.visual.setVisible(false)
     if (this.drawnLife === this.life && this.drawnColor === color && this.drawnSlowed === slowed && this.drawnArt === drawnArt) return
@@ -156,6 +166,15 @@ export class Enemy {
     const g = this.visual.clear()
     if (color === undefined) {
       if (!drawnArt && (!this.art || !this.deathFinished(time))) g.lineStyle(1, 0xa6575b, 0.42).strokePoints(fallenOutline, true)
+      return
+    }
+
+    if (this.rabbit) {
+      g.fillStyle(0x080f12, 0.48).fillEllipse(0, 9, 29, 10)
+      if (this.life < this.maxLife) {
+        g.fillStyle(0x192125).fillRect(-10, -25, 20, 3)
+        g.fillStyle(color).fillRect(-10, -25, 20 * this.life / this.maxLife, 3)
+      }
       return
     }
 
@@ -175,13 +194,8 @@ export class Enemy {
     }
 
     g.fillStyle(0x050b10, 0.68).fillEllipse(0, 11, 30, 13)
-    if (this.ally) {
-      g.fillStyle(0x123c44).fillCircle(0, 0, 12)
-      g.lineStyle(2, color).strokeCircle(0, 0, 12)
-    } else {
-      g.fillStyle(0x532c36).fillPoints(outline, true)
-      g.lineStyle(this.archetype === 'tank' ? 4 : 2, color).strokePoints(outline, true)
-    }
+    g.fillStyle(0x532c36).fillPoints(outline, true)
+    g.lineStyle(this.archetype === 'tank' ? 4 : 2, color).strokePoints(outline, true)
     g.fillStyle(color).fillRect(-5, -2, 3, 4).fillRect(2, -2, 3, 4)
     if (slowed) g.lineStyle(1, 0xa2e9ff, 0.9).strokeCircle(0, 0, 19)
     if (this.life < this.maxLife) {
@@ -230,5 +244,6 @@ export class Enemy {
     this.sprite.destroy()
     this.visual.destroy()
     this.art?.destroy()
+    this.rabbit?.destroy()
   }
 }

@@ -1,3 +1,4 @@
+import { sound } from '../audio/game-audio.ts'
 import { FOREST_DIFFICULTIES, FOREST_DIFFICULTY_IDS, FOREST_PHASES, FOREST_STARS, forestMapId, forestMapIdentity, type ForestDifficulty, type ForestPhaseId } from '../content/forest-campaign.ts'
 import { dungeonMap } from '../content/maps/index.ts'
 import { campaignUnlocked, challengeMapId, challengeUnlocked, isForestStar, participantProfiles, type DungeonRoute } from '../domain/campaign.ts'
@@ -51,7 +52,7 @@ export function setupVillage(saves: SaveSession, openInventory: (ids: string[], 
     const fresh = won()
     if (fresh && forestMapIdentity(selection.mapId)) {
       repeat.showModal()
-      find('button', repeat).focus()
+      repeat.focus({ preventScroll: true })
     } else enter({ ...selection, fresh })
   })
   find('#confirm-campaign-repeat').addEventListener('click', () => {
@@ -119,6 +120,7 @@ export function setupVillage(saves: SaveSession, openInventory: (ids: string[], 
   for (const { id, x, y } of V.stations) {
     const control = controls[id]
     if (id === 'portal') control.id = 'enter-dungeon'
+    control.dataset.station = id
     control.style.left = `${100 * x / V.background.width}%`
     control.style.top = `${100 * y / V.background.height}%`
     stations.append(control)
@@ -152,7 +154,7 @@ export function setupVillage(saves: SaveSession, openInventory: (ids: string[], 
       const portrait = document.createElement('canvas')
       portrait.width = portrait.height = 52
       portrait.setAttribute('aria-hidden', 'true')
-      drawPortrait(portrait, character.species, character.color)
+      drawPortrait(portrait, character.species)
       const details = document.createElement('p')
       details.append(`Nivel ${character.progression.level} · `, goldLabel(`${goldOf(character)} oro`))
       const actions = document.createElement('div')
@@ -250,6 +252,7 @@ export function setupVillage(saves: SaveSession, openInventory: (ids: string[], 
     forge = smith
     confirming = false
     status.textContent = ''
+    dialog.dataset.station = smith ? 'forge' : 'merchant'
     find('#village-shop-title').textContent = smith ? 'Herrero' : 'Mercader'
     find('#shop-mode-field').hidden = smith
     actor.replaceChildren(...ids.map(id => new Option(characterById(saves.data.profiles, id)!.name, id)))
@@ -294,8 +297,10 @@ export function setupVillage(saves: SaveSession, openInventory: (ids: string[], 
         return order.kind === 'upgrade' ? recordEquipment(data, before, after) : { ...data, profiles: replaceCharacter(data.profiles, after) }
       })
       if (!ok) throw new Error('No se guardó la operación. Si hay otra pestaña abierta, recarga la partida.')
+      sound('trade', { priority: 3, gain: .55 })
       status.textContent = order.kind === 'buy' ? 'Pieza comprada.' : order.kind === 'sell' ? 'Pieza vendida.' : 'Pieza mejorada.'
     } catch (error) {
+      sound('ui-denied', { priority: 3, gain: .42 })
       status.textContent = error instanceof Error ? error.message : 'No se pudo completar la operación.'
     } finally {
       setBusy(false)

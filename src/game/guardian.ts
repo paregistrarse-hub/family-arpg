@@ -1,3 +1,4 @@
+import { sound } from '../audio/game-audio.ts'
 import type Phaser from 'phaser'
 import { GUARDIAN } from '../content/forest.ts'
 import { distance } from '../domain/combat.ts'
@@ -47,6 +48,7 @@ export class Guardian {
       if (time < ends) this.draw(attack, (ends - time) / windup)
       else {
         this.clear()
+        sound('boss-impact', { cooldownMs: 300, priority: 4, gain: .58 })
         if (attack.kind === 'beam') this.effects?.play('guardian-beam', attack.origin, time, {
           end: attack.marks[0], radius: attack.radius, duration: 680,
         })
@@ -84,6 +86,7 @@ export class Guardian {
       const windup = GUARDIAN.windup[index]!
       this.actor.anticipate(targets[0]!.position, time)
       this.intent = { attack, ends: time + windup, windup, amount: attack.damage * this.scale * (phase === 2 ? 1.18 : 1) }
+      sound('boss-warning', { cooldownMs: 300, priority: 4, gain: .55 })
       this.draw(attack, 1)
     }
   }

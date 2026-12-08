@@ -44,12 +44,21 @@ export function exerciseSkills() {
         const cooldown = engine.attack(player, enemies, skill.kind, start + 1)
         const immediate = enemies[0].maxLife - enemies[0].life
         const companionCount = engine.companions.length
+        const sample = engine.companions[0]
+        if (sample) {
+          for (const companion of engine.companions) companion.body.reset(320, 240)
+          engine.update(enemies, start + 175, 25)
+        }
+        const hopFrame = sample?.rabbit?.image.frame.name
+        const rabbitTexture = sample?.rabbit?.image.texture.key
         for (const companion of engine.companions) companion.body.reset(434, 240)
+        const strikeFrames = new Set()
         const hits = new Set()
         let slowed = false
         for (let time = start + 25; time < start + 2500; time += 25) {
           engine.update(enemies, time, 25)
           hits.add(enemies[0].life)
+          if (sample?.rabbit) strikeFrames.add(sample.rabbit.image.frame.name)
           enemies[0].updateSlow(time)
           slowed ||= enemies[0].movementFactor < 1
         }
@@ -59,7 +68,7 @@ export function exerciseSkills() {
           id: skill.id, cast, cost, cooldown, immediate, firstDamage,
           moved: player.position.x > 410, buff: Boolean(player.buff), slowed,
           hitTargets: enemies.filter(enemy => enemy.life < enemy.maxLife).length,
-          companionCount, remainingCompanions: engine.companions.length, distinctLifeValues: hits.size,
+          hopFrame, rabbitTexture, strikeFrames: [...strikeFrames], companionCount, remainingCompanions: engine.companions.length, distinctLifeValues: hits.size,
         }
         for (const enemy of [...enemies, ...spawned]) if (enemy.sprite.scene) enemy.destroy()
         player.sprite.destroy()

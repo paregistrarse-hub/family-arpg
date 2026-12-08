@@ -1,3 +1,4 @@
+import { pauseSounds, resetSounds, sound } from '../audio/game-audio.ts'
 import { BACKPACK_CAPACITY } from '../content/items.ts'
 import { LOOT_PREFERENCE } from './dungeon-loot.ts'
 import { readLocal } from '../storage.ts'
@@ -118,11 +119,11 @@ export class ArenaRuntime {
     }
     for (const selector of ['#restart', '#play-again']) find(selector).addEventListener('click', () => {
       if (this.route?.star) return
-      if (!this.route || !forestMapIdentity(this.route.mapId)) { restart(); return }
+      if (!this.route || (!forestMapIdentity(this.route.mapId) && selector === '#play-again')) { restart(); return }
       this.pause(true)
       find('#campaign-restart-status').textContent = ''
       confirmation.showModal()
-      find('button', confirmation).focus()
+      confirmation.focus({ preventScroll: true })
     })
     let confirmed = false
     const confirmButton = find<HTMLButtonElement>('#confirm-campaign-restart')
@@ -146,9 +147,11 @@ export class ArenaRuntime {
     })
     confirmation.addEventListener('cancel', event => { if (confirmButton.disabled) event.preventDefault() })
     confirmation.addEventListener('close', () => {
-      this.pause(false)
-      if (confirmed) restart()
-      else this.focus()
+      if (confirmed || !document.querySelector('dialog[open]')) {
+        this.pause(false)
+        if (confirmed) restart()
+        else this.focus()
+      }
       confirmed = false
     })
   }
@@ -183,6 +186,7 @@ export class ArenaRuntime {
     const selected = this.route ? dungeonMap(this.route.mapId) ?? FOREST_DUNGEON : FOREST_DUNGEON
     const map = star ? challengeDungeon(selected) : selected
     const dungeonCheckpoint = dungeonMode && !star ? findDungeonCheckpoint(this.saves.data, map.id, ids) : undefined
+    find('#forest-progress').hidden = true
     const challenge = find('#challenge-status')
     challenge.hidden = !star
     const challengeRule = star ? FOREST_STARS.find(entry => entry.id === star)!.description : ''
@@ -217,11 +221,24 @@ export class ArenaRuntime {
           challenge.textContent = saved ? 'Estrella acreditada.' : 'No se pudo guardar la estrella.'
           return saved
         }
+        let rarity: 'rare-drop' | 'legendary-drop' | undefined
         const saved = await this.saves.confirm(data => {
+          const previous = findDungeonCheckpoint(data, map.id, ids)?.loot ?? EMPTY_LOOT
           const next = recordDungeon(data, map, ids, snapshot, positions)
-          return next === data ? undefined : next
+          if (next === data) return
+          const drops = findDungeonCheckpoint(next, map.id, ids)?.loot ?? EMPTY_LOOT
+          if (drops.length > previous.length) {
+            const old = new Set(previous.map(drop => drop.item.id))
+            for (const drop of drops) {
+              if (old.has(drop.item.id)) continue
+              if (drop.item.rarity === 'legendary') { rarity = 'legendary-drop'; break }
+              if (drop.item.rarity === 'rare' || drop.item.rarity === 'epic') rarity = 'rare-drop'
+            }
+          }
+          return next
         })
         if (saved) {
+          if (rarity) sound(rarity, { priority: 4, cooldownMs: 240, gain: .5 })
           const next = balances()
           if (next.some((amount, index) => amount !== lastGold[index])) {
             showGold(next, lastGold)
@@ -399,7 +416,8 @@ export class ArenaRuntime {
   }
 
   private showLoading(): void {
-    find('#phase-title').textContent = 'Cargando arena…'
+    delete find('#arena-message').dataset.phase
+    find('#phase-title').textContent = 'Cargando escenario…'
     find('#phase-text').textContent = 'Preparando personajes y escenario'
     find('#play-again').hidden = true
     find('#arena-message').hidden = false
@@ -434,6 +452,7 @@ export class ArenaRuntime {
   }
 
   pause(paused: boolean): void {
+    pauseSounds(paused)
     this.resetSample()
     this.controls.suspend(paused || !this.active)
     if (!this.arena?.scene || !this.game?.isBooted) return
@@ -454,6 +473,8 @@ export class ArenaRuntime {
     this.arena.scene?.pause()
     const saved = await this.arena.persist()
     if (!saved && requireSave) return false
+    resetSounds()
+    pauseSounds(false)
     window.clearInterval(this.timer)
     window.clearTimeout(this.goldNotice)
     this.game = undefined

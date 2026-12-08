@@ -1,3 +1,5 @@
+import { music, resetSounds } from './audio/game-audio.ts'
+import { setupAudioSettings } from './ui/audio-settings.ts'
 import { FOREST_DUNGEON } from './content/maps/forest.ts'
 import { campaignUnlocked, challengeUnlocked, type DungeonRoute } from './domain/campaign.ts'
 import { ArenaRuntime } from './game/runtime.ts'
@@ -17,6 +19,7 @@ import { setupSaveMenu } from './ui/save-menu.ts'
 import { setupScreenKeyboard } from './ui/screen-keyboard.ts'
 import './style.css'
 import './ui/menu.css'
+import './ui/presentation.css'
 
 const saves = await SaveSession.open()
 const controls = new Controls(saves.data.calibrations, calibrations => saves.update({ ...saves.data, calibrations }))
@@ -24,6 +27,8 @@ const arena = new ArenaRuntime(controls, saves)
 const notice = find('#menu-notice')
 const pause = find<HTMLDialogElement>('#arena-menu')
 const home = find('#open-party')
+const internalTools = new URLSearchParams(location.search).get('diagnostico') === '1'
+for (const selector of ['#enter-arena', '#enter-laboratory']) find(selector).hidden = !internalTools
 let returning = false
 let villageParty: Participant[] = []
 let inForest = false
@@ -61,6 +66,7 @@ function enterForest(route: DungeonRoute): void {
 const pauseInventory = find<HTMLButtonElement>('#pause-inventory')
 pauseInventory.addEventListener('click', () => inventory(arena.inventoryCharacters, pauseInventory))
 
+setupAudioSettings()
 setupScreenKeyboard()
 setupSaveMenu(saves, announce, () => {
   controls.restore(saves.data.calibrations)
@@ -68,16 +74,19 @@ setupSaveMenu(saves, announce, () => {
 })
 
 function show(screen: 'home' | 'profiles' | 'party' | 'village' | 'saves' | 'arena', ids?: string[], resumeMode?: GameMode): void {
+  if (screen !== 'arena') { resetSounds(); music('village') }
   document.body.classList.toggle('compact-play', screen === 'arena' && compactPlay)
+  document.body.classList.toggle('internal-laboratory', screen === 'arena' && !compactPlay)
   for (const route of ['home', 'profiles', 'party', 'village', 'saves', 'arena']) find(`#${route}-screen`).hidden = screen !== route
   find('#menu-hints').hidden = screen === 'arena'
   announce('')
   if (screen === 'home') {
-    find('#open-legacy').hidden = saves.data.legacyRound === undefined
+    find('#open-legacy').hidden = !internalTools || saves.data.legacyRound === undefined
     find('#resume-dungeon').hidden = !saves.data.dungeons?.length
     const resume = find('#resume-party')
-    resume.hidden = saves.data.arenas.length === 0
-    resume.textContent = saves.data.arenas[0]?.forest ? 'Continuar Bosque encantado' : 'Continuar partida'
+    const checkpoint = saves.data.arenas.find(entry => entry.forest || internalTools)
+    resume.hidden = !checkpoint
+    resume.textContent = checkpoint?.forest ? 'Continuar Bosque encantado' : 'Continuar partida'
     home.focus()
   } else if (screen === 'profiles') {
     profiles.render()
@@ -88,7 +97,7 @@ function show(screen: 'home' | 'profiles' | 'party' | 'village' | 'saves' | 'are
 }
 
 function enterArena(participants?: Participant[], mode: GameMode = 'arena', route?: DungeonRoute): void {
-  if (returning || arena.active) return
+  if (returning || arena.active || !internalTools && (mode === 'arena' || mode === 'laboratory')) return
   if (participants && mode !== 'laboratory' && !route?.star) {
     const preferences = new Map<string, DevicePreference>(participants.map(({ character, device }) => [
       character.id, device.kind === 'keyboard' ? device : { kind: 'pad', fingerprint: device.fingerprint },
@@ -104,6 +113,7 @@ function enterArena(participants?: Participant[], mode: GameMode = 'arena', rout
   }
   inForest = mode === 'dungeon'
   compactPlay = mode !== 'laboratory'
+  if (!compactPlay) music(undefined)
   find('#play-again').hidden = true
   show('arena')
   arena.start(participants, mode, route)
@@ -158,7 +168,7 @@ find('#resume-dungeon').addEventListener('click', () => {
   show('party', checkpoint?.characters, 'dungeon')
 })
 find('#resume-party').addEventListener('click', () => {
-  const checkpoint = saves.data.arenas[0]
+  const checkpoint = saves.data.arenas.find(entry => entry.forest || internalTools)
   show('party', checkpoint?.characters, checkpoint?.forest ? 'forest' : undefined)
 })
 for (const button of document.querySelectorAll('[data-home]')) button.addEventListener('click', () => show('home'))

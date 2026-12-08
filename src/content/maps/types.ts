@@ -23,6 +23,7 @@ export interface MapPalette {
 }
 
 export interface MapRegion {
+  motif?: 'glade' | 'trail' | 'hollow' | 'silk' | 'runes'
   bounds: TileRect
   palette: MapPalette
 }

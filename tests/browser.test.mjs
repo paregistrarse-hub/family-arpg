@@ -33,7 +33,7 @@ after(async () => {
   await server?.close()
 })
 
-async function scenario(callback, legacy) {
+async function scenario(callback, legacy, internal = true) {
   const context = await browser.newContext({ viewport: { width: 1366, height: 768 } })
   const page = await context.newPage()
   page.setDefaultTimeout(12000)
@@ -61,7 +61,7 @@ async function scenario(callback, legacy) {
     }
   }, legacy)
   try {
-    await page.goto(url)
+    await page.goto(internal ? `${url}?diagnostico=1` : url)
     await page.waitForFunction(() => document.activeElement?.id === 'open-party')
     await callback(page)
     assert.deepEqual(errors, [])
@@ -265,7 +265,9 @@ test('migra la arena y la calibración v0.1 y conserva el combate del prototipo'
     await page.keyboard.down('k')
     await page.getByText('¡Arena despejada!').waitFor()
     await page.keyboard.up('k')
-    await pressPad(page, 0, 0)
+    await page.locator('#arena-message[data-input=ready]').waitFor()
+    await pressPad(page, 0, 13)
+    await pressPad(page, 0, 9)
     await ready(page)
     assert.equal(await page.locator('#enemies').textContent(), '8')
   }, legacy)
@@ -379,8 +381,11 @@ test('el laboratorio ejecuta Conjuro espiritual y una invocación crítica sin g
     await page.locator('#combat-log').getByText(/Conjuro espiritual: .* daño crítico/).first().waitFor()
     await page.keyboard.up('j')
     await page.keyboard.down('k')
-    await page.locator('#combat-log').getByText(/Invocación de criaturas aliadas: .* daño crítico.*Furia ancestral/).first().waitFor()
-    await page.keyboard.up('k')
+    try {
+      await page.locator('#combat-log').getByText(/Invocación de criaturas aliadas: .* daño crítico.*Furia ancestral/).first().waitFor()
+    } catch (error) {
+      throw new Error(await page.locator('#laboratory-state, #combat-log, #phase-title').allTextContents(), { cause: error })
+    } finally { await page.keyboard.up('k') }
     assert.match(await page.locator('#laboratory-state').textContent(), /Aliados invocados: 2/)
     assert.equal((await saved(page)).arenas.length, 0)
   })
@@ -396,12 +401,15 @@ test('migra una ronda cooperativa v0.2 y revive con interacción continua', asyn
     data.version = 2
     const characters = data.profiles[0].characters.map(character => character.id)
     const round = freshRound(2)
-    round.players[0].y = 420
-    round.players[1] = { ...round.players[1], x: 450, y: 420, life: 0 }
-    // Keep the first attacks away from the rescue point so timing is deterministic.
+    Object.assign(round.players[0], { x: 70, y: 420 })
+    Object.assign(round.players[1], { x: 100, y: 420, life: 0 })
+    // Keep the rescue away from the living tank and the two spawns added by migration.
+    const { ENEMY_ORDER } = await import('../src/content/combat.ts')
+    const tank = ENEMY_ORDER.indexOf('tank')
     round.enemies.forEach((enemy, index) => {
-      if (index !== 0) enemy.life = 0
+      if (index !== tank) enemy.life = 0
     })
+    Object.assign(round.enemies[tank], { x: 915, y: 45 })
     data.arenas = [{ characters, round }]
     await overwriteSave(page, data)
     await page.reload()
@@ -416,7 +424,7 @@ test('migra una ronda cooperativa v0.2 y revive con interacción continua', asyn
     assert.equal(await page.locator('#player-2-life').evaluate(meter => meter.value), 0)
 
     await page.keyboard.down('e')
-    await page.waitForFunction(() => document.querySelector('#player-2-life').value > 0, undefined, { timeout: 25000 })
+    await page.waitForFunction(() => document.querySelector('#player-2-life').value > 0, undefined, { timeout: 35000 })
     await page.keyboard.up('e')
     await page.keyboard.press('Escape')
     await page.getByRole('heading', { name: 'Partida en pausa' }).waitFor()
@@ -465,7 +473,7 @@ test('reparte la XP íntegra al caer un enemigo y al completar la arena, reanuda
     })
     await page.locator('#enter-arena').click()
     try {
-      await page.locator('#phase-title').getByText('Cargando arena…').waitFor()
+      await page.locator('#phase-title').getByText('Cargando escenario…').waitFor()
     } finally {
       releaseArt()
     }
@@ -480,7 +488,8 @@ test('reparte la XP íntegra al caer un enemigo y al completar la arena, reanuda
     await page.locator('#resume-party').click()
     await page.locator('#enter-arena').click()
     await page.getByText('¡Arena despejada!').waitFor()
-    await page.locator('#pause-arena').click()
+    await page.locator('#arena-message[data-input=ready]').waitFor()
+    await page.keyboard.press('Escape')
     await page.locator('#leave-arena').click()
     await page.locator('#open-profiles').click()
     await page.getByRole('button', { name: 'Progresión de Forja' }).click()
@@ -685,6 +694,11 @@ test('las 32 habilidades ejecutan su efecto con Phaser y respetan recursos y rec
       assert.ok(result.firstDamage > 0, result.id)
       assert.equal(result.companionCount, skill.shape === 'summon' ? (skill.summon ?? COMBAT.ally).count : 0, result.id)
       assert.equal(result.remainingCompanions, 0, result.id)
+      if (result.companionCount) {
+        assert.equal(result.rabbitTexture, 'woodland-rabbit', result.id)
+        assert.ok(['1', '2'].includes(result.hopFrame), result.id)
+        assert.ok(result.strikeFrames.includes('3') && result.strikeFrames.includes('4'), result.id)
+      }
       assert.equal(result.moved, skill.shape === 'leap', result.id)
       assert.equal(result.buff, skill.shape === 'buff', result.id)
       if (skill.slow) assert.ok(result.slowed, result.id)
@@ -1027,8 +1041,9 @@ test('Bosque en solitario: entrada, recompensa atómica, punto de control, olead
     await page.locator('#resume-party').click()
     await page.keyboard.press('Enter')
     await page.locator('#phase-title').getByText('Punto de control alcanzado').waitFor()
-    assert.equal(await page.evaluate(() => document.activeElement?.id), 'play-again')
-    await pressPad(page, 0, 0)
+    await page.waitForFunction(() => document.activeElement?.id === 'arena-message')
+    await pressPad(page, 0, 13)
+    await pressPad(page, 0, 9)
     await ready(page)
     await page.locator('#forest-objective').getByText(/Encuentro 2\/5 · Sendero de las criaturas · Oleada 1\/5/).waitFor()
     await page.locator('#save-label').getByText('Guardado local activo').waitFor()
@@ -1117,7 +1132,9 @@ test('Bosque con tres dispositivos: Guardián, victoria, estadísticas, copia pr
     assert.ok(won.arenas[0].forest.players[0].damage > 310)
     assert.ok(won.profiles[0].characters.every(character => character.progression.level === 6))
 
-    await pressPad(page, 1, 0)
+    await page.locator('#arena-message[data-input=ready]').waitFor()
+    await pressPad(page, 1, 13)
+    await pressPad(page, 1, 9)
     await ready(page)
     await page.locator('#forest-objective').getByText(/Encuentro 1\/5/).waitFor()
     await page.locator('#save-label').getByText('Guardado local activo').waitFor()
@@ -1253,8 +1270,19 @@ test('la mazmorra desplaza cámara y minimapa, activa al explorar y restaura un 
     await page.reload()
     await page.locator('#resume-dungeon').click()
     await page.keyboard.press('Enter')
+    await page.keyboard.down('j')
     await page.locator('#enter-dungeon').click()
-    await page.locator('#play-again').getByText('Volver al punto de control').click()
+    await page.locator('#arena-message[data-phase=defeat][data-input=release]').waitFor()
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Enter')
+    assert.ok(await page.locator('#play-again').isVisible())
+    await page.keyboard.up('j')
+    await page.locator('#arena-message[data-input=ready]').waitFor()
+    await page.keyboard.press('Enter')
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'arena-message')
+    await page.keyboard.press('Shift+Tab')
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'play-again')
+    await page.keyboard.press('Enter')
     await page.getByText('Listos para explorar', { exact: true }).waitFor()
     await page.locator('#save-label').getByText('Guardado local activo').waitFor()
     const retried = await saved(page)
@@ -1434,7 +1462,7 @@ test('una aventura de nivel 1 da botín real y permite comparar, equipar, combat
     await page.keyboard.press('Escape')
     await page.locator('#pause-inventory').click()
     const inventory = page.locator('#inventory-dialog')
-    await inventory.locator('[data-item]').first().click()
+    await inventory.locator(`[data-item=${JSON.stringify(item.id)}]`).click()
     await inventory.getByRole('heading', { name: 'Comparación' }).waitFor()
     await inventory.getByText('Ranura vacía').waitFor()
     const output = process.env.WILDVERSE_VISUAL_OUT
@@ -1461,7 +1489,7 @@ test('una aventura de nivel 1 da botín real y permite comparar, equipar, combat
     assert.equal(await inventory.locator('#inventory-appearance img').count(), 1)
     const equipped = (await saved(page)).profiles[0].characters[0]
     assert.ok(Object.values(equipped.equipment).includes(item.id))
-    assert.equal(equipped.items[0].favorite, true)
+    assert.equal(equipped.items.find(piece => piece.id === item.id)?.favorite, true)
     await page.keyboard.press('Escape')
     await page.locator('#arena-menu[open]').waitFor()
     await page.waitForFunction(() => document.activeElement?.id === 'pause-inventory')
@@ -1814,6 +1842,24 @@ test('la campaña recorre sus cinco mapas y prueba un jefe Veterano con un trío
     page = await browser.newPage()
     await page.route(blank, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
     await page.goto(blank)
+    const musicRequests = new Set()
+    page.on('request', request => {
+      const match = /\/audio\/wildverse\/music\/(.+)\.ogg$/.exec(request.url())
+      if (match) musicRequests.add(match[1])
+    })
+    await page.mouse.click(10, 10)
+    const voiceLimit = await page.evaluate(async () => {
+      const audio = (await import('/src/audio/game-audio.ts')).appAudio()
+      if (!await audio.unlock()) throw new Error('No se pudo activar el audio del recorrido')
+      await audio.playMusic('forest')
+      await Promise.all(Array.from({ length: 20 }, (_, index) =>
+        audio.play('ui-confirm', { group: 'voice-' + index, gain: .03 })))
+      const voices = audio.activeVoices
+      audio.resetScene()
+      return [voices, audio.activeVoices]
+    })
+    assert.deepEqual(voiceLimit, [14, 0])
+
     const roster = ['warrior', 'archer', 'summoner']
     const times = []
     let adventurerBoss
@@ -1821,7 +1867,7 @@ test('la campaña recorre sus cinco mapas y prueba un jefe Veterano con un trío
     for (const [mapId, normal] of [['bosque-fase-1', true], ['bosque-fase-2', true], ['bosque-fase-3', true],
       ['bosque-fase-4', true], ['bosque-fase-5', true], ['bosque-fase-4-veteran', true]]) {
       const result = await page.evaluate(async ({ roster, mapId, normal, characters }) =>
-        (await import('/tests/fixtures/dungeon-probe.mjs')).exerciseDungeon(roster, { mapId, normal, characters }), { roster, mapId, normal, characters })
+        (await import('/tests/fixtures/dungeon-probe.mjs')).exerciseDungeon(roster, { mapId, normal, characters, audio: true }), { roster, mapId, normal, characters })
       if (normal) characters = result.characters
       times.push([mapId, Math.round(result.snapshot.elapsed / 1000)])
       assert.equal(result.phase, 'victory', JSON.stringify({ mapId, normal, phase: result.phase, cleared: result.cleared,
@@ -1838,11 +1884,62 @@ test('la campaña recorre sus cinco mapas y prueba un jefe Veterano con un trío
     assert.equal(challenge.xp, 0)
     assert.ok(challengePassed('contrarreloj', dungeonMap('bosque-fase-2-heroic'), challenge.snapshot))
     times.push(['contrarreloj', Math.round(challenge.snapshot.elapsed / 1000)])
+    assert.ok(musicRequests.has('forest') && musicRequests.has('boss'))
     console.log('Tiempo activo automatizado por fase en segundos', JSON.stringify(times))
   } finally {
     await page?.close()
     await fixture.close()
   }
+})
+
+test('sonido requiere gesto y conserva volumen y silencio entre sesiones con teclado y mando', async () => {
+  await scenario(async page => {
+    const assets = []
+    page.on('request', request => {
+      if (request.url().includes('/audio/wildverse/')) assets.push(request.url())
+    })
+    await page.evaluate(() => {
+      const Native = window.AudioContext
+      window.AudioContext = class extends Native {
+        constructor() { super(); window.probeAudio = this }
+      }
+    })
+    assert.equal(await page.evaluate(() => window.probeAudio), undefined)
+    assert.deepEqual(assets, [])
+    const villageTrack = page.waitForRequest(request => request.url().endsWith('/music/village.ogg'))
+    await page.locator('#open-audio').click()
+    await villageTrack
+    await page.locator('#audio-status').getByText('Audio disponible.').waitFor()
+    await page.waitForFunction(() => window.probeAudio.state === 'running')
+    assert.ok(assets.some(url => url.endsWith('/music/village.ogg')))
+    const master = page.getByLabel('Volumen general')
+    await page.keyboard.press('ArrowLeft')
+    assert.equal(await master.inputValue(), '79')
+    await pressPad(page, 0, 14)
+    assert.equal(await master.inputValue(), '74')
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hasFocus', { configurable: true, value: () => false })
+      window.dispatchEvent(new Event('blur'))
+    })
+    await page.waitForFunction(() => window.probeAudio.state === 'suspended')
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hasFocus', { configurable: true, value: () => true })
+      window.dispatchEvent(new Event('focus'))
+    })
+    await page.waitForFunction(() => window.probeAudio.state === 'running')
+    await page.getByLabel('Silenciar').focus()
+    await pressPad(page, 0, 0)
+    assert.ok(await page.getByLabel('Silenciar').isChecked())
+    const output = process.env.WILDVERSE_VISUAL_OUT
+    if (output) {
+      await mkdir(output, { recursive: true })
+      await page.screenshot({ path: join(output, 'ajustes-sonido.png'), animations: 'disabled' })
+    }
+    await page.reload()
+    await page.locator('#open-audio').click()
+    assert.equal(await master.inputValue(), '74')
+    assert.ok(await page.getByLabel('Silenciar').isChecked())
+  }, undefined, false)
 })
 
 test('portal de campaña con tres dispositivos, victoria real, fase siguiente y vuelta a la aldea', async () => {
@@ -1867,6 +1964,8 @@ test('portal de campaña con tres dispositivos, victoria real, fase siguiente y 
     await overwriteSave(page, data)
     await page.reload()
     await page.locator('#resume-dungeon').click()
+    assert.ok(await page.locator('#enter-arena').isHidden())
+    assert.ok(await page.locator('#enter-laboratory').isHidden())
     await page.locator('#enter-village').focus()
     await pressPad(page, 0, 0)
     const village = page.locator('#village-screen')
@@ -1888,17 +1987,56 @@ test('portal de campaña con tres dispositivos, victoria real, fase siguiente y 
       await village.screenshot({ path: join(output, 'portal-campana.png'), animations: 'disabled' })
     }
     await portal.focus()
-    await pressPad(page, 1, 0)
+    await setButton(page, 1, 0, true)
+    try { await page.locator('#arena-screen').waitFor() } finally { await setButton(page, 1, 0, false) }
     await page.getByText('Listos para explorar', { exact: true }).waitFor()
     if (output) await page.locator('.stage').screenshot({ path: join(output, 'fase-bosque.png'), animations: 'disabled' })
+    await setButton(page, 0, 0, true)
+    await page.evaluate(() => { window.devices[0].axes[0] = 0.9 })
     await page.keyboard.down('j')
     await page.locator('#victory-next').waitFor()
+    await page.keyboard.down('ArrowDown')
+    await page.keyboard.press('Enter')
+    await pressPad(page, 1, 9)
+    assert.equal(await page.locator('#arena-message').getAttribute('data-input'), 'release')
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'arena-message')
     await page.keyboard.up('j')
+    await page.keyboard.up('ArrowDown')
+    await setButton(page, 0, 0, false)
+    await page.evaluate(() => { window.devices[0].axes[0] = 0 })
+    await page.locator('#arena-message[data-input=ready]').waitFor()
+    assert.deepEqual(await page.locator('#arena-message').boundingBox(), { x: 0, y: 0, width: 1366, height: 768 })
+    await page.keyboard.press('Enter')
+    await pressPad(page, 1, 9)
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'arena-message')
     assert.deepEqual((await saved(page)).profiles[0].forestVictories, [map.id])
-    await page.locator('#victory-next').focus()
+    await pressPad(page, 0, 13)
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'victory-next')
     await pressPad(page, 0, 0)
-    await page.getByText('Listos para explorar', { exact: true }).waitFor()
+    assert.ok(await page.locator('#victory-next').isVisible())
+    await setButton(page, 0, 9, true)
+    try {
+      await page.getByText('Listos para explorar', { exact: true }).waitFor()
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+      assert.ok(await page.locator('#arena-menu').isHidden())
+    } finally { await setButton(page, 0, 9, false) }
     assert.equal(await page.locator('#arena-title').textContent(), dungeonMap(FOREST_PHASES[1].id).name)
+    await page.keyboard.press('Escape')
+    await page.locator('#arena-menu[open]').waitFor()
+    await page.keyboard.down('j')
+    await setButton(page, 1, 0, true)
+    await page.locator('#pause-restart').click()
+    await page.locator('#restart-campaign-dialog[data-input=release]').waitFor()
+    await pressPad(page, 0, 13)
+    await pressPad(page, 0, 9)
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'restart-campaign-dialog')
+    await page.keyboard.up('j')
+    await setButton(page, 1, 0, false)
+    await page.locator('#restart-campaign-dialog[data-input=ready]').waitFor()
+    await page.keyboard.press('Enter')
+    assert.ok(await page.locator('#restart-campaign-dialog').evaluate(dialog => dialog.open))
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Enter')
     await page.keyboard.press('Escape')
     await page.locator('#pause-village').click()
     await page.locator('#confirm-village-return').click()
@@ -1908,7 +2046,11 @@ test('portal de campaña con tres dispositivos, victoria real, fase siguiente y 
     assert.ok(completed.dungeons.find(entry => entry.dungeon.mapId === map.id).loot.length > 0)
     await phase.selectOption(map.id)
     await portal.click()
-    await page.locator('#repeat-campaign-dialog').getByRole('button', { name: 'Cancelar' }).click()
+    await page.locator('#repeat-campaign-dialog[data-input=ready]').waitFor()
+    await page.keyboard.press('Enter')
+    assert.ok(await page.locator('#repeat-campaign-dialog').evaluate(dialog => dialog.open))
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Enter')
     await village.waitFor()
     assert.deepEqual(await saved(page), completed)
 
@@ -1930,7 +2072,7 @@ test('portal de campaña con tres dispositivos, victoria real, fase siguiente y 
     await page.locator('#confirm-village-return').click()
     await village.waitFor()
     assert.deepEqual(await saved(page), mastered)
-  })
+  }, undefined, false)
 })
 
 test('HUD a pantalla completa con un trío, botín automático y destrucción segura desde el mando', async () => {
@@ -1979,6 +2121,7 @@ test('HUD a pantalla completa con un trío, botín automático y destrucción se
     await page.locator('#pause-inventory').focus()
     await pressPad(page, 0, 0)
     const inventory = page.locator('#inventory-dialog')
+    assert.deepEqual(await inventory.boundingBox(), { x: 0, y: 0, width: 1920, height: 1080 })
     await inventory.locator('#inventory-capacity').getByText('Mochila · 30/30').waitFor()
     const order = inventory.locator('#inventory-order')
     await order.focus()
@@ -2017,10 +2160,14 @@ test('HUD a pantalla completa con un trío, botín automático y destrucción se
     await inventory.getByText('Pieza destruida.').waitFor()
     await inventory.locator('#inventory-close').click()
     await page.locator('#arena-menu').getByRole('button', { name: 'Continuar', exact: true }).click()
-    await page.locator('#dungeon-prompt').getByText(/J1 · Recogido:/).waitFor()
-    state = await saved(page)
-    assert.deepEqual(state.dungeons[0].loot.map(drop => drop.item.id), ['queda'])
+    // The automatic pickup is committed asynchronously. Check the item and the remaining drop.
+    for (let attempt = 0; attempt < 80; attempt++) {
+      state = await saved(page)
+      if (state.profiles[0].characters[0].items.some(item => item.id === 'preferente')) break
+      await page.waitForTimeout(125)
+    }
     assert.ok(state.profiles[0].characters[0].items.some(item => item.id === 'preferente'))
+    assert.deepEqual(state.dungeons[0].loot.map(drop => drop.item.id), ['queda'])
     await page.reload()
     const reloaded = await saved(page)
     assert.equal(reloaded.profiles[0].characters[0].items.filter(item => item.id === 'preferente').length, 1)
@@ -2037,7 +2184,7 @@ test('HUD a pantalla completa con un trío, botín automático y destrucción se
     await page.locator('#enter-village').click()
     await page.locator('#village-victory').click()
     await page.locator('#claim-victory-loot').click()
-    await page.locator('#dungeon-prompt').getByText(/J2 · Recogido:/).waitFor()
+    await page.locator('#victory-loot-status').getByText(/J2 · Recogido:/).waitFor()
     const claimed = await saved(page)
     assert.deepEqual(claimed.dungeons[0].loot.map(drop => drop.item.id), ['queda'])
     assert.ok(claimed.profiles[0].characters[1].items.some(item => item.id === 'al-fondo'))

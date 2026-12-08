@@ -102,7 +102,7 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
       }
       focus = view.dungeon.goal ?? map.zones.at(-1).checkpoint
       tick()
-      if (step % 30 === 0 && scene.load.isLoading()) await wait()
+      if (step % 30 === 0 && (scene.load.isLoading() || options.audio && step % 120 === 0)) await wait()
       if (step % 30 === 0) maxTerrain = Math.max(maxTerrain, terrain().length)
     }
     await scene.persist()

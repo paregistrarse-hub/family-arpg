@@ -1,3 +1,4 @@
+import { sound } from '../audio/game-audio.ts'
 import { CLASSES, SPECIES } from '../content/characters.ts'
 import { BACKPACK_CAPACITY, DROP_RARITIES, GUARDIAN_SET, ITEMS, LEGENDARY, RARITIES, SLOTS, SLOT_NAMES, isLegendaryKind, type ItemKind, type Slot } from '../content/items.ts'
 import { ATTRIBUTES, ATTRIBUTE_LABELS } from '../content/progression.ts'
@@ -170,7 +171,7 @@ export function setupInventory(saves: SaveSession, refreshCombat: (character: Ch
     const member = character()
     if (!member) return
     find('#inventory-owner').textContent = `${member.name} · ${SPECIES[member.species].name} ${CLASSES[member.role].name.toLowerCase()} · Niv. ${member.progression.level}`
-    drawPortrait(find<HTMLCanvasElement>('#inventory-portrait'), member.species, member.color)
+    drawPortrait(find<HTMLCanvasElement>('#inventory-portrait'), member.species)
     find('#inventory-appearance').replaceChildren(...equipmentLook(member).map(layer => {
       const marker = icon(layer.model)
       marker.style.borderColor = `#${layer.color.toString(16)}`
@@ -317,18 +318,24 @@ export function setupInventory(saves: SaveSession, refreshCombat: (character: Ch
       if (change.kind === 'transfer') {
         refreshCombat(characterById(saves.data.profiles, change.to)!)
         selected = undefined
+        sound('trade', { priority: 3, gain: .5 })
         status.textContent = 'Pieza transferida.'
         return
       }
       if (change.kind === 'destroy') {
         selected = undefined
         remembered.delete(id)
+        sound('destroy', { priority: 3, gain: .5 })
         status.textContent = 'Pieza destruida.'
         return
       }
-      if (change.kind === 'equip' || change.kind === 'unequip') flash(change.kind)
+      if (change.kind === 'equip' || change.kind === 'unequip') {
+        flash(change.kind)
+        sound('equip', { priority: 3, gain: .5 })
+      }
       status.textContent = change.kind === 'equip' ? 'Pieza equipada.' : change.kind === 'unequip' ? 'Pieza devuelta a la mochila.' : 'Favoritos guardados.'
     } catch (error) {
+      sound('ui-denied', { priority: 3, gain: .42 })
       status.textContent = error instanceof Error ? error.message : 'No se pudo guardar el cambio.'
     } finally {
       busy = false

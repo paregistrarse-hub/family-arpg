@@ -1,3 +1,4 @@
+import { sound } from '../audio/game-audio.ts'
 import Phaser from 'phaser'
 import { LEGENDARY_RULES } from '../content/items.ts'
 import { COMBAT, type AttackKind, type Skill } from '../content/combat.ts'
@@ -96,6 +97,9 @@ export class Skills {
         actor.expiresAt = time + summon.duration
         this.allies.push({ actor, cast, readyAt: time, summon })
       }
+      if (this.allies.some(ally => ally.cast === cast)) {
+        sound('summon', { group: `special:${player.number}`, cooldownMs: 250, priority: 2, gain: .53 })
+      }
       this.report(`Aliados activos: ${this.companions.length}`)
     } else if (skill.shape === 'bolt') {
       const { count, spread } = skill.projectiles ?? { count: 1, spread: 0 }
@@ -167,6 +171,7 @@ export class Skills {
       if (target && distance(actor.position, target.position) <= ally.summon.range) {
         actor.body.stop()
         if (time >= ally.readyAt) {
+          actor.anticipate(target.position, time, Math.min(280, ally.summon.interval))
           this.hit(cast, target, time)
           ally.readyAt = time + ally.summon.interval
         }
@@ -177,7 +182,11 @@ export class Skills {
         this.navigation.update([cast.player.position])
         actor.chase([cast.player], this.navigation, delta, ally.summon.speed)
       } else actor.body.stop()
-      actor.render(time)
+      const camera = this.scene.cameras.main
+      const { x, y } = actor.position
+      const visible = Math.abs(x - camera.scrollX - camera.width / 2) <= camera.width / (2 * camera.zoom) + 32 &&
+        Math.abs(y - camera.scrollY - camera.height / 2) <= camera.height / (2 * camera.zoom) + 32
+      actor.render(time, 0, visible)
       return true
     })
   }
