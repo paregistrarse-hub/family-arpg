@@ -287,7 +287,7 @@ test('exporta JSON, valida y restaura una copia y recupera la versión anterior 
     const { readFile } = await import('node:fs/promises')
     const exported = JSON.parse(await readFile(await download.path(), 'utf8'))
     assert.equal(exported.profiles[0].characters[0].name, 'Luz')
-    assert.equal(exported.version, 10)
+    assert.equal(exported.version, 11)
     assert.equal(exported.profiles[0].characters[0].species, 'dragon')
 
     await page.locator('#import-save').click()
@@ -1445,7 +1445,7 @@ test('una aventura de nivel 1 da botín real y permite comparar, equipar, combat
     await page.locator('#apply-import').click()
     await page.locator('#menu-notice').getByText('Copia restaurada.').waitFor()
     const migrated = await saved(page)
-    assert.equal(migrated.version, 10)
+    assert.equal(migrated.version, 11)
     assert.equal(migrated.profiles[0].characters[0].legacyEquipment.helmet, 'referencia-v06')
     await page.keyboard.press('Escape')
     await page.locator('#open-party').click()
@@ -1633,6 +1633,15 @@ test('los cuatro legendarios modifican el combate con límites, duración y lín
     assert.ok(result.replaced)
     assert.equal(result.expired, 0)
     assert.equal(result.higher, 4)
+    for (const [hits, count, factor] of [[result.tideSword, 3, .40], [result.coralBow, 2, .45], [result.grimoire, 2, .35]]) {
+      assert.equal(hits.length, count)
+      assert.ok(Math.abs(hits[1] - hits[0] * factor) <= 1)
+    }
+    assert.equal(result.reefBlock, 1)
+    assert.equal(result.waterSummon.count, 2)
+    assert.equal(result.waterSummon.duration, 7200)
+    assert.ok(Math.abs(result.waterSummon.speed - 137 * 1.15) < .01)
+    assert.ok(Math.abs(result.waterSummon.interval - 850 * .88) < .01)
   } finally {
     await page.close()
     await fixture.close()
@@ -2242,4 +2251,144 @@ test('doce enemigos cruzan un cuello de botella y despliegan roles con uno y tre
     await page?.close()
     await fixture.close()
   }
+})
+
+test('Reino de las mareas completa las cinco fases con combate normal, tres jugadores y los siete avisos de jefe', async () => {
+  const { createServer } = await import('vite')
+  const { legacySave, recordDungeon } = await import('../src/persistence/schema.ts')
+  const { campaignUnlocked, nextCampaignMap } = await import('../src/domain/campaign.ts')
+  const { WATER_PHASES } = await import('../src/content/water/catalog.ts')
+  const fixture = await createServer({ server: { host: '127.0.0.1', port: 0 } })
+  let page
+  try {
+    await fixture.listen()
+    const blank = fixture.resolvedUrls.local[0] + 'water-campaign-probe.html'
+    page = await browser.newPage()
+    const errors = []
+    const music = new Set()
+    page.on('pageerror', error => errors.push(error.message))
+    page.on('request', request => {
+      const match = /\/audio\/wildverse\/music\/(water-[a-z]+)\.ogg$/.exec(request.url())
+      if (match) music.add(match[1])
+    })
+    await page.route(blank, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
+    await page.goto(blank)
+    await page.mouse.click(10, 10)
+    await page.evaluate(async () => {
+      const audio = (await import('/src/audio/game-audio.ts')).appAudio()
+      if (!await audio.unlock()) throw new Error('No se pudo activar el audio')
+    })
+    const roles = ['warrior', 'archer', 'summoner']
+    const roster = (roles, level) => roles.map((role, i) => ({
+      id: role, name: role, role, species: ['tiger', 'monkey', 'panda'][i], color: '#67edbc', skills: {}, equipment: {},
+      attributes: { vitality: 7, strength: 4, power: 3 }, progression: { level, xp: 0, points: 2 * (level - 8) },
+    }))
+    const ids = roles
+    let campaign = { ...legacySave(), profiles: [{ id: 'marea', name: 'Familia Marea', characters: roster(roles, 8),
+      forestVictories: FOREST_PHASES.map(phase => phase.id) }] }
+    const warnings = new Set()
+    const times = []
+    for (const [index, phase] of WATER_PHASES.entries()) {
+      assert.ok(campaignUnlocked(campaign.profiles, ids, phase.id))
+      const map = dungeonMap(phase.id)
+      const result = await page.evaluate(async ({ id, roles, characters }) => {
+        const { exerciseDungeon } = await import('/tests/fixtures/dungeon-probe.mjs')
+        return exerciseDungeon(roles, { mapId: id, normal: true, characters, chests: true, audio: true })
+      }, { id: phase.id, roles, characters: campaign.profiles[0].characters })
+      assert.equal(result.phase, 'victory', JSON.stringify({ phase: phase.id, goal: result.goal, position: result.finalPosition,
+        stats: result.snapshot.stats, cleared: result.cleared }))
+      assert.deepEqual(result.checkpoints, [0, 1, 2])
+      assert.equal(result.invalid, 0)
+      assert.equal(result.snapshot.chests.length, 2)
+      assert.ok(result.snapshot.stats.every(stats => stats.damage > 0))
+      assert.equal(result.initialBestiary.length, 5)
+      assert.equal(result.finalBestiary.length, map.encounters.some(pack => pack.boss) ? 6 : 5)
+      assert.deepEqual(result.terrainAfterShutdown, [])
+      assert.deepEqual(result.bestiaryAfterDestroy, [])
+      result.tells.forEach(tell => warnings.add(tell))
+      campaign = recordDungeon(campaign, map, ids, result.snapshot)
+      assert.ok(campaign.profiles[0].waterVictories.includes(phase.id))
+      assert.equal(nextCampaignMap(phase.id), WATER_PHASES[index + 1]?.id)
+      times.push([phase.id, Math.round(result.snapshot.elapsed / 1000), campaign.profiles[0].characters[0].progression.level])
+    }
+    assert.deepEqual([...warnings].sort(), ['Barrido de pinzas', 'Carga de caparazón', 'Embestida de marea',
+      'Golpe de tentáculo', 'Golpe de tridente', 'Rayo abisal', 'Remolino abisal'].sort())
+    assert.deepEqual(campaign.profiles[0].forestVictories, FOREST_PHASES.map(phase => phase.id))
+    assert.ok(music.has('water-boss') && music.has('water-reef') && music.has('water-temple'))
+    for (const [mapId, members, level] of [['agua-fase-1', ['warrior'], 9], ['agua-fase-3', ['warrior', 'summoner'], 12]]) {
+      const result = await page.evaluate(async ({ mapId, members, characters }) => {
+        const { exerciseDungeon } = await import('/tests/fixtures/dungeon-probe.mjs')
+        return exerciseDungeon(members, { mapId, normal: true, characters, chests: true })
+      }, { mapId, members, characters: roster(members, level) })
+      assert.equal(result.phase, 'victory', JSON.stringify({ mapId, goal: result.goal, cleared: result.cleared }))
+      assert.equal(result.snapshot.chests.length, 2)
+    }
+    assert.deepEqual(errors, [])
+    console.log('Reino de las mareas · segundos activos y nivel al salir', JSON.stringify(times))
+  } finally { await page?.close(); await fixture.close() }
+})
+
+test('portal de Agua migra v10, reanuda el punto de control y permite volver al Bosque', async () => {
+  await scenario(async page => {
+    await page.locator('#open-profiles').click()
+    await createProfile(page, 'Familia Marea')
+    await createCharacter(page, 'Bruma', 'tiger', 'warrior')
+    const data = await saved(page)
+    data.version = 10
+    const hero = data.profiles[0].characters[0]
+    hero.gold = 89
+    data.profiles[0].forestVictories = FOREST_PHASES.map(phase => phase.id)
+    data.dungeons = [{ characters: [hero.id], dungeon: startDungeon(FOREST_DUNGEON, 1, 'antes-v11') }]
+    await overwriteSave(page, data)
+    await page.reload()
+    await page.locator('#open-party').click()
+    await page.locator('#enter-village').click()
+    await page.locator('#campaign-world').focus()
+    await page.keyboard.press('End')
+    await page.waitForFunction(() => document.querySelector('#campaign-world').value === 'water')
+    assert.equal(await page.locator('#campaign-cards button').count(), 5)
+    assert.equal(await page.locator('#campaign-cards button[data-state=locked]').count(), 4)
+    await page.getByRole('button', { name: /Portal a las Mareas/ }).click()
+    await page.getByText('Listos para explorar', { exact: true }).waitFor()
+    await page.locator('#save-label').getByText('Guardado local activo').waitFor()
+    const current = await saved(page)
+    assert.equal(current.version, 11)
+    assert.deepEqual(new Set(current.dungeons.map(entry => entry.dungeon.mapId)),
+      new Set(['agua-fase-1', FOREST_DUNGEON.id]))
+    assert.equal(current.profiles[0].characters[0].gold, 89)
+    const run = current.dungeons[0].dungeon.run
+    await page.reload()
+    await page.locator('#resume-dungeon').click()
+    await page.locator('#enter-village').click()
+    assert.equal(await page.locator('#campaign-world').inputValue(), 'water')
+    await page.getByRole('button', { name: /Portal a las Mareas · Continuar/ }).click()
+    await page.getByText('Listos para explorar', { exact: true }).waitFor()
+    assert.equal((await saved(page)).dungeons[0].dungeon.run, run)
+    const diagnostics = await page.context().newCDPSession(page)
+    const heap = async () => {
+      await diagnostics.send('HeapProfiler.collectGarbage')
+      const { usedSize } = await diagnostics.send('Runtime.getHeapUsage')
+      return Number((usedSize / 2 ** 20).toFixed(2))
+    }
+    const cycleHeap = []
+    for (let cycle = 0; cycle < 5; cycle++) {
+      const activeHeap = await heap()
+      await page.keyboard.press('Escape')
+      await page.locator('#pause-village').click()
+      await page.locator('#confirm-village-return').click()
+      await page.locator('#village-screen').waitFor()
+      assert.equal(await page.locator('#game canvas').count(), 0)
+      cycleHeap.push([activeHeap, await heap()])
+      if (cycle < 4) {
+        await page.getByRole('button', { name: /Portal a las Mareas · Continuar/ }).click()
+        await page.getByText('Listos para explorar', { exact: true }).waitFor()
+      }
+    }
+    await diagnostics.detach()
+    console.log('Cinco entradas y salidas del Agua · heap JS en escena y tras volver a la aldea (MiB)', JSON.stringify(cycleHeap))
+    await page.locator('#campaign-world').selectOption('forest')
+    await page.locator('#forest-phase').selectOption(FOREST_DUNGEON.id)
+    await page.getByRole('button', { name: /Portal al Bosque · Continuar/ }).click()
+    await page.getByText('Listos para explorar', { exact: true }).waitFor()
+  }, undefined, false)
 })

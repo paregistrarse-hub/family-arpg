@@ -1,3 +1,5 @@
+import { drawWaterChunk } from '../content/water/terrain.ts'
+import { waterFrames, waterImage } from '../graphics/water-art.ts'
 import { forestAtlas } from '../graphics/enrichment.ts'
 import Phaser from 'phaser'
 import type { DungeonMap, MapLandmark, Rectangle } from '../content/maps/types.ts'
@@ -31,93 +33,9 @@ function drawChunk(scene: Phaser.Scene, map: DungeonMap, startX: number, startY:
       Phaser.Display.Canvas.CanvasPool.remove(canvas)
       return
     }
-    ctx.imageSmoothingEnabled = false
-    const atlas = scene.textures.exists(forestAtlas) ? scene.textures.get(forestAtlas) : undefined
-    function stamp(name: string, x: number, y: number, size = 1): void {
-      const frame = atlas?.get(name)
-      if (!frame) return
-      ctx!.drawImage(frame.source.image as CanvasImageSource, frame.cutX, frame.cutY, frame.cutWidth, frame.cutHeight,
-        Math.round(x - frame.cutWidth * size / 2), Math.round(y - frame.cutHeight * size),
-        Math.round(frame.cutWidth * size), Math.round(frame.cutHeight * size))
-    }
-    ctx.translate(-startX * side, -startY * side)
-    const paths = new Path2D()
-    for (const path of map.paths) for (const [index, at] of path.entries()) {
-      if (index === 0) paths.moveTo(at.x / scale, at.y / scale)
-      else paths.lineTo(at.x / scale, at.y / scale)
-    }
-    for (let row = startY; row < startY + height / side; row++) {
-      for (let col = startX; col < startX + width / side; col++) {
-        const region = (map.regions.find(region => inTiles(col, row, region.bounds)) ?? map.regions[0])!
-        const { palette, motif = 'glade' } = region
-        const x = col * side, y = row * side
-        const open = walkableTile(map.geometry, col, row)
-        const edges = NEIGHBORS.map(([dx, dy]) => !walkableTile(map.geometry, col + dx, row + dy))
-        const seed = terrainSeed(col, row)
-        ctx.fillStyle = palette.ground
-        ctx.fillRect(x, y, side, side)
-        ctx.save()
-        ctx.beginPath()
-        ctx.rect(x, y, side, side)
-        ctx.clip()
-        if (!open) {
-          denseFloor(ctx, palette, x, y, side, edges, seed)
-          woodlandFloor(ctx, palette, x, y, side, seed, false)
-          if (edges.some(edge => !edge) || seed % 5 < 4) {
-            if (atlas) {
-              const center = x + side * (.45 + (seed % 5) * .025)
-              const trunk = y + side * (.87 + (seed % 3) * .035)
-              ctx.globalAlpha = .43
-              stamp('roots', center, trunk + 4, .58)
-              ctx.globalAlpha = 1
-              stamp(TREES[motif][seed % 2]!, center, trunk, .72 + seed % 5 * .045)
-              stamp(UNDERGROWTH[motif][seed % 3]!, x + (seed % 2 ? 11 : side - 10), y + side - 3, .31)
-            } else forestEdge(ctx, palette, x, y, side, seed, motif)
-          }
-          ctx.restore()
-          continue
-        }
-
-        ctx.lineJoin = 'round'
-        ctx.lineCap = 'round'
-        ctx.strokeStyle = palette.shade
-        ctx.lineWidth = side * .67
-        ctx.globalAlpha = .25
-        ctx.stroke(paths)
-        ctx.strokeStyle = palette.path
-        ctx.lineWidth = side * .52
-        ctx.globalAlpha = .82
-        ctx.stroke(paths)
-        ctx.globalAlpha = .17
-        ctx.strokeStyle = palette.light
-        ctx.lineWidth = side * .35
-        ctx.stroke(paths)
-        ctx.globalAlpha = 1
-        woodlandFloor(ctx, palette, x, y, side, seed, true)
-        forestMargin(ctx, palette, x, y, side, edges, seed)
-        const [north, east, south, west] = edges
-        if (north || west) {
-          plant(ctx, palette, x + (west ? 7 : (seed % 41 + 9)), y + (north ? 11 : 35), motif, seed)
-          if (seed % 3 < 2) stone(ctx, palette, x + (west ? 7 : 43), y + (north ? 8 : 48), 9 + seed % 6)
-        }
-        if (south || east) plant(ctx, palette, x + (east ? side - 7 : 26), y + (south ? side - 4 : 30), motif, seed >>> 1)
-        if (atlas && edges.some(Boolean)) {
-          const px = x + (west ? 9 : east ? side - 9 : 15 + seed % 31)
-          const py = y + (north ? 15 : south ? side - 3 : 16 + (seed >>> 11) % 33)
-          ctx.globalAlpha = .77
-          stamp(UNDERGROWTH[motif][seed % 3]!, px, py, .31 + (seed % 3) * .035)
-          ctx.globalAlpha = 1
-        }
-        if (seed % 3 === 0) {
-          const px = x + 17 + (seed >>> 9) % 26
-          const py = y + 15 + (seed >>> 15) % 29
-          ctx.globalAlpha = 0.55
-          if (atlas) stamp(UNDERGROWTH[motif][seed >>> 15 & 1]!, px, py, 0.28)
-          else plant(ctx, palette, px, py, motif, seed)
-        }
-        ctx.restore()
-      }
-    }
+    if (map.bestiary === 'water') drawWaterChunk(ctx, map.geometry, map.regions[0]!.motif ?? 'reef',
+      waterFrames(scene), startX, startY, width / side, height / side, side, map.paths)
+    else paintForest(scene, ctx, map, startX, startY, width, height, side, scale)
     // The terrain is immutable. Register the finished canvas to upload it once, without a pixel readback.
     const texture = scene.textures.create(key, canvas)
     if (!texture) {
@@ -130,6 +48,98 @@ function drawChunk(scene: Phaser.Scene, map: DungeonMap, startX: number, startY:
   const image = scene.add.image(startX * tileSize, startY * tileSize, key).setOrigin(0)
     .setDisplaySize(width * scale, height * scale).setDepth(-4)
   return { key, image }
+}
+
+function paintForest(scene: Phaser.Scene, ctx: CanvasRenderingContext2D, map: DungeonMap,
+  startX: number, startY: number, width: number, height: number, side: number, scale: number): void {
+  ctx.imageSmoothingEnabled = false
+  const atlas = scene.textures.exists(forestAtlas) ? scene.textures.get(forestAtlas) : undefined
+  function stamp(name: string, x: number, y: number, size = 1): void {
+    const frame = atlas?.get(name)
+    if (!frame) return
+    ctx!.drawImage(frame.source.image as CanvasImageSource, frame.cutX, frame.cutY, frame.cutWidth, frame.cutHeight,
+      Math.round(x - frame.cutWidth * size / 2), Math.round(y - frame.cutHeight * size),
+      Math.round(frame.cutWidth * size), Math.round(frame.cutHeight * size))
+  }
+  ctx.translate(-startX * side, -startY * side)
+  const paths = new Path2D()
+  for (const path of map.paths) for (const [index, at] of path.entries()) {
+    if (index === 0) paths.moveTo(at.x / scale, at.y / scale)
+    else paths.lineTo(at.x / scale, at.y / scale)
+  }
+  for (let row = startY; row < startY + height / side; row++) {
+    for (let col = startX; col < startX + width / side; col++) {
+      const region = (map.regions.find(region => inTiles(col, row, region.bounds)) ?? map.regions[0])!
+      const { palette } = region
+      const motif = region.motif && region.motif in TREES ? region.motif as keyof typeof TREES : 'glade'
+      const x = col * side, y = row * side
+      const open = walkableTile(map.geometry, col, row)
+      const edges = NEIGHBORS.map(([dx, dy]) => !walkableTile(map.geometry, col + dx, row + dy))
+      const seed = terrainSeed(col, row)
+      ctx.fillStyle = palette.ground
+      ctx.fillRect(x, y, side, side)
+      ctx.save()
+      ctx.beginPath()
+      ctx.rect(x, y, side, side)
+      ctx.clip()
+      if (!open) {
+        denseFloor(ctx, palette, x, y, side, edges, seed)
+        woodlandFloor(ctx, palette, x, y, side, seed, false)
+        if (edges.some(edge => !edge) || seed % 5 < 4) {
+          if (atlas) {
+            const center = x + side * (.45 + (seed % 5) * .025)
+            const trunk = y + side * (.87 + (seed % 3) * .035)
+            ctx.globalAlpha = .43
+            stamp('roots', center, trunk + 4, .58)
+            ctx.globalAlpha = 1
+            stamp(TREES[motif][seed % 2]!, center, trunk, .72 + seed % 5 * .045)
+            stamp(UNDERGROWTH[motif][seed % 3]!, x + (seed % 2 ? 11 : side - 10), y + side - 3, .31)
+          } else forestEdge(ctx, palette, x, y, side, seed, motif)
+        }
+        ctx.restore()
+        continue
+      }
+
+      ctx.lineJoin = 'round'
+      ctx.lineCap = 'round'
+      ctx.strokeStyle = palette.shade
+      ctx.lineWidth = side * .67
+      ctx.globalAlpha = .25
+      ctx.stroke(paths)
+      ctx.strokeStyle = palette.path
+      ctx.lineWidth = side * .52
+      ctx.globalAlpha = .82
+      ctx.stroke(paths)
+      ctx.globalAlpha = .17
+      ctx.strokeStyle = palette.light
+      ctx.lineWidth = side * .35
+      ctx.stroke(paths)
+      ctx.globalAlpha = 1
+      woodlandFloor(ctx, palette, x, y, side, seed, true)
+      forestMargin(ctx, palette, x, y, side, edges, seed)
+      const [north, east, south, west] = edges
+      if (north || west) {
+        plant(ctx, palette, x + (west ? 7 : (seed % 41 + 9)), y + (north ? 11 : 35), motif, seed)
+        if (seed % 3 < 2) stone(ctx, palette, x + (west ? 7 : 43), y + (north ? 8 : 48), 9 + seed % 6)
+      }
+      if (south || east) plant(ctx, palette, x + (east ? side - 7 : 26), y + (south ? side - 4 : 30), motif, seed >>> 1)
+      if (atlas && edges.some(Boolean)) {
+        const px = x + (west ? 9 : east ? side - 9 : 15 + seed % 31)
+        const py = y + (north ? 15 : south ? side - 3 : 16 + (seed >>> 11) % 33)
+        ctx.globalAlpha = .77
+        stamp(UNDERGROWTH[motif][seed % 3]!, px, py, .31 + (seed % 3) * .035)
+        ctx.globalAlpha = 1
+      }
+      if (seed % 3 === 0) {
+        const px = x + 17 + (seed >>> 9) % 26
+        const py = y + 15 + (seed >>> 15) % 29
+        ctx.globalAlpha = 0.55
+        if (atlas) stamp(UNDERGROWTH[motif][seed >>> 15 & 1]!, px, py, 0.28)
+        else plant(ctx, palette, px, py, motif, seed)
+      }
+      ctx.restore()
+    }
+  }
 }
 
 function landmarkArt(scene: Phaser.Scene, { kind, position, color }: MapLandmark): void {
@@ -175,7 +185,16 @@ export class DungeonTerrain {
     this.columns = Math.ceil(map.geometry.columns / CHUNK)
     this.rows = Math.ceil(map.geometry.rows / CHUNK)
     this.size = map.geometry.tileSize * CHUNK
-    for (const landmark of map.landmarks) landmarkArt(scene, landmark)
+    if (map.bestiary === 'water') {
+      const landmark = { reef: 'reef-arch', kelp: 'kelp-tall', ruins: 'ruin-portal', abyss: 'abyss-arch', temple: 'temple-dais' }
+      const motif = map.regions[0]?.motif
+      const frame = motif && motif in landmark ? landmark[motif as keyof typeof landmark] : landmark.reef
+      for (const { position } of map.landmarks) waterImage(scene, position, frame, 128)?.setOrigin(.5, .82).setDepth(-2)
+      if (motif === 'temple') {
+        const { x, y } = map.zones[1]!.checkpoint
+        waterImage(scene, { x: x + 110, y: y - 70 }, 'temple-gate', 122)?.setOrigin(.5, .82).setDepth(-2)
+      }
+    } else for (const landmark of map.landmarks) landmarkArt(scene, landmark)
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, this.release)
     scene.events.once(Phaser.Scenes.Events.DESTROY, this.release)
   }

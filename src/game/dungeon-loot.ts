@@ -1,3 +1,4 @@
+import { waterImage } from '../graphics/water-art.ts'
 import { sound } from '../audio/game-audio.ts'
 import type Phaser from 'phaser'
 import { DROP_RARITIES, ITEMS, RARITIES } from '../content/items.ts'
@@ -7,7 +8,7 @@ import { LOOT, type LootDrop } from '../domain/loot.ts'
 import { ITEM_ATLAS, LootEffects } from '../graphics/loot-effects.ts'
 import type { Command } from '../input/controls.ts'
 import { clearPath, type CollisionMap } from './arena.ts'
-import { itemName } from '../domain/inventory.ts'
+import { itemName, waterItemIcon } from '../domain/inventory.ts'
 import type { Player } from './player.ts'
 import { floatText } from './skills.ts'
 
@@ -134,7 +135,10 @@ export class DungeonLoot {
       const graphic = this.scene.add.graphics({ x, y }).setDepth(1.2)
       graphic.fillStyle(0x172327, 0.94).fillCircle(0, 0, 12).lineStyle(2, color, 0.96).strokeCircle(0, 0, 12)
       const views: Phaser.GameObjects.GameObject[] = [graphic]
-      if (this.scene.textures.exists(ITEM_ATLAS)) views.push(this.scene.add.image(x, y, ITEM_ATLAS, ITEMS[drop.item.kind].frame)
+      const exclusive = waterItemIcon(drop.item)
+      const waterArt = exclusive && waterImage(this.scene, { x, y }, exclusive, 19)
+      if (waterArt) views.push(waterArt.setDepth(1.21))
+      else if (this.scene.textures.exists(ITEM_ATLAS)) views.push(this.scene.add.image(x, y, ITEM_ATLAS, ITEMS[drop.item.kind].frame)
         .setDisplaySize(19, 19).setDepth(1.21))
       else graphic.fillStyle(color).fillCircle(0, 0, 4)
       const owners = [...new Set(pile.map(entry => numbers.get(entry.owner)).filter(Boolean))].map(number => `J${number}`).join('/')

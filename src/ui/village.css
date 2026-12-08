@@ -11,3 +11,37 @@
   #village-stations { aspect-ratio: auto; display: flex; flex-wrap: wrap; align-content: end; justify-content: center; gap: .4rem; min-height: 130px; }
   #village-stations button { position: static; transform: none; }
 }
+
+.campaign-cards {
+  display: grid;
+  gap: 5px;
+  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+  margin-block: 9px;
+}
+
+.campaign-cards button {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  padding: 6px;
+  min-height: 43px;
+  text-align: left;
+  background: #19333a;
+  border-color: #567b80;
+  font-size: .73rem;
+}
+
+.campaign-cards button[aria-pressed="true"] { border-color: #a4e7e5; box-shadow: inset 0 0 0 1px #a4e7e5; }
+.campaign-cards button small { color: #b7d9d4; }
+.campaign-cards button[data-state="locked"] small { color: #ffd3a7; }
+.campaign-cards button[data-state="completed"] small { color: #bdf2aa; }
+.campaign-card-art { display: block; width: 100%; image-rendering: pixelated; border-radius: 4px; }
+
+#village-stations[data-world="water"] [data-station="portal"] {
+  background: #193e57;
+  border-color: #ace5ff;
+  color: #f1fcff;
+}
+.water-portal-glyph { display: inline-block; width: 23px; margin-inline-end: 6px; vertical-align: middle; image-rendering: pixelated; }
+
+.village-view:has(#village-stations[data-world="water"]) { align-self: start; }

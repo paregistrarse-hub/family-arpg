@@ -1,5 +1,10 @@
 import type { EnemyId } from '../combat.ts'
 
+
+export type WorldId = 'forest' | 'water'
+export type ForestMotif = 'glade' | 'trail' | 'hollow' | 'silk' | 'runes'
+export type WaterBiome = 'reef' | 'kelp' | 'ruins' | 'abyss' | 'temple'
+export type BossAppearance = 'spider' | 'guardian' | 'crab-captain' | 'shark' | 'kraken'
 export interface Point { x: number; y: number }
 export interface Rectangle extends Point { width: number; height: number }
 export type TileRect = readonly [column: number, row: number, columns: number, rows: number]
@@ -23,7 +28,7 @@ export interface MapPalette {
 }
 
 export interface MapRegion {
-  motif?: 'glade' | 'trail' | 'hollow' | 'silk' | 'runes'
+  motif?: ForestMotif | WaterBiome
   bounds: TileRect
   palette: MapPalette
 }
@@ -36,8 +41,8 @@ export interface MapLandmark {
 
 export interface MapBoss {
   name: string
-  appearance: 'spider' | 'guardian'
-  strategy?: 'guardian'
+  appearance: BossAppearance
+  strategy?: 'guardian' | 'kraken'
   archetype: EnemyId
   life: number
   soloRecovery?: number
@@ -74,7 +79,7 @@ export interface MapChest {
 
 export interface DungeonMap {
   id: string
-  bestiary?: 'forest'
+  bestiary?: WorldId
   name: string
   geometry: MapGeometry
   regions: readonly MapRegion[]

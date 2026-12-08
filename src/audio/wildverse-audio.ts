@@ -1,12 +1,14 @@
+import type { waterMusicIds, waterSoundIds } from '../content/water/assets.ts'
+
 /** Standalone Wildverse audio mixer. Connect to game events, never to raw held buttons. */
-export type Music = 'village' | 'forest' | 'boss'
+export type Music = 'village' | 'forest' | 'boss' | typeof waterMusicIds[number]
 export type AudioBus = 'master' | 'music' | 'sfx'
 export type Sfx = 'sword-1' | 'sword-2' | 'sword-special' | 'arrow-1' | 'arrow-2' | 'arrow-special' |
   'magic-1' | 'magic-2' | 'magic-special' | 'spirit-1' | 'spirit-2' | 'summon' |
   'hit-1' | 'hit-2' | 'hit-heavy' | 'hurt' | 'down' | 'revive' | 'wolf-attack' | 'plant-shot' |
   'shaman-heal' | 'ent-charge' | 'boss-warning' | 'boss-impact' | 'pickup' | 'rare-drop' | 'legendary-drop' |
   'chest' | 'checkpoint' | 'level-up' | 'victory' | 'defeat' | 'ui-focus' | 'ui-confirm' | 'ui-back' |
-  'ui-denied' | 'equip' | 'trade' | 'destroy' | 'portal'
+  'ui-denied' | 'equip' | 'trade' | 'destroy' | 'portal' | typeof waterSoundIds[number]
 export type AudioSettings = Record<AudioBus, number> & { muted: boolean }
 const DEFAULTS: AudioSettings = { master: .8, music: .32, sfx: .65, muted: false }
 const KEY = 'wildverse.audio.v1'

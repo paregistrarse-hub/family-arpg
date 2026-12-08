@@ -1,12 +1,12 @@
+import type { WorldId } from '../content/maps/types.ts'
+import type { EnemyArtwork } from '../content/water/bestiary.ts'
 import { actorDepth } from './animation.ts'
 import Phaser from 'phaser'
 import { FOREST_EFFECTS, type ForestEffect, type ForestEnemy, type ForestPose } from '../content/forest-enemies.ts'
 import type { Point } from '../game/arena.ts'
 import { readEnemyManifest, type EffectSheet, type EnemyClip } from './enemy-manifest.ts'
 
-const ROOT = 'art/enemies/forest/'
-const MANIFEST = 'wildverse-forest-enemies'
-const keyOf = (id: ForestEnemy | ForestEffect) => `forest-enemy-${id}`
+const forestEffectKey = (id: ForestEffect) => `forest-enemy-${id}`
 const jsonXhr = { timeout: 5000, responseType: 'text' } as const
 const imageXhr = { timeout: 5000, responseType: 'blob' } as const
 
@@ -16,29 +16,32 @@ export class EnemyResources {
   private base?: URL
   private pending = new Set<string>()
 
-  constructor(private scene: Phaser.Scene) {}
+  constructor(private scene: Phaser.Scene, private world: WorldId = 'forest') {}
+
+  private keyOf(id: EnemyArtwork | ForestEffect): string { return `${this.world}-enemy-${id}` }
 
   // One shared set per game. The lab selects a single enemy. The Forest warms bosses as their zones approach.
-  preload(ids: readonly ForestEnemy[], preview = false): void {
+  preload(ids: readonly EnemyArtwork[], preview = false): void {
     const load = this.scene.load
     const desired = new Set<string>()
     for (const id of ids) {
-      desired.add(keyOf(id))
-      for (const effect of FOREST_EFFECTS[id]) if (preview || effect !== 'spider-web') desired.add(keyOf(effect))
+      desired.add(this.keyOf(id))
+      for (const effect of FOREST_EFFECTS[id as ForestEnemy] ?? []) if (preview || effect !== 'spider-web') desired.add(this.keyOf(effect))
     }
     for (const key of this.scene.textures.getTextureKeys()) {
-      if (key.startsWith('forest-enemy-') && !desired.has(key)) this.scene.textures.remove(key)
+      if (key.startsWith(`${this.world}-enemy-`) && !desired.has(key)) this.scene.textures.remove(key)
     }
     if (!ids.length) return
-    this.base ??= new URL(ROOT, document.baseURI)
+    this.base ??= new URL(`art/enemies/${this.world}/`, document.baseURI)
     if (this.manifest) {
       for (const id of ids) this.queue(id, preview)
     } else if (!this.requested) {
       this.requested = true
-      const event = `filecomplete-json-${MANIFEST}`
+      const manifestKey = `wildverse-${this.world}-enemies`
+      const event = `filecomplete-json-${manifestKey}`
       const receive = (_key: string, _type: string, value: unknown) => {
-        this.manifest = readEnemyManifest(value)
-        this.scene.cache.json.remove(MANIFEST)
+        this.manifest = readEnemyManifest(value, this.world)
+        this.scene.cache.json.remove(manifestKey)
         for (const id of ids) this.queue(id, preview)
       }
       const clean = () => {
@@ -50,28 +53,28 @@ export class EnemyResources {
       this.scene.events.once(Phaser.Scenes.Events.SHUTDOWN, clean)
       load.once(event, receive)
       load.once(Phaser.Loader.Events.COMPLETE, clean)
-      load.json({ key: MANIFEST, url: new URL('manifest.json', this.base).href, xhrSettings: jsonXhr })
+      load.json({ key: manifestKey, url: new URL('manifest.json', this.base).href, xhrSettings: jsonXhr })
     }
   }
 
-  warm(id: ForestEnemy): void {
-    if (this.scene.textures.exists(keyOf(id))) return
+  warm(id: EnemyArtwork): void {
+    if (this.scene.textures.exists(this.keyOf(id))) return
     this.queue(id, false)
     if (this.pending.size && !this.scene.load.isLoading()) this.scene.load.start()
   }
 
-  private queue(id: ForestEnemy, preview: boolean): void {
+  private queue(id: EnemyArtwork, preview: boolean): void {
     const sheet = this.manifest?.enemies.get(id)
     if (sheet) this.queueSheet(id, `${id}.png`, sheet)
-    for (const effect of FOREST_EFFECTS[id]) {
+    for (const effect of FOREST_EFFECTS[id as ForestEnemy] ?? []) {
       if (!preview && effect === 'spider-web') continue
       const sheet = this.manifest?.effects.get(effect)
       if (sheet) this.queueSheet(effect, `effects/${effect}.png`, sheet)
     }
   }
 
-  private queueSheet(id: ForestEnemy | ForestEffect, file: string, sheet: { width: number; height: number }): void {
-    const key = keyOf(id)
+  private queueSheet(id: EnemyArtwork | ForestEffect, file: string, sheet: { width: number; height: number }): void {
+    const key = this.keyOf(id)
     if (this.scene.textures.exists(key) || this.pending.has(key)) return
     this.pending.add(key)
     const load = this.scene.load
@@ -92,10 +95,10 @@ export class EnemyResources {
       frameConfig: { frameWidth: sheet.width, frameHeight: sheet.height }, xhrSettings: imageXhr })
   }
 
-  body(id: ForestEnemy, pose: ForestPose) {
+  body(id: EnemyArtwork, pose: ForestPose) {
     const sheet = this.manifest?.enemies.get(id)
     const clip = sheet?.clips[pose]
-    if (sheet && clip && this.valid(id, clip)) return { ...clip, key: keyOf(id), scale: sheet.scale, width: sheet.width, height: sheet.height }
+    if (sheet && clip && this.valid(id, clip)) return { ...clip, key: this.keyOf(id), scale: sheet.scale, width: sheet.width, height: sheet.height }
   }
 
   effect(id: ForestEffect): EffectSheet | undefined {
@@ -103,8 +106,8 @@ export class EnemyResources {
     if (clip && this.valid(id, clip)) return clip
   }
 
-  private valid(id: ForestEnemy | ForestEffect, clip: EnemyClip): boolean {
-    const key = keyOf(id)
+  private valid(id: EnemyArtwork | ForestEffect, clip: EnemyClip): boolean {
+    const key = this.keyOf(id)
     if (!this.scene.textures.exists(key)) return false
     const texture = this.scene.textures.get(key)
     return clip.frames.every(frame => texture.has(String(frame)))
@@ -118,7 +121,7 @@ export class EnemyView {
   private selected?: number
   private mirrored = false
 
-  constructor(private scene: Phaser.Scene, private resources: EnemyResources, readonly id: ForestEnemy) {}
+  constructor(private scene: Phaser.Scene, private resources: EnemyResources, readonly id: EnemyArtwork) {}
 
   draw(position: Point, pose: ForestPose, elapsed: number, facing: number, flash: boolean, duration?: number): boolean {
     const clip = this.clips[pose] ??= this.resources.body(this.id, pose)
@@ -174,13 +177,13 @@ export class EnemyEffects {
       this.scene.tweens.add({ targets: flash, alpha: 0, duration: 220, onComplete: () => flash.destroy() })
       return false
     }
-    const image = this.pool.pop() ?? this.scene.add.image(0, 0, keyOf(id)).setDepth(4)
+    const image = this.pool.pop() ?? this.scene.add.image(0, 0, forestEffectKey(id)).setDepth(4)
     const radius = options?.radius
     const end = options?.end
     const scale = radius ? 2 * radius / clip.width : 0.55
     const dx = end ? end.x - at.x : 0
     const dy = end ? end.y - at.y : 0
-    image.setTexture(keyOf(id), clip.frames[0]).setPosition(at.x, at.y)
+    image.setTexture(forestEffectKey(id), clip.frames[0]).setPosition(at.x, at.y)
       .setOrigin(clip.pivot[0] / clip.width, clip.pivot[1] / clip.height)
       .setRotation(Math.atan2(dy, dx)).setScale(end ? Math.hypot(dx, dy) / (clip.width - clip.pivot[0]) : scale, scale)
       .setVisible(true)

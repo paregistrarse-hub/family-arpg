@@ -1,3 +1,7 @@
+import { WATER_BODIES, jellyling } from '../content/water/bestiary.ts'
+import { audioMapping } from '../content/water/assets.ts'
+import { waterMusic } from '../content/water/rules.ts'
+import { preloadWater } from '../graphics/water-art.ts'
 import { music, playerSound, resetSounds, sound } from '../audio/game-audio.ts'
 import { preloadEnrichment } from '../graphics/enrichment.ts'
 import Phaser from 'phaser'
@@ -88,6 +92,7 @@ export class ArenaScene extends Phaser.Scene {
   private players: Player[] = []
   private playerViews: CharacterView[] = []
   private resources?: CharacterResources
+  private waterSuspended = false
   private preview?: GraphicsPreview | EnemyPreview
   private enemyResources?: EnemyResources
   private enemyEffects?: EnemyEffects
@@ -138,13 +143,15 @@ export class ArenaScene extends Phaser.Scene {
       this.options.laboratory?.preview, this.options.laboratory?.graphics)
     if (this.forest) loadForest(this, this.forest.encounter)
     const config = this.options.dungeon
-    preloadEnrichment(this, !!config, this.sessionCharacters.some(character => character?.role === 'summoner'))
+    preloadEnrichment(this, !!config && config.map.bestiary !== 'water', this.sessionCharacters.some(character => character?.role === 'summoner'))
     if (config?.loot) preloadLoot(this)
-    if (config?.map.bestiary === 'forest') {
-      this.enemyResources ??= new EnemyResources(this)
+    const world = config?.map.bestiary
+    if (world && config) {
+      this.enemyResources ??= new EnemyResources(this, world)
+      if (world === 'water') preloadWater(this)
       const progress = this.nextDungeon ?? config.state
       const objective = unlockedZone(config.map, progress)
-      this.enemyResources.preload([...FOREST_BODIES, ...upcomingBosses(config.map, objective, progress.cleared)])
+      this.enemyResources.preload([...(world === 'water' ? WATER_BODIES : FOREST_BODIES), ...upcomingBosses(config.map, objective, progress.cleared)])
     } else if (preview) {
       this.enemyResources ??= new EnemyResources(this)
       this.enemyResources.preload([preview.enemy], true)
@@ -153,13 +160,16 @@ export class ArenaScene extends Phaser.Scene {
 
   create(): void {
     resetSounds()
-    if (this.options.dungeon) sound('portal', { priority: 3, gain: .5 })
+    if (this.options.dungeon) sound(this.options.dungeon.map.bestiary === 'water' ? audioMapping.portal : 'portal', { priority: 3, gain: .5 })
     const forest = this.forest
     const config = this.options.dungeon
-    const enemyArt = config?.map.bestiary === 'forest' ? this.enemyResources : undefined
-    this.enemyEffects = enemyArt && new EnemyEffects(this, enemyArt)
+    const enemyArt = config?.map.bestiary ? this.enemyResources : undefined
+    this.enemyEffects = enemyArt && config?.map.bestiary === 'forest' ? new EnemyEffects(this, enemyArt) : undefined
     const dungeon = config && new Dungeon(this, config.map, this.nextDungeon ?? config.state, enemyArt, this.enemyEffects, config.loot, config.inhabited)
     this.dungeon = dungeon
+    this.waterSuspended = false
+    const resetWater = () => dungeon?.water?.reset()
+    if (dungeon?.water) this.events.on(Phaser.Scenes.Events.PAUSE, resetWater)
     this.dungeonXpTotal = dungeon ? dungeonXp(dungeon.map, dungeon.state) : 0
     this.nextDungeon = undefined
     this.afterResult = 0
@@ -169,6 +179,7 @@ export class ArenaScene extends Phaser.Scene {
     this.options.laboratory?.showEffects?.(this.resources!.effects)
     const graphics = this.options.laboratory?.graphics ?? 'final'
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.events.off(Phaser.Scenes.Events.PAUSE, resetWater)
       this.playerViews = []
       this.preview = undefined
       this.dungeon = undefined
@@ -242,7 +253,7 @@ export class ArenaScene extends Phaser.Scene {
         stats.damage += amount
       }), collision)
       this.enemyAI = new EnemyAI(this, this.spawn.bind(this),
-        dungeon ? enemy => dungeon.enemyDamage(enemy) : scale.damage, this.report, collision, this.enemyEffects, !!dungeon?.inhabited)
+        dungeon ? enemy => dungeon.enemyDamage(enemy) : scale.damage, this.report, collision, this.enemyEffects, !!dungeon?.inhabited, dungeon?.map.bestiary)
     }
 
     this.navigation = new Navigation()
@@ -291,12 +302,26 @@ export class ArenaScene extends Phaser.Scene {
       } else if (this.modern) this.drawPlayers(visualDelta)
       return
     }
+    const water = this.dungeon?.water
+    if (water && (document.hidden || !document.hasFocus())) {
+      if (!this.waterSuspended) {
+        this.waterSuspended = true
+        water.reset()
+        for (const actor of [...this.players, ...this.enemies, ...this.enemyAI?.reinforcements ?? [], ...this.skills?.companions ?? []]) actor.body.stop()
+      }
+      return
+    }
+    if (this.waterSuspended) {
+      this.waterSuspended = false
+      this.blockHeldInputs()
+    }
     const commands = this.options.commands().map((command, index) => {
       if (!this.hasInput(command)) this.blocked.delete(index)
       return this.blocked.has(index) ? undefined : command
     })
     if (this.phase === 'ready') {
       if (!commands.some((command, index) => command && this.players[index]?.alive && this.hasInput(command))) {
+        water?.draw(this.elapsed, false)
         if (this.dungeon) this.drawActors(visualDelta)
         else if (this.modern) this.drawPlayers(visualDelta)
         return
@@ -315,11 +340,18 @@ export class ArenaScene extends Phaser.Scene {
       if (dungeonChanged) this.refreshDungeonEnemies(dungeon)
       dungeon.camera(this.players, delta)
     }
+    water?.draw(this.elapsed, true)
     const reinforcements = this.enemyAI?.reinforcements
     const opponents = reinforcements?.length ? [...this.enemies, ...reinforcements] : this.enemies
     for (const [index, player] of this.players.entries()) {
       const command = commands[index]
       player.move(command ?? { x: 0, y: 0, basic: false, special: false, interact: false }, delta, this.elapsed)
+      if (water) {
+        const reviving = !!command?.interact && !command.x && !command.y && this.players.some(fallen => !fallen.alive &&
+          distance(player.position, fallen.position) <= COMBAT.reviveRange && clearPath(player.position, fallen.position, 0, dungeon?.collision))
+        water.move(player, this.elapsed, delta, reviving)
+      }
+      dungeon?.bossMotion(player)
       if ((this.forest || dungeon) && player.alive && this.elapsed - Math.max(0, player.hurtAt) >= FOREST.recoveryDelay) {
         player.life = Math.min(player.maxLife, player.life + player.maxLife * FOREST.recoveryPerSecond * delta / 1000)
       }
@@ -513,7 +545,8 @@ export class ArenaScene extends Phaser.Scene {
     const dungeon = this.dungeon?.view(this.players, this.elapsed, this.phase === 'victory')
     if (!this.options.laboratory) {
       const terminal = this.phase === 'victory' || this.phase === 'defeat' || this.phase === 'checkpoint'
-      music(terminal ? undefined : dungeon?.boss || this.boss?.alive ? 'boss' : 'forest')
+      const boss = !!dungeon?.boss || !!this.boss?.alive
+      music(terminal ? undefined : waterMusic(this.dungeon?.map.id ?? '', boss) ?? (boss ? 'boss' : 'forest'))
     }
     this.show({
       phase: this.phase,
@@ -607,7 +640,8 @@ export class ArenaScene extends Phaser.Scene {
       cooperativeScale(this.players.length).life)
     const actor = new Enemy(this, { ...point, life: ENEMY_LIFE, archetype: 'basic' },
       ally ? life / ENEMIES.basic.life : lifeScale, ally, color, undefined, map,
-      !ally && this.dungeon?.map.bestiary === 'forest' ? FOREST_BESTIARY.basic : undefined, this.enemyResources)
+      ally ? undefined : this.dungeon?.water ? jellyling :
+        this.dungeon?.map.bestiary === 'forest' ? FOREST_BESTIARY.basic : undefined, this.enemyResources)
     actor.collider = this.physics.add.collider(actor.sprite, this.walls!)
     return actor
   }

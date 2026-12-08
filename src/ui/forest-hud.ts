@@ -1,4 +1,4 @@
-import { FOREST_PHASES, forestMapIdentity } from '../content/forest-campaign.ts'
+import { WORLDS, campaignIdentity } from '../content/worlds.ts'
 import { dungeonMap } from '../content/maps/index.ts'
 import { FOREST, FOREST_ENCOUNTERS } from '../content/forest.ts'
 import type { CombatStats } from '../domain/combat.ts'
@@ -58,16 +58,17 @@ export function createForestHud(names: readonly string[]) {
 
     const result = dungeon?.result ?? forest?.result
     results.hidden = !result
-    route.hidden = !result || !dungeon || !forestMapIdentity(dungeon.map.id)
+    route.hidden = !result || !dungeon || !campaignIdentity(dungeon.map.id)
     if (result && renderedRun !== result.run) {
       renderedRun = result.run
       const seconds = Math.floor(result.elapsed / 1000)
       const time = `${Math.floor(seconds / 60)} min ${String(seconds % 60).padStart(2, '0')} s`
       const stats = 'stats' in result ? result.stats : result.players
-      const identity = dungeon && forestMapIdentity(dungeon.map.id)
+      const identity = dungeon && campaignIdentity(dungeon.map.id)
       if (identity) {
-        const current = FOREST_PHASES.findIndex(phase => phase.id === identity.phase)
-        route.replaceChildren(...FOREST_PHASES.map((phase, index) => {
+        const phases = WORLDS[identity.world].phases
+        const current = phases.findIndex(phase => phase.id === identity.phase)
+        route.replaceChildren(...phases.map((phase, index) => {
           const entry = document.createElement('li')
           entry.textContent = dungeonMap(phase.id)!.name
           entry.dataset.state = index === current ? 'current' : index < current ? 'previous' : 'later'

@@ -7,16 +7,18 @@ import { ARENA_COLLISION, ENEMY_RADIUS, PLAYER_RADIUS, clearPath, clipPath, type
 import { Enemy, nearest } from './enemy.ts'
 import { Navigation } from './navigation.ts'
 import type { Player } from './player.ts'
+import { waterImage } from '../graphics/water-art.ts'
 import { projectileArt, type ProjectileArt } from '../graphics/projectile-art.ts'
 import type { CharacterResources } from '../graphics/resources.ts'
 
-type Execution = Cast & { player: Player; skill: Skill; damage: number; legendary?: NonNullable<Player['stats']>['legendary']; procUsed?: boolean }
+type Execution = Cast & { player: Player; skill: Skill; damage: number; legendary?: NonNullable<Player['stats']>['legendary']; tideLegendary?: NonNullable<Player['stats']>['tideLegendary']; procUsed?: boolean }
 interface Projectile {
   cast: Execution
   position: Point
   direction: Point
   remaining: number
   hit: Set<Enemy>
+  extraHit?: Enemy
   art: ProjectileArt
 }
 interface Area {
@@ -75,7 +77,7 @@ export class Skills {
     player.nextAttack = time + Math.round(skill.cooldown * (1 - player.stats!.haste))
     player.recoveryAt = time + COMBAT.recoveryDelay
     const buff = kind === 'basic' && player.buff && player.buff.until > time ? player.buff.damage : 1
-    const cast: Execution = { player, skill, kind, effective: false, legendary: player.stats!.legendary, damage: skill.damage * player.stats!.damage[kind] * buff }
+    const cast: Execution = { player, skill, kind, effective: false, legendary: player.stats!.legendary, tideLegendary: player.stats!.tideLegendary, damage: skill.damage * player.stats!.damage[kind] * buff }
     const origin = { ...player.position }
     const target = aim(origin, player.heading, skill.range, enemies, undefined, this.map)
     const angle = target ? Phaser.Math.Angle.BetweenPoints(origin, target.position) : player.heading
@@ -88,7 +90,10 @@ export class Skills {
         ally.actor.destroy()
         return false
       })
-      const summon = skill.summon ?? COMBAT.ally
+      const base = skill.summon ?? COMBAT.ally
+      const tide = cast.tideLegendary
+      const summon = tide?.id === 'current-scepter'
+        ? { ...base, speed: base.speed * tide.speedMultiplier, interval: base.interval * tide.intervalMultiplier } : base
       const count = summon.count + Number(cast.legendary === 'scepter' && summon.count < LEGENDARY_RULES.summonCap)
       for (let index = 0; index < count; index++) {
         const offset = (index - (count - 1) / 2) * COMBAT.allySpacing
@@ -200,6 +205,7 @@ export class Skills {
       if (!enemy.alive || distance(origin, enemy.position) > skill.range || !clearPath(origin, enemy.position, 0, this.map)) continue
       if (arc && !aim(origin, angle, skill.range, [enemy], halfAngle, this.map)) continue
       this.hit(cast, enemy, time)
+      this.waterProc(cast, enemy, enemies, time)
       if (cast.kind === 'basic' && cast.legendary === 'sword' && !cast.procUsed) {
         cast.procUsed = true
         if (enemy.alive && Math.random() < LEGENDARY_RULES.cutChance) this.hit(cast, enemy, time, LEGENDARY_RULES.bonusDamage)
@@ -223,6 +229,7 @@ export class Skills {
       const end: Point = { ...target.position }
       art.lineBetween(from.x, from.y, end.x, end.y)
       this.hit(cast, target, time, jumps.falloff ** index)
+      this.waterProc(cast, target, enemies, time)
       struck.add(target)
       from = end
       target = nearest(end, enemies.filter(enemy => !struck.has(enemy) && distance(end, enemy.position) <= jumps.radius), true, this.map)
@@ -238,15 +245,16 @@ export class Skills {
     const allowance = (cast.skill.pierce ?? 0) + 1
     const hits = []
     for (const enemy of enemies) {
-      if (!enemy.alive || projectile.hit.has(enemy)) continue
+      if (!enemy.alive || projectile.hit.has(enemy) || enemy === projectile.extraHit) continue
       const fraction = traceFraction(position, end, enemy.position, ENEMY_RADIUS + (cast.skill.projectileRadius ?? 3))
       if (fraction !== undefined && clearPath(position, enemy.position, 0, this.map)) hits.push({ enemy, fraction })
     }
     hits.sort((left, right) => left.fraction - right.fraction)
     for (const { enemy } of hits) {
-      if (!enemy.alive) continue
+      if (!enemy.alive || enemy === projectile.extraHit) continue
       projectile.hit.add(enemy)
       this.hit(cast, enemy, time)
+      this.waterProc(cast, enemy, enemies, time, projectile)
       if (cast.skill.radius) this.impact(cast, enemy.position, enemies, time, enemy)
       if (cast.kind === 'basic' && !cast.procUsed) {
         if (cast.legendary === 'bow') {
@@ -274,6 +282,38 @@ export class Skills {
     projectile.position = end
     art.move(end, time)
     return true
+  }
+
+  private waterProc(cast: Execution, primary: Enemy, enemies: readonly Enemy[], time: number, projectile?: Projectile): void {
+    const variant = cast.tideLegendary
+    if (cast.kind !== 'basic' || cast.procUsed || !variant || variant.id === 'current-scepter') return
+    if (variant.id === 'coral-bow' && !projectile) return
+    cast.procUsed = true
+    if (variant.id === 'tide-sword' && Math.random() >= variant.chance) return
+    const origin = variant.id === 'tide-sword' ? cast.player.position : primary.position
+    if (variant.id === 'coral-bow' && projectile) {
+      const { direction, remaining, hit } = projectile
+      const end = clipPath(origin, { x: origin.x + direction.x * remaining, y: origin.y + direction.y * remaining }, 0, this.map)
+      const target = nearest(origin, enemies.filter(enemy => !hit.has(enemy) &&
+        traceFraction(origin, end, enemy.position, ENEMY_RADIUS + 4) !== undefined), true, this.map)
+      if (target) {
+        this.hit(cast, target, time, variant.bonusDamage)
+        projectile.extraHit = target
+      }
+      return
+    }
+    if (!('radius' in variant)) return
+    for (const enemy of enemies) if (enemy.alive && (variant.id === 'tide-sword' || enemy !== primary) &&
+        distance(origin, enemy.position) <= variant.radius && clearPath(origin, enemy.position, 0, this.map)) {
+      this.hit(cast, enemy, time, variant.bonusDamage)
+    }
+    const effect = waterImage(this.scene, origin, variant.id === 'tide-sword' ? 'wave' : 'water-impact', variant.radius * 2)
+    if (effect) {
+      effect.setDepth(5)
+      this.scene.tweens.add({ targets: effect, alpha: 0, duration: 270, onComplete: () => effect.destroy() })
+    } else {
+      this.fade(this.scene.add.graphics(origin).setDepth(5).lineStyle(3, 0x8be4ff).strokeCircle(0, 0, variant.radius), 270)
+    }
   }
 
   private impact(cast: Execution, position: Point, enemies: readonly Enemy[], time: number, skip?: Enemy): void {

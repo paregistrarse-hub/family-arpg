@@ -69,3 +69,5 @@
 .inventory-stat-table .loss, .inventory-stats-comparison > .loss { color: #ffb6ab; }
 .inventory-stats-comparison > p { font-size: .75rem; margin-block: 4px; }
 #inventory-destroy:not(:disabled) { color: #ffd0c7; }
+
+.item-water-icon { display: block; width: 76%; margin: auto; image-rendering: pixelated; }

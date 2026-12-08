@@ -14,7 +14,8 @@
 | 0.6 | Aldea y economía | Comerciantes, mejoras, encantamientos, materiales, almacén, portales |
 | 0.7 | Bosque encantado | Primer mundo completo con 5 fases, minijefes/jefe y 3 desafíos; ARPG jugable a pequeña escala |
 | 0.8 | Audiovisual | Sprites y equipo visible, efectos, animaciones, música, sonidos y optimización |
-| 0.9 | Multiverso | Añadir agua, desierto, dulces, prehistoria y planeta de manera incremental |
+| 0.9 | Reino de las mareas | Segundo mundo con cinco fases, cuatro dificultades, dos minijefes, Kraken, botín y tres desafíos. Catálogo compartido con el Bosque. [Entrega](PLAYABLE_090.md) |
+| Posterior a 0.9 | Mundos restantes | Añadir desierto, dulces, prehistoria y planeta por separado tras validar el segundo mundo. |
 | 1.0 | Campaña completa | 6 mundos, 30 fases, 18 estrellas, nivel 50, endgame y balance |
 
 Cada versión puede dividirse en PRs pequeñas. Validar funcionalidad, regresiones, publicación y partidas antes de continuar. No es un calendario ni una estimación de esfuerzo. Las pruebas físicas las realiza la familia. Usar placeholders visuales hasta tener assets definitivos; introducir antes arte piloto si hace falta validar la dirección visual.

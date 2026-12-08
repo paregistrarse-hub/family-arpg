@@ -1,0 +1,653 @@
+{
+  "arena": {
+    "0.8.0": {
+      "canvas": {
+        "configuration": {
+          "chromium": "156.0.8078.79",
+          "cases": [
+            60
+          ],
+          "modes": [
+            "final"
+          ],
+          "renderer": "canvas",
+          "warmupMs": 3000,
+          "sampleMs": 15000,
+          "audioMode": "on"
+        },
+        "samples": [
+          {
+            "mode": "final",
+            "audioMode": "on",
+            "audioVoices": 9,
+            "actors": 63,
+            "activity": 922,
+            "peaks": {
+              "display": 228,
+              "projectiles": 6,
+              "areas": 4,
+              "companions": 4,
+              "reinforcements": 3,
+              "labels": 72
+            },
+            "hardware": "Canvas 2D (sin contexto WebGL)",
+            "frames": 883,
+            "readyMs": 433.3,
+            "artPngs": 42,
+            "referencePngs": 0,
+            "rgbaMiB": 14.73,
+            "fps": 58.87,
+            "frameP50": 16.7,
+            "frameP95": 16.7,
+            "frameP99": 16.8,
+            "updateP95": 3,
+            "renderP95": 3.7,
+            "heapActiveMiB": 22.5,
+            "heapAfterDestroyMiB": 21.2
+          },
+          {
+            "mode": "final",
+            "audioMode": "on",
+            "audioVoices": 8,
+            "actors": 63,
+            "activity": 960,
+            "peaks": {
+              "display": 220,
+              "projectiles": 5,
+              "areas": 4,
+              "companions": 4,
+              "reinforcements": 3,
+              "labels": 67
+            },
+            "hardware": "Canvas 2D (sin contexto WebGL)",
+            "frames": 872,
+            "readyMs": 444.6,
+            "artPngs": 42,
+            "referencePngs": 0,
+            "rgbaMiB": 14.73,
+            "fps": 58.2,
+            "frameP50": 16.7,
+            "frameP95": 16.8,
+            "frameP99": 33.4,
+            "updateP95": 3.8,
+            "renderP95": 3.6,
+            "heapActiveMiB": 22.51,
+            "heapAfterDestroyMiB": 21.19
+          }
+        ]
+      },
+      "webgl": {
+        "configuration": {
+          "chromium": "156.0.8078.79",
+          "cases": [
+            60
+          ],
+          "modes": [
+            "final"
+          ],
+          "renderer": "webgl",
+          "warmupMs": 3000,
+          "sampleMs": 15000,
+          "audioMode": "on"
+        },
+        "samples": [
+          {
+            "mode": "final",
+            "audioMode": "on",
+            "audioVoices": 5,
+            "actors": 63,
+            "activity": 479,
+            "peaks": {
+              "display": 193,
+              "projectiles": 4,
+              "areas": 4,
+              "companions": 4,
+              "reinforcements": 3,
+              "labels": 30
+            },
+            "hardware": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+            "frames": 114,
+            "readyMs": 1190,
+            "artPngs": 42,
+            "referencePngs": 0,
+            "rgbaMiB": 14.73,
+            "fps": 7.4,
+            "frameP50": 116.7,
+            "frameP95": 200,
+            "frameP99": 233.3,
+            "updateP95": 8.7,
+            "renderP95": 4.9,
+            "heapActiveMiB": 23.62,
+            "heapAfterDestroyMiB": 21.31
+          },
+          {
+            "mode": "final",
+            "audioMode": "on",
+            "audioVoices": 4,
+            "actors": 63,
+            "activity": 467,
+            "peaks": {
+              "display": 192,
+              "projectiles": 4,
+              "areas": 4,
+              "companions": 4,
+              "reinforcements": 3,
+              "labels": 41
+            },
+            "hardware": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+            "frames": 106,
+            "readyMs": 924.9,
+            "artPngs": 42,
+            "referencePngs": 0,
+            "rgbaMiB": 14.73,
+            "fps": 6.05,
+            "frameP50": 150,
+            "frameP95": 266.7,
+            "frameP99": 349.9,
+            "updateP95": 11.1,
+            "renderP95": 22.1,
+            "heapActiveMiB": 23.56,
+            "heapAfterDestroyMiB": 21.33
+          }
+        ]
+      }
+    },
+    "0.9.0": {
+      "canvas": {
+        "configuration": {
+          "chromium": "156.0.8078.79",
+          "cases": [
+            60
+          ],
+          "modes": [
+            "final"
+          ],
+          "renderer": "canvas",
+          "warmupMs": 3000,
+          "sampleMs": 15000,
+          "audioMode": "on"
+        },
+        "samples": [
+          {
+            "mode": "final",
+            "audioMode": "on",
+            "audioVoices": 8,
+            "actors": 63,
+            "activity": 863,
+            "peaks": {
+              "display": 216,
+              "projectiles": 6,
+              "areas": 4,
+              "companions": 4,
+              "reinforcements": 3,
+              "labels": 60
+            },
+            "hardware": "Canvas 2D (sin contexto WebGL)",
+            "frames": 855,
+            "readyMs": 468.7,
+            "artPngs": 42,
+            "referencePngs": 0,
+            "rgbaMiB": 14.73,
+            "fps": 57,
+            "frameP50": 16.7,
+            "frameP95": 16.8,
+            "frameP99": 50,
+            "updateP95": 3.3,
+            "renderP95": 4.3,
+            "heapActiveMiB": 22.91,
+            "heapAfterDestroyMiB": 21.59
+          },
+          {
+            "mode": "final",
+            "audioMode": "on",
+            "audioVoices": 8,
+            "actors": 63,
+            "activity": 904,
+            "peaks": {
+              "display": 223,
+              "projectiles": 6,
+              "areas": 4,
+              "companions": 4,
+              "reinforcements": 3,
+              "labels": 67
+            },
+            "hardware": "Canvas 2D (sin contexto WebGL)",
+            "frames": 862,
+            "readyMs": 424.7,
+            "artPngs": 42,
+            "referencePngs": 0,
+            "rgbaMiB": 14.73,
+            "fps": 57.47,
+            "frameP50": 16.7,
+            "frameP95": 16.8,
+            "frameP99": 33.4,
+            "updateP95": 3.6,
+            "renderP95": 4.3,
+            "heapActiveMiB": 22.86,
+            "heapAfterDestroyMiB": 21.57
+          }
+        ]
+      },
+      "webgl": {
+        "configuration": {
+          "chromium": "156.0.8078.79",
+          "cases": [
+            60
+          ],
+          "modes": [
+            "final"
+          ],
+          "renderer": "webgl",
+          "warmupMs": 3000,
+          "sampleMs": 15000,
+          "audioMode": "on"
+        },
+        "samples": [
+          {
+            "mode": "final",
+            "audioMode": "on",
+            "audioVoices": 5,
+            "actors": 63,
+            "activity": 477,
+            "peaks": {
+              "display": 193,
+              "projectiles": 5,
+              "areas": 4,
+              "companions": 4,
+              "reinforcements": 3,
+              "labels": 35
+            },
+            "hardware": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+            "frames": 109,
+            "readyMs": 1014.1,
+            "artPngs": 42,
+            "referencePngs": 0,
+            "rgbaMiB": 14.73,
+            "fps": 6.86,
+            "frameP50": 133.4,
+            "frameP95": 216.7,
+            "frameP99": 250,
+            "updateP95": 10.3,
+            "renderP95": 6.6,
+            "heapActiveMiB": 23.66,
+            "heapAfterDestroyMiB": 21.71
+          },
+          {
+            "mode": "final",
+            "audioMode": "on",
+            "audioVoices": 4,
+            "actors": 63,
+            "activity": 480,
+            "peaks": {
+              "display": 201,
+              "projectiles": 3,
+              "areas": 4,
+              "companions": 4,
+              "reinforcements": 3,
+              "labels": 41
+            },
+            "hardware": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+            "frames": 114,
+            "readyMs": 2720.6,
+            "artPngs": 42,
+            "referencePngs": 0,
+            "rgbaMiB": 14.73,
+            "fps": 5.68,
+            "frameP50": 150,
+            "frameP95": 383.3,
+            "frameP99": 483.3,
+            "updateP95": 15.3,
+            "renderP95": 22.1,
+            "heapActiveMiB": 24.53,
+            "heapAfterDestroyMiB": 21.72
+          }
+        ]
+      }
+    }
+  },
+  "puerto": {
+    "canvas": {
+      "on": {
+        "configuration": {
+          "chromium": "156.0.8078.79",
+          "renderer": "canvas",
+          "mapId": "agua-fase-3",
+          "audioMode": "on",
+          "viewport": "1920x1080",
+          "canvas": "960x480"
+        },
+        "sample": {
+          "suite": "world",
+          "zones": 3,
+          "voices": 7,
+          "readyMs": 665,
+          "hardware": "Canvas 2D (sin contexto WebGL)",
+          "mapTextures": 12,
+          "mapMiB": 4.12,
+          "enemyTextures": 5,
+          "enemyMiB": 6.84,
+          "landAtlasTextures": 5,
+          "landAtlasMiB": 4.08,
+          "otherBestiary": 0,
+          "lootTextures": 3,
+          "lootMiB": 2.44,
+          "display": 121,
+          "colliders": 15,
+          "jsonEntries": 0,
+          "frames": 415,
+          "fps": 59.29,
+          "frame": {
+            "p50": 16.7,
+            "p95": 16.8,
+            "p99": 16.8
+          },
+          "update": {
+            "p50": 0.5,
+            "p95": 2.1,
+            "p99": 3.8
+          },
+          "render": {
+            "p50": 1,
+            "p95": 2.3,
+            "p99": 4.1
+          },
+          "heapMiB": {
+            "before": 0.58,
+            "active": 22.73,
+            "destroyed": 23.01
+          },
+          "lifecycleSeconds": 360,
+          "lifecycle": [
+            {
+              "mapTextures": 12,
+              "mapMiB": 4.12,
+              "enemyTextures": 6,
+              "enemyMiB": 9.19,
+              "landAtlasTextures": 5,
+              "landAtlasMiB": 4.08,
+              "otherBestiary": 0,
+              "lootTextures": 3,
+              "lootMiB": 2.44,
+              "display": 186,
+              "colliders": 5,
+              "jsonEntries": 0,
+              "zone": 2,
+              "elapsed": 59999.999999996995,
+              "heapMiB": 23.58
+            },
+            {
+              "mapTextures": 12,
+              "mapMiB": 3.02,
+              "enemyTextures": 6,
+              "enemyMiB": 9.19,
+              "landAtlasTextures": 5,
+              "landAtlasMiB": 4.08,
+              "otherBestiary": 0,
+              "lootTextures": 3,
+              "lootMiB": 2.44,
+              "display": 99,
+              "colliders": 5,
+              "jsonEntries": 0,
+              "zone": 3,
+              "elapsed": 59999.999999996995,
+              "heapMiB": 23.14
+            },
+            {
+              "mapTextures": 9,
+              "mapMiB": 3.09,
+              "enemyTextures": 5,
+              "enemyMiB": 6.84,
+              "landAtlasTextures": 5,
+              "landAtlasMiB": 4.08,
+              "otherBestiary": 0,
+              "lootTextures": 3,
+              "lootMiB": 2.44,
+              "display": 123,
+              "colliders": 5,
+              "jsonEntries": 0,
+              "zone": 1,
+              "elapsed": 59999.999999996995,
+              "heapMiB": 23.64
+            },
+            {
+              "mapTextures": 12,
+              "mapMiB": 4.12,
+              "enemyTextures": 6,
+              "enemyMiB": 9.19,
+              "landAtlasTextures": 5,
+              "landAtlasMiB": 4.08,
+              "otherBestiary": 0,
+              "lootTextures": 3,
+              "lootMiB": 2.44,
+              "display": 198,
+              "colliders": 5,
+              "jsonEntries": 0,
+              "zone": 2,
+              "elapsed": 59999.999999996995,
+              "heapMiB": 23.93
+            },
+            {
+              "mapTextures": 12,
+              "mapMiB": 3.02,
+              "enemyTextures": 6,
+              "enemyMiB": 9.19,
+              "landAtlasTextures": 5,
+              "landAtlasMiB": 4.08,
+              "otherBestiary": 0,
+              "lootTextures": 3,
+              "lootMiB": 2.44,
+              "display": 129,
+              "colliders": 5,
+              "jsonEntries": 0,
+              "zone": 3,
+              "elapsed": 59999.999999996995,
+              "heapMiB": 23.47
+            },
+            {
+              "mapTextures": 9,
+              "mapMiB": 3.09,
+              "enemyTextures": 5,
+              "enemyMiB": 6.84,
+              "landAtlasTextures": 5,
+              "landAtlasMiB": 4.08,
+              "otherBestiary": 0,
+              "lootTextures": 3,
+              "lootMiB": 2.44,
+              "display": 228,
+              "colliders": 5,
+              "jsonEntries": 0,
+              "zone": 1,
+              "elapsed": 59999.999999996995,
+              "heapMiB": 24.16
+            }
+          ]
+        }
+      },
+      "off": {
+        "configuration": {
+          "chromium": "156.0.8078.79",
+          "renderer": "canvas",
+          "mapId": "agua-fase-3",
+          "audioMode": "off",
+          "viewport": "1920x1080",
+          "canvas": "960x480"
+        },
+        "sample": {
+          "suite": "world",
+          "zones": 3,
+          "voices": 0,
+          "readyMs": 918.8000000007451,
+          "hardware": "Canvas 2D (sin contexto WebGL)",
+          "mapTextures": 12,
+          "mapMiB": 4.12,
+          "enemyTextures": 5,
+          "enemyMiB": 6.84,
+          "landAtlasTextures": 5,
+          "landAtlasMiB": 4.08,
+          "otherBestiary": 0,
+          "lootTextures": 3,
+          "lootMiB": 2.44,
+          "display": 121,
+          "colliders": 15,
+          "jsonEntries": 0,
+          "frames": 414,
+          "fps": 59.14,
+          "frame": {
+            "p50": 16.7,
+            "p95": 16.8,
+            "p99": 16.8
+          },
+          "update": {
+            "p50": 0.6,
+            "p95": 1.9,
+            "p99": 4.9
+          },
+          "render": {
+            "p50": 0.9,
+            "p95": 2.1,
+            "p99": 3.7
+          },
+          "heapMiB": {
+            "before": 0.58,
+            "active": 22.7,
+            "destroyed": 21.88
+          },
+          "lifecycleSeconds": 0,
+          "lifecycle": []
+        }
+      }
+    },
+    "webgl": {
+      "on": {
+        "configuration": {
+          "chromium": "156.0.8078.79",
+          "renderer": "webgl",
+          "mapId": "agua-fase-3",
+          "audioMode": "on",
+          "viewport": "1920x1080",
+          "canvas": "960x480"
+        },
+        "sample": {
+          "suite": "world",
+          "zones": 3,
+          "voices": 5,
+          "readyMs": 1319.6000000014901,
+          "hardware": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "mapTextures": 12,
+          "mapMiB": 4.12,
+          "enemyTextures": 5,
+          "enemyMiB": 6.84,
+          "landAtlasTextures": 5,
+          "landAtlasMiB": 4.08,
+          "otherBestiary": 0,
+          "lootTextures": 3,
+          "lootMiB": 2.44,
+          "display": 115,
+          "colliders": 15,
+          "jsonEntries": 0,
+          "frames": 53,
+          "fps": 7.45,
+          "frame": {
+            "p50": 116.8,
+            "p95": 183.3,
+            "p99": 266.7
+          },
+          "update": {
+            "p50": 1.2,
+            "p95": 11.3,
+            "p99": 36.7
+          },
+          "render": {
+            "p50": 2.5,
+            "p95": 4.5,
+            "p99": 7.4
+          },
+          "heapMiB": {
+            "before": 0.58,
+            "active": 22.63,
+            "destroyed": 21.98
+          },
+          "lifecycleSeconds": 0,
+          "lifecycle": []
+        }
+      },
+      "off": {
+        "configuration": {
+          "chromium": "156.0.8078.79",
+          "renderer": "webgl",
+          "mapId": "agua-fase-3",
+          "audioMode": "off",
+          "viewport": "1920x1080",
+          "canvas": "960x480"
+        },
+        "sample": {
+          "suite": "world",
+          "zones": 3,
+          "voices": 0,
+          "readyMs": 1073.300000000745,
+          "hardware": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "mapTextures": 12,
+          "mapMiB": 4.12,
+          "enemyTextures": 5,
+          "enemyMiB": 6.84,
+          "landAtlasTextures": 5,
+          "landAtlasMiB": 4.08,
+          "otherBestiary": 0,
+          "lootTextures": 3,
+          "lootMiB": 2.44,
+          "display": 114,
+          "colliders": 15,
+          "jsonEntries": 0,
+          "frames": 51,
+          "fps": 3.53,
+          "frame": {
+            "p50": 266.7,
+            "p95": 450,
+            "p99": 516.6
+          },
+          "update": {
+            "p50": 1.3,
+            "p95": 21.2,
+            "p99": 64.7
+          },
+          "render": {
+            "p50": 4.1,
+            "p95": 41.2,
+            "p99": 66.6
+          },
+          "heapMiB": {
+            "before": 0.58,
+            "active": 22.56,
+            "destroyed": 21.92
+          },
+          "lifecycleSeconds": 0,
+          "lifecycle": []
+        }
+      }
+    }
+  },
+  "entradas_salidas": {
+    "heapJS_MiB_activo_y_aldea": [
+      [
+        7.49,
+        6.78
+      ],
+      [
+        7.83,
+        7.05
+      ],
+      [
+        8.01,
+        7.21
+      ],
+      [
+        8.14,
+        7.33
+      ],
+      [
+        8.36,
+        7.57
+      ]
+    ]
+  }
+}

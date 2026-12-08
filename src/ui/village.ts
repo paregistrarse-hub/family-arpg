@@ -1,7 +1,9 @@
 import { sound } from '../audio/game-audio.ts'
-import { FOREST_DIFFICULTIES, FOREST_DIFFICULTY_IDS, FOREST_PHASES, FOREST_STARS, forestMapId, forestMapIdentity, type ForestDifficulty, type ForestPhaseId } from '../content/forest-campaign.ts'
+import { DIFFICULTIES, WORLDS, campaignIdentity, campaignMapId, campaignStar, type CampaignStar, type Difficulty } from '../content/worlds.ts'
+import type { WorldId } from '../content/maps/types.ts'
+import { waterCrop } from '../graphics/water-art.ts'
 import { dungeonMap } from '../content/maps/index.ts'
-import { campaignUnlocked, challengeMapId, challengeUnlocked, isForestStar, participantProfiles, type DungeonRoute } from '../domain/campaign.ts'
+import { campaignUnlocked, challengeMapId, challengeUnlocked, forestComplete, participantProfiles, type DungeonRoute } from '../domain/campaign.ts'
 import { ITEMS } from '../content/items.ts'
 import { VILLAGE_ALPHA as V } from '../content/village-alpha.ts'
 import { FOREST_DUNGEON } from '../content/maps/forest.ts'
@@ -42,15 +44,18 @@ export function setupVillage(saves: SaveSession, openInventory: (ids: string[], 
   enter: (route: DungeonRoute) => void, changeTeam: () => void) {
   const stations = find('#village-stations')
   const roster = find('#village-party')
+  const worlds = find<HTMLSelectElement>('#campaign-world')
+  const cards = find('#campaign-cards')
+  const world = () => WORLDS[worlds.value as WorldId]
   const phases = find<HTMLSelectElement>('#forest-phase')
   const difficulties = find<HTMLSelectElement>('#forest-difficulty')
   const routeStatus = find('#forest-route-status')
-  difficulties.replaceChildren(...FOREST_DIFFICULTY_IDS.map(id => new Option(FOREST_DIFFICULTIES[id].name, id)))
+  difficulties.replaceChildren(...Object.entries(DIFFICULTIES).map(([id, difficulty]) => new Option(difficulty.name, id)))
   const repeat = find<HTMLDialogElement>('#repeat-campaign-dialog')
   const portal = button('Portal al Bosque', () => {
     const selection = route()
     const fresh = won()
-    if (fresh && forestMapIdentity(selection.mapId)) {
+    if (fresh && campaignIdentity(selection.mapId)) {
       repeat.showModal()
       repeat.focus({ preventScroll: true })
     } else enter({ ...selection, fresh })
@@ -76,8 +81,8 @@ export function setupVillage(saves: SaveSession, openInventory: (ids: string[], 
   let choices: Item[] = []
   function route(): DungeonRoute {
     const phase = phases.value
-    if (isForestStar(phase)) return { mapId: challengeMapId(phase), star: phase }
-    return { mapId: phase === FOREST_DUNGEON.id ? phase : forestMapId(phase as ForestPhaseId, difficulties.value as ForestDifficulty) }
+    if (campaignStar(phase)) return { mapId: challengeMapId(phase as CampaignStar), star: phase as CampaignStar }
+    return { mapId: phase === FOREST_DUNGEON.id ? phase : campaignMapId(phase, difficulties.value as Difficulty) }
   }
   const won = () => {
     const selected = route()
@@ -90,25 +95,74 @@ export function setupVillage(saves: SaveSession, openInventory: (ids: string[], 
     const { mapId, star } = route()
     const teams = participantProfiles(saves.data.profiles, ids)
     const map = dungeonMap(mapId)!
-    const identity = forestMapIdentity(mapId)
+    const identity = campaignIdentity(mapId)
     const available = star ? challengeUnlocked(saves.data.profiles, ids, star) : campaignUnlocked(saves.data.profiles, ids, mapId)
     const checkpoint = !star && findDungeonCheckpoint(saves.data, mapId, ids)
-    const completed = !!identity && teams.every(profile => star ? profile.forestStars?.includes(star) : profile.forestVictories?.includes(mapId))
+    const catalogue = world()
+    const completed = !!identity && teams.length > 0 && teams.every(profile => star
+      ? (profile[catalogue.earned] as readonly CampaignStar[] | undefined)?.includes(star)
+      : profile[catalogue.victories]?.includes(mapId))
     portal.disabled = !available
     find('#forest-difficulty-field').hidden = !!star || !identity
     const action = star ? 'Iniciar desafío' : won() ? (identity ? 'Repetir fase' : 'Nueva expedición') :
       checkpoint ? 'Continuar' : identity ? 'Entrar en fase' : 'Nueva expedición'
-    portal.textContent = `Portal al Bosque · ${action}`
+    portal.textContent = `${catalogue.portal} · ${action}`
+    stations.dataset.world = worlds.value
+    if (worlds.value === 'water') {
+      const emblem = document.createElement('span')
+      emblem.className = 'water-portal-glyph'
+      emblem.setAttribute('aria-hidden', 'true')
+      waterCrop(emblem, 'interactives', 'portal')
+      portal.prepend(emblem)
+    }
     oldLoot.hidden = !won() || !checkpoint || !checkpoint.loot?.length
-    const summary = star ? FOREST_STARS.find(entry => entry.id === star)!.description :
-      identity ? `${map.name} · Nivel orientativo ${FOREST_PHASES.find(entry => entry.id === identity.phase)!.recommended}` : 'Expedición clásica'
+    const summary = star ? campaignStar(star)!.description :
+      identity ? `${map.name} · Nivel orientativo ${catalogue.phases.find(entry => entry.id === identity.phase)!.recommended}` : 'Expedición clásica'
     const hint = available ? completed ? 'Completada' : 'Disponible' : star ?
-      (star === 'equipo-unido' ? 'Requiere 2–3 participantes y completar Aventurero en cada perfil' : 'Completa Aventurero en cada perfil') :
+      (star === 'equipo-unido' || star === 'agua-equipo' ? 'Requiere 2–3 participantes y completar Aventurero en cada perfil' : 'Completa Aventurero en cada perfil') :
       'Bloqueada · Completa las fases anteriores en todos los perfiles'
-    routeStatus.textContent = `${summary} · ${hint}`
+    const worldLocked = worlds.value === 'water' && !teams.every(forestComplete)
+    routeStatus.textContent = `${summary} · ${worldLocked ? 'Completa el Bosque en Aventurero en todos los perfiles' : hint}`
+    for (const control of cards.querySelectorAll<HTMLButtonElement>('button')) {
+      const phase = control.dataset.phase!
+      const id = campaignMapId(phase, difficulties.value as Difficulty)
+      const unlocked = campaignUnlocked(saves.data.profiles, ids, id)
+      const cleared = teams.length > 0 && teams.every(profile => profile[catalogue.victories]?.includes(id))
+      control.setAttribute('aria-pressed', String(phases.value === phase))
+      control.dataset.state = cleared ? 'completed' : unlocked ? 'open' : 'locked'
+      control.lastElementChild!.textContent = cleared ? 'Completada' : unlocked ? 'Disponible' : 'Bloqueada'
+    }
     find('#forest-mastery').textContent = teams.map(profile =>
-      `${profile.name} · ${profile.forestStars?.length ?? 0}/3 estrellas${profile.forestStars?.length === 3 ? ' · +5 % vida máxima' : ''}`).join(' / ')
+      `${profile.name} · ${profile[catalogue.earned]?.length ?? 0}/3 estrellas${profile[catalogue.earned]?.length === 3 ? ' · ' + catalogue.bonus : ''}`).join(' / ')
   }
+  function setWorld(preferred?: DungeonRoute): void {
+    const catalogue = world()
+    phases.replaceChildren(
+      ...catalogue.phases.map((phase, index) => new Option(`${index + 1}. ${dungeonMap(phase.id)!.name}`, phase.id)),
+      ...(worlds.value === 'forest' ? [new Option('Expedición clásica', FOREST_DUNGEON.id)] : []),
+      ...catalogue.stars.map(star => new Option(`Desafío · ${star.name}`, star.id)))
+    const identity = preferred && campaignIdentity(preferred.mapId)
+    phases.value = preferred?.star ?? identity?.phase ?? (preferred?.mapId === FOREST_DUNGEON.id ? FOREST_DUNGEON.id : catalogue.phases[0].id)
+    difficulties.value = identity?.difficulty ?? 'adventurer'
+    cards.replaceChildren(...catalogue.phases.map((phase, index) => {
+      const control = button('', () => { phases.value = phase.id; drawRoutes() })
+      control.dataset.phase = phase.id
+      if (worlds.value === 'water') {
+        const image = document.createElement('span')
+        image.setAttribute('aria-hidden', 'true')
+        image.className = 'campaign-card-art'
+        waterCrop(image, 'ui', `phase-card-${index + 1}`)
+        control.append(image)
+      }
+      const title = document.createElement('strong')
+      title.textContent = `${index + 1}. ${dungeonMap(phase.id)!.name}`
+      const status = document.createElement('small')
+      control.append(title, status)
+      return control
+    }))
+    drawRoutes()
+  }
+
   const member = () => characterById(saves.data.profiles, actor.value)
   const kind = () => forge ? 'upgrade' : mode.value === 'sell' ? 'sell' : 'buy'
   const controls = {
@@ -125,6 +179,7 @@ export function setupVillage(saves: SaveSession, openInventory: (ids: string[], 
     control.style.top = `${100 * y / V.background.height}%`
     stations.append(control)
   }
+  worlds.addEventListener('change', () => setWorld())
   oldLoot.addEventListener('click', () => enter(route()))
   phases.addEventListener('change', drawRoutes)
   difficulties.addEventListener('change', drawRoutes)
@@ -312,14 +367,8 @@ export function setupVillage(saves: SaveSession, openInventory: (ids: string[], 
   return {
     show(characters: string[], preferred?: DungeonRoute) {
       ids = characters
-      phases.replaceChildren(
-        ...FOREST_PHASES.map((phase, index) => new Option(`${index + 1}. ${dungeonMap(phase.id)!.name}`, phase.id)),
-        new Option('Expedición clásica', FOREST_DUNGEON.id),
-        ...FOREST_STARS.map(star => new Option(`Desafío · ${star.name}`, star.id)))
-      const identity = preferred && forestMapIdentity(preferred.mapId)
-      phases.value = preferred?.star ?? identity?.phase ?? (preferred?.mapId === FOREST_DUNGEON.id ? FOREST_DUNGEON.id : FOREST_PHASES[0].id)
-      difficulties.value = identity?.difficulty ?? 'adventurer'
-      drawRoutes()
+      worlds.value = preferred && campaignIdentity(preferred.mapId)?.world || 'forest'
+      setWorld(preferred)
       drawParty()
       find('#village-status').textContent = ''
       if (portal.disabled) phases.focus()

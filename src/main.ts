@@ -49,9 +49,9 @@ const party = setupParty(controls, saves, (participants, mode) => enterArena(par
   villageParty = participants
   show('village')
 }, inventory)
-const village = setupVillage(saves, inventory, enterForest, () => show('party', villageParty.map(({ character }) => character.id)))
+const village = setupVillage(saves, inventory, enterDungeon, () => show('party', villageParty.map(({ character }) => character.id)))
 
-function enterForest(route: DungeonRoute): void {
+function enterDungeon(route: DungeonRoute): void {
   const members = villageParty.flatMap(({ character, device }) => {
     const current = characterById(saves.data.profiles, character.id)
     return current ? [{ character: current, device }] : []
@@ -154,7 +154,7 @@ async function stopArena(screen: 'home' | 'party' | 'village', next?: string): P
   if (next) selectedRoute = { mapId: next }
   show(screen)
   returning = false
-  if (next) enterForest({ mapId: next })
+  if (next) enterDungeon({ mapId: next })
 }
 
 home.addEventListener('click', () => { selectedRoute = undefined; show('party') })

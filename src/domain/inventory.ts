@@ -1,8 +1,11 @@
+import { WATER_ITEMS } from '../content/water/equipment.ts'
 import { VILLAGE_ALPHA } from '../content/village-alpha.ts'
 import { BACKPACK_CAPACITY, DROP_RARITIES, ITEMS, RARITIES, SLOTS, itemDefinition, GUARDIAN_SET, LEGENDARY, isLegendaryKind, type Rarity, type ItemKind, type Slot } from '../content/items.ts'
 import { ATTRIBUTES, PROGRESSION, type Attributes } from '../content/progression.ts'
 import type { Character, PlayerProfile } from './roster.ts'
 import { isRecord } from '../storage.ts'
+
+export type WaterLegendary = typeof WATER_ITEMS.legendary[number]
 
 export interface Item {
   id: string
@@ -11,7 +14,8 @@ export interface Item {
   level: number
   affixes: Attributes
   favorite?: true
-  set?: 'guardian'
+  set?: 'guardian' | 'ancestral-reef'
+  variant?: WaterLegendary['id']
   upgrade?: number
 }
 
@@ -26,8 +30,12 @@ export function parseItem(value: unknown): Item | undefined {
       !isRecord(value.affixes) || value.favorite !== undefined && value.favorite !== true) return
   const kind = value.kind as ItemKind
   const rarity = value.rarity as Rarity
+  const variant = WATER_ITEMS.legendary.find(item => item.id === value.variant)
   if (rarity === 'legendary' && !isLegendaryKind(kind) ||
-      value.set !== undefined && (value.set !== 'guardian' || !GUARDIAN_SET.pieces.includes(kind))) return
+      value.variant !== undefined && (!variant || variant.kind !== kind || rarity !== 'legendary' || value.set !== undefined)) return
+  const set = value.set
+  if (set !== undefined && !(set === 'guardian' && GUARDIAN_SET.pieces.includes(kind) ||
+      set === 'ancestral-reef' && (rarity === 'rare' || rarity === 'epic') && WATER_ITEMS.set.pieces.some(piece => piece.kind === kind))) return
   if (value.upgrade !== undefined && (typeof value.upgrade !== 'number' || !Number.isInteger(value.upgrade) ||
       value.upgrade < 1 || value.upgrade > VILLAGE_ALPHA.forge.maxUpgrade)) return
   const affixes: Attributes = {}
@@ -38,7 +46,7 @@ export function parseItem(value: unknown): Item | undefined {
         typeof amount !== 'number' || !Number.isInteger(amount) || amount < 1 || amount > affixPower(value.level)) return
     affixes[attribute as keyof Attributes] = amount
   }
-  return { id: value.id, kind, rarity, level: value.level, affixes, ...(value.favorite ? { favorite: true } : {}), ...(value.set ? { set: value.set } : {}), ...(value.upgrade ? { upgrade: value.upgrade } : {}) }
+  return { id: value.id, kind, rarity, level: value.level, affixes, ...(value.favorite ? { favorite: true } : {}), ...(set ? { set } : {}), ...(variant ? { variant: variant.id } : {}), ...(value.upgrade ? { upgrade: value.upgrade } : {}) }
 }
 
 export const affixPower = (level: number) => 2 + Math.floor((level - 1) / 8)
@@ -119,13 +127,19 @@ export function replaceCharacter(profiles: PlayerProfile[], character: Character
     { ...profile, characters: profile.characters.map(entry => entry.id === character.id ? character : entry) } : profile)
 }
 
+export const waterLegendary = (item: Item | undefined) => WATER_ITEMS.legendary.find(variant => variant.id === item?.variant)
+export const waterItemIcon = (item: Item) => waterLegendary(item)?.icon ??
+  (item.set === 'ancestral-reef' ? WATER_ITEMS.set.pieces.find(piece => piece.kind === item.kind)?.icon : undefined)
+
 export function itemName(item: Item): string {
+  const special = waterLegendary(item)
+  if (special) return special.name
   if (item.rarity === 'legendary' && isLegendaryKind(item.kind)) return LEGENDARY[item.kind].name
-  return item.set ? `${ITEMS[item.kind].name} · ${GUARDIAN_SET.name}` : ITEMS[item.kind].name
+  return item.set ? `${ITEMS[item.kind].name} · ${item.set === 'guardian' ? GUARDIAN_SET.name : WATER_ITEMS.set.name}` : ITEMS[item.kind].name
 }
 
-export function guardianBonuses(items: readonly Item[]) {
-  const count = new Set(items.flatMap(item => item.set === 'guardian' ? [item.kind] : [])).size
+export function guardianBonuses(items: readonly Item[], set: Item['set'] = 'guardian') {
+  const count = new Set(items.flatMap(item => item.set === set ? [item.kind] : [])).size
   return {
     count,
     life: count >= GUARDIAN_SET.lifePieces ? GUARDIAN_SET.life : 0,

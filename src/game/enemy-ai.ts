@@ -1,3 +1,6 @@
+import type { WorldId } from '../content/maps/types.ts'
+import { audioMapping } from '../content/water/assets.ts'
+import { waterImage } from '../graphics/water-art.ts'
 import { sound } from '../audio/game-audio.ts'
 import type { Sfx } from '../audio/wildverse-audio.ts'
 import { approachScore, attackJitter, flank } from '../domain/tactics.ts'
@@ -31,7 +34,7 @@ interface State {
 
 interface Projectile {
   enemy: Enemy
-  image: Phaser.GameObjects.Arc
+  image: Phaser.GameObjects.Arc | Phaser.GameObjects.Image
   position: Point
   direction: Point
   remaining: number
@@ -52,7 +55,7 @@ export class EnemyAI {
 
   constructor(private scene: Phaser.Scene, private spawn: (near: Point, ally: boolean) => Enemy | undefined,
     private scale: number | ((enemy: Enemy) => number), private report: (message: string) => void,
-    private map = ARENA_COLLISION, private effects?: EnemyEffects, private tactics = false) {
+    private map = ARENA_COLLISION, private effects?: EnemyEffects, private tactics = false, private world?: WorldId) {
     this.navigation = new Navigation(map)
     this.healingNavigation = new Navigation(map)
     this.warning = this.scene.add.graphics().setDepth(2)
@@ -165,12 +168,12 @@ export class EnemyAI {
       }
       if (state.intent) {
         enemy.body.stop()
-        const swing = enemy.profile?.visual === 'wolf' || enemy.profile?.visual === 'ent'
+        const swing = enemy.profile?.visual === 'wolf' || enemy.profile?.visual === 'ent' || this.world === 'water'
         if (enemy.profile?.visual === 'spider' && targets.some(target => distance(enemy.position, target.position) < 280)) {
           sound('boss-warning', { cooldownMs: 300, priority: 4, gain: .5 })
         }
         enemy.anticipate(state.intent.position, time,
-          swing && (state.intent.kind === 'strike' || state.intent.kind === 'area') ? enemy.definition.windup * 2 : undefined)
+          swing && (this.world === 'water' || state.intent.kind === 'strike' || state.intent.kind === 'area') ? enemy.definition.windup * 2 : undefined)
         this.warn(enemy, state.intent)
       } else if (support && !inRange(support, enemy.definition.range * 0.8)) {
         this.healingNavigation.update([support.position])
@@ -186,7 +189,9 @@ export class EnemyAI {
 
   private position(enemy: Enemy, target: Target, index: number, grid: ReadonlyMap<number, Enemy[]>, cell: number, delta: number, recovering: boolean): boolean {
     const origin = enemy.position
-    const role = enemy.profile?.visual
+    const role = this.world === 'water'
+      ? { basic: 'wolf', shooter: 'plant', healer: 'shaman', tank: 'ent' }[enemy.archetype as 'basic' | 'shooter' | 'healer' | 'tank']
+      : enemy.profile?.visual
     const skillRange = enemy.definition!.range
     const range = role === 'shaman' ? Math.max(ENEMY_TUNING.supportReach * 1.8, enemy.profile?.summon?.range ?? 0) :
       role === 'wolf' && recovering ? skillRange + 29 : skillRange
@@ -199,7 +204,7 @@ export class EnemyAI {
       for (const other of neighbors) {
         if (other === enemy) continue
         const dx = origin.x - other.position.x, dy = origin.y - other.position.y
-        const spacing = role === 'ent' || other.profile?.visual === 'ent' ? 49 : 34
+        const spacing = role === 'ent' || other.profile?.visual === 'ent' || other.profile?.visual === 'crab' ? 49 : 34
         const length = Math.hypot(dx, dy)
         if (length >= spacing) continue
         const weight = (spacing - length) / Math.max(1, length)
@@ -249,7 +254,8 @@ export class EnemyAI {
       if (target?.alive && distance(origin, target.position) <= enemy.definition!.range && clearPath(origin, target.position, 0, this.map)) {
         target.life = Math.min(target.maxLife, target.life + ENEMY_TUNING.heal * this.damageScale(enemy))
         if (enemy.profile?.visual === 'shaman') this.effects?.play('shaman-heal', target.position, time, { duration: 720 })
-        audible('shaman-heal')
+        if (this.world === 'water') this.waterEffect('heal-ring', target.position)
+        audible(this.world === 'water' ? audioMapping.healer : 'shaman-heal')
         this.report('Sanador: curación enemiga')
       }
       return
@@ -264,6 +270,10 @@ export class EnemyAI {
         if (enemy.profile?.summon) {
           state.summonReady = time + enemy.profile.summon.interval
           this.effects?.play('shaman-summon', summon.position, time, { duration: 890 })
+          if (this.world === 'water') {
+            this.waterEffect('summon-ring', summon.position)
+            audible(audioMapping.summon)
+          }
         }
         this.report('Invocador enemigo: refuerzo temporal')
       }
@@ -271,6 +281,7 @@ export class EnemyAI {
     }
     if (intent.kind === 'charge') {
       if (enemy.profile?.visual === 'spider') audible('boss-impact', 4)
+      else if (this.world === 'water') audible(audioMapping.tank, 2)
       else if (enemy.profile?.visual === 'ent') audible('ent-charge', 2)
       state.dash = { goal: intent.position, previous: { ...origin }, until: time + 650, hit: new Set() }
       if (enemy.profile?.charge) {
@@ -282,15 +293,18 @@ export class EnemyAI {
     if (intent.kind === 'projectile') {
       const distanceToMark = distance(origin, intent.position)
       if (distanceToMark > 0) {
-        audible('plant-shot')
+        audible(this.world === 'water' ? audioMapping.shooter : 'plant-shot')
         const direction = { x: (intent.position.x - origin.x) / distanceToMark, y: (intent.position.y - origin.y) / distanceToMark }
-        const image = this.scene.add.circle(origin.x, origin.y, 6, 0xacf270).setStrokeStyle(2, 0x243b27).setDepth(5)
+        const image = (this.world === 'water' ? waterImage(this.scene, origin, 'bubble-shot', 17) : undefined) ??
+          this.scene.add.circle(origin.x, origin.y, 6, this.world === 'water' ? 0x8feaff : 0xacf270).setStrokeStyle(2, 0x243b27).setDepth(5)
+        image.setDepth(5)
         this.projectiles.push({ enemy, image, position: { ...origin }, direction,
           remaining: distanceToMark, speed: enemy.profile!.projectileSpeed! })
       }
       return
     }
-    if (enemy.profile?.visual === 'wolf') audible('wolf-attack')
+    if (this.world === 'water' && enemy.profile?.visual === 'axolotl') audible(audioMapping.basic)
+    else if (enemy.profile?.visual === 'wolf') audible('wolf-attack')
     const beam = intent.kind === 'beam'
     const range = enemy.archetype === 'healer' ? ENEMY_TUNING.supportReach : enemy.definition!.range
     for (const target of targets) {
@@ -299,6 +313,11 @@ export class EnemyAI {
         : distance(origin, target.position) <= range) this.damage(enemy, target, time)
     }
     if (intent.kind === 'explode') enemy.hit(enemy.life, time)
+  }
+
+  private waterEffect(id: string, at: Point): void {
+    const art = waterImage(this.scene, at, id, 68)?.setDepth(4)
+    if (art) this.scene.tweens.add({ targets: art, alpha: 0, duration: 430, onComplete: () => art.destroy() })
   }
 
   private advanceDash(enemy: Enemy, state: State, targets: readonly Target[], time: number, delta: number): void {

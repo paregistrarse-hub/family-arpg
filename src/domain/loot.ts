@@ -1,3 +1,5 @@
+import { WATER_ITEMS } from '../content/water/equipment.ts'
+import { waterIdentity, waterLootLevel, waterRarityWeight } from '../content/water/rules.ts'
 import { forestLootLevel, forestMapIdentity, forestRarityWeight } from '../content/forest-campaign.ts'
 import { DROP_RARITIES, GUARDIAN_SET, ITEMS, ITEM_KINDS, RARITIES, itemDefinition, isLegendaryKind } from '../content/items.ts'
 import type { DungeonMap, Point } from '../content/maps/types.ts'
@@ -25,7 +27,9 @@ export function randomFor(key: string) {
 export function rollLoot(id: string, character: Character, chance: number, zone: number, source?: 'boss' | 'chest', mapId = ''): Item | undefined {
   const random = randomFor(id)
   if (random() >= chance) return
-  const weights = DROP_RARITIES.map(rarity => forestRarityWeight(mapId, rarity,
+  const water = !!waterIdentity(mapId)
+  const rarityWeight = water ? waterRarityWeight : forestRarityWeight
+  const weights = DROP_RARITIES.map(rarity => rarityWeight(mapId, rarity,
     rarity === 'legendary' && source === 'boss' ? LOOT.bossLegendaryWeight : RARITIES[rarity].weight))
   let roll = random() * weights.reduce((sum, weight) => sum + weight, 0)
   const rarity = DROP_RARITIES.find((_, index) => (roll -= weights[index]!) < 0) ?? 'legendary'
@@ -35,11 +39,13 @@ export function rollLoot(id: string, character: Character, chance: number, zone:
   })
   const kindRoll = random()
   const setChance = source === 'boss' ? LOOT.bossSetChance : source === 'chest' ? LOOT.chestSetChance : 0
-  const set = rarity !== 'legendary' && setChance > 0 && random() < setChance
-  const pool = set ? GUARDIAN_SET.pieces : available
+  const set = rarity !== 'legendary' && (!water || rarity === 'rare' || rarity === 'epic') && setChance > 0 && random() < setChance
+  const pool = set ? water ? WATER_ITEMS.set.pieces.map(piece => piece.kind) : GUARDIAN_SET.pieces : available
   const kind = pool[Math.floor(kindRoll * pool.length)]!
-  const level = forestLootLevel(mapId, zone, character.progression.level)
-  return { ...generateItem(id, kind, rarity, level, random), ...(set ? { set: 'guardian' } : {}) }
+  const level = waterLootLevel(mapId, zone, character.progression.level) ?? forestLootLevel(mapId, zone, character.progression.level)
+  const variant = water && rarity === 'legendary' && WATER_ITEMS.legendary.find(item => item.kind === kind)
+  return { ...generateItem(id, kind, rarity, level, random),
+    ...(set ? { set: water ? 'ancestral-reef' : 'guardian' } : {}), ...(variant ? { variant: variant.id } : {}) }
 }
 
 export function generateItem(id: string, kind: ItemKind, rarity: Rarity, level: number, random: () => number): Item {
@@ -61,7 +67,7 @@ export function adventureRewards(map: DungeonMap, characters: readonly Character
   previous: DungeonSave | undefined, unclaimed: readonly LootDrop[], positions?: ReadonlyMap<string, Point>) {
   const prior = previous?.run === next.run ? previous : undefined
   const drops = prior ? [...unclaimed] : unclaimed.map(drop => ({ ...drop, position: map.zones[0]!.checkpoint }))
-  const prefix = forestMapIdentity(map.id) ? `loot-${map.id}-` : 'loot-'
+  const prefix = (forestMapIdentity(map.id) || waterIdentity(map.id)) ? `loot-${map.id}-` : 'loot-'
   const place = (event: string, position: Point | undefined, chance: number, zone: number, source?: 'boss' | 'chest') => {
     for (const [index, character] of characters.entries()) {
       const id = `${prefix}${next.run}-${event}-${character.id}`
@@ -78,7 +84,7 @@ export function adventureRewards(map: DungeonMap, characters: readonly Character
     const mask = (next.defeats?.[pack.id] ?? 0) & ~(prior ? defeatedMask(prior, pack.id) : 0)
     for (const [index] of packArchetypes(pack, characters.length).entries()) {
       if (!(mask & 1 << index)) continue
-      gold += goldReward(pack.boss && index === 0 ? pack.boss.appearance === 'spider' ? 'miniboss' : 'boss' : 'normal')
+      gold += goldReward(pack.boss && index === 0 ? ['spider', 'crab-captain', 'shark'].includes(pack.boss.appearance) ? 'miniboss' : 'boss' : 'normal')
       const event = `enemy-${pack.id}-${index}`
       place(event, positions?.get(event) ?? pack.position, first ? 1 : pack.boss && index === 0 ? LOOT.bossChance : LOOT.killChance, zone, pack.boss && index === 0 ? 'boss' : undefined)
       first = false

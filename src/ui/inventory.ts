@@ -1,8 +1,10 @@
+import { WATER_ITEMS } from '../content/water/equipment.ts'
+import { waterCrop } from '../graphics/water-art.ts'
 import { sound } from '../audio/game-audio.ts'
 import { CLASSES, SPECIES } from '../content/characters.ts'
 import { BACKPACK_CAPACITY, DROP_RARITIES, GUARDIAN_SET, ITEMS, LEGENDARY, RARITIES, SLOTS, SLOT_NAMES, isLegendaryKind, type ItemKind, type Slot } from '../content/items.ts'
 import { ATTRIBUTES, ATTRIBUTE_LABELS } from '../content/progression.ts'
-import { backpack, changeInventory, characterById, itemModifiers, itemName, reasonToEquip, replaceCharacter, transferItem, type InventoryAction, type Item } from '../domain/inventory.ts'
+import { backpack, changeInventory, characterById, itemModifiers, itemName, waterItemIcon, waterLegendary, reasonToEquip, replaceCharacter, transferItem, type InventoryAction, type Item } from '../domain/inventory.ts'
 import { deriveStats } from '../domain/progression.ts'
 import type { Character } from '../domain/roster.ts'
 import { equipmentLook } from '../graphics/equipment-look.ts'
@@ -21,11 +23,18 @@ function element<K extends keyof HTMLElementTagNameMap>(tag: K, text = '', class
   return node
 }
 
-function icon(model: ItemKind, rarity?: Item['rarity']): HTMLElement {
+function icon(model: ItemKind, rarity?: Item['rarity'], water?: string): HTMLElement {
   const tile = element('span', '', 'item-icon')
   if (rarity) {
     tile.style.backgroundImage = `url("${art(`rarity/${rarity}.png`)}")`
     tile.style.setProperty('--item-tint', `#${RARITIES[rarity].color.toString(16)}`)
+  }
+  if (water) {
+    const image = element('span', '', 'item-water-icon')
+    image.setAttribute('aria-hidden', 'true')
+    waterCrop(image, 'items', water)
+    tile.append(image)
+    return tile
   }
   const image = element('img')
   image.src = art(`icons/${model}.png`)
@@ -45,13 +54,20 @@ export function itemDetail(title: string, item?: Item): HTMLElement {
     section.append(element('p', 'Ranura vacía'))
     return section
   }
-  section.append(icon(item.kind, item.rarity), element('strong', displayItem(item)))
+  section.append(icon(item.kind, item.rarity, waterItemIcon(item)), element('strong', displayItem(item)))
   const bonuses = itemModifiers(item)
   const values = element('ul')
   for (const key of ATTRIBUTES) if (bonuses[key]) values.append(element('li', `+${bonuses[key]} ${ATTRIBUTE_LABELS[key]}`))
   section.append(values)
   if (item.rarity === 'legendary' && isLegendaryKind(item.kind)) {
-    section.append(element('p', LEGENDARY[item.kind].description))
+    const water = waterLegendary(item)
+    const descriptions = {
+      'tide-sword': 'El básico tiene un 25 % de probabilidad de crear una onda de 78 px con un 40 % del daño.',
+      'coral-bow': 'El primer impacto de un proyectil básico alcanza un objetivo adicional visible con un 45 % del daño.',
+      'abyss-grimoire': 'El primer impacto del básico crea un pulso de 65 px con un 35 % del daño a enemigos secundarios.',
+      'current-scepter': 'Las invocaciones se mueven un 15 % más rápido y su intervalo de ataque se multiplica por 0,88.',
+    }
+    section.append(element('p', water ? descriptions[water.id] : LEGENDARY[item.kind].description))
   }
   return section
 }
@@ -112,6 +128,12 @@ function compareStats(member: Character, projected: Character): HTMLElement {
   if (positive && negative) panel.append(element('p', 'Resultado mixto · mejoras y pérdidas'))
   if (before.guardian.count !== after.guardian.count) {
     panel.append(element('p', `◆ Guardián ancestral ${before.guardian.count}/5 → ${after.guardian.count}/5`))
+  }
+  if (before.reef.count !== after.reef.count) {
+    panel.append(element('p', `◆ ${WATER_ITEMS.set.name} ${before.reef.count}/5 → ${after.reef.count}/5`))
+  }
+  if (before.tideLegendary && before.tideLegendary !== after.tideLegendary) {
+    panel.append(element('p', `Pierdes el efecto de ${before.tideLegendary.name}`, 'loss'))
   }
   if (before.legendary && before.legendary !== after.legendary && isLegendaryKind(before.legendary)) {
     panel.append(element('p', `Pierdes el efecto de ${LEGENDARY[before.legendary].name}`, 'loss'))
@@ -180,13 +202,15 @@ export function setupInventory(saves: SaveSession, refreshCombat: (character: Ch
     const derived = deriveStats(member)
     const baseline = stats(derived)
     find('#inventory-stats').replaceChildren(...baseline.slice(0, 2).map(stat => element('span', `${stat.name} ${stat.format(stat.value)}`)))
-    const { count } = derived.guardian
-    const set = GUARDIAN_SET
-    if (count) find('#inventory-stats').append(element('span', `◆ ${set.name} · ${count}/5 · ` + [
+    for (const [count, set] of [[derived.guardian.count, GUARDIAN_SET],
+      [derived.reef.count, { ...GUARDIAN_SET, name: WATER_ITEMS.set.name }]] as const) {
+      if (!count) continue
+      find('#inventory-stats').append(element('span', `◆ ${set.name} · ${count}/5 · ` + [
       [set.lifePieces, `+${set.life} vida`],
       [set.defensePieces, `+${percent(set.defense)} defensa`],
       [set.recoveryPieces, `+${number.format(set.recovery)} vida/s al recuperarse`],
     ].map(([pieces, bonus]) => `${pieces}: ${bonus} (${count >= Number(pieces) ? 'activo' : 'pendiente'})`).join(' · ')))
+    }
     const gear = new Map((member.items ?? []).map(item => [item.id, item]))
     fieldset.replaceChildren(...SLOTS.map(id => {
       const item = gear.get(member.equipment[id] ?? '')
@@ -194,7 +218,7 @@ export function setupInventory(saves: SaveSession, refreshCombat: (character: Ch
       control.type = 'button'
       control.disabled = !item || busy
       control.setAttribute('aria-label', `${SLOT_NAMES[id]}: ${item ? displayItem(item) : 'vacío'}`)
-      control.append(item ? icon(item.kind, item.rarity) : element('span', '·', 'item-icon empty-slot'), element('span', item?.set ? `◆ ${SLOT_NAMES[id]}` : SLOT_NAMES[id]))
+      control.append(item ? icon(item.kind, item.rarity, waterItemIcon(item)) : element('span', '·', 'item-icon empty-slot'), element('span', item?.set ? `◆ ${SLOT_NAMES[id]}` : SLOT_NAMES[id]))
       if (item) {
         control.dataset.item = item.id
         control.setAttribute('aria-pressed', String(item.id === selected))
@@ -232,7 +256,7 @@ export function setupInventory(saves: SaveSession, refreshCombat: (character: Ch
       control.title = displayItem(item)
       control.setAttribute('aria-label', `${displayItem(item)}${item.favorite ? ' · Favorito' : ''}`)
       control.setAttribute('aria-pressed', String(item.id === selected))
-      control.append(icon(item.kind, item.rarity), element('span',
+      control.append(icon(item.kind, item.rarity, waterItemIcon(item)), element('span',
         `N${item.level}${item.upgrade ? ` +${item.upgrade}` : ''}`, 'item-level'))
       if (item.set || item.favorite) control.append(element('span', `${item.set ? '◆' : ''}${item.favorite ? '★' : ''}`, 'favorite-star'))
       control.addEventListener('focus', () => selectItem(item.id))

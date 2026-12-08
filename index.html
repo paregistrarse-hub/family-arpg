@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#0c1219" />
-    <title>Wildverse v0.8 · Campaña del Bosque encantado</title>
+    <title>Wildverse v0.9 · Reino de las mareas</title>
   </head>
   <body>
     <main id="app">
@@ -91,11 +91,13 @@
           <div class="village-view"><div id="village-stations" aria-label="Estaciones de la aldea"></div></div>
           <div class="village-ledger">
             <fieldset>
-              <legend>Campaña del Bosque encantado</legend>
+              <legend>Campañas</legend>
               <div class="loadout-controls">
+                <label class="field">Mundo<select id="campaign-world"><option value="forest">Bosque encantado</option><option value="water">Reino de las mareas</option></select></label>
                 <label class="field">Fase<select id="forest-phase"></select></label>
                 <label class="field" id="forest-difficulty-field">Dificultad<select id="forest-difficulty"></select></label>
               </div>
+              <div id="campaign-cards" class="campaign-cards" aria-label="Fases de la campaña"></div>
               <p id="forest-route-status" role="status"></p>
               <p id="forest-mastery"></p>
             </fieldset>
