@@ -441,7 +441,8 @@ export function setupVillage(saves: SaveSession, openInventory: (ids: string[], 
       setWorld(preferred)
       drawParty()
       find('#village-status').textContent = ''
-      if (portal.disabled) phases.focus()
+      if (portal.hidden) worlds.focus()
+      else if (portal.disabled) phases.focus()
       else portal.focus()
     },
   }
