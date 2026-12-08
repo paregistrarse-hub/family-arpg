@@ -5,7 +5,7 @@ import { DESERT_STARS, DESERT_VARIANTS } from '../src/content/desert/rules.ts'
 import { dungeonMap } from '../src/content/maps/index.ts'
 import { WATER_PHASES } from '../src/content/water/catalog.ts'
 import { FOREST_PHASES } from '../src/content/forest-campaign.ts'
-import { campaignUnlocked, challengePassed, portalProgress } from '../src/domain/campaign.ts'
+import { campaignCompletionNotice, campaignUnlocked, challengePassed, portalProgress } from '../src/domain/campaign.ts'
 import { dungeonXp, parseDungeon, startDungeon } from '../src/domain/dungeon.ts'
 import { dungeonWildlife } from '../src/domain/wildlife.ts'
 import { deriveStats, grantXp } from '../src/domain/progression.ts'
@@ -105,4 +105,11 @@ test('botín y oro usan la misma política en los tres mundos', () => {
     assert.equal(adventureRewards(map, [hero], next, save, []).gold, boss.boss!.appearance === 'eternal-pharaoh' ? 40 : 20)
     assert.equal(adventureRewards(map, [hero], next, next, []).gold, 0)
   }
+})
+
+test('los anuncios de finalización reflejan los portales publicados', () => {
+  assert.match(campaignCompletionNotice('forest'), /Mareas|mareas/)
+  assert.match(campaignCompletionNotice('water'), /Desierto perdido.*abierto/)
+  assert.doesNotMatch(campaignCompletionNotice('water'), /Próximamente/)
+  assert.match(campaignCompletionNotice('desert'), /Desierto perdido completado.*dulces.*Próximamente/)
 })
