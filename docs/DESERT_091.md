@@ -15,6 +15,21 @@ Integración sobre `2ea0cfb` en la PR #21. Los archivos proceden de `art` en `18
 
 ## Evidencias y balance
 
-Las capturas de exploración y combate usan el juego real a 1366 × 768 y 1920 × 1080. Los clips de héroes y jefes de las correcciones anteriores siguen disponibles. [Bosque](evidence/desert-091/bosque-1366.webp) · [Agua](evidence/desert-091/agua-1366.webp) · [Oasis](evidence/desert-091/oasis-1366.webp) · [Faraón lleno](evidence/desert-091/faraon-lleno-1366.webp) · [Faraón al 63 %](evidence/desert-091/faraon-parcial-1366.webp) · [Oasis a 1920 × 1080](evidence/desert-091/oasis-1920.webp) · [Faraón a 1920 × 1080](evidence/desert-091/faraon-parcial-1920.webp) · [Galería previa](evidence/091/README.md)
+Las capturas de exploración y combate usan el juego real a 1366 × 768 y 1920 × 1080. Los clips de héroes y jefes de las correcciones anteriores siguen disponibles. [Bosque](evidence/desert-091/bosque-1366.webp) · [Agua](evidence/desert-091/agua-1366.webp) · [Oasis](evidence/desert-091/oasis-1366.webp) · [Faraón lleno](evidence/desert-091/faraon-lleno-1366.webp) · [Faraón al 63 %](evidence/desert-091/faraon-parcial-1366.webp) · [Oasis a 1920 × 1080](evidence/desert-091/oasis-1920.webp) · [Faraón a 1920 × 1080](evidence/desert-091/faraon-parcial-1920.webp) · [Secuencia de combate del Faraón](evidence/desert-091/faraon-combate.webp) · [Galería previa](evidence/091/README.md)
 
-Las recompensas obligatorias suman 31 550 XP. El recorrido automatizado con un trío pasó del nivel 16 al 24 sin cofres ni repeticiones. La secuencia de referencia duró 777 s activos, frente a los 689 s del recorrido anterior de Agua. La comparación usa niveles apropiados a cada mundo y composiciones equivalentes. Las series de daño y tiempo dependen de la estrategia y el equipo. La revisión familiar y la GPU física quedan pendientes.
+Las recompensas obligatorias suman 31 550 XP. El recorrido automatizado con un trío pasó del nivel 16 al 24 sin cofres ni repeticiones. La secuencia de referencia duró aproximadamente 13 min activos, frente a los 689 s del recorrido anterior de Agua. La comparación usa niveles apropiados a cada mundo y composiciones equivalentes. Las series de daño y tiempo dependen de la estrategia y el equipo. La revisión familiar y la GPU física quedan pendientes.
+
+Los tres retos se completaron con la carga normalizada de nivel 24. Arenas sin huella se completó en 163 s sin daño de trampas, Custodios en 205 s con ambos cofres y sin caídas, y Dueños del sol en 227 s sin caídas ni especiales durante el jefe. La normalización ajusta vida y daño para los retos. Las cuatro dificultades de campaña conservan sus propios multiplicadores.
+
+## Rendimiento
+
+Chromium 156.0.8078.79, Canvas 2D por software, tres jugadores y audio activo. Las muestras de mundo usaron viewport de 1920 × 1080 y lienzo de 960 × 480. La arena usó 60 enemigos, 3 s de calentamiento y 15 s de muestreo.
+
+| Muestra | FPS | Fotograma p95 | Heap JS activo → tras destruir | Terreno RGBA estimado |
+| --- | ---: | ---: | ---: | ---: |
+| Agua, revisión anterior de la PR | 59,72 | 16,8 ms | 22,94 → 22,09 MiB | 5,93 MiB |
+| Agua, atlas de pulido | 58,43 | 16,7 ms | 23,34 → 22,49 MiB | 16,48 MiB |
+| Desierto, necrópolis | 58,72 | 16,8 ms | 23,06 → 22,26 MiB | 16,48 MiB |
+| Arena de 60 enemigos | 59,00 | 16,7 ms | 23,31 → 22,02 MiB | — |
+
+El terreno horneado pasa de 72 a 120 píxeles por celda. La muestra mantiene 12 bloques residentes y añade 10,55 MiB RGBA estimados en Agua. La carga de los atlas es por mundo. La arena queda dentro de la banda de 54,54–59,27 FPS ya medida en la auditoría. El heap JS excluye la memoria nativa de texturas y audio. [Mediciones anteriores](evidence/091/performance.json)

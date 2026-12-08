@@ -105,7 +105,7 @@ export function challengeCharacter(character: Character, star?: CampaignStar): C
   const water = isWaterStar(star)
   const desert = isDesertStar(star)
   const level = desert ? 24 : water ? 16 : 8
-  const attributes = desert ? { vitality: 12, defense: 6, strength: 13, power: 13 } : water ? { vitality: 8, defense: 4, strength: 9, power: 9 } : { vitality: 4, defense: 2, strength: 4, power: 4 }
+  const attributes = desert ? { vitality: 15, defense: 11, strength: 10, power: 10 } : water ? { vitality: 8, defense: 4, strength: 9, power: 9 } : { vitality: 4, defense: 2, strength: 4, power: 4 }
   const skills = { ...character.skills }
   for (const kind of ['basic', 'special'] as const) {
     if (!SKILLS[character.role].some(skill => skill.id === skills[kind] && skill.kind === kind && skill.level <= (water || desert ? level : 5))) delete skills[kind]
@@ -115,8 +115,12 @@ export function challengeCharacter(character: Character, star?: CampaignStar): C
 }
 
 export function challengeDungeon(map: DungeonMap): DungeonMap {
-  return { ...map, wildlife: false, victoryXp: 0, zones: map.zones.map(zone => ({ ...zone, xp: 0 })),
-    chests: map.chests.map(chest => ({ ...chest, xp: 0 })) }
+  const desert = map.bestiary === 'desert'
+  const pharaoh = map.id === 'desierto-fase-5-heroic'
+  return { ...map, wildlife: false, victoryXp: 0, zones: map.zones.map(zone => ({
+    ...zone, xp: 0, life: zone.life * (desert ? .84 : 1), damage: zone.damage * (pharaoh ? .56 : desert ? .74 : 1),
+  })), chests: map.chests.map(chest => ({ ...chest, xp: 0 })),
+    encounters: pharaoh ? map.encounters.map(pack => pack.boss ? { ...pack, boss: { ...pack.boss, life: Math.round(pack.boss.life * .78) } } : pack) : map.encounters }
 }
 
 export function challengePassed(star: CampaignStar, map: DungeonMap, snapshot: DungeonSave): boolean {

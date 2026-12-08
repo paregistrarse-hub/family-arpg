@@ -2719,6 +2719,17 @@ test('Desierto recorre las cinco fases, aplica recompensas y alcanza el nivel 24
       }, { phase, members })
       assert.equal(result.phase, 'victory', JSON.stringify({ phase, count, goal: result.goal, position: result.finalPosition }))
     }
+    const { DESERT_STARS } = await import('../src/content/desert/rules.ts')
+    for (const star of DESERT_STARS) {
+      const result = await page.evaluate(async ({ star, roles }) => {
+        const { exerciseDungeon } = await import('/tests/fixtures/dungeon-probe.mjs')
+        return exerciseDungeon(roles, { mapId: star.mapId, normal: true, challenge: true, star: star.id,
+          chests: star.id === 'desierto-equipo' })
+      }, { star, roles })
+      assert.equal(result.phase, 'victory', star.id)
+      assert.ok(challengePassed(star.id, dungeonMap(star.mapId), result.snapshot), JSON.stringify({
+        star: star.id, stats: result.snapshot.stats, traps: result.snapshot.trapHits, specials: result.snapshot.bossSpecials }))
+    }
     console.log('Desierto · recorrido', JSON.stringify(route))
     assert.ok(campaign.profiles[0].characters.every(character => character.progression.level === 24))
     assert.ok(music.has('desert-dunes') && music.has('desert-temple') && music.has('desert-boss'))
