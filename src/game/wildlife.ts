@@ -5,7 +5,7 @@ import type { DungeonMap } from '../content/maps/types.ts'
 import { waterEnemyProfile } from '../content/water/bestiary.ts'
 import { distance } from '../domain/combat.ts'
 import type { DungeonSave } from '../domain/dungeon.ts'
-import { dungeonWildlife, WILDLIFE, type WildlifeResident } from '../domain/wildlife.ts'
+import { dungeonWildlife, wildlifeDamageScale, WILDLIFE, type WildlifeResident } from '../domain/wildlife.ts'
 import type { EnemyResources } from '../graphics/enemy-art.ts'
 import { ENEMY_LIFE, ENEMY_RADIUS, clearPath, type CollisionMap } from './arena.ts'
 import { Enemy } from './enemy.ts'
@@ -20,6 +20,7 @@ export class Wildlife {
   private readonly residents: Resident[]
   private readonly defeated: Set<string>
   private nextUpdate = 0
+  private readonly damageScales = new WeakMap<Enemy, number>()
 
   constructor(private scene: Phaser.Scene, private map: DungeonMap, private save: DungeonSave,
     private world: CollisionMap, private walls: Phaser.Physics.Arcade.StaticGroup, private resources?: EnemyResources) {
@@ -27,6 +28,8 @@ export class Wildlife {
     this.residents = dungeonWildlife(map, save.run).filter(spec => !this.defeated.has(spec.id))
       .map(spec => ({ ...spec, alert: false }))
   }
+
+  damageScale(actor: Enemy): number | undefined { return this.damageScales.get(actor) }
 
   get enemies(): Enemy[] { return this.residents.flatMap(({ actor, alert }) => alert && actor?.alive ? [actor] : []) }
 
@@ -55,6 +58,7 @@ export class Wildlife {
         const actor = new Enemy(this.scene, { ...home, archetype, life: ENEMY_LIFE }, scale, false,
           undefined, undefined, this.world, profile, this.resources)
         actor.collider = this.scene.physics.add.collider(actor.sprite, this.walls)
+        this.damageScales.set(actor, wildlifeDamageScale(this.map, resident.zone, this.save.players.length))
         resident.actor = actor
         visible++
       }
