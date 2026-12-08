@@ -18,3 +18,7 @@
 - Si cambia guardado o recompensas, verifica que una exportación de la propia versión se pueda restaurar, conserva muestras de versiones anteriores y prueba la atomicidad entre progreso y encuentro. Cubre reintento, dos pestañas, errores de escritura y recuperación según el cambio. Mantén el laboratorio aislado.
 - Si cambia el bucle de arena, los efectos o los recursos gráficos, mide primero la revisión base y repite el mismo escenario con tres jugadores. Usa `npm run benchmark:arena` y registra navegador, renderizador, carga, percentiles de fotograma y heap. Revisa la vida útil de escenas, temporizadores, escuchas y recursos al reiniciar o salir.
 - Revisa teclado, foco visible, etiquetas y estados accesibles al cambiar la interfaz. Registra por separado navegador, mandos simulados y pruebas con hardware. Usa [TECHNICAL_DEBT.md](docs/TECHNICAL_DEBT.md) para mantener evidencias, prioridades y criterios de cierre.
+
+## Calidad visual permanente
+
+- Lee y aplica `docs/ART_DIRECTION.md` y `docs/GRAPHICS_ASSET_CONTRACT.md` a todo cambio de arte, interfaz o contenido visual. Mantén modelos canónicos y diferencia validación técnica de artística. Incluye evidencias comparables del juego real y declara recursos provisionales. No cierres incidencias visuales por el mero éxito de la CI.
