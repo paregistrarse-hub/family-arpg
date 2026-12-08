@@ -12,6 +12,8 @@ export function createDungeonHud() {
   const prompt = find('#dungeon-prompt')
   const objective = find('#forest-objective')
   const progress = find<HTMLProgressElement>('#forest-progress')
+  const lootStatus = find('#victory-loot-status')
+  lootStatus.hidden = true
   let previous = ''
 
   return function showDungeon(view: DungeonView, victory: boolean): void {
@@ -29,7 +31,9 @@ export function createDungeonHud() {
       ? directions[(8 + Math.round(Math.atan2(goal.y - origin.y, goal.x - origin.x) * 4 / Math.PI)) % 8] : undefined
     const guide = view.lootPrompt ?? view.prompt ?? (direction ? `${current.hint} · Objetivo al ${direction}` : current.hint)
     if (prompt.textContent !== guide) prompt.textContent = guide
-    prompt.hidden = victory && !view.lootPrompt
+    prompt.hidden = victory
+    lootStatus.hidden = !victory || !view.lootPrompt
+    if (victory && lootStatus.textContent !== (view.lootPrompt ?? '')) lootStatus.textContent = view.lootPrompt ?? ''
     panel.hidden = victory
     if (victory) return
 

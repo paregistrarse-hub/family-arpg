@@ -13,6 +13,7 @@ export function setupNavigation(
   const handleExpedition = expeditionChoice(controls, openPause)
   let last: NavigationAction | undefined
   let repeatAfter = 0
+  let afterExpedition = false
   const activeDialog = () => [...document.querySelectorAll<HTMLDialogElement>('dialog[open]')].at(-1)
 
   function visibleControls(): HTMLElement[] {
@@ -75,10 +76,16 @@ export function setupNavigation(
     controls.poll()
     if (handleExpedition()) {
       last = undefined
+      afterExpedition = true
       requestAnimationFrame(tick)
       return
     }
     const actions = controls.pads.map(pad => controls.menuInput(pad))
+    if (afterExpedition) {
+      afterExpedition = actions.some(input => Boolean(input.x || input.y || input.pause || input.confirm || input.back))
+      requestAnimationFrame(tick)
+      return
+    }
     const direction = actions.find(input => input.x || input.y)
     const dialog = activeDialog()
     const action = actions.some(input => input.pause) ? 'pause'

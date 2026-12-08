@@ -185,6 +185,7 @@ dialog:is(#inventory-dialog, #arena-menu, #village-shop, #character-progression)
 .result-actions button.primary { background: #b7ecae; color: #19332c; }
 .expedition-input, .expedition-release { font-size: .76rem; margin: 4px 0; color: #bfd9cb; }
 .expedition-release { color: #ffdda6; }
+#victory-loot-status { color: #f0dfaa; font-size: .83rem; }
 
 .compact-play .arena-header { top: 12px; left: 13px; max-width: min(43%, 440px); }
 .compact-play .objective-panel:has(#forest-objective:not([hidden])) {
