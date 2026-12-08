@@ -1,12 +1,6 @@
 {
   "version": 1,
   "textures": {
-    "tiger-lateral": {
-      "kind": "sheet",
-      "image": "species/tiger/lateral.png",
-      "width": 128,
-      "height": 128
-    },
     "tiger-idle-east": {
       "kind": "sheet",
       "image": "species/tiger/idle-east.png",
@@ -40,12 +34,6 @@
     "tiger-celebrate-all": {
       "kind": "sheet",
       "image": "species/tiger/celebrate-all.png",
-      "width": 128,
-      "height": 128
-    },
-    "monkey-lateral": {
-      "kind": "sheet",
-      "image": "species/monkey/lateral.png",
       "width": 128,
       "height": 128
     },
@@ -85,12 +73,6 @@
       "width": 128,
       "height": 128
     },
-    "panda-lateral": {
-      "kind": "sheet",
-      "image": "species/panda/lateral.png",
-      "width": 128,
-      "height": 128
-    },
     "panda-idle-east": {
       "kind": "sheet",
       "image": "species/panda/idle-east.png",
@@ -124,12 +106,6 @@
     "panda-celebrate-all": {
       "kind": "sheet",
       "image": "species/panda/celebrate-all.png",
-      "width": 128,
-      "height": 128
-    },
-    "dragon-lateral": {
-      "kind": "sheet",
-      "image": "species/dragon/lateral.png",
       "width": 128,
       "height": 128
     },
@@ -810,278 +786,520 @@
       "image": "species/dragon/combat/scepter/special-west.png",
       "width": 192,
       "height": 192
+    },
+    "tiger-chibi": {
+      "kind": "sheet",
+      "image": "species/tiger/chibi.png",
+      "width": 92,
+      "height": 86
+    },
+    "monkey-chibi": {
+      "kind": "sheet",
+      "image": "species/monkey/chibi.png",
+      "width": 92,
+      "height": 86
+    },
+    "panda-chibi": {
+      "kind": "sheet",
+      "image": "species/panda/chibi.png",
+      "width": 92,
+      "height": 86
+    },
+    "dragon-chibi": {
+      "kind": "sheet",
+      "image": "species/dragon/chibi.png",
+      "width": 92,
+      "height": 86
     }
   },
   "bodies": {
     "tiger": {
       "move": {
         "east": {
-          "texture": "tiger-lateral",
           "fps": 10,
-          "scale": 0.5,
           "frames": [
             {
+              "anchors": {
+                "effect": [
+                  67,
+                  46
+                ],
+                "weapon": [
+                  67,
+                  54
+                ]
+              },
+              "id": 2,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  66,
+                  46
+                ],
+                "weapon": [
+                  66,
+                  54
+                ]
+              },
+              "id": 3,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  67,
+                  47
+                ],
+                "weapon": [
+                  67,
+                  55
+                ]
+              },
               "id": 4,
               "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  86,
-                  61
-                ],
-                "effect": [
-                  86,
-                  53
-                ]
-              }
+                46,
+                83
+              ]
             },
             {
+              "anchors": {
+                "effect": [
+                  67,
+                  48
+                ],
+                "weapon": [
+                  67,
+                  56
+                ]
+              },
               "id": 5,
               "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  88,
-                  64
-                ],
-                "effect": [
-                  88,
-                  56
-                ]
-              }
+                46,
+                83
+              ]
             },
             {
+              "anchors": {
+                "effect": [
+                  66,
+                  45
+                ],
+                "weapon": [
+                  66,
+                  53
+                ]
+              },
               "id": 6,
               "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  86,
-                  67
-                ],
-                "effect": [
-                  86,
-                  59
-                ]
-              }
+                46,
+                83
+              ]
             },
             {
+              "anchors": {
+                "effect": [
+                  66,
+                  46
+                ],
+                "weapon": [
+                  66,
+                  54
+                ]
+              },
               "id": 7,
               "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  88,
-                  61
-                ],
-                "effect": [
-                  88,
-                  53
-                ]
-              }
-            },
-            {
-              "id": 8,
-              "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  86,
-                  64
-                ],
-                "effect": [
-                  86,
-                  56
-                ]
-              }
-            },
-            {
-              "id": 9,
-              "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  88,
-                  67
-                ],
-                "effect": [
-                  88,
-                  59
-                ]
-              }
+                46,
+                83
+              ]
             }
-          ]
+          ],
+          "scale": 0.5,
+          "texture": "tiger-chibi"
         },
         "west": {
-          "texture": "tiger-lateral",
           "fps": 10,
-          "scale": 0.5,
           "frames": [
             {
+              "anchors": {
+                "effect": [
+                  24,
+                  46
+                ],
+                "weapon": [
+                  24,
+                  54
+                ]
+              },
+              "id": 8,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  25,
+                  46
+                ],
+                "weapon": [
+                  25,
+                  54
+                ]
+              },
+              "id": 9,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  24,
+                  47
+                ],
+                "weapon": [
+                  24,
+                  55
+                ]
+              },
               "id": 10,
               "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  41,
-                  61
-                ],
-                "effect": [
-                  41,
-                  53
-                ]
-              }
+                46,
+                83
+              ]
             },
             {
+              "anchors": {
+                "effect": [
+                  24,
+                  48
+                ],
+                "weapon": [
+                  24,
+                  56
+                ]
+              },
               "id": 11,
               "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  39,
-                  64
-                ],
-                "effect": [
-                  39,
-                  56
-                ]
-              }
+                46,
+                83
+              ]
             },
             {
-              "id": 12,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  41,
-                  67
-                ],
                 "effect": [
-                  41,
-                  59
-                ]
-              }
-            },
-            {
-              "id": 13,
-              "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  39,
-                  61
+                  25,
+                  45
                 ],
-                "effect": [
-                  39,
+                "weapon": [
+                  25,
                   53
                 ]
-              }
+              },
+              "id": 12,
+              "pivot": [
+                46,
+                83
+              ]
             },
             {
-              "id": 14,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  41,
-                  64
-                ],
                 "effect": [
-                  41,
-                  56
+                  25,
+                  46
+                ],
+                "weapon": [
+                  25,
+                  54
                 ]
-              }
-            },
-            {
-              "id": 15,
+              },
+              "id": 13,
               "pivot": [
-                64,
-                96
-              ],
+                46,
+                83
+              ]
+            }
+          ],
+          "scale": 0.5,
+          "texture": "tiger-chibi"
+        },
+        "north": {
+          "fps": 10,
+          "frames": [
+            {
               "anchors": {
-                "weapon": [
-                  39,
-                  67
-                ],
                 "effect": [
-                  39,
+                  65,
+                  51
+                ],
+                "weapon": [
+                  65,
                   59
                 ]
-              }
+              },
+              "id": 14,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  64,
+                  52
+                ],
+                "weapon": [
+                  64,
+                  60
+                ]
+              },
+              "id": 15,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  65,
+                  51
+                ],
+                "weapon": [
+                  65,
+                  59
+                ]
+              },
+              "id": 16,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  64,
+                  51
+                ],
+                "weapon": [
+                  64,
+                  59
+                ]
+              },
+              "id": 17,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  63,
+                  50
+                ],
+                "weapon": [
+                  63,
+                  58
+                ]
+              },
+              "id": 18,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  64,
+                  52
+                ],
+                "weapon": [
+                  64,
+                  60
+                ]
+              },
+              "id": 19,
+              "pivot": [
+                46,
+                83
+              ]
             }
-          ]
+          ],
+          "scale": 0.5,
+          "texture": "tiger-chibi"
+        },
+        "south": {
+          "fps": 10,
+          "frames": [
+            {
+              "anchors": {
+                "effect": [
+                  26,
+                  50
+                ],
+                "weapon": [
+                  26,
+                  58
+                ]
+              },
+              "id": 20,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  26,
+                  50
+                ],
+                "weapon": [
+                  26,
+                  58
+                ]
+              },
+              "id": 21,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  26,
+                  50
+                ],
+                "weapon": [
+                  26,
+                  58
+                ]
+              },
+              "id": 22,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  26,
+                  50
+                ],
+                "weapon": [
+                  26,
+                  58
+                ]
+              },
+              "id": 23,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  26,
+                  50
+                ],
+                "weapon": [
+                  26,
+                  58
+                ]
+              },
+              "id": 24,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  26,
+                  50
+                ],
+                "weapon": [
+                  26,
+                  58
+                ]
+              },
+              "id": 25,
+              "pivot": [
+                46,
+                83
+              ]
+            }
+          ],
+          "scale": 0.5,
+          "texture": "tiger-chibi"
         }
       },
       "idle": {
         "south": {
-          "texture": "tiger-lateral",
           "fps": 6,
-          "scale": 0.5,
           "frames": [
             {
+              "anchors": {
+                "effect": [
+                  26,
+                  50
+                ],
+                "weapon": [
+                  26,
+                  58
+                ]
+              },
               "id": 0,
               "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  84,
-                  66
-                ],
-                "effect": [
-                  84,
-                  58
-                ]
-              }
+                46,
+                83
+              ]
             }
-          ]
+          ],
+          "scale": 0.5,
+          "texture": "tiger-chibi"
         },
         "north": {
-          "texture": "tiger-lateral",
           "fps": 6,
-          "scale": 0.5,
           "frames": [
             {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  43,
-                  66
-                ],
                 "effect": [
-                  43,
-                  58
+                  65,
+                  51
+                ],
+                "weapon": [
+                  65,
+                  59
                 ]
-              }
+              },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ]
             }
-          ]
+          ],
+          "scale": 0.5,
+          "texture": "tiger-chibi"
         },
         "east": {
           "texture": "tiger-idle-east",
@@ -1636,226 +1854,226 @@
           ]
         },
         "north": {
-          "texture": "tiger-lateral",
+          "texture": "tiger-chibi",
           "fps": 16,
           "scale": 0.5,
           "frames": [
             {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  43,
-                  66
-                ],
                 "effect": [
-                  43,
-                  58
-                ]
-              }
-            },
-            {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  43,
-                  66
+                  65,
+                  51
                 ],
-                "effect": [
-                  43,
-                  58
-                ]
-              }
-            },
-            {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
                 "weapon": [
-                  43,
-                  66
-                ],
-                "effect": [
-                  43,
-                  58
+                  65,
+                  59
                 ]
               },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  65,
+                  51
+                ],
+                "weapon": [
+                  65,
+                  59
+                ]
+              },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  65,
+                  51
+                ],
+                "weapon": [
+                  65,
+                  59
+                ]
+              },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ],
               "events": [
                 "release"
               ]
             },
             {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  43,
-                  66
-                ],
                 "effect": [
-                  43,
-                  58
+                  65,
+                  51
+                ],
+                "weapon": [
+                  65,
+                  59
                 ]
-              }
+              },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ]
             },
             {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  43,
-                  66
-                ],
                 "effect": [
-                  43,
-                  58
+                  65,
+                  51
+                ],
+                "weapon": [
+                  65,
+                  59
                 ]
-              }
+              },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ]
             },
             {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  43,
-                  66
-                ],
                 "effect": [
-                  43,
-                  58
+                  65,
+                  51
+                ],
+                "weapon": [
+                  65,
+                  59
                 ]
-              }
+              },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ]
             }
           ]
         },
         "south": {
-          "texture": "tiger-lateral",
+          "texture": "tiger-chibi",
           "fps": 16,
           "scale": 0.5,
           "frames": [
             {
-              "id": 0,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  84,
-                  66
-                ],
                 "effect": [
-                  84,
-                  58
-                ]
-              }
-            },
-            {
-              "id": 0,
-              "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  84,
-                  66
+                  26,
+                  50
                 ],
-                "effect": [
-                  84,
-                  58
-                ]
-              }
-            },
-            {
-              "id": 0,
-              "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
                 "weapon": [
-                  84,
-                  66
-                ],
-                "effect": [
-                  84,
+                  26,
                   58
                 ]
               },
+              "id": 0,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  26,
+                  50
+                ],
+                "weapon": [
+                  26,
+                  58
+                ]
+              },
+              "id": 0,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  26,
+                  50
+                ],
+                "weapon": [
+                  26,
+                  58
+                ]
+              },
+              "id": 0,
+              "pivot": [
+                46,
+                83
+              ],
               "events": [
                 "release"
               ]
             },
             {
-              "id": 0,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  84,
-                  66
-                ],
                 "effect": [
-                  84,
+                  26,
+                  50
+                ],
+                "weapon": [
+                  26,
                   58
                 ]
-              }
+              },
+              "id": 0,
+              "pivot": [
+                46,
+                83
+              ]
             },
             {
-              "id": 0,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  84,
-                  66
-                ],
                 "effect": [
-                  84,
+                  26,
+                  50
+                ],
+                "weapon": [
+                  26,
                   58
                 ]
-              }
+              },
+              "id": 0,
+              "pivot": [
+                46,
+                83
+              ]
             },
             {
-              "id": 0,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  84,
-                  66
-                ],
                 "effect": [
-                  84,
+                  26,
+                  50
+                ],
+                "weapon": [
+                  26,
                   58
                 ]
-              }
+              },
+              "id": 0,
+              "pivot": [
+                46,
+                83
+              ]
             }
           ]
         }
@@ -2154,294 +2372,294 @@
           ]
         },
         "north": {
-          "texture": "tiger-lateral",
+          "texture": "tiger-chibi",
           "fps": 12,
           "scale": 0.5,
           "frames": [
             {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  43,
-                  66
-                ],
                 "effect": [
-                  43,
-                  58
-                ]
-              }
-            },
-            {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  43,
-                  66
+                  65,
+                  51
                 ],
-                "effect": [
-                  43,
-                  58
-                ]
-              }
-            },
-            {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
                 "weapon": [
-                  43,
-                  66
-                ],
-                "effect": [
-                  43,
-                  58
+                  65,
+                  59
                 ]
               },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  65,
+                  51
+                ],
+                "weapon": [
+                  65,
+                  59
+                ]
+              },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  65,
+                  51
+                ],
+                "weapon": [
+                  65,
+                  59
+                ]
+              },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ],
               "events": [
                 "release"
               ]
             },
             {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  43,
-                  66
-                ],
                 "effect": [
-                  43,
-                  58
+                  65,
+                  51
+                ],
+                "weapon": [
+                  65,
+                  59
                 ]
-              }
+              },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ]
             },
             {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  43,
-                  66
-                ],
                 "effect": [
-                  43,
-                  58
+                  65,
+                  51
+                ],
+                "weapon": [
+                  65,
+                  59
                 ]
-              }
+              },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ]
             },
             {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  43,
-                  66
-                ],
                 "effect": [
-                  43,
-                  58
+                  65,
+                  51
+                ],
+                "weapon": [
+                  65,
+                  59
                 ]
-              }
+              },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ]
             },
             {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  43,
-                  66
-                ],
                 "effect": [
-                  43,
-                  58
+                  65,
+                  51
+                ],
+                "weapon": [
+                  65,
+                  59
                 ]
-              }
+              },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ]
             },
             {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  43,
-                  66
-                ],
                 "effect": [
-                  43,
-                  58
+                  65,
+                  51
+                ],
+                "weapon": [
+                  65,
+                  59
                 ]
-              }
+              },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ]
             }
           ]
         },
         "south": {
-          "texture": "tiger-lateral",
+          "texture": "tiger-chibi",
           "fps": 12,
           "scale": 0.5,
           "frames": [
             {
-              "id": 0,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  84,
-                  66
-                ],
                 "effect": [
-                  84,
-                  58
-                ]
-              }
-            },
-            {
-              "id": 0,
-              "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  84,
-                  66
+                  26,
+                  50
                 ],
-                "effect": [
-                  84,
-                  58
-                ]
-              }
-            },
-            {
-              "id": 0,
-              "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
                 "weapon": [
-                  84,
-                  66
-                ],
-                "effect": [
-                  84,
+                  26,
                   58
                 ]
               },
+              "id": 0,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  26,
+                  50
+                ],
+                "weapon": [
+                  26,
+                  58
+                ]
+              },
+              "id": 0,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  26,
+                  50
+                ],
+                "weapon": [
+                  26,
+                  58
+                ]
+              },
+              "id": 0,
+              "pivot": [
+                46,
+                83
+              ],
               "events": [
                 "release"
               ]
             },
             {
-              "id": 0,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  84,
-                  66
-                ],
                 "effect": [
-                  84,
+                  26,
+                  50
+                ],
+                "weapon": [
+                  26,
                   58
                 ]
-              }
+              },
+              "id": 0,
+              "pivot": [
+                46,
+                83
+              ]
             },
             {
-              "id": 0,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  84,
-                  66
-                ],
                 "effect": [
-                  84,
+                  26,
+                  50
+                ],
+                "weapon": [
+                  26,
                   58
                 ]
-              }
+              },
+              "id": 0,
+              "pivot": [
+                46,
+                83
+              ]
             },
             {
-              "id": 0,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  84,
-                  66
-                ],
                 "effect": [
-                  84,
+                  26,
+                  50
+                ],
+                "weapon": [
+                  26,
                   58
                 ]
-              }
+              },
+              "id": 0,
+              "pivot": [
+                46,
+                83
+              ]
             },
             {
-              "id": 0,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  84,
-                  66
-                ],
                 "effect": [
-                  84,
+                  26,
+                  50
+                ],
+                "weapon": [
+                  26,
                   58
                 ]
-              }
+              },
+              "id": 0,
+              "pivot": [
+                46,
+                83
+              ]
             },
             {
-              "id": 0,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  84,
-                  66
-                ],
                 "effect": [
-                  84,
+                  26,
+                  50
+                ],
+                "weapon": [
+                  26,
                   58
                 ]
-              }
+              },
+              "id": 0,
+              "pivot": [
+                46,
+                83
+              ]
             }
           ]
         }
@@ -2450,272 +2668,490 @@
     "monkey": {
       "move": {
         "east": {
-          "texture": "monkey-lateral",
           "fps": 10,
-          "scale": 0.5,
           "frames": [
             {
+              "anchors": {
+                "effect": [
+                  66,
+                  48
+                ],
+                "weapon": [
+                  66,
+                  56
+                ]
+              },
+              "id": 2,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  66,
+                  48
+                ],
+                "weapon": [
+                  66,
+                  56
+                ]
+              },
+              "id": 3,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  67,
+                  48
+                ],
+                "weapon": [
+                  67,
+                  56
+                ]
+              },
               "id": 4,
               "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  86,
-                  61
-                ],
-                "effect": [
-                  86,
-                  53
-                ]
-              }
+                46,
+                83
+              ]
             },
             {
+              "anchors": {
+                "effect": [
+                  67,
+                  47
+                ],
+                "weapon": [
+                  67,
+                  55
+                ]
+              },
               "id": 5,
               "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  88,
-                  64
-                ],
-                "effect": [
-                  88,
-                  56
-                ]
-              }
+                46,
+                83
+              ]
             },
             {
+              "anchors": {
+                "effect": [
+                  66,
+                  49
+                ],
+                "weapon": [
+                  66,
+                  57
+                ]
+              },
               "id": 6,
               "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  86,
-                  67
-                ],
-                "effect": [
-                  86,
-                  59
-                ]
-              }
+                46,
+                83
+              ]
             },
             {
+              "anchors": {
+                "effect": [
+                  66,
+                  47
+                ],
+                "weapon": [
+                  66,
+                  55
+                ]
+              },
               "id": 7,
               "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  88,
-                  61
-                ],
-                "effect": [
-                  88,
-                  53
-                ]
-              }
-            },
-            {
-              "id": 8,
-              "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  86,
-                  64
-                ],
-                "effect": [
-                  86,
-                  56
-                ]
-              }
-            },
-            {
-              "id": 9,
-              "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  88,
-                  67
-                ],
-                "effect": [
-                  88,
-                  59
-                ]
-              }
+                46,
+                83
+              ]
             }
-          ]
+          ],
+          "scale": 0.5,
+          "texture": "monkey-chibi"
         },
         "west": {
-          "texture": "monkey-lateral",
           "fps": 10,
-          "scale": 0.5,
           "frames": [
             {
+              "anchors": {
+                "effect": [
+                  25,
+                  48
+                ],
+                "weapon": [
+                  25,
+                  56
+                ]
+              },
+              "id": 8,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  25,
+                  48
+                ],
+                "weapon": [
+                  25,
+                  56
+                ]
+              },
+              "id": 9,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  24,
+                  48
+                ],
+                "weapon": [
+                  24,
+                  56
+                ]
+              },
               "id": 10,
               "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  41,
-                  61
-                ],
-                "effect": [
-                  41,
-                  53
-                ]
-              }
+                46,
+                83
+              ]
             },
             {
+              "anchors": {
+                "effect": [
+                  24,
+                  47
+                ],
+                "weapon": [
+                  24,
+                  55
+                ]
+              },
               "id": 11,
               "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  39,
-                  64
-                ],
-                "effect": [
-                  39,
-                  56
-                ]
-              }
+                46,
+                83
+              ]
             },
             {
+              "anchors": {
+                "effect": [
+                  25,
+                  49
+                ],
+                "weapon": [
+                  25,
+                  57
+                ]
+              },
               "id": 12,
               "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  41,
-                  67
-                ],
-                "effect": [
-                  41,
-                  59
-                ]
-              }
+                46,
+                83
+              ]
             },
             {
+              "anchors": {
+                "effect": [
+                  25,
+                  47
+                ],
+                "weapon": [
+                  25,
+                  55
+                ]
+              },
               "id": 13,
               "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  39,
-                  61
-                ],
-                "effect": [
-                  39,
-                  53
-                ]
-              }
-            },
+                46,
+                83
+              ]
+            }
+          ],
+          "scale": 0.5,
+          "texture": "monkey-chibi"
+        },
+        "north": {
+          "fps": 10,
+          "frames": [
             {
-              "id": 14,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  41,
-                  64
-                ],
                 "effect": [
-                  41,
-                  56
-                ]
-              }
-            },
-            {
-              "id": 15,
-              "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  39,
-                  67
+                  64,
+                  51
                 ],
-                "effect": [
-                  39,
+                "weapon": [
+                  64,
                   59
                 ]
-              }
+              },
+              "id": 14,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  63,
+                  52
+                ],
+                "weapon": [
+                  63,
+                  60
+                ]
+              },
+              "id": 15,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  64,
+                  51
+                ],
+                "weapon": [
+                  64,
+                  59
+                ]
+              },
+              "id": 16,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  63,
+                  51
+                ],
+                "weapon": [
+                  63,
+                  59
+                ]
+              },
+              "id": 17,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  62,
+                  50
+                ],
+                "weapon": [
+                  62,
+                  58
+                ]
+              },
+              "id": 18,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  63,
+                  52
+                ],
+                "weapon": [
+                  63,
+                  60
+                ]
+              },
+              "id": 19,
+              "pivot": [
+                46,
+                83
+              ]
             }
-          ]
+          ],
+          "scale": 0.5,
+          "texture": "monkey-chibi"
+        },
+        "south": {
+          "fps": 10,
+          "frames": [
+            {
+              "anchors": {
+                "effect": [
+                  25,
+                  51
+                ],
+                "weapon": [
+                  25,
+                  59
+                ]
+              },
+              "id": 20,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  25,
+                  51
+                ],
+                "weapon": [
+                  25,
+                  59
+                ]
+              },
+              "id": 21,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  25,
+                  51
+                ],
+                "weapon": [
+                  25,
+                  59
+                ]
+              },
+              "id": 22,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  25,
+                  51
+                ],
+                "weapon": [
+                  25,
+                  59
+                ]
+              },
+              "id": 23,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  25,
+                  51
+                ],
+                "weapon": [
+                  25,
+                  59
+                ]
+              },
+              "id": 24,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  25,
+                  51
+                ],
+                "weapon": [
+                  25,
+                  59
+                ]
+              },
+              "id": 25,
+              "pivot": [
+                46,
+                83
+              ]
+            }
+          ],
+          "scale": 0.5,
+          "texture": "monkey-chibi"
         }
       },
       "idle": {
         "south": {
-          "texture": "monkey-lateral",
           "fps": 6,
-          "scale": 0.5,
           "frames": [
             {
+              "anchors": {
+                "effect": [
+                  25,
+                  51
+                ],
+                "weapon": [
+                  25,
+                  59
+                ]
+              },
               "id": 0,
               "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  84,
-                  66
-                ],
-                "effect": [
-                  84,
-                  58
-                ]
-              }
+                46,
+                83
+              ]
             }
-          ]
+          ],
+          "scale": 0.5,
+          "texture": "monkey-chibi"
         },
         "north": {
-          "texture": "monkey-lateral",
           "fps": 6,
-          "scale": 0.5,
           "frames": [
             {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  43,
-                  66
-                ],
                 "effect": [
-                  43,
-                  58
+                  64,
+                  51
+                ],
+                "weapon": [
+                  64,
+                  59
                 ]
-              }
+              },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ]
             }
-          ]
+          ],
+          "scale": 0.5,
+          "texture": "monkey-chibi"
         },
         "east": {
           "texture": "monkey-idle-east",
@@ -3270,226 +3706,226 @@
           ]
         },
         "north": {
-          "texture": "monkey-lateral",
+          "texture": "monkey-chibi",
           "fps": 16,
           "scale": 0.5,
           "frames": [
             {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  43,
-                  66
-                ],
                 "effect": [
-                  43,
-                  58
-                ]
-              }
-            },
-            {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  43,
-                  66
+                  64,
+                  51
                 ],
-                "effect": [
-                  43,
-                  58
-                ]
-              }
-            },
-            {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
                 "weapon": [
-                  43,
-                  66
-                ],
-                "effect": [
-                  43,
-                  58
+                  64,
+                  59
                 ]
               },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  64,
+                  51
+                ],
+                "weapon": [
+                  64,
+                  59
+                ]
+              },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  64,
+                  51
+                ],
+                "weapon": [
+                  64,
+                  59
+                ]
+              },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ],
               "events": [
                 "release"
               ]
             },
             {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  43,
-                  66
-                ],
                 "effect": [
-                  43,
-                  58
+                  64,
+                  51
+                ],
+                "weapon": [
+                  64,
+                  59
                 ]
-              }
+              },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ]
             },
             {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  43,
-                  66
-                ],
                 "effect": [
-                  43,
-                  58
+                  64,
+                  51
+                ],
+                "weapon": [
+                  64,
+                  59
                 ]
-              }
+              },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ]
             },
             {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  43,
-                  66
-                ],
                 "effect": [
-                  43,
-                  58
+                  64,
+                  51
+                ],
+                "weapon": [
+                  64,
+                  59
                 ]
-              }
+              },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ]
             }
           ]
         },
         "south": {
-          "texture": "monkey-lateral",
+          "texture": "monkey-chibi",
           "fps": 16,
           "scale": 0.5,
           "frames": [
             {
-              "id": 0,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  84,
-                  66
-                ],
                 "effect": [
-                  84,
-                  58
-                ]
-              }
-            },
-            {
-              "id": 0,
-              "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  84,
-                  66
+                  25,
+                  51
                 ],
-                "effect": [
-                  84,
-                  58
-                ]
-              }
-            },
-            {
-              "id": 0,
-              "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
                 "weapon": [
-                  84,
-                  66
-                ],
-                "effect": [
-                  84,
-                  58
+                  25,
+                  59
                 ]
               },
+              "id": 0,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  25,
+                  51
+                ],
+                "weapon": [
+                  25,
+                  59
+                ]
+              },
+              "id": 0,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  25,
+                  51
+                ],
+                "weapon": [
+                  25,
+                  59
+                ]
+              },
+              "id": 0,
+              "pivot": [
+                46,
+                83
+              ],
               "events": [
                 "release"
               ]
             },
             {
+              "anchors": {
+                "effect": [
+                  25,
+                  51
+                ],
+                "weapon": [
+                  25,
+                  59
+                ]
+              },
               "id": 0,
               "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  84,
-                  66
-                ],
-                "effect": [
-                  84,
-                  58
-                ]
-              }
+                46,
+                83
+              ]
             },
             {
+              "anchors": {
+                "effect": [
+                  25,
+                  51
+                ],
+                "weapon": [
+                  25,
+                  59
+                ]
+              },
               "id": 0,
               "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  84,
-                  66
-                ],
-                "effect": [
-                  84,
-                  58
-                ]
-              }
+                46,
+                83
+              ]
             },
             {
+              "anchors": {
+                "effect": [
+                  25,
+                  51
+                ],
+                "weapon": [
+                  25,
+                  59
+                ]
+              },
               "id": 0,
               "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  84,
-                  66
-                ],
-                "effect": [
-                  84,
-                  58
-                ]
-              }
+                46,
+                83
+              ]
             }
           ]
         }
@@ -3788,294 +4224,294 @@
           ]
         },
         "north": {
-          "texture": "monkey-lateral",
+          "texture": "monkey-chibi",
           "fps": 12,
           "scale": 0.5,
           "frames": [
             {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  43,
-                  66
-                ],
                 "effect": [
-                  43,
-                  58
-                ]
-              }
-            },
-            {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  43,
-                  66
+                  64,
+                  51
                 ],
-                "effect": [
-                  43,
-                  58
-                ]
-              }
-            },
-            {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
                 "weapon": [
-                  43,
-                  66
-                ],
-                "effect": [
-                  43,
-                  58
+                  64,
+                  59
                 ]
               },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  64,
+                  51
+                ],
+                "weapon": [
+                  64,
+                  59
+                ]
+              },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  64,
+                  51
+                ],
+                "weapon": [
+                  64,
+                  59
+                ]
+              },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ],
               "events": [
                 "release"
               ]
             },
             {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  43,
-                  66
-                ],
                 "effect": [
-                  43,
-                  58
+                  64,
+                  51
+                ],
+                "weapon": [
+                  64,
+                  59
                 ]
-              }
+              },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ]
             },
             {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  43,
-                  66
-                ],
                 "effect": [
-                  43,
-                  58
+                  64,
+                  51
+                ],
+                "weapon": [
+                  64,
+                  59
                 ]
-              }
+              },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ]
             },
             {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  43,
-                  66
-                ],
                 "effect": [
-                  43,
-                  58
+                  64,
+                  51
+                ],
+                "weapon": [
+                  64,
+                  59
                 ]
-              }
+              },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ]
             },
             {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  43,
-                  66
-                ],
                 "effect": [
-                  43,
-                  58
+                  64,
+                  51
+                ],
+                "weapon": [
+                  64,
+                  59
                 ]
-              }
+              },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ]
             },
             {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  43,
-                  66
-                ],
                 "effect": [
-                  43,
-                  58
+                  64,
+                  51
+                ],
+                "weapon": [
+                  64,
+                  59
                 ]
-              }
+              },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ]
             }
           ]
         },
         "south": {
-          "texture": "monkey-lateral",
+          "texture": "monkey-chibi",
           "fps": 12,
           "scale": 0.5,
           "frames": [
             {
-              "id": 0,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  84,
-                  66
-                ],
                 "effect": [
-                  84,
-                  58
-                ]
-              }
-            },
-            {
-              "id": 0,
-              "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  84,
-                  66
+                  25,
+                  51
                 ],
-                "effect": [
-                  84,
-                  58
-                ]
-              }
-            },
-            {
-              "id": 0,
-              "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
                 "weapon": [
-                  84,
-                  66
-                ],
-                "effect": [
-                  84,
-                  58
+                  25,
+                  59
                 ]
               },
+              "id": 0,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  25,
+                  51
+                ],
+                "weapon": [
+                  25,
+                  59
+                ]
+              },
+              "id": 0,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  25,
+                  51
+                ],
+                "weapon": [
+                  25,
+                  59
+                ]
+              },
+              "id": 0,
+              "pivot": [
+                46,
+                83
+              ],
               "events": [
                 "release"
               ]
             },
             {
+              "anchors": {
+                "effect": [
+                  25,
+                  51
+                ],
+                "weapon": [
+                  25,
+                  59
+                ]
+              },
               "id": 0,
               "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  84,
-                  66
-                ],
-                "effect": [
-                  84,
-                  58
-                ]
-              }
+                46,
+                83
+              ]
             },
             {
+              "anchors": {
+                "effect": [
+                  25,
+                  51
+                ],
+                "weapon": [
+                  25,
+                  59
+                ]
+              },
               "id": 0,
               "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  84,
-                  66
-                ],
-                "effect": [
-                  84,
-                  58
-                ]
-              }
+                46,
+                83
+              ]
             },
             {
+              "anchors": {
+                "effect": [
+                  25,
+                  51
+                ],
+                "weapon": [
+                  25,
+                  59
+                ]
+              },
               "id": 0,
               "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  84,
-                  66
-                ],
-                "effect": [
-                  84,
-                  58
-                ]
-              }
+                46,
+                83
+              ]
             },
             {
+              "anchors": {
+                "effect": [
+                  25,
+                  51
+                ],
+                "weapon": [
+                  25,
+                  59
+                ]
+              },
               "id": 0,
               "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  84,
-                  66
-                ],
-                "effect": [
-                  84,
-                  58
-                ]
-              }
+                46,
+                83
+              ]
             },
             {
+              "anchors": {
+                "effect": [
+                  25,
+                  51
+                ],
+                "weapon": [
+                  25,
+                  59
+                ]
+              },
               "id": 0,
               "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  84,
-                  66
-                ],
-                "effect": [
-                  84,
-                  58
-                ]
-              }
+                46,
+                83
+              ]
             }
           ]
         }
@@ -4084,272 +4520,490 @@
     "panda": {
       "move": {
         "east": {
-          "texture": "panda-lateral",
           "fps": 10,
-          "scale": 0.5,
           "frames": [
             {
+              "anchors": {
+                "effect": [
+                  68,
+                  46
+                ],
+                "weapon": [
+                  68,
+                  54
+                ]
+              },
+              "id": 2,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  68,
+                  44
+                ],
+                "weapon": [
+                  68,
+                  52
+                ]
+              },
+              "id": 3,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  68,
+                  45
+                ],
+                "weapon": [
+                  68,
+                  53
+                ]
+              },
               "id": 4,
               "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  86,
-                  61
-                ],
-                "effect": [
-                  86,
-                  53
-                ]
-              }
+                46,
+                83
+              ]
             },
             {
+              "anchors": {
+                "effect": [
+                  68,
+                  46
+                ],
+                "weapon": [
+                  68,
+                  54
+                ]
+              },
               "id": 5,
               "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  88,
-                  64
-                ],
-                "effect": [
-                  88,
-                  56
-                ]
-              }
+                46,
+                83
+              ]
             },
             {
+              "anchors": {
+                "effect": [
+                  67,
+                  44
+                ],
+                "weapon": [
+                  67,
+                  52
+                ]
+              },
               "id": 6,
               "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  86,
-                  67
-                ],
-                "effect": [
-                  86,
-                  59
-                ]
-              }
+                46,
+                83
+              ]
             },
             {
+              "anchors": {
+                "effect": [
+                  67,
+                  45
+                ],
+                "weapon": [
+                  67,
+                  53
+                ]
+              },
               "id": 7,
               "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  88,
-                  61
-                ],
-                "effect": [
-                  88,
-                  53
-                ]
-              }
-            },
-            {
-              "id": 8,
-              "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  86,
-                  64
-                ],
-                "effect": [
-                  86,
-                  56
-                ]
-              }
-            },
-            {
-              "id": 9,
-              "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  88,
-                  67
-                ],
-                "effect": [
-                  88,
-                  59
-                ]
-              }
+                46,
+                83
+              ]
             }
-          ]
+          ],
+          "scale": 0.5,
+          "texture": "panda-chibi"
         },
         "west": {
-          "texture": "panda-lateral",
           "fps": 10,
-          "scale": 0.5,
           "frames": [
             {
+              "anchors": {
+                "effect": [
+                  23,
+                  46
+                ],
+                "weapon": [
+                  23,
+                  54
+                ]
+              },
+              "id": 8,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  23,
+                  44
+                ],
+                "weapon": [
+                  23,
+                  52
+                ]
+              },
+              "id": 9,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  23,
+                  45
+                ],
+                "weapon": [
+                  23,
+                  53
+                ]
+              },
               "id": 10,
               "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  41,
-                  61
-                ],
-                "effect": [
-                  41,
-                  53
-                ]
-              }
+                46,
+                83
+              ]
             },
             {
+              "anchors": {
+                "effect": [
+                  23,
+                  46
+                ],
+                "weapon": [
+                  23,
+                  54
+                ]
+              },
               "id": 11,
               "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  39,
-                  64
-                ],
-                "effect": [
-                  39,
-                  56
-                ]
-              }
+                46,
+                83
+              ]
             },
             {
+              "anchors": {
+                "effect": [
+                  24,
+                  44
+                ],
+                "weapon": [
+                  24,
+                  52
+                ]
+              },
               "id": 12,
               "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  41,
-                  67
-                ],
-                "effect": [
-                  41,
-                  59
-                ]
-              }
+                46,
+                83
+              ]
             },
             {
-              "id": 13,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  39,
-                  61
-                ],
                 "effect": [
-                  39,
+                  24,
+                  45
+                ],
+                "weapon": [
+                  24,
                   53
                 ]
-              }
-            },
+              },
+              "id": 13,
+              "pivot": [
+                46,
+                83
+              ]
+            }
+          ],
+          "scale": 0.5,
+          "texture": "panda-chibi"
+        },
+        "north": {
+          "fps": 10,
+          "frames": [
             {
+              "anchors": {
+                "effect": [
+                  67,
+                  53
+                ],
+                "weapon": [
+                  67,
+                  61
+                ]
+              },
               "id": 14,
               "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  41,
-                  64
-                ],
-                "effect": [
-                  41,
-                  56
-                ]
-              }
+                46,
+                83
+              ]
             },
             {
+              "anchors": {
+                "effect": [
+                  66,
+                  54
+                ],
+                "weapon": [
+                  66,
+                  62
+                ]
+              },
               "id": 15,
               "pivot": [
-                64,
-                96
-              ],
+                46,
+                83
+              ]
+            },
+            {
               "anchors": {
-                "weapon": [
-                  39,
-                  67
-                ],
                 "effect": [
-                  39,
+                  67,
+                  53
+                ],
+                "weapon": [
+                  67,
+                  61
+                ]
+              },
+              "id": 16,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  66,
+                  53
+                ],
+                "weapon": [
+                  66,
+                  61
+                ]
+              },
+              "id": 17,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  65,
+                  52
+                ],
+                "weapon": [
+                  65,
+                  60
+                ]
+              },
+              "id": 18,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  66,
+                  54
+                ],
+                "weapon": [
+                  66,
+                  62
+                ]
+              },
+              "id": 19,
+              "pivot": [
+                46,
+                83
+              ]
+            }
+          ],
+          "scale": 0.5,
+          "texture": "panda-chibi"
+        },
+        "south": {
+          "fps": 10,
+          "frames": [
+            {
+              "anchors": {
+                "effect": [
+                  24,
+                  51
+                ],
+                "weapon": [
+                  24,
                   59
                 ]
-              }
+              },
+              "id": 20,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  24,
+                  51
+                ],
+                "weapon": [
+                  24,
+                  59
+                ]
+              },
+              "id": 21,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  24,
+                  51
+                ],
+                "weapon": [
+                  24,
+                  59
+                ]
+              },
+              "id": 22,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  24,
+                  51
+                ],
+                "weapon": [
+                  24,
+                  59
+                ]
+              },
+              "id": 23,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  24,
+                  51
+                ],
+                "weapon": [
+                  24,
+                  59
+                ]
+              },
+              "id": 24,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  24,
+                  51
+                ],
+                "weapon": [
+                  24,
+                  59
+                ]
+              },
+              "id": 25,
+              "pivot": [
+                46,
+                83
+              ]
             }
-          ]
+          ],
+          "scale": 0.5,
+          "texture": "panda-chibi"
         }
       },
       "idle": {
         "south": {
-          "texture": "panda-lateral",
           "fps": 6,
-          "scale": 0.5,
           "frames": [
             {
+              "anchors": {
+                "effect": [
+                  24,
+                  51
+                ],
+                "weapon": [
+                  24,
+                  59
+                ]
+              },
               "id": 0,
               "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  84,
-                  66
-                ],
-                "effect": [
-                  84,
-                  58
-                ]
-              }
+                46,
+                83
+              ]
             }
-          ]
+          ],
+          "scale": 0.5,
+          "texture": "panda-chibi"
         },
         "north": {
-          "texture": "panda-lateral",
           "fps": 6,
-          "scale": 0.5,
           "frames": [
             {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  43,
-                  66
-                ],
                 "effect": [
-                  43,
-                  58
+                  67,
+                  53
+                ],
+                "weapon": [
+                  67,
+                  61
                 ]
-              }
+              },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ]
             }
-          ]
+          ],
+          "scale": 0.5,
+          "texture": "panda-chibi"
         },
         "east": {
           "texture": "panda-idle-east",
@@ -4904,226 +5558,226 @@
           ]
         },
         "north": {
-          "texture": "panda-lateral",
+          "texture": "panda-chibi",
           "fps": 16,
           "scale": 0.5,
           "frames": [
             {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  43,
-                  66
-                ],
                 "effect": [
-                  43,
-                  58
-                ]
-              }
-            },
-            {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  43,
-                  66
+                  67,
+                  53
                 ],
-                "effect": [
-                  43,
-                  58
-                ]
-              }
-            },
-            {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
                 "weapon": [
-                  43,
-                  66
-                ],
-                "effect": [
-                  43,
-                  58
+                  67,
+                  61
                 ]
               },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  67,
+                  53
+                ],
+                "weapon": [
+                  67,
+                  61
+                ]
+              },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  67,
+                  53
+                ],
+                "weapon": [
+                  67,
+                  61
+                ]
+              },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ],
               "events": [
                 "release"
               ]
             },
             {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  43,
-                  66
-                ],
                 "effect": [
-                  43,
-                  58
+                  67,
+                  53
+                ],
+                "weapon": [
+                  67,
+                  61
                 ]
-              }
+              },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ]
             },
             {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  43,
-                  66
-                ],
                 "effect": [
-                  43,
-                  58
+                  67,
+                  53
+                ],
+                "weapon": [
+                  67,
+                  61
                 ]
-              }
+              },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ]
             },
             {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  43,
-                  66
-                ],
                 "effect": [
-                  43,
-                  58
+                  67,
+                  53
+                ],
+                "weapon": [
+                  67,
+                  61
                 ]
-              }
+              },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ]
             }
           ]
         },
         "south": {
-          "texture": "panda-lateral",
+          "texture": "panda-chibi",
           "fps": 16,
           "scale": 0.5,
           "frames": [
             {
-              "id": 0,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  84,
-                  66
-                ],
                 "effect": [
-                  84,
-                  58
-                ]
-              }
-            },
-            {
-              "id": 0,
-              "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  84,
-                  66
+                  24,
+                  51
                 ],
-                "effect": [
-                  84,
-                  58
-                ]
-              }
-            },
-            {
-              "id": 0,
-              "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
                 "weapon": [
-                  84,
-                  66
-                ],
-                "effect": [
-                  84,
-                  58
+                  24,
+                  59
                 ]
               },
+              "id": 0,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  24,
+                  51
+                ],
+                "weapon": [
+                  24,
+                  59
+                ]
+              },
+              "id": 0,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  24,
+                  51
+                ],
+                "weapon": [
+                  24,
+                  59
+                ]
+              },
+              "id": 0,
+              "pivot": [
+                46,
+                83
+              ],
               "events": [
                 "release"
               ]
             },
             {
+              "anchors": {
+                "effect": [
+                  24,
+                  51
+                ],
+                "weapon": [
+                  24,
+                  59
+                ]
+              },
               "id": 0,
               "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  84,
-                  66
-                ],
-                "effect": [
-                  84,
-                  58
-                ]
-              }
+                46,
+                83
+              ]
             },
             {
+              "anchors": {
+                "effect": [
+                  24,
+                  51
+                ],
+                "weapon": [
+                  24,
+                  59
+                ]
+              },
               "id": 0,
               "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  84,
-                  66
-                ],
-                "effect": [
-                  84,
-                  58
-                ]
-              }
+                46,
+                83
+              ]
             },
             {
+              "anchors": {
+                "effect": [
+                  24,
+                  51
+                ],
+                "weapon": [
+                  24,
+                  59
+                ]
+              },
               "id": 0,
               "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  84,
-                  66
-                ],
-                "effect": [
-                  84,
-                  58
-                ]
-              }
+                46,
+                83
+              ]
             }
           ]
         }
@@ -5422,294 +6076,294 @@
           ]
         },
         "north": {
-          "texture": "panda-lateral",
+          "texture": "panda-chibi",
           "fps": 12,
           "scale": 0.5,
           "frames": [
             {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  43,
-                  66
-                ],
                 "effect": [
-                  43,
-                  58
-                ]
-              }
-            },
-            {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  43,
-                  66
+                  67,
+                  53
                 ],
-                "effect": [
-                  43,
-                  58
-                ]
-              }
-            },
-            {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
                 "weapon": [
-                  43,
-                  66
-                ],
-                "effect": [
-                  43,
-                  58
+                  67,
+                  61
                 ]
               },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  67,
+                  53
+                ],
+                "weapon": [
+                  67,
+                  61
+                ]
+              },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  67,
+                  53
+                ],
+                "weapon": [
+                  67,
+                  61
+                ]
+              },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ],
               "events": [
                 "release"
               ]
             },
             {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  43,
-                  66
-                ],
                 "effect": [
-                  43,
-                  58
+                  67,
+                  53
+                ],
+                "weapon": [
+                  67,
+                  61
                 ]
-              }
+              },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ]
             },
             {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  43,
-                  66
-                ],
                 "effect": [
-                  43,
-                  58
+                  67,
+                  53
+                ],
+                "weapon": [
+                  67,
+                  61
                 ]
-              }
+              },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ]
             },
             {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  43,
-                  66
-                ],
                 "effect": [
-                  43,
-                  58
+                  67,
+                  53
+                ],
+                "weapon": [
+                  67,
+                  61
                 ]
-              }
+              },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ]
             },
             {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  43,
-                  66
-                ],
                 "effect": [
-                  43,
-                  58
+                  67,
+                  53
+                ],
+                "weapon": [
+                  67,
+                  61
                 ]
-              }
+              },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ]
             },
             {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  43,
-                  66
-                ],
                 "effect": [
-                  43,
-                  58
+                  67,
+                  53
+                ],
+                "weapon": [
+                  67,
+                  61
                 ]
-              }
+              },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ]
             }
           ]
         },
         "south": {
-          "texture": "panda-lateral",
+          "texture": "panda-chibi",
           "fps": 12,
           "scale": 0.5,
           "frames": [
             {
-              "id": 0,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  84,
-                  66
-                ],
                 "effect": [
-                  84,
-                  58
-                ]
-              }
-            },
-            {
-              "id": 0,
-              "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  84,
-                  66
+                  24,
+                  51
                 ],
-                "effect": [
-                  84,
-                  58
-                ]
-              }
-            },
-            {
-              "id": 0,
-              "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
                 "weapon": [
-                  84,
-                  66
-                ],
-                "effect": [
-                  84,
-                  58
+                  24,
+                  59
                 ]
               },
+              "id": 0,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  24,
+                  51
+                ],
+                "weapon": [
+                  24,
+                  59
+                ]
+              },
+              "id": 0,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  24,
+                  51
+                ],
+                "weapon": [
+                  24,
+                  59
+                ]
+              },
+              "id": 0,
+              "pivot": [
+                46,
+                83
+              ],
               "events": [
                 "release"
               ]
             },
             {
+              "anchors": {
+                "effect": [
+                  24,
+                  51
+                ],
+                "weapon": [
+                  24,
+                  59
+                ]
+              },
               "id": 0,
               "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  84,
-                  66
-                ],
-                "effect": [
-                  84,
-                  58
-                ]
-              }
+                46,
+                83
+              ]
             },
             {
+              "anchors": {
+                "effect": [
+                  24,
+                  51
+                ],
+                "weapon": [
+                  24,
+                  59
+                ]
+              },
               "id": 0,
               "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  84,
-                  66
-                ],
-                "effect": [
-                  84,
-                  58
-                ]
-              }
+                46,
+                83
+              ]
             },
             {
+              "anchors": {
+                "effect": [
+                  24,
+                  51
+                ],
+                "weapon": [
+                  24,
+                  59
+                ]
+              },
               "id": 0,
               "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  84,
-                  66
-                ],
-                "effect": [
-                  84,
-                  58
-                ]
-              }
+                46,
+                83
+              ]
             },
             {
+              "anchors": {
+                "effect": [
+                  24,
+                  51
+                ],
+                "weapon": [
+                  24,
+                  59
+                ]
+              },
               "id": 0,
               "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  84,
-                  66
-                ],
-                "effect": [
-                  84,
-                  58
-                ]
-              }
+                46,
+                83
+              ]
             },
             {
+              "anchors": {
+                "effect": [
+                  24,
+                  51
+                ],
+                "weapon": [
+                  24,
+                  59
+                ]
+              },
               "id": 0,
               "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  84,
-                  66
-                ],
-                "effect": [
-                  84,
-                  58
-                ]
-              }
+                46,
+                83
+              ]
             }
           ]
         }
@@ -5718,272 +6372,490 @@
     "dragon": {
       "move": {
         "east": {
-          "texture": "dragon-lateral",
           "fps": 10,
-          "scale": 0.5,
           "frames": [
             {
+              "anchors": {
+                "effect": [
+                  67,
+                  49
+                ],
+                "weapon": [
+                  67,
+                  57
+                ]
+              },
+              "id": 2,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  67,
+                  47
+                ],
+                "weapon": [
+                  67,
+                  55
+                ]
+              },
+              "id": 3,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  67,
+                  47
+                ],
+                "weapon": [
+                  67,
+                  55
+                ]
+              },
               "id": 4,
               "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  86,
-                  61
-                ],
-                "effect": [
-                  86,
-                  53
-                ]
-              }
+                46,
+                83
+              ]
             },
             {
+              "anchors": {
+                "effect": [
+                  67,
+                  46
+                ],
+                "weapon": [
+                  67,
+                  54
+                ]
+              },
               "id": 5,
               "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  88,
-                  64
-                ],
-                "effect": [
-                  88,
-                  56
-                ]
-              }
+                46,
+                83
+              ]
             },
             {
+              "anchors": {
+                "effect": [
+                  66,
+                  47
+                ],
+                "weapon": [
+                  66,
+                  55
+                ]
+              },
               "id": 6,
               "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  86,
-                  67
-                ],
-                "effect": [
-                  86,
-                  59
-                ]
-              }
+                46,
+                83
+              ]
             },
             {
+              "anchors": {
+                "effect": [
+                  67,
+                  46
+                ],
+                "weapon": [
+                  67,
+                  54
+                ]
+              },
               "id": 7,
               "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  88,
-                  61
-                ],
-                "effect": [
-                  88,
-                  53
-                ]
-              }
-            },
-            {
-              "id": 8,
-              "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  86,
-                  64
-                ],
-                "effect": [
-                  86,
-                  56
-                ]
-              }
-            },
-            {
-              "id": 9,
-              "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  88,
-                  67
-                ],
-                "effect": [
-                  88,
-                  59
-                ]
-              }
+                46,
+                83
+              ]
             }
-          ]
+          ],
+          "scale": 0.5,
+          "texture": "dragon-chibi"
         },
         "west": {
-          "texture": "dragon-lateral",
           "fps": 10,
-          "scale": 0.5,
           "frames": [
             {
+              "anchors": {
+                "effect": [
+                  24,
+                  49
+                ],
+                "weapon": [
+                  24,
+                  57
+                ]
+              },
+              "id": 8,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  24,
+                  47
+                ],
+                "weapon": [
+                  24,
+                  55
+                ]
+              },
+              "id": 9,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  24,
+                  47
+                ],
+                "weapon": [
+                  24,
+                  55
+                ]
+              },
               "id": 10,
               "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  41,
-                  61
-                ],
-                "effect": [
-                  41,
-                  53
-                ]
-              }
+                46,
+                83
+              ]
             },
             {
+              "anchors": {
+                "effect": [
+                  24,
+                  46
+                ],
+                "weapon": [
+                  24,
+                  54
+                ]
+              },
               "id": 11,
               "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  39,
-                  64
-                ],
-                "effect": [
-                  39,
-                  56
-                ]
-              }
+                46,
+                83
+              ]
             },
             {
+              "anchors": {
+                "effect": [
+                  25,
+                  47
+                ],
+                "weapon": [
+                  25,
+                  55
+                ]
+              },
               "id": 12,
               "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  41,
-                  67
-                ],
-                "effect": [
-                  41,
-                  59
-                ]
-              }
+                46,
+                83
+              ]
             },
             {
+              "anchors": {
+                "effect": [
+                  24,
+                  46
+                ],
+                "weapon": [
+                  24,
+                  54
+                ]
+              },
               "id": 13,
               "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  39,
-                  61
-                ],
-                "effect": [
-                  39,
-                  53
-                ]
-              }
-            },
+                46,
+                83
+              ]
+            }
+          ],
+          "scale": 0.5,
+          "texture": "dragon-chibi"
+        },
+        "north": {
+          "fps": 10,
+          "frames": [
             {
-              "id": 14,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  41,
-                  64
-                ],
                 "effect": [
-                  41,
-                  56
-                ]
-              }
-            },
-            {
-              "id": 15,
-              "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  39,
-                  67
+                  64,
+                  51
                 ],
-                "effect": [
-                  39,
+                "weapon": [
+                  64,
                   59
                 ]
-              }
+              },
+              "id": 14,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  63,
+                  52
+                ],
+                "weapon": [
+                  63,
+                  60
+                ]
+              },
+              "id": 15,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  64,
+                  51
+                ],
+                "weapon": [
+                  64,
+                  59
+                ]
+              },
+              "id": 16,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  63,
+                  51
+                ],
+                "weapon": [
+                  63,
+                  59
+                ]
+              },
+              "id": 17,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  62,
+                  50
+                ],
+                "weapon": [
+                  62,
+                  58
+                ]
+              },
+              "id": 18,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  63,
+                  52
+                ],
+                "weapon": [
+                  63,
+                  60
+                ]
+              },
+              "id": 19,
+              "pivot": [
+                46,
+                83
+              ]
             }
-          ]
+          ],
+          "scale": 0.5,
+          "texture": "dragon-chibi"
+        },
+        "south": {
+          "fps": 10,
+          "frames": [
+            {
+              "anchors": {
+                "effect": [
+                  25,
+                  50
+                ],
+                "weapon": [
+                  25,
+                  58
+                ]
+              },
+              "id": 20,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  25,
+                  50
+                ],
+                "weapon": [
+                  25,
+                  58
+                ]
+              },
+              "id": 21,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  25,
+                  50
+                ],
+                "weapon": [
+                  25,
+                  58
+                ]
+              },
+              "id": 22,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  25,
+                  50
+                ],
+                "weapon": [
+                  25,
+                  58
+                ]
+              },
+              "id": 23,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  25,
+                  50
+                ],
+                "weapon": [
+                  25,
+                  58
+                ]
+              },
+              "id": 24,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  25,
+                  50
+                ],
+                "weapon": [
+                  25,
+                  58
+                ]
+              },
+              "id": 25,
+              "pivot": [
+                46,
+                83
+              ]
+            }
+          ],
+          "scale": 0.5,
+          "texture": "dragon-chibi"
         }
       },
       "idle": {
         "south": {
-          "texture": "dragon-lateral",
           "fps": 6,
-          "scale": 0.5,
           "frames": [
             {
+              "anchors": {
+                "effect": [
+                  25,
+                  50
+                ],
+                "weapon": [
+                  25,
+                  58
+                ]
+              },
               "id": 0,
               "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  84,
-                  66
-                ],
-                "effect": [
-                  84,
-                  58
-                ]
-              }
+                46,
+                83
+              ]
             }
-          ]
+          ],
+          "scale": 0.5,
+          "texture": "dragon-chibi"
         },
         "north": {
-          "texture": "dragon-lateral",
           "fps": 6,
-          "scale": 0.5,
           "frames": [
             {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  43,
-                  66
-                ],
                 "effect": [
-                  43,
-                  58
+                  64,
+                  51
+                ],
+                "weapon": [
+                  64,
+                  59
                 ]
-              }
+              },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ]
             }
-          ]
+          ],
+          "scale": 0.5,
+          "texture": "dragon-chibi"
         },
         "east": {
           "texture": "dragon-idle-east",
@@ -6538,226 +7410,226 @@
           ]
         },
         "north": {
-          "texture": "dragon-lateral",
+          "texture": "dragon-chibi",
           "fps": 16,
           "scale": 0.5,
           "frames": [
             {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  43,
-                  66
-                ],
                 "effect": [
-                  43,
-                  58
-                ]
-              }
-            },
-            {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  43,
-                  66
+                  64,
+                  51
                 ],
-                "effect": [
-                  43,
-                  58
-                ]
-              }
-            },
-            {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
                 "weapon": [
-                  43,
-                  66
-                ],
-                "effect": [
-                  43,
-                  58
+                  64,
+                  59
                 ]
               },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  64,
+                  51
+                ],
+                "weapon": [
+                  64,
+                  59
+                ]
+              },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  64,
+                  51
+                ],
+                "weapon": [
+                  64,
+                  59
+                ]
+              },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ],
               "events": [
                 "release"
               ]
             },
             {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  43,
-                  66
-                ],
                 "effect": [
-                  43,
-                  58
+                  64,
+                  51
+                ],
+                "weapon": [
+                  64,
+                  59
                 ]
-              }
+              },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ]
             },
             {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  43,
-                  66
-                ],
                 "effect": [
-                  43,
-                  58
+                  64,
+                  51
+                ],
+                "weapon": [
+                  64,
+                  59
                 ]
-              }
+              },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ]
             },
             {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  43,
-                  66
-                ],
                 "effect": [
-                  43,
-                  58
+                  64,
+                  51
+                ],
+                "weapon": [
+                  64,
+                  59
                 ]
-              }
+              },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ]
             }
           ]
         },
         "south": {
-          "texture": "dragon-lateral",
+          "texture": "dragon-chibi",
           "fps": 16,
           "scale": 0.5,
           "frames": [
             {
-              "id": 0,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  84,
-                  66
-                ],
                 "effect": [
-                  84,
-                  58
-                ]
-              }
-            },
-            {
-              "id": 0,
-              "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  84,
-                  66
+                  25,
+                  50
                 ],
-                "effect": [
-                  84,
-                  58
-                ]
-              }
-            },
-            {
-              "id": 0,
-              "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
                 "weapon": [
-                  84,
-                  66
-                ],
-                "effect": [
-                  84,
+                  25,
                   58
                 ]
               },
+              "id": 0,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  25,
+                  50
+                ],
+                "weapon": [
+                  25,
+                  58
+                ]
+              },
+              "id": 0,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  25,
+                  50
+                ],
+                "weapon": [
+                  25,
+                  58
+                ]
+              },
+              "id": 0,
+              "pivot": [
+                46,
+                83
+              ],
               "events": [
                 "release"
               ]
             },
             {
-              "id": 0,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  84,
-                  66
-                ],
                 "effect": [
-                  84,
+                  25,
+                  50
+                ],
+                "weapon": [
+                  25,
                   58
                 ]
-              }
+              },
+              "id": 0,
+              "pivot": [
+                46,
+                83
+              ]
             },
             {
-              "id": 0,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  84,
-                  66
-                ],
                 "effect": [
-                  84,
+                  25,
+                  50
+                ],
+                "weapon": [
+                  25,
                   58
                 ]
-              }
+              },
+              "id": 0,
+              "pivot": [
+                46,
+                83
+              ]
             },
             {
-              "id": 0,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  84,
-                  66
-                ],
                 "effect": [
-                  84,
+                  25,
+                  50
+                ],
+                "weapon": [
+                  25,
                   58
                 ]
-              }
+              },
+              "id": 0,
+              "pivot": [
+                46,
+                83
+              ]
             }
           ]
         }
@@ -7056,294 +7928,294 @@
           ]
         },
         "north": {
-          "texture": "dragon-lateral",
+          "texture": "dragon-chibi",
           "fps": 12,
           "scale": 0.5,
           "frames": [
             {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  43,
-                  66
-                ],
                 "effect": [
-                  43,
-                  58
-                ]
-              }
-            },
-            {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  43,
-                  66
+                  64,
+                  51
                 ],
-                "effect": [
-                  43,
-                  58
-                ]
-              }
-            },
-            {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
                 "weapon": [
-                  43,
-                  66
-                ],
-                "effect": [
-                  43,
-                  58
+                  64,
+                  59
                 ]
               },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  64,
+                  51
+                ],
+                "weapon": [
+                  64,
+                  59
+                ]
+              },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  64,
+                  51
+                ],
+                "weapon": [
+                  64,
+                  59
+                ]
+              },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ],
               "events": [
                 "release"
               ]
             },
             {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  43,
-                  66
-                ],
                 "effect": [
-                  43,
-                  58
+                  64,
+                  51
+                ],
+                "weapon": [
+                  64,
+                  59
                 ]
-              }
+              },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ]
             },
             {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  43,
-                  66
-                ],
                 "effect": [
-                  43,
-                  58
+                  64,
+                  51
+                ],
+                "weapon": [
+                  64,
+                  59
                 ]
-              }
+              },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ]
             },
             {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  43,
-                  66
-                ],
                 "effect": [
-                  43,
-                  58
+                  64,
+                  51
+                ],
+                "weapon": [
+                  64,
+                  59
                 ]
-              }
+              },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ]
             },
             {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  43,
-                  66
-                ],
                 "effect": [
-                  43,
-                  58
+                  64,
+                  51
+                ],
+                "weapon": [
+                  64,
+                  59
                 ]
-              }
+              },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ]
             },
             {
-              "id": 3,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  43,
-                  66
-                ],
                 "effect": [
-                  43,
-                  58
+                  64,
+                  51
+                ],
+                "weapon": [
+                  64,
+                  59
                 ]
-              }
+              },
+              "id": 1,
+              "pivot": [
+                46,
+                83
+              ]
             }
           ]
         },
         "south": {
-          "texture": "dragon-lateral",
+          "texture": "dragon-chibi",
           "fps": 12,
           "scale": 0.5,
           "frames": [
             {
-              "id": 0,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  84,
-                  66
-                ],
                 "effect": [
-                  84,
-                  58
-                ]
-              }
-            },
-            {
-              "id": 0,
-              "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
-                "weapon": [
-                  84,
-                  66
+                  25,
+                  50
                 ],
-                "effect": [
-                  84,
-                  58
-                ]
-              }
-            },
-            {
-              "id": 0,
-              "pivot": [
-                64,
-                96
-              ],
-              "anchors": {
                 "weapon": [
-                  84,
-                  66
-                ],
-                "effect": [
-                  84,
+                  25,
                   58
                 ]
               },
+              "id": 0,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  25,
+                  50
+                ],
+                "weapon": [
+                  25,
+                  58
+                ]
+              },
+              "id": 0,
+              "pivot": [
+                46,
+                83
+              ]
+            },
+            {
+              "anchors": {
+                "effect": [
+                  25,
+                  50
+                ],
+                "weapon": [
+                  25,
+                  58
+                ]
+              },
+              "id": 0,
+              "pivot": [
+                46,
+                83
+              ],
               "events": [
                 "release"
               ]
             },
             {
-              "id": 0,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  84,
-                  66
-                ],
                 "effect": [
-                  84,
+                  25,
+                  50
+                ],
+                "weapon": [
+                  25,
                   58
                 ]
-              }
+              },
+              "id": 0,
+              "pivot": [
+                46,
+                83
+              ]
             },
             {
-              "id": 0,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  84,
-                  66
-                ],
                 "effect": [
-                  84,
+                  25,
+                  50
+                ],
+                "weapon": [
+                  25,
                   58
                 ]
-              }
+              },
+              "id": 0,
+              "pivot": [
+                46,
+                83
+              ]
             },
             {
-              "id": 0,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  84,
-                  66
-                ],
                 "effect": [
-                  84,
+                  25,
+                  50
+                ],
+                "weapon": [
+                  25,
                   58
                 ]
-              }
+              },
+              "id": 0,
+              "pivot": [
+                46,
+                83
+              ]
             },
             {
-              "id": 0,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  84,
-                  66
-                ],
                 "effect": [
-                  84,
+                  25,
+                  50
+                ],
+                "weapon": [
+                  25,
                   58
                 ]
-              }
+              },
+              "id": 0,
+              "pivot": [
+                46,
+                83
+              ]
             },
             {
-              "id": 0,
-              "pivot": [
-                64,
-                96
-              ],
               "anchors": {
-                "weapon": [
-                  84,
-                  66
-                ],
                 "effect": [
-                  84,
+                  25,
+                  50
+                ],
+                "weapon": [
+                  25,
                   58
                 ]
-              }
+              },
+              "id": 0,
+              "pivot": [
+                46,
+                83
+              ]
             }
           ]
         }

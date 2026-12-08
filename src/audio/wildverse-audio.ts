@@ -73,6 +73,7 @@ export class WildverseAudio {
   }
   setSettings(patch: Partial<AudioSettings>): void {
     const wasMuted = this.settings.muted
+    const hadEffects = this.effectsAudible
     for (const bus of ['master','music','sfx'] as const) {
       const value = patch[bus]
       if (typeof value === 'number' && Number.isFinite(value)) this.settings[bus] = clamp(value)
@@ -80,9 +81,11 @@ export class WildverseAudio {
     if (typeof patch.muted === 'boolean') this.settings.muted = patch.muted
     try { localStorage.setItem(KEY, JSON.stringify(this.settings)) } catch { /* no storage permission */ }
     this.applyMix()
-    if (this.settings.muted && !wasMuted) {
-      this.stopVoices()
+    if (hadEffects && !this.effectsAudible) {
       this.sceneGeneration++
+      this.stopVoices()
+    }
+    if (this.settings.muted && !wasMuted) {
       const desired = this.desired
       this.stopMusic()
       this.desired = desired
@@ -188,17 +191,18 @@ export class WildverseAudio {
     } catch { /* browser may require a new gesture */ }
   }
   private stopVoices(): void { for (const v of this.voices) { try { v.source.stop() } catch {} }; this.voices.clear() }
+  private get effectsAudible(): boolean { return !this.settings.muted && this.settings.sfx > 0 && this.settings.master > 0 }
   /** Returns silently if audio is not enabled. No stale SFX are queued across scene changes. */
   async play(id: Sfx, options: SoundOptions = {}): Promise<void> {
     const ctx = this.context
-    if (!ctx || !this.running || !this.sfxBus || this.settings.muted || !this.settings.sfx || !this.settings.master || this.disposed) return
+    if (!ctx || !this.running || !this.sfxBus || !this.effectsAudible || this.disposed) return
     const group = options.group ?? id, now = performance.now(), interval = options.cooldownMs ?? 90
     if (now < (this.cooldown.get(group) ?? 0)) return
     if (this.cooldown.size > 256) this.cooldown.clear()
     this.cooldown.set(group, now + interval)
     const generation = this.sceneGeneration
     const buffer = await this.getBuffer(`sfx/${id}.ogg`)
-    if (generation !== this.sceneGeneration || !buffer || this.disposed || !this.running || this.settings.muted || performance.now() - now > ((options.priority ?? 1) >= 3 ? 850 : 250)) return
+    if (generation !== this.sceneGeneration || !buffer || this.disposed || !this.running || !this.effectsAudible || performance.now() - now > ((options.priority ?? 1) >= 3 ? 850 : 250)) return
     const priority = options.priority ?? 1
     if (this.voices.size >= MAX_VOICES) {
       const low = [...this.voices].sort((a,b) => a.priority-b.priority)[0]

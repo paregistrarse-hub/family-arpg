@@ -17,6 +17,7 @@ const paint = () => new Promise(resolve => requestAnimationFrame(() => requestAn
 export async function inspectProductionArt(save) {
   const root = new URL('art/characters/', document.baseURI)
   const manifest = await (await fetch(new URL('manifest.json', root))).json()
+  check(!Object.values(manifest.textures).some(({ image }) => /\/lateral\.png$/.test(image)), 'rejected body in catalog')
   const decoded = canvas(1, 1)
   const context = decoded.getContext('2d', { willReadFrequently: true })
   let rgba = 0
@@ -93,12 +94,13 @@ export async function inspectProductionArt(save) {
       view.render(actor, art.body.duration * fraction, 1, true)
       const body = view.body
       const frame = art.body.frames.find(item => String(item.id) === String(body.frame.name))
-      const offset = position.y - body.y
-      check(body.x === position.x && offset >= 0 && offset <= (art.verticalStride ? 1.8 : 0) &&
+      check(body.x === position.x && body.y === position.y &&
         body.angle === 0 && body.scaleX === art.body.scale, 'body transform')
-      if (pose === 'move' && (direction === 'north' || direction === 'south')) {
-        check(body.texture.key === 'wildverse-art-' + outfit.species + '-lateral' &&
-          Number(body.frame.name) === (direction === 'north' ? 3 : 0), 'canonical vertical pose')
+      check(body.flipX === (direction === 'west' && ['hurt', 'fall', 'downed', 'revive', 'celebrate'].includes(pose)),
+        'preserve west facing for shared sprites')
+      if (pose === 'move') {
+        check(body.texture.key === 'wildverse-art-' + outfit.species + '-chibi' && art.body.frames.length === 6 &&
+          Number(body.frame.name) === art.body.frames[Math.floor(6 * fraction)].id, 'directional chibi cycle')
       }
       if (art.weapon && frame?.anchors.weapon) {
         const weapon = view.layers.weapon
@@ -114,6 +116,24 @@ export async function inspectProductionArt(save) {
         check(view.frame === before, 'fall loop')
       }
       return String(view.frame)
+    }
+
+    startMotion(direction) {
+      for (const [index, view] of this.views.entries()) {
+        view.animation.preview('idle', direction)
+        this.motionFrame(index, direction, 0, 'idle', false)
+      }
+    }
+
+    motionFrame(index, direction, elapsed, expected, moving, signal) {
+      const { animation } = this.views[index]
+      const heading = headings[direction]
+      if (signal) this.views[index].signal({ kind: signal, heading, cooldown: 1000 })
+      const position = { x: index % 4 * tile.width + 72, y: Math.floor(index / 4) * tile.height + 70 }
+      this.views[index].render({ position, heading, moving, alive: expected !== 'downed' && expected !== 'fall',
+        flash: false, buffed: false, reviveRatio: 0 }, elapsed)
+      check(animation.pose === expected && animation.direction === direction &&
+        this.views[index].source === 'final' && !this.views[index].artwork.fallback, 'real transition ' + expected)
     }
   }
 
@@ -147,6 +167,28 @@ export async function inspectProductionArt(save) {
         }
         await save(`modular-${pose}-${direction}.png`, sheet.toDataURL())
         modules += outfits.length
+      }
+    }
+    // Capture the real animation controller consuming movement and action signals, with no preview
+    // between states. Each frame contains the four classes of each species.
+    const motion = [
+      [100, 'idle'], [100, 'idle'],
+      ...Array.from({ length: 6 }, () => [100, 'move']),
+      [55, 'basic', 'basic'], [125, 'basic'], [195, 'basic'],
+      [50, 'special', 'special'], [180, 'special'],
+      [50, 'hurt', 'hurt'], [310, 'hurt'],
+      [120, 'fall', 'fall'], [600, 'downed'], [150, 'downed'],
+      [100, 'revive', 'revive'], [420, 'revive'], [680, 'revive'],
+      [100, 'celebrate', 'celebrate'], [920, 'celebrate'], [300, 'idle'],
+    ]
+    for (const direction of Object.keys(headings)) {
+      probe.startMotion(direction)
+      for (const [index, [elapsed, expected, signal]] of motion.entries()) {
+        for (let outfit = 0; outfit < outfits.length; outfit++) {
+          probe.motionFrame(outfit, direction, elapsed, expected, expected === 'move', signal)
+        }
+        await paint()
+        await save(`transicion-${direction}-${String(index).padStart(2, '0')}.png`, game.canvas.toDataURL())
       }
     }
     for (const pose of ['basic', 'special']) {
@@ -188,7 +230,8 @@ export async function inspectProductionArt(save) {
       effects++
     }
     await save('efectos.png', sheet.toDataURL())
-    return { png: Object.keys(manifest.textures).length, cells, rgbaMiB: rgba / 2 ** 20, modules, variants, effects }
+    return { png: Object.keys(manifest.textures).length, cells, rgbaMiB: rgba / 2 ** 20, modules, variants, effects,
+      transitions: motion.length * Object.keys(headings).length * outfits.length }
   } finally {
     game.destroy(true)
   }

@@ -1,4 +1,4 @@
-# Wildverse · v0.7.2
+# Wildverse · v0.8.0
 
 ARPG familiar para 1–3 jugadores en pantalla compartida. Crea tus perfiles y personajes, elige quién juega con cada dispositivo y entra en el Bosque encantado desde la Aldea del Umbral. Wildverse usa Phaser 3, TypeScript y Vite. El sitio funciona en el navegador sin backend.
 
@@ -99,6 +99,6 @@ Para usar un Chromium ya instalado, indica su ejecutable con `PLAYWRIGHT_CHROMIU
 
 La integración automatizada usa mandos simulados. En Windows, comprobad con los dos PS3 USB físicos y el teclado la calibración, los cambios de dispositivo, las diagonales, la pausa, la resurrección y el combate simultáneo en el monitor externo. Tras integrar la versión, comprobad la carga y un ciclo de exportación e importación en GitHub Pages.
 
-El paisaje, la aldea, los conejos aliados y las nuevas piezas del escenario son pixel art original de Wildverse. Los retratos proceden de las hojas aprobadas de los héroes. Consulta las [comparativas de v0.7.2](docs/PLAYABLE_072.md). La [documentación técnica](docs/ARCHITECTURE.md) describe la organización y el formato de guardado. Consulta también el [catálogo completo de habilidades](docs/SKILLS.md).
+El paisaje, la aldea y los conejos aliados usan pixel art original de Wildverse. Los retratos recortan la misma pose chibi frontal del combate. Las [notas de v0.8 y capturas](docs/PLAYABLE_080.md) incluyen secuencias animadas. La [auditoría técnica](docs/TECHNICAL_AUDIT_080.md) recoge mediciones y prioridades. La [arquitectura](docs/ARCHITECTURE.md) describe el formato de guardado.
 
 El **Inventario** se abre desde personajes, selección de equipo o pausa. Recoge tu botín en el Bosque con **E** o **△**. Consulta las [correcciones de la partida familiar](docs/PLAYABLE_071.md), la [campaña del Bosque](docs/PLAYABLE_070.md), la [Aldea del Umbral](docs/PLAYABLE_060_ALPHA.md), el [botín avanzado y las transferencias](docs/PLAYABLE_052.md), el [inventario de v0.5.1](docs/INVENTORY_051.md), el [bestiario de v0.4.4](docs/BESTIARY_044.md) y el [registro de deuda técnica](docs/TECHNICAL_DEBT.md).

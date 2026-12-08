@@ -77,13 +77,17 @@ dialog:is(#inventory-dialog, #arena-menu, #village-shop, #character-progression)
   align-self: stretch;
   display: grid;
   align-content: center;
-  background: #183330;
+  background: linear-gradient(160deg, #314c3b, #142d2f 69%);
   border: 1px solid #6c8c72;
   box-shadow: inset 0 0 0 4px #203932, 0 16px 27px #091a1a64;
   border-radius: 12px;
   overflow: hidden;
 }
-#village-stations { width: 100%; background-size: 100% auto; }
+#village-stations {
+  width: 100%;
+  background-size: 100% auto;
+  box-shadow: inset 0 0 46px #0f2826bd;
+}
 #village-stations button {
   min-height: 36px;
   padding: 6px 12px;
@@ -194,18 +198,17 @@ dialog:is(#inventory-dialog, #arena-menu, #village-shop, #character-progression)
   border: 1px solid #88b7a05f;
   border-left: 3px solid #a7d6a3;
   border-radius: 0 8px 8px 0;
-  background: linear-gradient(100deg, #122b28f2, #14262be8);
+  background: linear-gradient(100deg, #152e27f5, #12292bec);
   box-shadow: 0 4px 15px #10181776;
 }
 .compact-play .objective-panel:has(#forest-objective:not([hidden]))::before {
   content: "";
   position: absolute;
-  top: 12px;
-  left: 13px;
-  width: 8px;
-  height: 8px;
-  background: #d2e8a9;
-  transform: rotate(45deg);
+  top: 7px;
+  left: 8px;
+  width: 18px;
+  height: 18px;
+  background: url('/art/enrichment/badge-leaf.png') center / contain no-repeat;
 }
 .compact-play .arena-header .objective-panel p:not(:empty) { padding: 0; background: none; margin-block: 0 2px; }
 #forest-objective { color: #f4edce; font-size: clamp(.68rem, 1.05vw, .88rem); font-weight: 700; }
@@ -239,6 +242,14 @@ dialog:is(#inventory-dialog, #arena-menu, #village-shop, #character-progression)
 .arena-message:is([data-phase="victory"], [data-phase="defeat"], [data-phase="checkpoint"]) .result-emblem {
   background: url('/art/enrichment/badge-leaf.png') center / contain no-repeat;
   clip-path: none;
+}
+.arena-message:has(.result-actions button:not([hidden])) > strong::after {
+  content: "";
+  display: block;
+  width: min(60%, 156px);
+  height: 11px;
+  margin: 8px auto 0;
+  background: url('/art/enrichment/divider-leaf.png') center / contain no-repeat;
 }
 #village-screen .menu-heading::after {
   content: "";
