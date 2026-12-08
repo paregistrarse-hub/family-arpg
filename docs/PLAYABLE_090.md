@@ -1,5 +1,7 @@
 # Wildverse v0.9 · Reino de las mareas
 
+Esta entrega inicial se amplió en la misma PR con seis portales y una curva de XP que apunta al nivel 16. Las cifras de esta página corresponden a la integración anterior a ese ajuste. [Complemento y mediciones](PLAYABLE_090_PORTALS.md)
+
 ## Contenido y progresión
 
 El portal de la Aldea del Umbral abre el segundo mundo cuando todos los perfiles del equipo han superado en Aventurero las cinco fases del Bosque. Con el mismo equipo se puede volver al Bosque o continuar la partida del Agua. Cada dificultad guarda por separado su avance y sus puntos de control. La campaña admite de uno a tres jugadores.

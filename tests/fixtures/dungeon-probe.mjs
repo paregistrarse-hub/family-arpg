@@ -1,7 +1,7 @@
 import Phaser from 'phaser'
 import { FOREST_DUNGEON } from '../../src/content/maps/forest.ts'
 import { challengeCharacter, challengeDungeon } from '../../src/domain/campaign.ts'
-import { waterHazards, waterMotion } from '../../src/content/water/rules.ts'
+import { hazardState, insideHazard, waterHazards, waterMotion } from '../../src/content/water/rules.ts'
 import { dungeonMap } from '../../src/content/maps/index.ts'
 import { distance } from '../../src/domain/combat.ts'
 import { DUNGEON, parseDungeon, startDungeon } from '../../src/domain/dungeon.ts'
@@ -135,17 +135,52 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
     const initialTerrain = terrain()
     const initialBestiary = bestiary()
     paths = characters.map(() => new Navigation(scene.dungeon.collision))
+    const telemetry = options.metrics && {
+      maxLife: scene.players.map(player => player.maxLife), basic: 0, special: 0, combatMs: 0,
+      enemies: 0, bosses: {}, activeHazardMs: {}, warningThenClear: {},
+    }
+    const warnings = new Set()
+    if (telemetry) {
+      const attack = scene.skills.attack.bind(scene.skills)
+      scene.skills.attack = (player, enemies, kind, elapsed) => {
+        const executed = attack(player, enemies, kind, elapsed)
+        if (executed) telemetry[kind]++
+        return executed
+      }
+    }
     for (let step = 0; step < 30000 && !['victory', 'defeat'].includes(view.phase); step++) {
       const dungeon = scene.dungeon
       checkpoints.add(dungeon.state.checkpoint)
       maxScroll = Math.max(maxScroll, scene.cameras.main.scrollX)
       const warrior = scene.players[0]
+      if (telemetry) {
+        if (dungeon.active.some(pack => pack.enemies.some(enemy => enemy.alive))) telemetry.combatMs += delta
+        for (const { pack, enemies } of dungeon.active) if (pack.boss && enemies[0]?.alive) {
+          const entry = telemetry.bosses[pack.id] ??= { life: enemies[0].maxLife, activeMs: 0 }
+          entry.activeMs += delta
+        }
+        for (const hazard of hazards) for (const player of scene.players) {
+          if (!player.alive) continue
+          const state = hazardState(hazard, scene.elapsed)
+          const inside = insideHazard(hazard, player.position)
+          const key = `${player.number}/${hazard.id}`
+          if (state === 'warning' && inside) warnings.add(key)
+          if (state === 'idle') warnings.delete(key)
+          if (state === 'active' && warnings.delete(key) && !inside) {
+            telemetry.warningThenClear[hazard.kind] = (telemetry.warningThenClear[hazard.kind] ?? 0) + 1
+          }
+          if (state === 'active' && inside) {
+            telemetry.activeHazardMs[hazard.kind] = (telemetry.activeHazardMs[hazard.kind] ?? 0) + delta
+          }
+        }
+      }
       for (const { pack, enemies } of dungeon.active) {
         if (activated.has(pack.id)) continue
         if (enemies.some(enemy => enemy.alive && (!enemy.body.enable || !enemy.collider))) {
           throw new Error('Un enemigo activo perdió sus colisiones')
         }
         activated.add(pack.id)
+        if (telemetry) telemetry.enemies += enemies.length
         if (pack.boss) highestBossLife = Math.max(highestBossLife, enemies[0].maxLife)
         if (options.normal) continue
         // Keep real activation and damage. Shorten fights so the test focuses on the physical route.
@@ -164,7 +199,7 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
     }
     await scene.persist()
     const finalTerrain = terrain()
-    const result = { phase: view.phase, initialResidents, snapshot: saved, characters: scene.players.map(player => player.loadout), highestBossLife, checkpoints: [...checkpoints], packs: [...activated],
+    const result = { phase: view.phase, initialResidents, telemetry, snapshot: saved, characters: scene.players.map(player => player.loadout), highestBossLife, checkpoints: [...checkpoints], packs: [...activated],
       visited: saved.seen.length, invalid, xp: view.dungeon.xp, maxScroll,
       finalPosition: { ...scene.players[0].position }, goal: view.dungeon.goal, cleared: saved.cleared,
       party: scene.players.map(player => ({ x: player.position.x, level: player.progression.level })),

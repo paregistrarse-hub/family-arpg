@@ -394,8 +394,8 @@ export const WATER_MAPS = [
           "zona-1-grupo-3"
         ],
         "xp": 190,
-        "life": 3.35,
-        "damage": 0.45
+        "life": 3,
+        "damage": 0.405
       },
       {
         "id": "zona-2",
@@ -411,8 +411,8 @@ export const WATER_MAPS = [
           "zona-2-grupo-3"
         ],
         "xp": 225,
-        "life": 3.45,
-        "damage": 0.462
+        "life": 3.1,
+        "damage": 0.417
       },
       {
         "id": "zona-3",
@@ -428,8 +428,8 @@ export const WATER_MAPS = [
           "zona-3-grupo-3"
         ],
         "xp": 260,
-        "life": 3.55,
-        "damage": 0.474
+        "life": 3.2,
+        "damage": 0.429
       }
     ],
     "encounters": [
@@ -574,7 +574,7 @@ export const WATER_MAPS = [
         "xp": 80
       }
     ],
-    "victoryXp": 240
+    "victoryXp": 740
   },
   {
     "id": "agua-fase-2",
@@ -1136,7 +1136,7 @@ export const WATER_MAPS = [
         "xp": 100
       }
     ],
-    "victoryXp": 340
+    "victoryXp": 990
   },
   {
     "id": "agua-fase-3",
@@ -1678,7 +1678,7 @@ export const WATER_MAPS = [
         "xp": 120
       }
     ],
-    "victoryXp": 440
+    "victoryXp": 1240
   },
   {
     "id": "agua-fase-4",
@@ -2237,7 +2237,7 @@ export const WATER_MAPS = [
         "xp": 140
       }
     ],
-    "victoryXp": 540
+    "victoryXp": 1490
   },
   {
     "id": "agua-fase-5",
@@ -2790,7 +2790,7 @@ export const WATER_MAPS = [
         "xp": 160
       }
     ],
-    "victoryXp": 640
+    "victoryXp": 1740
   }
 ] as const
 

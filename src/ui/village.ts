@@ -1,9 +1,8 @@
 import { sound } from '../audio/game-audio.ts'
 import { DIFFICULTIES, WORLDS, campaignIdentity, campaignMapId, campaignStar, type CampaignStar, type Difficulty } from '../content/worlds.ts'
-import type { WorldId } from '../content/maps/types.ts'
 import { waterCrop } from '../graphics/water-art.ts'
 import { dungeonMap } from '../content/maps/index.ts'
-import { campaignUnlocked, challengeMapId, challengeUnlocked, forestComplete, participantProfiles, type DungeonRoute } from '../domain/campaign.ts'
+import { campaignUnlocked, challengeMapId, challengeUnlocked, participantProfiles, playableWorld, portalProgress, type DungeonRoute } from '../domain/campaign.ts'
 import { ITEMS } from '../content/items.ts'
 import { VILLAGE_ALPHA as V } from '../content/village-alpha.ts'
 import { FOREST_DUNGEON } from '../content/maps/forest.ts'
@@ -18,9 +17,11 @@ import { find } from './dom.ts'
 import { displayItem, itemDetail, statDifferences } from './inventory.ts'
 import { drawPortrait } from './portraits.ts'
 import { mountProgression } from './progression.ts'
+import plaza from '../../public/art/village-portals/manifest.json'
 import './village.css'
 
 const asset = (path: string) => new URL(import.meta.env.BASE_URL + path, document.baseURI).href
+const plazaAsset = (path: string) => asset('art/village-portals/' + path)
 
 function button(label: string, clicked: (control: HTMLButtonElement) => void) {
   const control = document.createElement('button')
@@ -45,14 +46,15 @@ export function setupVillage(saves: SaveSession, openInventory: (ids: string[], 
   const stations = find('#village-stations')
   const roster = find('#village-party')
   const worlds = find<HTMLSelectElement>('#campaign-world')
+  worlds.replaceChildren(...plaza.worlds.map(entry => new Option(entry.name, entry.id)))
   const cards = find('#campaign-cards')
-  const world = () => WORLDS[worlds.value as WorldId]
   const phases = find<HTMLSelectElement>('#forest-phase')
   const difficulties = find<HTMLSelectElement>('#forest-difficulty')
   const routeStatus = find('#forest-route-status')
   difficulties.replaceChildren(...Object.entries(DIFFICULTIES).map(([id, difficulty]) => new Option(difficulty.name, id)))
   const repeat = find<HTMLDialogElement>('#repeat-campaign-dialog')
-  const portal = button('Portal al Bosque', () => {
+  const portal = find<HTMLButtonElement>('#enter-dungeon')
+  portal.addEventListener('click', () => {
     const selection = route()
     const fresh = won()
     if (fresh && campaignIdentity(selection.mapId)) {
@@ -92,13 +94,35 @@ export function setupVillage(saves: SaveSession, openInventory: (ids: string[], 
   }
 
   function drawRoutes(): void {
+    const world = playableWorld(worlds.value)
+    const definition = plaza.worlds.find(entry => entry.id === worlds.value)!
+    const progress = world && portalProgress(saves.data.profiles, ids, world)
+    const enabled = !!progress?.available
+    const availableControls = find('#forest-phase-field')
+    availableControls.hidden = !enabled
+    cards.hidden = !enabled
+    const mastery = find('#forest-mastery')
+    mastery.textContent = progress?.members.map(member =>
+      `${member.name} · ${member.wins}/5 fases · ${member.stars}/3 estrellas${member.tier ? ' · ' + DIFFICULTIES[member.tier].name : ''}${
+        member.stars === 3 && world ? ' · ' + WORLDS[world].bonus : ''}`).join(' / ') ?? ''
+    const level = `Nivel orientativo ${definition.levels.join('–')}`
+    if (!world || !enabled) {
+      portal.hidden = oldLoot.hidden = find('#forest-difficulty-field').hidden = true
+      portal.disabled = true
+      routeStatus.textContent = world
+        ? `${definition.name} · ${level} · Bloqueado. Completa el Bosque en Aventurero.${
+          progress?.missing.length ? ' Pendiente para ' + progress.missing.join(' y ') + '.' : ''}`
+        : `${definition.name} · ${level} · Próximamente`
+      return
+    }
+    portal.hidden = false
     const { mapId, star } = route()
     const teams = participantProfiles(saves.data.profiles, ids)
     const map = dungeonMap(mapId)!
     const identity = campaignIdentity(mapId)
     const available = star ? challengeUnlocked(saves.data.profiles, ids, star) : campaignUnlocked(saves.data.profiles, ids, mapId)
     const checkpoint = !star && findDungeonCheckpoint(saves.data, mapId, ids)
-    const catalogue = world()
+    const catalogue = WORLDS[world]
     const completed = !!identity && teams.length > 0 && teams.every(profile => star
       ? (profile[catalogue.earned] as readonly CampaignStar[] | undefined)?.includes(star)
       : profile[catalogue.victories]?.includes(mapId))
@@ -107,22 +131,13 @@ export function setupVillage(saves: SaveSession, openInventory: (ids: string[], 
     const action = star ? 'Iniciar desafío' : won() ? (identity ? 'Repetir fase' : 'Nueva expedición') :
       checkpoint ? 'Continuar' : identity ? 'Entrar en fase' : 'Nueva expedición'
     portal.textContent = `${catalogue.portal} · ${action}`
-    stations.dataset.world = worlds.value
-    if (worlds.value === 'water') {
-      const emblem = document.createElement('span')
-      emblem.className = 'water-portal-glyph'
-      emblem.setAttribute('aria-hidden', 'true')
-      waterCrop(emblem, 'interactives', 'portal')
-      portal.prepend(emblem)
-    }
     oldLoot.hidden = !won() || !checkpoint || !checkpoint.loot?.length
     const summary = star ? campaignStar(star)!.description :
       identity ? `${map.name} · Nivel orientativo ${catalogue.phases.find(entry => entry.id === identity.phase)!.recommended}` : 'Expedición clásica'
     const hint = available ? completed ? 'Completada' : 'Disponible' : star ?
       (star === 'equipo-unido' || star === 'agua-equipo' ? 'Requiere 2–3 participantes y completar Aventurero en cada perfil' : 'Completa Aventurero en cada perfil') :
       'Bloqueada · Completa las fases anteriores en todos los perfiles'
-    const worldLocked = worlds.value === 'water' && !teams.every(forestComplete)
-    routeStatus.textContent = `${summary} · ${worldLocked ? 'Completa el Bosque en Aventurero en todos los perfiles' : hint}`
+    routeStatus.textContent = `${summary} · ${hint}`
     for (const control of cards.querySelectorAll<HTMLButtonElement>('button')) {
       const phase = control.dataset.phase!
       const id = campaignMapId(phase, difficulties.value as Difficulty)
@@ -132,11 +147,15 @@ export function setupVillage(saves: SaveSession, openInventory: (ids: string[], 
       control.dataset.state = cleared ? 'completed' : unlocked ? 'open' : 'locked'
       control.lastElementChild!.textContent = cleared ? 'Completada' : unlocked ? 'Disponible' : 'Bloqueada'
     }
-    find('#forest-mastery').textContent = teams.map(profile =>
-      `${profile.name} · ${profile[catalogue.earned]?.length ?? 0}/3 estrellas${profile[catalogue.earned]?.length === 3 ? ' · ' + catalogue.bonus : ''}`).join(' / ')
   }
   function setWorld(preferred?: DungeonRoute): void {
-    const catalogue = world()
+    drawPortals()
+    const world = playableWorld(worlds.value)
+    if (!world) {
+      drawRoutes()
+      return
+    }
+    const catalogue = WORLDS[world]
     phases.replaceChildren(
       ...catalogue.phases.map((phase, index) => new Option(`${index + 1}. ${dungeonMap(phase.id)!.name}`, phase.id)),
       ...(worlds.value === 'forest' ? [new Option('Expedición clásica', FOREST_DUNGEON.id)] : []),
@@ -167,17 +186,68 @@ export function setupVillage(saves: SaveSession, openInventory: (ids: string[], 
   const kind = () => forge ? 'upgrade' : mode.value === 'sell' ? 'sell' : 'buy'
   const controls = {
     merchant: button('Mercader', control => void openShop(control, false)),
-    portal,
     forge: button('Herrero', control => void openShop(control, true)),
   }
-  stations.style.backgroundImage = `url("${asset(V.background.path)}")`
-  for (const { id, x, y } of V.stations) {
-    const control = controls[id]
-    if (id === 'portal') control.id = 'enter-dungeon'
+  const { width, height, path } = plaza.background
+  stations.style.backgroundImage = `url("${plazaAsset(path)}")`
+  stations.style.aspectRatio = `${width} / ${height}`
+  const portalGrid = document.createElement('div')
+  portalGrid.dataset.portalGrid = ''
+  portalGrid.setAttribute('role', 'group')
+  portalGrid.setAttribute('aria-label', 'Portales de los mundos')
+  const portals = plaza.worlds.map(({ id, name, levels, position }) => {
+    const control = button('', () => {
+      if (worlds.value === id) return
+      worlds.value = id
+      setWorld()
+    })
+    control.dataset.portal = id
+    control.style.left = `${100 * position.x / width}%`
+    control.style.top = `${100 * (position.groundY - position.displaySize) / height}%`
+    control.style.width = `${100 * position.displaySize / width}%`
+    const art = document.createElement('span')
+    art.className = 'portal-art'
+    art.setAttribute('aria-hidden', 'true')
+    const label = document.createElement('strong')
+    label.textContent = name
+    const status = document.createElement('small')
+    const range = document.createElement('span')
+    range.textContent = `Nivel ${levels.join('–')}`
+    const plate = document.createElement('span')
+    plate.className = 'portal-plate'
+    plate.style.marginTop = `${100 * (position.labelY - position.groundY) / position.displaySize}%`
+    plate.append(label, range, status)
+    control.append(art, plate)
+    portalGrid.append(control)
+    return { control, art, status }
+  })
+  stations.append(portalGrid)
+  for (const { id, x, labelY } of plaza.shops) {
+    const control = controls[id as keyof typeof controls]
     control.dataset.station = id
-    control.style.left = `${100 * x / V.background.width}%`
-    control.style.top = `${100 * y / V.background.height}%`
+    control.style.left = `${100 * x / width}%`
+    control.style.top = `${100 * labelY / height}%`
     stations.append(control)
+  }
+  function drawPortals(): void {
+    for (const [index, { id, active, locked }] of plaza.worlds.entries()) {
+      const { control, art, status } = portals[index]!
+      const world = playableWorld(id)
+      const progress = world && portalProgress(saves.data.profiles, ids, world)
+      const enabled = !!progress?.available
+      const state = !world ? 'future' : !enabled ? 'locked' : progress.mastered ? 'mastered' : progress.complete ? 'completed' : 'open'
+      control.setAttribute('aria-pressed', String(worlds.value === id))
+      control.dataset.state = state
+      status.textContent = state === 'future' ? 'Próximamente' : state === 'locked' ? '🔒 Bloqueado' : state === 'mastered'
+        ? '✓ Completado · ★★★' : state === 'completed' ? '✓ Completado' : 'Disponible'
+      if (art.dataset.active === String(enabled)) continue
+      art.dataset.active = String(enabled)
+      const sprite = document.createElement('img')
+      sprite.alt = ''
+      sprite.decoding = 'async'
+      sprite.src = plazaAsset(enabled ? active : locked)
+      art.replaceChildren(sprite)
+    }
   }
   worlds.addEventListener('change', () => setWorld())
   oldLoot.addEventListener('click', () => enter(route()))

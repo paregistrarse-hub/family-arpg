@@ -7,6 +7,8 @@
 - Cuatro armas legendarias, conjunto Arrecife ancestral y tres desafíos de maestría con +5 % de velocidad de ataque permanente.
 - Nuevo catálogo compartido de campaña, selector de mundo y migración a v11 con progreso por perfil y partidas independientes del Bosque y el Agua. [Entrega y evidencias](docs/PLAYABLE_090.md)
 
+- La Aldea del Umbral reúne seis portales temáticos con avance, maestría y acceso por perfil. La costa acuática facilita la transición desde el Bosque y la XP de las cinco victorias alcanza el nivel 16 desde el nivel 8 con una sola vuelta. [Plaza, calibración y evidencias](docs/PLAYABLE_090_PORTALS.md)
+
 ## [0.8.0] — identidad chibi y consolidación del Bosque
 
 - Marcha direccional y retratos de los cuatro héroes chibi, con reposos, ataques laterales y estados de combate originales.

@@ -46,7 +46,7 @@ Las marcas del Guardián anticipan el pisotón, el barrido de espinas y las raí
 
 El Reino de las mareas se abre cuando todos los perfiles del equipo han superado en Aventurero las cinco fases del Bosque. Explora **La costa de los ajolotes**, **El arrecife luminoso**, **El puerto naufragado**, **La fosa del tiburón** y **El templo del Kraken**. Lee los avisos del suelo, aprovecha las corrientes y busca los dos cofres de cada fase. Podéis salir a la aldea y continuar el recorrido con el mismo equipo.
 
-Cada mundo guarda sus victorias y estrellas por separado. Tras vencer al Kraken en Aventurero se habilitan tres retos acuáticos. Ganar sus tres estrellas otorga +5 % de velocidad de ataque a los personajes del perfil. [Reglas, validación y capturas](docs/PLAYABLE_090.md)
+La plaza muestra seis destinos. Elige un portal, revisa la fase, dificultad y requisitos, y confirma con el botón del panel de campaña. Los cuatro destinos restantes se muestran como Próximamente. Cada mundo guarda sus victorias y estrellas por separado. Tras vencer al Kraken en Aventurero se habilitan tres retos acuáticos. Ganar sus tres estrellas otorga +5 % de velocidad de ataque a los personajes del perfil. [Reglas, validación y capturas](docs/PLAYABLE_090.md)
 
 ### Mandos USB tipo PS3
 

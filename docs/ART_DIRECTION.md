@@ -17,6 +17,8 @@ Aplicable a todas las versiones, no solamente v0.7.2. La aprobación técnica y 
 - Interfaz: aprovechar el viewport completo, composición y tipografía legibles a distancia de monitor; HUD compacto y contextual, iconografía coherente; menús con mando y teclado sin foco accidental tras combate. No estirar pixel art ni ocultar información imprescindible.
 - En cada mundo nuevo, exigir el mismo nivel de acabado antes de ampliar contenido. No copiar sin adaptación el terreno, bestiario o ambientación de otro mundo.
 
+La plaza de v0.9 compone seis marcos originales sobre un fondo con mercader y herrero. Los portales disponibles iluminan el suelo y animan ocho celdas dentro del marco. Las etiquetas, los candados y las insignias HTML comunican el estado. Con movimiento reducido se usa la primera celda. [Evidencias a ambas resoluciones](evidence/portals-090/README.md)
+
 ## Entregables y aceptación
 - Comparar antes/después en capturas de la aplicación real con el mismo escenario, zoom y equipo, a 1366x768 y 1920x1080. Para animación, aportar secuencias o grabación: fotogramas estáticos no prueban continuidad. Mostrar al menos una vista de exploración y combate con tres jugadores y una vista de cada pantalla afectada.
 - Comprobar la identidad de las cuatro especies en selección, menús y cuatro direcciones de movimiento, además de ataques, daño, caída y resurrección si se tocan. Comprobar armas y anclajes en las 16 combinaciones cuando corresponda.

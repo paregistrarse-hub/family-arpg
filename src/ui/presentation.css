@@ -88,7 +88,7 @@ dialog:is(#inventory-dialog, #arena-menu, #village-shop, #character-progression)
   background-size: 100% auto;
   box-shadow: inset 0 0 46px #0f2826bd;
 }
-#village-stations button {
+#village-stations [data-station] {
   min-height: 36px;
   padding: 6px 12px;
   color: #fff3d4;
@@ -97,7 +97,6 @@ dialog:is(#inventory-dialog, #arena-menu, #village-shop, #character-progression)
   box-shadow: 0 5px 16px #0f201dba;
   border-color: #ac9860;
 }
-#village-stations [data-station="portal"] { color: #e9ffe3; background: #1b453cec; border-color: #a7e8ba; z-index: 1; }
 #village-stations [data-station="forge"] { background: #342b2ced; border-color: #d3a279; }
 #village-stations button:hover:enabled { filter: brightness(1.32); }
 .village-ledger { display: grid; gap: .55rem; }
@@ -111,6 +110,7 @@ dialog:is(#inventory-dialog, #arena-menu, #village-shop, #character-progression)
 #village-party fieldset p { font-size: .78rem; }
 #village-party .toolbar button { min-height: 26px; padding: 2px 6px; font-size: .71rem; }
 #village-status:empty { display: none; }
+#village-status { padding: .6rem; border: 1px solid #6c8c72; border-radius: 6px; background: #193733; }
 #village-shop .menu-heading {
   min-height: clamp(110px, 23vh, 220px);
   padding: 18px;
@@ -223,8 +223,6 @@ dialog:is(#inventory-dialog, #arena-menu, #village-shop, #character-progression)
 }
 @media (max-width: 550px) {
   .village-ledger, #inventory-dialog .inventory-layout { grid-template-columns: 1fr; }
-  #village-stations { background-size: cover; background-position: center; }
-  #village-stations button { font-size: .63rem; padding: 2px 4px; }
   .arena-message:is([data-phase="victory"], [data-phase="defeat"], [data-phase="checkpoint"]) { padding: 9px; }
   .result-route { display: none; }
 }

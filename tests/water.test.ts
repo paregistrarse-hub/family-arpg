@@ -5,7 +5,7 @@ import { FOREST_PHASES } from '../src/content/forest-campaign.ts'
 import { dungeonMap } from '../src/content/maps/index.ts'
 import { WATER_PHASES } from '../src/content/water/catalog.ts'
 import { WATER_STARS, waterChallengeMap } from '../src/content/water/rules.ts'
-import { campaignUnlocked, challengeCharacter, challengeUnlocked, nextCampaignMap } from '../src/domain/campaign.ts'
+import { campaignUnlocked, challengeCharacter, challengeUnlocked, dungeonRouteUnlocked, nextCampaignMap, playableWorld, portalProgress } from '../src/domain/campaign.ts'
 import { startDungeon } from '../src/domain/dungeon.ts'
 import { changeInventory, itemName, parseItem, transferItem } from '../src/domain/inventory.ts'
 import { rollLoot } from '../src/domain/loot.ts'
@@ -23,6 +23,47 @@ const profiles = (): PlayerProfile[] => [
   { id: 'familia', name: 'Familia', characters: [hero], forestVictories: [...forestVictories] },
   { id: 'visita', name: 'Visita', characters: [{ ...hero, id: 'guest' }] },
 ]
+
+test('la plaza distingue contenido, acceso de todo el equipo, campaña completa y maestría', () => {
+  const [family, visitor] = profiles()
+  const experienced = { ...family!, waterVictories, waterStars: WATER_STARS.map(star => star.id) }
+  const team = [experienced, visitor!]
+  assert.equal(portalProgress(team, ['hero', 'guest'], 'forest').available, true)
+  const mixed = portalProgress(team, ['hero', 'guest'], 'water')
+  assert.equal(mixed.available, false)
+  assert.deepEqual(mixed.missing, ['Visita'])
+  const solo = portalProgress(team, ['hero'], 'water')
+  assert.equal(solo.complete, true)
+  assert.equal(solo.mastered, true)
+  assert.deepEqual(solo.members, [{ name: 'Familia', wins: 5, stars: 3, tier: 'adventurer' }])
+  assert.equal(dungeonRouteUnlocked(team, ['hero', 'guest'], { mapId: waterVictories[0]! }), false)
+  assert.equal(dungeonRouteUnlocked(team, ['hero'], { mapId: waterVictories[0]!, star: 'agua-dominio' }), false)
+  for (const id of ['desert', 'sweets', 'prehistoric', 'planet', 'constructor']) {
+    assert.equal(playableWorld(id), undefined)
+    assert.equal(dungeonRouteUnlocked(team, ['hero'], { mapId: id }), false)
+  }
+})
+
+test('una vuelta de Agua sin cofres alcanza nivel 16 y no vuelve a pagar progresos ya guardados', () => {
+  const [profile] = profiles()
+  let save = { ...legacySave(), profiles: [{ ...profile!, characters: [{ ...hero,
+    progression: { level: 8, xp: 0, points: 14 },
+  }] }] }
+  const ids = ['hero']
+  for (const id of waterVictories) {
+    const map = dungeonMap(id)!
+    const run = startDungeon(map, 1, id)
+    run.cleared = [...map.zones[0]!.required]
+    const partial = recordDungeon(save, map, ids, run)
+    const reloaded = parseImport(JSON.stringify(partial), legacySave()).data
+    assert.deepEqual(recordDungeon(reloaded, map, ids, run), reloaded)
+    const finished = { ...run, cleared: map.zones.flatMap(zone => [...zone.required]) }
+    save = recordDungeon(reloaded, map, ids, finished)
+    assert.deepEqual(recordDungeon(save, map, ids, finished), save)
+  }
+  assert.deepEqual(save.profiles[0]?.waterVictories, waterVictories)
+  assert.deepEqual(save.profiles[0]?.characters[0]?.progression, { level: 16, xp: 41, points: 30 })
+})
 
 test('v10 conserva el Bosque y cada perfil debe desbloquear Agua antes de guardar rutas de v11', () => {
   const members = profiles()

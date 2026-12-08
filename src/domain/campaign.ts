@@ -2,12 +2,12 @@ import { FOREST_DUNGEON } from '../content/maps/forest.ts'
 import { FOREST_DIFFICULTY_IDS, FOREST_PHASES, FOREST_STARS, forestMapId, forestMapIdentity,
   forestPhaseUnlocked, type ForestPhaseId } from '../content/forest-campaign.ts'
 import { SKILLS } from '../content/skills.ts'
-import type { DungeonMap } from '../content/maps/types.ts'
+import type { DungeonMap, WorldId } from '../content/maps/types.ts'
 import { dungeonWon, type DungeonSave } from './dungeon.ts'
 import { pointBudget } from './progression.ts'
 import type { Character, PlayerProfile } from './roster.ts'
 
-import { campaignIdentity, campaignMapId, isWaterStar, WORLDS, type CampaignStar, type ForestStar } from '../content/worlds.ts'
+import { campaignIdentity, campaignMapId, DIFFICULTIES, isWaterStar, WORLDS, type CampaignStar, type Difficulty, type ForestStar } from '../content/worlds.ts'
 import { waterChallengeMap, waterChallengePassed, waterChallengeUnlocked, waterNext, waterUnlocked } from '../content/water/rules.ts'
 
 export type { ForestStar } from '../content/worlds.ts'
@@ -24,7 +24,33 @@ export function participantProfiles(profiles: readonly PlayerProfile[], ids: rea
   return profiles.filter(profile => profile.characters.some(character => members.has(character.id)))
 }
 
-export const forestComplete = (profile: PlayerProfile) => FOREST_PHASES.every(phase => profile.forestVictories?.includes(phase.id))
+function worldComplete(profile: PlayerProfile, world: WorldId, difficulty: Difficulty = 'adventurer'): boolean {
+  const { phases, victories } = WORLDS[world]
+  return phases.every(phase => profile[victories]?.includes(campaignMapId(phase.id, difficulty)))
+}
+
+export const forestComplete = (profile: PlayerProfile) => worldComplete(profile, 'forest')
+
+export function playableWorld(id: string): WorldId | undefined {
+  return Object.hasOwn(WORLDS, id) ? id as WorldId : undefined
+}
+
+export function portalProgress(profiles: readonly PlayerProfile[], ids: readonly string[], world: WorldId) {
+  const owners = participantProfiles(profiles, ids)
+  const { phases, victories, earned } = WORLDS[world]
+  const tiers = (Object.keys(DIFFICULTIES) as Difficulty[]).reverse()
+  const members = owners.map(profile => ({
+    name: profile.name,
+    wins: phases.filter(phase => profile[victories]?.includes(phase.id)).length,
+    stars: profile[earned]?.length ?? 0,
+    tier: tiers.find(tier => worldComplete(profile, world, tier)),
+  }))
+  const missing = world === 'water' ? owners.filter(profile => !forestComplete(profile)).map(profile => profile.name) : []
+  const available = campaignUnlocked(profiles, ids, phases[0].id)
+  const complete = available && members.every(member => member.wins === phases.length)
+  const mastered = complete && members.every(member => member.stars === 3)
+  return { available, complete, mastered, missing, members }
+}
 
 export function campaignUnlocked(profiles: readonly PlayerProfile[], ids: readonly string[], mapId: string): boolean {
   const route = campaignIdentity(mapId)
@@ -62,6 +88,12 @@ export function challengeUnlocked(profiles: readonly PlayerProfile[], ids: reado
     owners.every(profile => isWaterStar(star)
       ? forestComplete(profile) && waterChallengeUnlocked(new Set(profile.waterVictories), star, ids.length)
       : forestComplete(profile))
+}
+
+export function dungeonRouteUnlocked(profiles: readonly PlayerProfile[], ids: readonly string[], route: DungeonRoute): boolean {
+  if (!ids.length || ids.length > 3 || new Set(ids).size !== ids.length) return false
+  return route.star ? route.mapId === challengeMapId(route.star) && challengeUnlocked(profiles, ids, route.star)
+    : campaignUnlocked(profiles, ids, route.mapId)
 }
 
 export function challengeCharacter(character: Character, star?: CampaignStar): Character {

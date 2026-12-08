@@ -2316,6 +2316,7 @@ test('Reino de las mareas completa las cinco fases con combate normal, tres juga
     assert.deepEqual([...warnings].sort(), ['Barrido de pinzas', 'Carga de caparazón', 'Embestida de marea',
       'Golpe de tentáculo', 'Golpe de tridente', 'Rayo abisal', 'Remolino abisal'].sort())
     assert.deepEqual(campaign.profiles[0].forestVictories, FOREST_PHASES.map(phase => phase.id))
+    assert.ok(campaign.profiles[0].characters.every(character => character.progression.level === 16))
     assert.ok(music.has('water-boss') && music.has('water-reef') && music.has('water-temple'))
     for (const [mapId, members, level] of [['agua-fase-1', ['warrior'], 9], ['agua-fase-3', ['warrior', 'summoner'], 12]]) {
       const result = await page.evaluate(async ({ mapId, members, characters }) => {
@@ -2430,5 +2431,150 @@ test('portal de Agua migra v10, reanuda el punto de control y permite volver al 
     await page.locator('#forest-phase').selectOption(FOREST_DUNGEON.id)
     await page.getByRole('button', { name: /Portal al Bosque · Continuar/ }).click()
     await page.getByText('Listos para explorar', { exact: true }).waitFor()
+  }, undefined, false)
+})
+
+test('la plaza presenta seis portales espaciales y confirma rutas solo con una segunda acción', async () => {
+  const { WATER_PHASES } = await import('../src/content/water/catalog.ts')
+  const { WATER_STARS } = await import('../src/content/water/rules.ts')
+  const output = process.env.WILDVERSE_VISUAL_OUT
+  await scenario(async page => {
+    const requested = new Set()
+    page.on('request', request => requested.add(new URL(request.url()).pathname.split('/').at(-1)))
+    await page.locator('#open-profiles').click()
+    await createProfile(page, 'Aurora')
+    await createCharacter(page, 'Bruma', 'tiger', 'warrior')
+    await createProfile(page, 'Visita')
+    await createCharacter(page, 'Vela', 'dragon', 'mage')
+    const data = await saved(page)
+    const hub = page.locator('#village-screen')
+    const portals = hub.locator('[data-portal]')
+    const forest = hub.locator('[data-portal=forest]')
+    const water = hub.locator('[data-portal=water]')
+    const enter = hub.locator('#enter-dungeon')
+    const selector = hub.locator('#campaign-world')
+    const show = async (count = 1) => {
+      await page.reload()
+      await page.locator('#open-party').click()
+      await page.locator('#party-size').selectOption(String(count))
+      const slots = page.locator('#party-selectors fieldset')
+      await slots.nth(0).getByLabel('Perfil').selectOption({ label: 'Aurora' })
+      if (count === 2) {
+        await slots.nth(1).getByLabel('Perfil').selectOption({ label: 'Visita' })
+        await slots.nth(1).getByLabel('Dispositivo').selectOption('pad-0')
+      }
+      await page.locator('#enter-village').click()
+      await hub.waitFor()
+      assert.equal(await portals.count(), 6)
+    }
+    const capture = async stage => {
+      for (const [width, height] of [[1366, 768], [1920, 1080]]) {
+        await page.setViewportSize({ width, height })
+        const boxes = await portals.evaluateAll(buttons => {
+          window.scrollTo(0, 0)
+          return buttons.map(button => button.getBoundingClientRect().toJSON())
+        })
+        assert.ok(boxes.every(box => box.top >= 0 && box.bottom <= height && box.left >= 0 && box.right <= width),
+          JSON.stringify({ stage, width, height, boxes }))
+        if (await enter.isVisible()) {
+          const confirm = await enter.boundingBox()
+          assert.ok(confirm.y >= 0 && confirm.y + confirm.height <= height, 'El botón de entrada debe quedar visible')
+        }
+        if (output) {
+          await mkdir(output, { recursive: true })
+          await page.locator('.portal-art img').evaluateAll(async images => Promise.all(images.map(image => image.decode())))
+          await page.screenshot({ path: join(output, `portales-${stage}-${width}.png`) })
+        }
+      }
+    }
+
+    await show()
+    assert.equal(await forest.getAttribute('data-state'), 'open')
+    assert.equal(await water.getAttribute('data-state'), 'locked')
+    assert.equal(await hub.locator('[data-state=future]').count(), 4)
+    await forest.focus()
+    await page.keyboard.press('ArrowRight')
+    assert.equal(await water.evaluate(button => button === document.activeElement), true)
+    assert.equal(await selector.inputValue(), 'forest')
+    await page.keyboard.press('Enter')
+    assert.equal(await selector.inputValue(), 'water')
+    await hub.locator('#forest-route-status').getByText(/Bloqueado.*Aurora/).waitFor()
+    assert.equal(await enter.isHidden(), true)
+    assert.equal(await page.locator('#game canvas').count(), 0)
+    await capture('inicio')
+    assert.equal(requested.has('water-active.png'), false)
+
+    await setButton(page, 0, 13, true)
+    await page.waitForFunction(() => document.activeElement?.dataset.portal === 'prehistoric')
+    await setButton(page, 0, 13, false)
+    await page.waitForFunction(() => !window.devices[0].buttons[13].pressed)
+    await setButton(page, 0, 0, true)
+    await page.waitForFunction(() => document.querySelector('#campaign-world').value === 'prehistoric')
+    await setButton(page, 0, 0, false)
+    await hub.locator('#forest-route-status').getByText(/Tierra prehistórica.*Próximamente/).waitFor()
+    assert.equal(await enter.isHidden(), true)
+
+    data.profiles[0].forestVictories = FOREST_PHASES.map(phase => phase.id)
+    data.profiles[0].forestStars = ['sin-dano', 'equipo-unido', 'contrarreloj']
+    await overwriteSave(page, data)
+    await show(2)
+    assert.equal(await forest.getAttribute('data-state'), 'open')
+    await water.click()
+    await hub.locator('#forest-route-status').getByText(/Bloqueado.*Visita/).waitFor()
+    assert.doesNotMatch(await hub.locator('#forest-route-status').textContent(), /Aurora/)
+    await capture('mixto')
+
+    await show()
+    assert.equal(await forest.getAttribute('data-state'), 'mastered')
+    await water.click()
+    assert.equal(await water.getAttribute('data-state'), 'open')
+    assert.equal(await enter.isEnabled(), true)
+    assert.equal(await page.locator('#game canvas').count(), 0)
+    assert.equal(await hub.locator('#campaign-cards button').count(), 5)
+    assert.equal(await hub.locator('#forest-phase option').count(), 8)
+    assert.equal(await hub.locator('#forest-difficulty option').count(), 4)
+    await capture('agua-abierta')
+    assert.equal(requested.has('water-active.png'), true)
+    assert.ok(['desert', 'sweets', 'prehistoric', 'planet'].every(id => !requested.has(id + '-active.png')))
+
+    const sprite = water.locator('.portal-art img')
+    const positions = await sprite.evaluate(async image => {
+      await image.decode()
+      const [animation] = image.getAnimations()
+      animation.pause()
+      const transforms = []
+      for (const time of [0, 500, 900]) {
+        animation.currentTime = time
+        const matrix = new DOMMatrix(getComputedStyle(image).transform)
+        transforms.push(Math.round(1000 * matrix.e / image.clientWidth) / 1000)
+      }
+      return { cells: image.naturalWidth / image.naturalHeight, transforms }
+    })
+    assert.deepEqual(positions, { cells: 8, transforms: [0, -.5, -.875] })
+    if (output) for (let frame = 0; frame < 8; frame++) {
+      await sprite.evaluate((image, frame) => { image.getAnimations()[0].currentTime = frame * 125 + 60 }, frame)
+      await water.locator('.portal-art').screenshot({ path: join(output, `portales-celda-${frame}.png`) })
+    }
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    assert.equal(await sprite.evaluate(image => getComputedStyle(image).animationName), 'none')
+
+    data.profiles[0].waterVictories = WATER_PHASES.map(phase => phase.id)
+    await overwriteSave(page, data)
+    await show()
+    assert.equal(await water.getAttribute('data-state'), 'completed')
+    await water.click()
+    await hub.locator('#forest-mastery').getByText(/Aurora.*5\/5 fases.*0\/3 estrellas.*Aventurero/).waitFor()
+    data.profiles[0].waterStars = WATER_STARS.map(star => star.id)
+    await overwriteSave(page, data)
+    await show()
+    assert.equal(await water.getAttribute('data-state'), 'mastered')
+    await water.click()
+    await hub.locator('#forest-mastery').getByText(/3\/3 estrellas.*5 % velocidad/).waitFor()
+    await capture('maestria')
+    await page.setViewportSize({ width: 390, height: 844 })
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    await hub.locator('[data-portal=desert]').click()
+    assert.equal(await enter.isHidden(), true)
+    assert.equal((await saved(page)).version, 11)
   }, undefined, false)
 })

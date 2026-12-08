@@ -1,7 +1,8 @@
 import { music, resetSounds } from './audio/game-audio.ts'
 import { setupAudioSettings } from './ui/audio-settings.ts'
 import { FOREST_DUNGEON } from './content/maps/forest.ts'
-import { campaignUnlocked, challengeUnlocked, type DungeonRoute } from './domain/campaign.ts'
+import { campaignIdentity } from './content/worlds.ts'
+import { dungeonRouteUnlocked, nextCampaignMap, portalProgress, type DungeonRoute } from './domain/campaign.ts'
 import { ArenaRuntime } from './game/runtime.ts'
 import { Controls } from './input/controls.ts'
 import { SaveSession } from './persistence/repository.ts'
@@ -58,8 +59,7 @@ function enterDungeon(route: DungeonRoute): void {
   })
   const ids = members.map(({ character }) => character.id)
   if (members.length !== villageParty.length || !members.length) return
-  const allowed = route.star ? challengeUnlocked(saves.data.profiles, ids, route.star) : campaignUnlocked(saves.data.profiles, ids, route.mapId)
-  if (!allowed) return
+  if (!dungeonRouteUnlocked(saves.data.profiles, ids, route)) return
   selectedRoute = route
   enterArena(members, 'dungeon', route)
 }
@@ -141,6 +141,9 @@ function openPause(): void {
 async function stopArena(screen: 'home' | 'party' | 'village', next?: string): Promise<void> {
   if (returning) return
   returning = true
+  const completed = screen === 'village' && !next && selectedRoute && !selectedRoute.star &&
+    find('#arena-message').dataset.phase === 'victory' && !nextCampaignMap(selectedRoute.mapId)
+    ? campaignIdentity(selectedRoute.mapId) : undefined
   const stopped = await arena.stop(screen === 'village')
   if (returnDialog.open) returnDialog.close()
   if (!stopped) {
@@ -153,6 +156,15 @@ async function stopArena(screen: 'home' | 'party' | 'village', next?: string): P
   pause.close()
   if (next) selectedRoute = { mapId: next }
   show(screen)
+  if (completed?.difficulty === 'adventurer') {
+    const world = completed.world
+    const participants = villageParty.map(({ character }) => character.id)
+    if (portalProgress(saves.committed.profiles, participants, world).complete) {
+      find('#village-status').textContent = world === 'forest'
+        ? 'El portal al Reino de las mareas está abierto para este equipo.'
+        : 'Reino de las mareas completado. Desierto perdido · Próximamente.'
+    }
+  }
   returning = false
   if (next) enterDungeon({ mapId: next })
 }
