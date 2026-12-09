@@ -1,5 +1,6 @@
 // Dev-server only, not imported by the game or Vite's production entry point.
 import Phaser from 'phaser'
+import { compileFrameTimeline,candidateFrame,candidatePhaseFrame } from '../../src/graphics/candidate-timing.ts'
 import animations from '../../art-reference/candy-092/animation-e01-index.json'
 
 const candidates = '../../art-reference/candy-092/'
@@ -12,6 +13,7 @@ const warningMs = 1550, impactMs = 450, recoveryMs = 900
 const staticFrame = 'unicornio-malvado/idle/candidate/00'
 const clips = animations.clips.filter(clip => clip.id === 'unicornio-malvado')
 const clipKey = clip => 'unicorn-' + clip.clip
+const timelines = new Map(clips.map(clip=>[clipKey(clip),compileFrameTimeline(clip.frameMs)]))
 const pixel = Phaser.Math.Clamp
 const setStatus = s => { ui.status.textContent = s }
 
@@ -31,6 +33,11 @@ class Meadow extends Phaser.Scene {
   create() {
     if (this.failures.length) {
       setStatus('No se pudo cargar: ' + this.failures.join(', '))
+      return
+    }
+    this.clipFrames = new Map(clips.map(clip=>[clipKey(clip),this.textures.get(clipKey(clip)).getFrameNames().sort()]))
+    if (clips.some(clip=>this.clipFrames.get(clipKey(clip)).length!==clip.frameMs.length)) {
+      setStatus('No se pudo cargar: número de fotogramas incorrecto')
       return
     }
     this.add.tileSprite(0,0,WIDTH,HEIGHT,'meadow').setOrigin(0)
@@ -148,13 +155,15 @@ class Meadow extends Phaser.Scene {
       this.unicorn.setTexture('bestiary',staticFrame).setOrigin(.5,.8).setScale(1)
       return
     }
-    const clip = clips.find(c=>c.clip===(this.phase==='impact'||this.phase==='recovery'?'charge':'idle'))
+    const clip = clips.find(c=>c.clip===(this.phase==='idle'?'idle':'charge'))
     const key = clipKey(clip)
-    const frames = this.textures.get(key).getFrameNames().sort()
-    const duration = clip.frameMs.reduce((sum,n)=>sum+n,0)
-    let t = clip.loop ? time%duration : pixel((this.phase==='recovery'?age+impactMs:age),0,duration-1)
-    let index = 0
-    while (index < frames.length-1 && t >= clip.frameMs[index]) t -= clip.frameMs[index++]
+    const frames = this.clipFrames.get(key)
+    const timeline = timelines.get(key)
+    let index
+    if (this.phase==='warning') index = candidatePhaseFrame(timeline,age,warningMs,0,2)
+    else if (this.phase==='impact') index = candidatePhaseFrame(timeline,age,impactMs,2,4)
+    else if (this.phase==='recovery') index = candidatePhaseFrame(timeline,age,recoveryMs,4,6)
+    else index = candidateFrame(timeline,time,true)
     this.unicorn.setTexture(key,frames[index]).setOrigin(clip.pivot[0]/clip.cell,clip.pivot[1]/clip.cell).setScale(128/clip.cell)
   }
 }

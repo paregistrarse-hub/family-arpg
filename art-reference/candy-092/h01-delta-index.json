@@ -1,0 +1,46 @@
+{
+  "revision": "H01",
+  "world": "dulces",
+  "status": "external-partial-candidate",
+  "package": {
+    "name": "Wildverse-v0.9.2-delta-H01.zip",
+    "sha256": "db0a5be3e3948a016783342e950ce2aaa4e4a8a63b5390e5dc1c5127f85398e0",
+    "bytes": 63230
+  },
+  "destination": "art-reference/candy-092/candidates-H01/",
+  "files": [
+    {
+      "path": "clips/gominola-death-candidate.png",
+      "sha256": "aea02c8fd16b9195659da0b6287deb6bfc16fca738b7164a7f2283486a8db9df",
+      "bytes": 61826
+    },
+    {
+      "path": "clips/gominola-death-candidate.json",
+      "sha256": "8de75d5fa32d0b92f850634d82ee49ea140db8d3ceb75d3a6d1e8ae2a1e8f479",
+      "bytes": 2290
+    },
+    {
+      "path": "manifest.json",
+      "sha256": "1315ca6a5c0800d50168563008dc1b680f4c4c9b6f0e851c429eb9d7442888e8",
+      "bytes": 1070
+    },
+    {
+      "path": "README.md",
+      "sha256": "5213537cc7df1625abb327e91af878dcfe0966a3907fd87b0fdf23415489e502",
+      "bytes": 273
+    },
+    {
+      "path": "SHA256SUMS",
+      "sha256": "bc2d9121c21398a14431d448b4c678027e6f2b93f19f44b978b8aa3332a3ffbc",
+      "bytes": 359
+    }
+  ],
+  "added": {
+    "defeatClips": 1,
+    "frames": 6
+  },
+  "limitations": [
+    "Visual review required: eyes and shading differ from B02",
+    "No integration or approval of this defeat clip"
+  ]
+}
