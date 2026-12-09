@@ -14,7 +14,7 @@ export const CANDY_BOSSES = {
   },
   'chocolate-golem-caramel': {
     threshold: .45, patterns: [
-      { id:'caramel-break',shape:'ring',warningMs:1550,activeMs:350,recoverMs:1650,radius:100,reach:230 },
+      { id:'caramel-break',shape:'ring',warningMs:1550,activeMs:350,recoverMs:1650,radius:100,reach:100 },
       { id:'crystal-impact',shape:'circle',warningMs:1450,activeMs:280,recoverMs:1750,radius:78,reach:435 },
     ],
   },
@@ -44,7 +44,8 @@ export class CandyBossClock {
   private pattern?:Pattern
   private target?:Point
   private remote=false
-  constructor(private readonly kind:CandyBossId) {}
+  private readonly kind:CandyBossId
+  constructor(kind:CandyBossId) { this.kind=kind }
   private reset() { this.stage='rest';this.until=0;this.pattern=undefined;this.target=undefined;this.remote=false }
   update(now:number,activated:boolean,lifeRatio:number,origin:Point,targets:readonly Target[]):Cue {
     if(!activated) { this.reset();return this.snapshot() }
