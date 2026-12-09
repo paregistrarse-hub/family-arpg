@@ -18,17 +18,18 @@
   content: "";
 }
 .home-intro { align-self: center; padding: 41px 0 42px clamp(23px, 5vw, 65px); }
-.home-kicker { color: #a4d5c9; font: 0.72rem var(--mono); letter-spacing: 0.07em; text-transform: uppercase; }
-.home-kicker span { display: inline-block; width: 7px; height: 7px; margin-right: 5px; background: var(--mint); transform: rotate(45deg); }
 .home-intro h2 {
   margin-block: 5px 6px;
   color: #f5ebcf;
   font: 800 clamp(3rem, 7.3vw, 6.8rem)/1.04 Georgia, serif;
   letter-spacing: -0.07em;
 }
-.home-intro > p:not(.home-kicker) { color: #bacdd1; line-height: 1.5; }
+.home-intro > p { color: #e3e5d7; font-weight: 550; line-height: 1.5; text-wrap: balance; }
 .home-actions { display: grid; width: min(250px, 100%); gap: 7px; margin-top: 21px; }
 .home-actions button { min-height: 40px; justify-content: flex-start; }
+#resume-dungeon { flex-direction: column; align-items: flex-start; gap: 3px; text-align: left; }
+#resume-dungeon-summary { color: #b6d2c8; font-size: .73rem; font-weight: 400; line-height: 1.35; }
+#party-resume-hint { color: #c0d8dd; font-size: .84rem; line-height: 1.45; margin-bottom: 12px; }
 #home-art {
   position: absolute;
   z-index: -2;

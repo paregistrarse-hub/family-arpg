@@ -22,6 +22,9 @@ Rama: `maintenance/v091-audit`. Cambios preparados directamente en GitHub, sin t
 - Efectos legendarios: el Grimorio del bosque añade un salto también a Descarga eléctrica (nivel 20), sin repetir un objetivo ni atravesar muros; el Cetro del espíritu ancestral mejora un 10 % el daño de invocaciones que ya alcanzan el límite de criaturas, sin alterar su número. Descripciones sincronizadas.
 - Recogida: destacar el nombre del legendario con color de rareza incluso dentro de un lote. Si falta el atlas del suelo, usar abreviatura del tipo en vez del punto. Abrir un cofre antes de combatir no consume la garantía de la primera baja.
 
+- Menú inicial: emblema SVG original (monograma WV, oro, portal azul/violeta y cristales), derivado de la identidad del logo aprobado sin modificar el logo grande; lema aprobado, eliminación de texto redundante, icono de sonido y denominación Configuración de mandos. El emblema queda pendiente de aceptación visual a tamaño real.
+- Continuar expedición muestra mundo/fase/dificultad del último checkpoint, preselecciona el equipo y permite confirmar los mandos antes de entrar directamente en la misma expedición; si cambia el equipo, solo se permite entrar en la aldea. No crea una expedición nueva ni modifica el esquema.
+
 ## Validación
 Se han añadido pruebas de dominio para recompensas, inventario, fauna, apuntado y anuncios; prueba de navegador para título y minimapa. Ejecutar CI existente (typecheck, pruebas de dominio y navegador, compilación y auditoría). No se ha podido clonar el repositorio en el entorno local por restricciones de red; por tanto la revisión estática no equivale a una ejecución completa. No afirmar mejoras de FPS sin medición comparativa. No hay migración de guardado ni cambio de resolución de terreno.
 

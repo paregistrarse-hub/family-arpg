@@ -2,6 +2,7 @@
 
 ## [0.9.1] — Desierto perdido y pulido transversal
 
+- Menú principal: emblema WV, lema, icono de sonido, configuración de mandos y continuación directa tras confirmar equipo y mandos.
 - Alcance ampliado de habilidades a distancia tras playtest familiar, conservando el apuntado, daño, paredes y activación de jefes.
 
 - Barras superiores con vida real, jefes sellados hasta activar su combate y cuerpo sólido del Kraken. Se normalizaron las hojas del Tiburón y el Kraken.
