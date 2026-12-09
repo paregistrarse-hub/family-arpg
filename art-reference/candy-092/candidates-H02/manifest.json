@@ -1,0 +1,93 @@
+{
+  "revision": "H02",
+  "world": "dulces",
+  "status": "candidate-not-integrated",
+  "atlas": {
+    "image": "effects.png",
+    "data": "effects.json",
+    "sha256": "b63752553879c19de1ca0c872000d5ecf96bf10f7ff4ec7b4012ac5c407fa339",
+    "dataSha256": "b0a6b8ddeb493ef3213759daba0be933179374180d99114b935caf8bf5432326",
+    "width": 320,
+    "height": 128,
+    "rgbaBytes": 163840
+  },
+  "effects": [
+    {
+      "id": "donut-projectile",
+      "source": "donut_wizard_ranged_spell_spritesheet.png",
+      "sourceSha256": "3e35737a40261213d4c121a567ae20c293d98067b82bd2c902151939a313ba97",
+      "sourceFrame": 4,
+      "cell": 64,
+      "pivot": [
+        32,
+        32
+      ],
+      "alphaBox": [
+        4,
+        17,
+        60,
+        46
+      ],
+      "status": "isolated-static-vfx-candidate",
+      "animation": "runtime motion/scale/opacity, not authored animation"
+    },
+    {
+      "id": "lollipop-sigil",
+      "source": "cham\u00e1n_piruleta_animaci\u00f3n_de_curaci\u00f3n.png",
+      "sourceSha256": "8d6bfe1dca8c95b517e6eba963ca2c7197155ad6cbb5eb577b278ec5e8270daf",
+      "sourceFrame": 3,
+      "cell": 64,
+      "pivot": [
+        32,
+        32
+      ],
+      "alphaBox": [
+        18,
+        8,
+        47,
+        56
+      ],
+      "status": "isolated-static-vfx-candidate",
+      "animation": "runtime motion/scale/opacity, not authored animation"
+    },
+    {
+      "id": "lollipop-spark",
+      "source": "cham\u00e1n_piruleta_animaci\u00f3n_de_curaci\u00f3n.png",
+      "sourceSha256": "8d6bfe1dca8c95b517e6eba963ca2c7197155ad6cbb5eb577b278ec5e8270daf",
+      "sourceFrame": 4,
+      "cell": 64,
+      "pivot": [
+        32,
+        32
+      ],
+      "alphaBox": [
+        15,
+        14,
+        49,
+        50
+      ],
+      "status": "isolated-static-vfx-candidate",
+      "animation": "runtime motion/scale/opacity, not authored animation"
+    },
+    {
+      "id": "royal-arc",
+      "source": "nightmare_king_dark_candy_attack_spritesheet.png",
+      "sourceSha256": "bd464a3cfd824fea3c39b791b85b1f5f5807a5dd277958ac134f982c8e517b00",
+      "sourceFrame": 2,
+      "cell": 128,
+      "pivot": [
+        64,
+        64
+      ],
+      "alphaBox": [
+        12,
+        21,
+        116,
+        106
+      ],
+      "status": "isolated-static-vfx-candidate",
+      "animation": "runtime motion/scale/opacity, not authored animation"
+    }
+  ],
+  "notes": "Detached regions only. Body-connected effects in G01 remain. Runtime visual only; no hitboxes inferred."
+}
