@@ -57,7 +57,7 @@ export async function exerciseLegendary() {
     const higher = cast('summoner', 'scepter', [], 'special', map, 40, 'spirit-army')
     const ally = higher.skills.allies[0]
     const summonedTarget = enemy(ally.actor.position.x + 5, ally.actor.position.y)
-    const expectedSummonDamage = outgoingDamage(ally.cast.damage, 'panda', 'special', 1, true) * 1.10
+    const expectedSummonDamage = outgoingDamage(ally.cast.damage * 1.10, 'panda', 'special', 1, true)
     higher.skills.update([summonedTarget], clock + 16, 16)
     const chain = cast('mage', 'spellbook', [enemy(170, 120), enemy(230, 120), enemy(315, 120)],
       'basic', map, 20, undefined, undefined, 'electric-discharge')
