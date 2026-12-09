@@ -141,7 +141,7 @@ export class DungeonLoot {
       const exclusive = waterItemIcon(drop.item)
       const waterArt = exclusive && (desertImage(this.scene, { x, y }, exclusive, 19) ?? waterImage(this.scene, { x, y }, exclusive, 19))
       if (waterArt) views.push(waterArt.setDepth(1.21))
-      else if (this.scene.textures.exists(ITEM_ATLAS) && this.scene.textures.get(ITEM_ATLAS).has(ITEMS[drop.item.kind].frame))
+      else if (this.scene.textures.exists(ITEM_ATLAS) && this.scene.textures.get(ITEM_ATLAS).has(String(ITEMS[drop.item.kind].frame)))
         views.push(this.scene.add.image(x, y, ITEM_ATLAS, ITEMS[drop.item.kind].frame).setDisplaySize(19, 19).setDepth(1.21))
       else views.push(this.scene.add.text(x, y, ITEMS[drop.item.kind].name.slice(0, 3), {
         fontFamily: 'monospace', fontSize: '9px', color: '#' + color.toString(16).padStart(6, '0'),
