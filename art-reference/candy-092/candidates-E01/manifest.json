@@ -1,0 +1,227 @@
+{
+  "revision": "E01",
+  "status": "candidate-not-integrated",
+  "clips": [
+    {
+      "id": "unicornio-malvado",
+      "clip": "idle",
+      "orientation": "east",
+      "frames": 6,
+      "cell": 192,
+      "pivot": [
+        96,
+        150
+      ],
+      "frameMs": [
+        140,
+        140,
+        140,
+        140,
+        140,
+        140
+      ],
+      "loop": true,
+      "image": "unicornio-malvado-idle-east.png",
+      "data": "unicornio-malvado-idle-east.json",
+      "sha256": "ae686c7fa0b6c58268a36b7cccf06724c11e0c11633cd214cee45323ac631fb7",
+      "dataSha256": "56626506987a5cf471df43a30de557530ae05ccda4ca7371ffbb2e227df68e20",
+      "bytes": 192017,
+      "source": "evil_unicorn_candy_tank_spritesheet.png",
+      "sourceSha256": "85765c99dcf361a3e774594e4f2b20a34b5e1fd1ef3cfd97d4107e26f7a5a36f",
+      "alphaBoxes": [
+        [
+          27,
+          35,
+          166,
+          150
+        ],
+        [
+          28,
+          30,
+          165,
+          150
+        ],
+        [
+          28,
+          25,
+          165,
+          150
+        ],
+        [
+          28,
+          27,
+          165,
+          150
+        ],
+        [
+          27,
+          32,
+          166,
+          150
+        ],
+        [
+          25,
+          36,
+          167,
+          150
+        ]
+      ],
+      "notes": "Mantener B02 estático. Sombra integrada y proporciones distintas.",
+      "status": "visual-review-required",
+      "rgbaBytes": 884736,
+      "previewLoopOnly": false
+    },
+    {
+      "id": "golem-chocolate",
+      "clip": "idle",
+      "orientation": "south-east",
+      "frames": 6,
+      "cell": 192,
+      "pivot": [
+        96,
+        150
+      ],
+      "frameMs": [
+        140,
+        140,
+        140,
+        140,
+        140,
+        140
+      ],
+      "loop": true,
+      "image": "golem-chocolate-idle-south-east.png",
+      "data": "golem-chocolate-idle-south-east.json",
+      "sha256": "9eab62031f4e742d35e4d9cb377642e045b904c00f213dcd03e4efbb1647c5e8",
+      "dataSha256": "ef4e79ba0171014f2c810f0e8c6417941fa3a0d236096ac3203f49dc7999d2a5",
+      "bytes": 222733,
+      "source": "chocolate_golem_idle_animation_spritesheet.png",
+      "sourceSha256": "bc51689233fab1401691a5f2a044f9d871d532b50b4b6d19b927e3b04c320b36",
+      "alphaBoxes": [
+        [
+          20,
+          17,
+          172,
+          150
+        ],
+        [
+          20,
+          15,
+          173,
+          150
+        ],
+        [
+          18,
+          10,
+          174,
+          150
+        ],
+        [
+          21,
+          13,
+          172,
+          150
+        ],
+        [
+          21,
+          18,
+          171,
+          150
+        ],
+        [
+          21,
+          19,
+          172,
+          150
+        ]
+      ],
+      "notes": "Mantener B02 estático. Modelo próximo a B02; no se ha probado en juego.",
+      "status": "candidate-awaiting-runtime-review",
+      "rgbaBytes": 884736,
+      "previewLoopOnly": false
+    },
+    {
+      "id": "unicornio-malvado",
+      "clip": "charge",
+      "orientation": "east",
+      "frames": 6,
+      "cell": 256,
+      "pivot": [
+        128,
+        200
+      ],
+      "frameMs": [
+        120,
+        220,
+        90,
+        90,
+        180,
+        180
+      ],
+      "loop": false,
+      "image": "unicornio-malvado-charge-east.png",
+      "data": "unicornio-malvado-charge-east.json",
+      "sha256": "b98e7d36d7b713a8b7d78e71d66db2e193752b3dd80376fb374121e83269d8e4",
+      "dataSha256": "f900d41b940595b1c6fb05048a7ca2cbf845586fb06fbdd996ea45a5d2d0ff77",
+      "bytes": 165621,
+      "source": "a_clean_transparent_background_png_spritesheet_no.png",
+      "sourceSha256": "7100f647644d0cf17a62ed376973e29a7df5e1dc4212fa62d4aee62ab3644a93",
+      "alphaBoxes": [
+        [
+          58,
+          81,
+          198,
+          200
+        ],
+        [
+          56,
+          101,
+          200,
+          200
+        ],
+        [
+          47,
+          109,
+          209,
+          200
+        ],
+        [
+          47,
+          106,
+          209,
+          200
+        ],
+        [
+          51,
+          100,
+          206,
+          200
+        ],
+        [
+          58,
+          81,
+          198,
+          200
+        ]
+      ],
+      "notes": "Mantener B02 estático. La armadura de las patas difiere de B02; no usar como definitivo.",
+      "status": "visual-review-required",
+      "rgbaBytes": 1572864,
+      "previewLoopOnly": true
+    }
+  ],
+  "rejected": [
+    "gominola: añade arma y armadura no aprobadas",
+    "mago donut: glaseado y rostro distintos de B02",
+    "chamán: halos opacos al limpiar el alfa",
+    "rey: nuevo reposo redundante respecto a C01",
+    "gólem ataque: resultado de catálogo, sin fotogramas aislados"
+  ],
+  "limitations": [
+    "Ningún ciclo nuevo está aprobado ni integrado.",
+    "Reposo unicornio: silueta más estrecha, sombra de contacto incorporada; revisar antes de integrar.",
+    "Embestida unicornio: distinta armadura de patas, requiere coherencia de modelo; temporización propuesta para revisión, no ligada a la física.",
+    "Gólem: revisar transiciones del fotograma B02 al ciclo.",
+    "No hay clips de marcha, derrota o daño terminados."
+  ]
+}

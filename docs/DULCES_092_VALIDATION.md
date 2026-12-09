@@ -1,6 +1,6 @@
 # Wildverse v0.9.2 · Validación de calidad y rendimiento
 
-Estado inicial: **preproducción; no es una entrega jugable**. Base fija: `c598d4ea965c2075c8bc410712c5fb02fece4a51` (main posterior a seguridad v0.9.1.a). Conserva los cambios de seguridad; no publica ni cambia reglas de main. Esta rama reúne el documento de diseño y el registro de audio; el piloto visual rechazado y las láminas incorrectas no se copian. Los Ogg candidatos A01, MIDI y fuentes todavía están en el paquete entregado fuera de GitHub, no en esta rama.
+Estado inicial: **preproducción; no es una entrega jugable**. Base comparativa de esta consolidación: `bd642fb94ff2e029fe2562764818adaac5489c6a` (main estable tras correcciones de mandos, interfaz y logo). La referencia histórica inicial fue `c598d4ea965c2075c8bc410712c5fb02fece4a51` (v0.9.1.a). Conserva los cambios de seguridad; no publica ni cambia reglas de main. Esta rama reúne el documento de diseño y el registro de audio; el piloto visual rechazado y las láminas incorrectas no se copian. Los 32 Ogg A02 y los recursos D01/E01 seleccionados ya están incorporados como candidatos aislados; los originales y MIDI permanecen fuera del repositorio. La marcha E02 aún no está transferida.
 
 ## Desde navegador
 

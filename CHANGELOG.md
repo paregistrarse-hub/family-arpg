@@ -1,5 +1,9 @@
 # Changelog
 
+## Sin publicar
+
+- Portada: el mismo logo en JPEG XL sin pérdida cuando el navegador lo admite; el WebP original se mantiene como respaldo.
+
 ## [0.9.1] — Desierto perdido y pulido transversal
 
 - Menú principal: emblema WV, lema, icono de sonido, configuración de mandos y continuación directa tras confirmar equipo y mandos.
@@ -11,6 +15,12 @@
 - Fauna opcional con semilla y bajas persistentes en Bosque y Agua. Bajas opcionales por expedición en los tres mundos. Guardados v13 con migración desde v12 y anteriores.
 - Cinco fases del Desierto, cuatro dificultades, tres jefes, trampas, audio original, cuatro legendarios y el conjunto Dinastía eterna. Tres maestrías otorgan regeneración de maná por perfil.
 - Atlas de suelo y decoración y tiras de proyectiles del paquete de pulido. [Integración y evidencias](docs/DESERT_091.md) · [Auditoría previa](docs/PLAYABLE_091.md)
+
+### Mantenimiento pendiente de publicación
+
+- Si se desconecta un mando asignado, Wildverse pausa la expedición y pide confirmar el mando antes de continuar.
+- Si no se puede guardar, se pueden exportar los datos disponibles y salir con confirmación, sin sobrescribir el último guardado válido.
+- Los retratos del creador y del listado se cargan al mostrarlos, no desde la portada.
 
 ## [0.9.0] — Reino de las mareas
 

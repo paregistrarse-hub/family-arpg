@@ -23,7 +23,7 @@ jobs:
           path: candidate
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: c598d4ea965c2075c8bc410712c5fb02fece4a51
+          ref: bd642fb94ff2e029fe2562764818adaac5489c6a
           persist-credentials: false
           path: baseline
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
@@ -43,6 +43,14 @@ jobs:
         run: node node_modules/playwright-core/cli.js install --with-deps chromium
       - name: Inventario y estado del nuevo mundo
         run: node candidate/scripts/check-092.mjs candidate quality-report
+      - name: Integridad del piloto audiovisual
+        working-directory: candidate
+        run: node --test tests/candy-pilot-assets.test.ts
+      - name: Prueba de laboratorio en Chromium
+        working-directory: candidate
+        run: |
+          mkdir -p ../quality-report/pilot
+          CANDY_SCREENSHOT_DIR=../quality-report/pilot node lab/dulces/smoke.mjs
       - name: Comparación secuencial de arena
         run: node candidate/scripts/compare-092.mjs baseline candidate quality-report
       - name: Resumen de resultados

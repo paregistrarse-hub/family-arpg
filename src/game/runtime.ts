@@ -13,6 +13,7 @@ import { ArenaScene, type LaboratoryOptions } from './arena-scene.ts'
 import type { Device, GameMode, Participant } from '../domain/party.ts'
 import { STRESS_ENEMY_COUNTS, type RoundState } from './save.ts'
 import type { Controls } from '../input/controls.ts'
+import { PadRecovery } from '../input/pad-recovery.ts'
 import { FOREST_DUNGEON } from '../content/maps/forest.ts'
 import type { Point } from '../content/maps/types.ts'
 import { dungeonWon, startDungeon, type DungeonSave } from '../domain/dungeon.ts'
@@ -41,6 +42,11 @@ export class ArenaRuntime {
   private roster: string[] = []
   private automaticLoot = readLocal(LOOT_PREFERENCE) !== false
   private route?: DungeonRoute
+  private padRecovery?: PadRecovery
+  private refreshPads?: () => void
+  private readonly pauseMenu = find<HTMLDialogElement>('#arena-menu')
+  private readonly resumeButton = find<HTMLButtonElement>('#pause-continue')
+  private readonly padNotice = find('#pad-recovery')
   private monitor = find('#laboratory-monitor')
   private performanceReadout = find('#laboratory-performance')
   private sampleStart?: number
@@ -66,7 +72,14 @@ export class ArenaRuntime {
   private messages: string[] = []
   private host = find('#game')
 
-  constructor(private controls: Controls, private saves: SaveSession) {
+  constructor(private controls: Controls, private saves: SaveSession, private openPause: () => void) {
+    this.controls.observePads(() => this.refreshPads?.())
+    this.pauseMenu.addEventListener('cancel', event => { if (this.padRecovery?.pending) event.preventDefault() })
+    window.addEventListener('gamepaddisconnected', event => {
+      if (!this.padRecovery || !event.gamepad) return
+      this.padRecovery.lose(event.gamepad.index)
+      this.controls.poll()
+    })
     const pickup = find<HTMLInputElement>('#auto-loot')
     pickup.checked = this.automaticLoot
     pickup.addEventListener('change', () => {
@@ -314,7 +327,11 @@ export class ArenaRuntime {
     }
     const save = (next: RoundState, adventure?: ForestState) => this.saves.progress(data => recordRound(data, ids, next, adventure))
 
-    const devices = (): (Device | undefined)[] => participants ? participants.map(({ device }) => device) : [
+    const assigned = participants?.map(({ device }) => device)
+    const slots = assigned?.map(device => device.kind === 'pad' ? this.controls.slotForPort(device.index) : undefined)
+    this.padRecovery = !laboratory && assigned?.some(device => device.kind === 'pad') ? new PadRecovery(assigned) : undefined
+    this.clearPadNotice()
+    const devices = (): (Device | undefined)[] => this.padRecovery?.devices ?? assigned ?? [
       { kind: 'keyboard' }, ...([0, 1] as const).map(slot => {
         const pad = this.controls.pad(slot)
         return pad ? { kind: 'pad' as const, index: pad.index, fingerprint: this.controls.fingerprint(pad) } : undefined
@@ -359,6 +376,27 @@ export class ArenaRuntime {
       input: { keyboard: false, mouse: false, touch: false },
       backgroundColor: '#111d27',
     })
+    this.refreshPads = () => {
+      const state = this.padRecovery
+      if (state && (state.pending || this.resumeButton.disabled ||
+          state.devices.some(device => device.kind === 'pad' && !this.controls.connectedPad(device)))) {
+        const pads = this.controls.pads
+        const match = state.poll(pads.map(pad => ({
+          kind: 'pad', index: pad.index, fingerprint: this.controls.fingerprint(pad),
+          pressed: pad.buttons.some(button => button.pressed || button.value > .5),
+        })), (player, candidate) => {
+          const pad = pads.find(pad => pad.index === candidate.index)!
+          if (pad.mapping === 'standard') return true
+          const slot = slots?.[player]
+          if (slot === undefined) return false
+          const profile = this.controls.profile(slot, pad)
+          return !!profile.attacks && (!!profile.stick || !!profile.dpad)
+        })
+        const slot = match && slots?.[match.player]
+        if (match && slot !== undefined) this.controls.assign(slot, match.index)
+        this.updatePadNotice(state, characters)
+      }
+    }
     const refresh = () => hud.showDevices(devices().map(device => {
       if (device?.kind === 'keyboard') return 'keyboard'
       const pad = device && this.controls.connectedPad(device)
@@ -367,9 +405,38 @@ export class ArenaRuntime {
       if (profile.dpad || profile.stick || profile.attacks) return 'custom'
       return pad.mapping === 'standard' ? 'standard' : 'raw'
     }))
+    this.refreshPads()
     refresh()
     this.timer = window.setInterval(refresh, 200)
     this.focus()
+  }
+
+  private updatePadNotice(state: PadRecovery, characters: readonly (Character | undefined)[]): void {
+    const wasBlocked = this.resumeButton.disabled
+    this.resumeButton.disabled = state.pending
+    if (state.pending) {
+      this.pauseMenu.dataset.capturing = 'true'
+      const player = state.waitingPlayer
+      const text = state.waitingRelease ? 'Mando reconocido. Suelta el botón para poder continuar.' :
+        player === undefined ? 'Conecta el mando asignado para continuar.' :
+          `Se ha desconectado el mando de ${characters[player]?.name ?? `J${player + 1}`}. Reconéctalo, suelta los botones y pulsa uno para asignarlo. Si no puedes, selecciona «Cambiar equipo» con el teclado o el ratón.`
+      if (this.padNotice.textContent !== text) this.padNotice.textContent = text
+      this.padNotice.hidden = false
+      const anotherDialog = document.querySelector('dialog[open]:not(#arena-menu)')
+      if (!this.pauseMenu.open && !anotherDialog) this.openPause()
+      else if (!wasBlocked || (this.game?.isBooted && this.arena?.scene && !this.arena.scene.isPaused())) this.pause(true)
+    } else if (wasBlocked) {
+      delete this.pauseMenu.dataset.capturing
+      this.padNotice.textContent = 'Mando recuperado. Pulsa Continuar cuando estéis listos.'
+      if (this.pauseMenu.open && !document.querySelector('dialog[open]:not(#arena-menu)')) this.resumeButton.focus()
+    }
+  }
+
+  private clearPadNotice(): void {
+    this.resumeButton.disabled = false
+    this.padNotice.hidden = true
+    this.padNotice.textContent = ''
+    delete this.pauseMenu.dataset.capturing
   }
 
   private resetSample(): void {
@@ -452,6 +519,8 @@ export class ArenaRuntime {
   }
 
   pause(paused: boolean): void {
+    if (!paused && this.padRecovery?.pending) return
+    if (!paused) this.clearPadNotice()
     pauseSounds(paused)
     this.resetSample()
     this.controls.suspend(paused || !this.active)
@@ -465,20 +534,22 @@ export class ArenaRuntime {
     }
   }
 
-  async stop(requireSave = false): Promise<boolean> {
+  async stop(mode: 'required' | 'best-effort' | 'discard' = 'best-effort'): Promise<boolean> {
     if (!this.game || !this.arena) return false
     const game = this.game
     this.setMonitor(false)
     this.controls.suspend(true)
     this.arena.scene?.pause()
-    const saved = await this.arena.persist()
-    if (!saved && requireSave) return false
+    if (mode !== 'discard' && !await this.arena.persist() && mode === 'required') return false
     resetSounds()
     pauseSounds(false)
     window.clearInterval(this.timer)
     window.clearTimeout(this.goldNotice)
     this.game = undefined
     this.arena = undefined
+    this.padRecovery = undefined
+    this.refreshPads = undefined
+    this.clearPadNotice()
     this.roster = []
     this.route = undefined
     await new Promise<void>(resolve => {
