@@ -2,6 +2,8 @@
 
 ## [0.9.1] — Desierto perdido y pulido transversal
 
+- Alcance ampliado de habilidades a distancia tras playtest familiar, conservando el apuntado, daño, paredes y activación de jefes.
+
 - Barras superiores con vida real, jefes sellados hasta activar su combate y cuerpo sólido del Kraken. Se normalizaron las hojas del Tiburón y el Kraken.
 - Marcha sur articulada en las cuatro especies, libro animado en cuatro direcciones, disparos con adelanto limitado y efectos diferenciados de proyectil e impacto.
 - Fauna opcional con semilla y bajas persistentes en Bosque y Agua. Bajas opcionales por expedición en los tres mundos. Guardados v13 con migración desde v12 y anteriores.

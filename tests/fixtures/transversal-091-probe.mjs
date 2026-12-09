@@ -1,5 +1,6 @@
 import Phaser from 'phaser'
 import { dungeonMap } from '../../src/content/maps/index.ts'
+import { SKILLS } from '../../src/content/skills.ts'
 import { distance } from '../../src/domain/combat.ts'
 import { dungeonWalls, startDungeon } from '../../src/domain/dungeon.ts'
 import { dungeonCollision } from '../../src/domain/map-geometry.ts'
@@ -163,4 +164,43 @@ export async function exerciseBosses() {
     return { mapId, count, pending, full, part, healed, empty, separation }
   }, mapId))
   return results
+}
+
+export function exerciseLongRange() {
+  return probe((scene, tick) => {
+    const open = { width: 960, height: 480, obstacles: [], cellSize: 64 }
+    const results = {}
+    for (const [role, skillsForRole] of Object.entries(SKILLS)) {
+      for (const skill of skillsForRole.filter(skill => skill.shape === 'bolt')) {
+        const trials = []
+        for (const mode of ['distant', 'outside', 'wall', 'free']) {
+          const character = hero(role)
+          character.progression = { level: 50, xp: 0, points: 98 }
+          character.skills[skill.kind] = skill.id
+          const origin = { x: 120, y: 170 }
+          const player = new Player(scene, { ...origin, life: 100, mana: 100, heading: 0 }, 0xaaffff, 1, character)
+          player.body.reset(origin.x, origin.y)
+          const target = new Enemy(scene, { x: origin.x + skill.range + (mode === 'outside' ? 100 : -45),
+            y: origin.y + (mode === 'distant' ? 38 : 0), life: ENEMY_LIFE }, 30)
+          const map = mode === 'wall' ? { ...open, obstacles: [{ x: 270, y: 170, width: 22, height: 220 }] } : open
+          const enemies = mode === 'free' ? [] : [target]
+          let hits = 0
+          const engine = new Skills(scene, () => undefined, () => {}, () => false, () => true, undefined, () => hits++, map)
+          if (!engine.attack(player, enemies, skill.kind, tick())) throw new Error('Ataque rechazado: ' + skill.id)
+          const totalFrames = Math.ceil(skill.range / skill.speed * 60) + 10
+          const mid = Math.floor(totalFrames / 3)
+          let aliveMid = false
+          for (let frame = 0; frame < totalFrames; frame++) {
+            engine.update(enemies, tick(), 1000 / 60)
+            if (frame === mid) aliveMid = engine.activeEntities > 0
+          }
+          trials.push({ hit: hits > 0, aliveMid, expired: engine.activeEntities === 0 })
+          target.destroy()
+          player.sprite.destroy()
+        }
+        results[skill.id] = trials
+      }
+    }
+    return results
+  }, 'long-range-091')
 }

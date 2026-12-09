@@ -1,6 +1,7 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
 import { COMBAT, COMBAT_CLASSES, ENEMIES, ENEMY_ORDER, SKILL_LEVELS } from '../src/content/combat.ts'
+import { SKILLS } from '../src/content/skills.ts'
 import { CLASSES, SPECIES, type ClassId, type SpeciesId } from '../src/content/characters.ts'
 import { aim, limitSeparation, cooperativeScale, effectiveCast, incomingDamage, outgoingDamage,
   payForSkill, reviveProgress, traceFraction, type Cast } from '../src/domain/combat.ts'
@@ -119,4 +120,14 @@ test('el apuntado conserva selección, alcance adicional, empates y bloqueo por 
   const large = { position: { x: 230, y: 160 }, alive: true, extraReach: 60 }
   assert.equal(aim(origin, 0, 100, [large], Math.PI / 3, { ...map, obstacles: [] }), large)
   assert.equal(aim(origin, 0, 100, [blocked], Math.PI / 3, map), undefined)
+})
+
+test('las clases a distancia conservan su identidad y alcance útil a todos los niveles', () => {
+  const ranges = Object.fromEntries(Object.values(SKILLS).flat().map(skill => [skill.id, skill.range]))
+  assert.deepEqual(['quick-arrow', 'double-arrow', 'piercing-arrow', 'spectral-arrow'].map(id => ranges[id]), [450, 390, 480, 500])
+  assert.deepEqual(['magic-bolt', 'ice-ray', 'electric-discharge', 'arcane-orb'].map(id => ranges[id]), [350, 380, 300, 340])
+  assert.deepEqual(['spirit-spell', 'ghost-orb', 'wandering-souls'].map(id => ranges[id]), [320, 360, 300])
+  assert.deepEqual(['arrow-rain', 'explosive-arrows', 'root-trap', 'arrow-storm'].map(id => ranges[id]), [360, 360, 300, 350])
+  assert.deepEqual(['elemental-blast', 'chain-lightning', 'meteor-shower', 'shockwave'].map(id => ranges[id]), [300, 350, 320, 280])
+  assert.deepEqual(['sword-arc', 'steel-whirlwind', 'spectral-claw', 'summon-allies'].map(id => ranges[id]), [74, 108, 84, 420])
 })

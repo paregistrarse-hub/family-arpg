@@ -2868,3 +2868,26 @@ test('inventario muestra los doce legendarios, recortes contenidos y ganancia de
     })
   }, undefined, false)
 })
+
+test('todos los proyectiles alcanzan enemigos lejanos, respetan muros y expiran al agotar su alcance', async () => {
+  const { createServer } = await import('vite')
+  const fixture = await createServer({ server: { host: '127.0.0.1', port: 0 } })
+  let page
+  try {
+    await fixture.listen()
+    const blank = fixture.resolvedUrls.local[0] + 'long-range-091.html'
+    page = await browser.newPage()
+    await page.route(blank, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
+    await page.goto(blank)
+    const result = await page.evaluate(async () =>
+      (await import('/tests/fixtures/transversal-091-probe.mjs')).exerciseLongRange())
+    assert.equal(Object.keys(result).length, 12)
+    for (const [skill, [distant, outside, wall, free]] of Object.entries(result)) {
+      assert.ok(distant.hit, skill + ': no alcanzó el objetivo lejano')
+      assert.equal(outside.hit, false, skill + ': excedió alcance')
+      assert.equal(wall.hit, false, skill + ': atravesó muro')
+      assert.ok(free.aliveMid, skill + ': desapareció demasiado pronto')
+      assert.ok([distant, outside, wall, free].every(trial => trial.expired), skill + ': proyectil persistente')
+    }
+  } finally { await page?.close(); await fixture.close() }
+})
