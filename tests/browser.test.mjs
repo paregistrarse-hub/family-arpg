@@ -2657,7 +2657,7 @@ test('Dulces: un trío recorre las cinco fases, obtiene los cofres y libera el t
     })
     await page.route(blank, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
     await page.goto(blank)
-    for (const { id } of CANDY_PHASES) {
+    for (const [phase, { id, biome }] of CANDY_PHASES.entries()) {
       // The shared probe shortens fights to 1 HP. This suite verifies routes,
       // collisions, interactions and built snapshots, not balancing.
       const result = await page.evaluate(async mapId => {
@@ -2673,6 +2673,14 @@ test('Dulces: un trío recorre las cinco fases, obtiene los cofres y libera el t
       assert.equal(result.packs.length, 9, id)
       assert.deepEqual(result.snapshot.chests, ['cofre-1', 'cofre-2'], id)
       assert.equal(result.invalid, 0, id)
+      assert.equal(result.terrainPainted, true, id)
+      assert.deepEqual(result.scenery.terrain, ['candy-scenery-floor-' + biome], id)
+      assert.deepEqual(result.scenery.layouts, ['candy-scenery-layout-' + id], id)
+      assert.equal(result.scenery.decor.length, [11, 10, 11, 9, 11][phase], id)
+      assert.deepEqual(result.scenery.decor.filter(name => name.startsWith(biome + '-landmark-')).sort(),
+        [1, 2, 3].map(n => biome + '-landmark-' + n), id)
+      assert.deepEqual(result.scenery.ambient.sort(), phase === 0 ? ['sugar-glint']
+        : phase === 2 ? ['chocolate-current', 'chocolate-waterfall'] : [], id)
       assert.deepEqual(result.terrainAfterShutdown, [], id)
     }
     assert.deepEqual(errors, [])
@@ -3382,6 +3390,13 @@ test('los cuatro legendarios de Dulces modifican golpes reales en Phaser', async
     assert.ok(result.scepterAfter.some(amount=>Math.abs(amount-result.scepterExpected*1.25)<1e-8))
     assert.ok(result.scepterAfter.some(amount=>Math.abs(amount-result.scepterExpected)<1e-8))
     assert.equal(result.summonCount,2)
+    assert.equal(result.rejectedPickupEffect,false)
+    assert.equal(result.attempts,2)
+    assert.equal(result.collected,true)
+    assert.deepEqual(result.effects.sort(),[
+      'abyssal-cocoa-grimoire-pulse/00','legendary-pickup/00','nightmare-scepter-empower/00',
+      'royal-licorice-bow-mark/00','sugarblade-fracture/00',
+    ])
   } finally {
     await page.close()
     await fixture.close()

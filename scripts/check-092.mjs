@@ -78,13 +78,18 @@ async function gameStatus(root) {
 
 async function main(rootArg,outArg,strict) {
   const root=resolve(rootArg), out=resolve(outArg)
-  const dir=join(root,'art-reference','candy-092','handoff')
+  const candy=join(root,'art-reference','candy-092')
   let handoff
-  try { await lstat(join(dir,'handoff.json')) } catch(error) {
-    if(error.code!=='ENOENT')throw error
-    handoff={status:'pending',reason:'Paquete de producción todavía no entregado'}
+  // Keep the original handoff layout readable while using the root inventory
+  // for the maintained candidate directories (no duplicate asset copies).
+  for(const dir of [candy,join(candy,'handoff')]) {
+    const exists=await lstat(join(dir,'handoff.json')).then(()=>true,error=>{
+      if(error.code!=='ENOENT')throw error
+      return false
+    })
+    if(exists){handoff=await inspectHandoff(dir);break}
   }
-  if(!handoff) handoff=await inspectHandoff(dir)
+  handoff??={status:'pending',reason:'Paquete de producción todavía no entregado'}
   const game=await gameStatus(root)
   const report={handoff,game,artisticApproval:'pending',audioApproval:'pending',hardwareApproval:'pending',
     status:handoff.status==='pending'||game.status==='pending'?'blocked-content':'ready-for-runtime-and-art-review'}

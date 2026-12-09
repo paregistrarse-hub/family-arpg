@@ -165,6 +165,12 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
     const initialResidents = sleeping.length
     const initialTerrain = terrain()
     const initialBestiary = bestiary()
+    const scenery = map.bestiary === 'candy' ? {
+      terrain: game.textures.getTextureKeys().filter(key => key.startsWith('candy-scenery-floor-')),
+      layouts: game.cache.json.getKeys().filter(key => key.startsWith('candy-scenery-layout-')),
+      decor: scene.children.list.filter(node => /^candy-scenery:/.test(node.name) && node.depth > 3.19).map(node => node.name.slice(14)),
+      ambient: scene.children.list.filter(node => /^candy-scenery:/.test(node.name) && node.depth === -1.9).map(node => node.name.slice(14)),
+    } : undefined
     paths = characters.map(() => new Navigation(scene.dungeon.collision))
     const telemetry = options.metrics && {
       maxLife: scene.players.map(player => player.maxLife), basic: 0, special: 0, combatMs: 0,
@@ -236,6 +242,7 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
       party: scene.players.map(player => ({ x: player.position.x, level: player.progression.level })),
       initialTerrain, finalTerrain, maxTerrain, rawArtMetadata: game.cache.json.getKeys(),
       initialBestiary, finalBestiary: bestiary(),
+      scenery,
       inputAtEnd: options.debug ? scene.options.commands() : undefined,
       actualPositions: options.debug ? scene.players.map(player => ({ ...player.position })) : undefined,
       terrainPainted: finalTerrain.every(key => {

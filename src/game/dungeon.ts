@@ -1,5 +1,6 @@
+import { candyBurst } from '../graphics/candy-vfx.ts'
 import { candyProfile, isCandyBoss } from '../content/candy/bestiary.ts'
-import { candyImage, candyInteractFrame } from '../graphics/candy-art.ts'
+import { candyImage } from '../graphics/candy-art.ts'
 import { CandyBoss } from './candy-boss.ts'
 import { CandyHazards } from './candy-hazards.ts'
 import { DESERT } from '../content/desert/catalog.ts'
@@ -148,6 +149,11 @@ export class Dungeon {
       this.chestViews.set(chest.id, ((map.bestiary === 'candy' ? candyImage(scene,chest.position,'interactives',opened?'chest-open':'chest-closed',68) : map.bestiary === 'desert' ? desertImage(scene, chest.position, opened ? 'chest-open' : 'chest-closed', 59)?.setOrigin(.5, .65) : this.water && waterChest(scene, chest.position, opened)) ??
         chestArt(scene, chest.position, opened)).setVisible(opened))
     }
+    if(map.bestiary==='candy'){
+      const at=map.zones[0]!.checkpoint
+      candyImage(scene,{x:at.x-100,y:at.y+5},'interactives','candy-portal-active',110)?.setDepth(-1)
+      if(!save.elapsed)candyBurst(scene,'portal-activation',{x:at.x-100,y:at.y+5},108)
+    }
     this.entranceMarker = scene.add.graphics().setDepth(1).setVisible(false)
     this.entranceMarker.fillStyle(0x1d2b30, 0.85).fillTriangle(-8, -56, 8, -56, 0, -46)
     this.entranceMarker.fillStyle(0xffdd9d, 0.95).fillTriangle(-5, -55, 5, -55, 0, -49)
@@ -287,7 +293,10 @@ export class Dungeon {
       this.state.checkpoint = nextCheckpoint
       sound(this.map.bestiary === 'candy' ? 'candy-checkpoint-dulces' : this.map.bestiary === 'desert' ? 'desert-checkpoint' : this.water ? audioMapping.checkpoint : 'checkpoint', { priority: 3, gain: .6 })
       const shrine = this.shrines[nextCheckpoint]
-      if (this.map.bestiary==='candy' && shrine?.type==='Image') (shrine as Phaser.GameObjects.Image).setFrame(candyInteractFrame('checkpoint-active')!)
+      if (this.map.bestiary==='candy' && shrine?.type==='Image') {
+        (shrine as Phaser.GameObjects.Image).setFrame('checkpoint-active')
+        candyBurst(this.scene,'checkpoint-activation',checkpoint.checkpoint,120)
+      }
       else if (this.water && shrine?.type === 'Image') {
         const current = shrine as Phaser.GameObjects.Image
         const previous = this.shrines[nextCheckpoint - 1] as Phaser.GameObjects.Image
@@ -319,11 +328,14 @@ export class Dungeon {
         this.state.chests.push(chest.id)
         sound(this.map.bestiary === 'candy' ? 'candy-cofre-confiteria' : this.map.bestiary === 'desert' ? 'desert-chest' : this.water ? audioMapping.chest : 'chest', { priority: 3, gain: .6 })
         const art = this.chestViews.get(chest.id)
-        if (art?.type==='Image' && this.map.bestiary==='candy') (art as Phaser.GameObjects.Image).setFrame(candyInteractFrame('chest-open')!)
+        if (art?.type==='Image' && this.map.bestiary==='candy') {
+          (art as Phaser.GameObjects.Image).setFrame('chest-open')
+          candyBurst(this.scene,'chest-opening',chest.position,85)
+        }
         else if (art?.type === 'Image' && this.map.bestiary === 'desert') (art as Phaser.GameObjects.Image).setFrame('chest-open')
         else if (art?.type === 'Image' && this.water) openWaterChest(this.scene, art as Phaser.GameObjects.Image)
         else if (art) openChestArt(this.scene, art)
-        this.loot?.effects.play('chest-open', chest.position)
+        if(this.map.bestiary!=='candy')this.loot?.effects.play('chest-open', chest.position)
         this.notice = { message: `${chest.name} · +${chest.xp} XP para cada jugador`, until: time + 4200 }
         this.hint = undefined
         changed = true
@@ -464,8 +476,13 @@ export class Dungeon {
         if (!zoneCleared(this.map.zones[index]!, this.state)) continue
         this.walls.remove(gate.body, true, true)
         gate.art.destroy()
-        if(this.map.bestiary==='candy')sound('candy-puerta-caramelo',{priority:3,gain:.5})
         const bounds = this.gates.get(index)
+        if(this.map.bestiary==='candy'&&bounds){
+          const at={x:bounds.x+bounds.width/2,y:bounds.y+bounds.height/2}
+          candyImage(this.scene,at,'interactives','caramel-gate-open',Math.min(180,bounds.width))?.setDepth(-.65)
+          candyBurst(this.scene,'gate-opening',at,125)
+          sound('candy-puerta-caramelo',{priority:3,gain:.5})
+        }
         if (this.map.bestiary === 'water' && bounds) waterGate(this.scene, bounds, false)
         this.gateViews.delete(index)
         this.gates.delete(index)
@@ -518,7 +535,7 @@ export class Dungeon {
     camera.setZoom(Phaser.Math.Linear(camera.zoom, zoom, blend))
     camera.centerOn(Phaser.Math.Linear(camera.scrollX + WIDTH / 2, center.x, blend),
       Phaser.Math.Linear(camera.scrollY + HEIGHT / 2, center.y, blend))
-    this.terrain.update(camera)
+    this.terrain.update(camera,this.map.bestiary==='candy'?players.map(p=>p.position):undefined)
     if (snap) {
       this.populate(active, -1, true)
       this.wildlife.update(active, this.objective, 0, true)

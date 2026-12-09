@@ -8,10 +8,18 @@ import { ARENA_COLLISION, PLAYER_RADIUS, clearPath, clipPath, type Point } from 
 import { Enemy, nearest } from './enemy.ts'
 import { Navigation } from './navigation.ts'
 import type { Player } from './player.ts'
+import { candyBurst } from '../graphics/candy-vfx.ts'
 import { desertImage } from '../graphics/campaign-art.ts'
 import { waterImage } from '../graphics/water-art.ts'
 import { boltImpact, projectileArt, type BoltStyle, type ProjectileArt } from '../graphics/projectile-art.ts'
 import type { CharacterResources } from '../graphics/resources.ts'
+
+const CANDY_LEGENDARY_VFX = {
+  sugarblade: { id: 'sugarblade-fracture', size: 48 },
+  'royal-licorice-bow': { id: 'royal-licorice-bow-mark', size: 44 },
+  'abyssal-cocoa-grimoire': { id: 'abyssal-cocoa-grimoire-pulse', size: 86 },
+  'nightmare-scepter': { id: 'nightmare-scepter-empower', size: 48 },
+} as const
 
 type Execution = Cast & CandyCast & { player: Player; skill: Skill; damage: number; legendary?: NonNullable<Player['stats']>['legendary']; tideLegendary?: NonNullable<Player['stats']>['tideLegendary']; sun?: NonNullable<Player['stats']>['sunLegendary']; candy?: NonNullable<Player['stats']>['candyLegendary']; procUsed?: boolean }
 interface Projectile {
@@ -400,6 +408,8 @@ export class Skills {
     const dealt = enemy.hit(damage * (1 + (proc?.bonusFactor ?? 0)), time, player)
     this.onDamage?.(player, dealt)
     if (dealt > 0 && proc && variant && proc.bonusFactor > 0) {
+      const fx = CANDY_LEGENDARY_VFX[variant.id]
+      candyBurst(this.scene, fx.id, enemy.position, fx.size, 360)
       if (variant.id === 'abyssal-cocoa-grimoire' && proc.extraTargets) {
         const targets = candyPulseTargets(enemy, enemies!, variant.radius, proc.extraTargets,
           (origin, destination) => clearPath(origin, destination, 0, this.map))
@@ -410,8 +420,6 @@ export class Skills {
           this.onDamage?.(player, extra)
           floatDamage(this.scene, other.position, extra, critical)
         }
-        this.fade(this.scene.add.graphics(enemy.position).setDepth(5).lineStyle(3, 0xdf91ff, .75)
-          .strokeCircle(0, 0, variant.radius), 240)
       }
     }
     if (dealt > 0 && enemy.alive && !enemy.isBoss && cast.kind === 'basic' && cast.sun?.id === 'dune-grimoire') enemy.applySlow(.85, time + 1500, time)

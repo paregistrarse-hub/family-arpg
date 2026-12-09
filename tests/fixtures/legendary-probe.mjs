@@ -3,6 +3,8 @@ import { ENEMY_LIFE } from '../../src/game/arena.ts'
 import { Enemy } from '../../src/game/enemy.ts'
 import { Player } from '../../src/game/player.ts'
 import { Skills } from '../../src/game/skills.ts'
+import { DungeonLoot } from '../../src/game/dungeon-loot.ts'
+import { preloadCandyVfx } from '../../src/graphics/candy-vfx.ts'
 import { outgoingDamage } from '../../src/domain/combat.ts'
 
 export async function exerciseLegendary() {
@@ -99,6 +101,7 @@ export async function exerciseLegendary() {
 
 export async function exerciseCandyLegendary() {
   const scene = new Phaser.Scene('candy-legendary')
+  scene.preload = () => preloadCandyVfx(scene)
   const ready = new Promise(resolve => { scene.create = resolve })
   const game = new Phaser.Game({ type: Phaser.CANVAS, banner: false, scene: [scene], width: 960, height: 480,
     physics: { default: 'arcade' }, input: { keyboard: false, mouse: false, touch: false } })
@@ -148,13 +151,35 @@ export async function exerciseCandyLegendary() {
     scepter.attack([enemy(146,120)])
     const before=scepter.hits.length
     for(let n=0;n<80;n++) scepter.skills.update([summonedTarget],clock+=16,16)
+    const visibleEffects=()=>scene.children.list.flatMap(object=>object.texture?.key==='candy-fx-loot'?[object.frame.name]:[])
+    let collected=false, allowPickup=false, attempts=0
+    const drops=['first','second'].map(id=>({
+      owner:sword.player.loadout.id,position:sword.player.position,
+      item:{id,kind:'sword',rarity:'legendary',variant:'sugarblade',level:32,affixes:{vitality:1,energy:1,luck:1}},
+    }))
+    const loot=new DungeonLoot(scene,map,'candy-loot',{
+      visible:()=>collected?[]:drops, capacity:()=>2, automatic:()=>false,
+      collect:async (_,owner,ids)=>{
+        if(owner!==sword.player.loadout.id || ids.length!==2)throw new Error('Esperaba una recogida agrupada')
+        attempts++
+        if(allowPickup)collected=true
+        return allowPickup
+      },
+    })
+    loot.update([sword.player],[],clock,undefined,true,true)
+    await Promise.resolve()
+    const rejectedPickupEffect=visibleEffects().includes('legendary-pickup/00')
+    allowPickup=true
+    loot.update([sword.player],[],clock+4000,undefined,true,true)
+    await Promise.resolve()
+    const effects=visibleEffects()
     return {
       sword:sword.hits, swordExpected:sword.expected('basic'), bow:bow.hits, bowExpected:bow.expected('basic'),
       mage:mage.hits, mageExpected:mage.expected('special'),
       sleeping:sleeping.life===sleeping.maxLife,
       scepterBuff:scepter.logs.filter(value=>value.includes('Cetro de la pesadilla dulce')).length,
       scepterAfter:scepter.hits.slice(before), scepterExpected:scepter.expected('special'),
-      summonCount:scepter.skills.companions.length,
+      summonCount:scepter.skills.companions.length,effects,rejectedPickupEffect,attempts,collected,
     }
   } finally {
     game.destroy(true)

@@ -1,3 +1,4 @@
+import { candyBurst } from '../graphics/candy-vfx.ts'
 import { CANDY_ITEM_TEXTURE, candyItemFrame } from '../graphics/candy-icons.ts'
 import { waterImage } from '../graphics/water-art.ts'
 import { sound } from '../audio/game-audio.ts'
@@ -10,7 +11,7 @@ import { ITEM_ATLAS, LootEffects } from '../graphics/loot-effects.ts'
 import type { Command } from '../input/controls.ts'
 import { clearPath, type CollisionMap } from './arena.ts'
 import { desertImage } from '../graphics/campaign-art.ts'
-import { itemName, waterItemIcon } from '../domain/inventory.ts'
+import { candyLegendary, itemName, waterItemIcon } from '../domain/inventory.ts'
 import type { Player } from './player.ts'
 import { floatText } from './skills.ts'
 
@@ -99,8 +100,10 @@ export class DungeonLoot {
       if (!await this.access.collect(this.run, owner, drops.map(drop => drop.item.id))) throw new Error('No se pudo guardar la recogida.')
       if (!this.live) return
       this.effects.play('pickup', first.position, player.position)
-      sound('pickup', { cooldownMs: 140, gain: .54, priority: 3 })
       const legendary = drops.find(drop => drop.item.rarity === 'legendary')
+      const candy = candyLegendary(legendary?.item)
+      sound(candy ? 'candy-recogida-legendaria' : 'pickup', { cooldownMs: 140, gain: .54, priority: 3 })
+      if (candy) candyBurst(this.scene, 'legendary-pickup', player.position, 54, 400)
       const name = legendary ? `¡Legendario! ${itemName(legendary.item)}${drops.length > 1 ? ` (+${drops.length - 1})` : ''}` :
         drops.length === 1 ? itemName(first.item) : `${drops.length} piezas`
       floatText(this.scene, player.position, name, legendary ? '#ffc475' : '#f4e3ba')

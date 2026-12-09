@@ -1,3 +1,5 @@
+import { preloadCandyScenery } from '../graphics/candy-scenery.ts'
+import { preloadCandyVfx } from '../graphics/candy-vfx.ts'
 import { preloadCandyIcons } from '../graphics/candy-icons.ts'
 import { preloadCandy } from '../graphics/candy-art.ts'
 import { candyMusic } from '../content/candy/catalog.ts'
@@ -156,6 +158,8 @@ export class ArenaScene extends Phaser.Scene {
     if(world==='candy' && config) {
       preloadCandy(this,config.map)
       preloadCandyIcons(this)
+      preloadCandyVfx(this)
+      preloadCandyScenery(this,config.map)
       preloadPolishBolts(this,false)
     } else if (world && config) {
       this.enemyResources ??= new EnemyResources(this, world)

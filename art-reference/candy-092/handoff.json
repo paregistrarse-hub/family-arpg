@@ -1,0 +1,627 @@
+{
+  "version": 1,
+  "world": "dulces",
+  "phases": [
+    "dulces-fase-1",
+    "dulces-fase-2",
+    "dulces-fase-3",
+    "dulces-fase-4",
+    "dulces-fase-5"
+  ],
+  "enemies": [
+    {
+      "id": "gominola",
+      "role": "soldado"
+    },
+    {
+      "id": "mago-donut",
+      "role": "tirador"
+    },
+    {
+      "id": "chaman-piruleta",
+      "role": "chaman"
+    },
+    {
+      "id": "unicornio-malvado",
+      "role": "tanque"
+    },
+    {
+      "id": "golem-chocolate",
+      "role": "minijefe"
+    },
+    {
+      "id": "rey-pesadillas-dulces",
+      "role": "jefe"
+    }
+  ],
+  "status": "integrated-candidates-approval-pending",
+  "files": [
+    {
+      "path": "candidates-I01/gominola.png",
+      "kind": "sprite",
+      "bytes": 295465,
+      "sha256": "706d4689af5785c3292fb33004fb9cc820c19a6ced193da7d18069b112b79bb9",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución",
+      "enemy": "gominola",
+      "width": 768,
+      "height": 512
+    },
+    {
+      "path": "candidates-I01/mago-donut.png",
+      "kind": "sprite",
+      "bytes": 451554,
+      "sha256": "673b8ef4961cd0fc5ffc099bf1b3aa3c8616a89f9492e73106b774846663f078",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución",
+      "enemy": "mago-donut",
+      "width": 768,
+      "height": 512
+    },
+    {
+      "path": "candidates-I01/chaman-piruleta.png",
+      "kind": "sprite",
+      "bytes": 314054,
+      "sha256": "c6c54ba27f5f3a14747da8461e1f89ecb33c546ed690f4f6bdba9234540266d7",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución",
+      "enemy": "chaman-piruleta",
+      "width": 768,
+      "height": 512
+    },
+    {
+      "path": "candidates-I01/unicornio-malvado.png",
+      "kind": "sprite",
+      "bytes": 831880,
+      "sha256": "02796613c02ae902a5dc796a33c215c6bf644326e1a9a790a86d77838b3357df",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución",
+      "enemy": "unicornio-malvado",
+      "width": 1152,
+      "height": 768
+    },
+    {
+      "path": "candidates-I01/golem-chocolate.png",
+      "kind": "sprite",
+      "bytes": 823907,
+      "sha256": "9979ee3f84c1700e8be8301199cbcf85b360fbed415da50406453e18df36987a",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución",
+      "enemy": "golem-chocolate",
+      "width": 1152,
+      "height": 768
+    },
+    {
+      "path": "candidates-I01/rey-pesadillas-dulces.png",
+      "kind": "sprite",
+      "bytes": 1413174,
+      "sha256": "9bd92153ed50b93858cdefe90ac5dd8f02046e00cdedcd93f87259ded93120a1",
+      "credit": "Daniel / Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución",
+      "enemy": "rey-pesadillas-dulces",
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "path": "candidates-J01/clips/chaman-piruleta-cast-candidate.png",
+      "kind": "sprite",
+      "bytes": 67353,
+      "sha256": "17e04fcdfe1d59d438637786a9c9a9a3fa970166dc5ca6bb32830fa96d5609b4",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución",
+      "width": 576,
+      "height": 384
+    },
+    {
+      "path": "candidates-J01/clips/golem-chocolate-slam-candidate.png",
+      "kind": "sprite",
+      "bytes": 203244,
+      "sha256": "3f2a63960c78dbde6807afb49b4e4db6af84d8c4bbcdd6e4669abb99b2e1d740",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución",
+      "width": 768,
+      "height": 512
+    },
+    {
+      "path": "candidates-J01/clips/gominola-attack-candidate.png",
+      "kind": "sprite",
+      "bytes": 69339,
+      "sha256": "96d0f325b0691fd1d2659377c5b6b8178c24c7c1f97e7570e4fc5b7000587ddc",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución",
+      "width": 384,
+      "height": 256
+    },
+    {
+      "path": "candidates-J01/clips/mago-donut-cast-candidate.png",
+      "kind": "sprite",
+      "bytes": 98515,
+      "sha256": "7be313c32b659fc2b2a699f08810cccafe7dd9a36e5b97fb229905f108695d37",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución",
+      "width": 576,
+      "height": 384
+    },
+    {
+      "path": "candidates-J01/clips/rey-pesadillas-dulces-sweep-candidate.png",
+      "kind": "sprite",
+      "bytes": 365518,
+      "sha256": "5d67f5c0e8d68142e744976f27e4e8cca836cfb689684f7ac3600337c1374c6d",
+      "credit": "Daniel / Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución",
+      "width": 960,
+      "height": 640
+    },
+    {
+      "path": "candidates-J01/clips/unicornio-malvado-charge-candidate.png",
+      "kind": "sprite",
+      "bytes": 165621,
+      "sha256": "b98e7d36d7b713a8b7d78e71d66db2e193752b3dd80376fb374121e83269d8e4",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución",
+      "width": 768,
+      "height": 512
+    },
+    {
+      "path": "candidates-J01/variants/golem-caramelizado-slam.png",
+      "kind": "sprite",
+      "bytes": 97684,
+      "sha256": "b0e908f44918a4428bea66dce9b4f2113e123b42b7cf154d7607e8773bae807a",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución",
+      "width": 768,
+      "height": 512
+    },
+    {
+      "path": "candidates-J01/variants/golem-caramelizado.png",
+      "kind": "sprite",
+      "bytes": 467665,
+      "sha256": "8ebff5dfa7aef7f57f791617f65b9fede989ed56e6a2bcd0ab8e7d59690075cd",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución",
+      "width": 1152,
+      "height": 768
+    },
+    {
+      "path": "candidates-K01/interactives/states.png",
+      "kind": "props",
+      "bytes": 349155,
+      "sha256": "5adcf3f942db349524cd1cc9542a2b479b6166029a8f5755b8958a36052bb766",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución",
+      "width": 1024,
+      "height": 512
+    },
+    {
+      "path": "candidates-K01/scenery/decor.png",
+      "kind": "props",
+      "bytes": 578648,
+      "sha256": "8fb8fe8997d2f83f4c722cae936efad80fd972aec9a3ea532488b2cd1aafb00a",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución",
+      "width": 1536,
+      "height": 512
+    },
+    {
+      "path": "candidates-K01/scenery/landmarks.png",
+      "kind": "props",
+      "bytes": 445336,
+      "sha256": "2c705e5e033165877e4f5e3e620c9e5f6d5e073b1a4b78921a571c28ec7993c8",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución",
+      "width": 1280,
+      "height": 768
+    },
+    {
+      "path": "candidates-K01/terrain/caramel-fortress.png",
+      "kind": "terrain",
+      "bytes": 751471,
+      "sha256": "5bc78eb74dd6d98577495fa84436d535daba1f50133649747531a5721f51475f",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución",
+      "width": 1024,
+      "height": 768
+    },
+    {
+      "path": "candidates-K01/terrain/chocolate-river.png",
+      "kind": "terrain",
+      "bytes": 811693,
+      "sha256": "0ebe855039154990f1a0004be0dd2802dc540e90c0f71b61d8a3769c9dbca44a",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución",
+      "width": 1024,
+      "height": 768
+    },
+    {
+      "path": "candidates-K01/terrain/licorice-wood.png",
+      "kind": "terrain",
+      "bytes": 806334,
+      "sha256": "271b22662a84fb24aab2fc0cd7d3ab73740b3bde17a238edb28b3fd9d9749cc0",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución",
+      "width": 1024,
+      "height": 768
+    },
+    {
+      "path": "candidates-K01/terrain/nightmare-palace.png",
+      "kind": "terrain",
+      "bytes": 803827,
+      "sha256": "314167e195b64564f758c9791e15aa4c983a1d47696733765ac1080b8893feab",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución",
+      "width": 1024,
+      "height": 768
+    },
+    {
+      "path": "candidates-K01/terrain/sugar-meadow.png",
+      "kind": "terrain",
+      "bytes": 832240,
+      "sha256": "28a05d57a97ccefb7899dc0c891f3e9c33be0cc37fda02f67ce2ccda97c63c66",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución",
+      "width": 1024,
+      "height": 768
+    },
+    {
+      "path": "candidates-K01/vfx/combat.png",
+      "kind": "vfx",
+      "bytes": 48790,
+      "sha256": "e167bb5c35f636340286ab96cb89d4b9dedc2fb3e47fe79c8ad79b8f62e032b8",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución",
+      "width": 768,
+      "height": 2048
+    },
+    {
+      "path": "candidates-K01/vfx/hazards.png",
+      "kind": "vfx",
+      "bytes": 18946,
+      "sha256": "ff3487f9a7c4fd18354619c32cb5c552b14aeb62e4a4f206f118af7435269ada",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución",
+      "width": 768,
+      "height": 1024
+    },
+    {
+      "path": "candidates-K01/vfx/loot.png",
+      "kind": "vfx",
+      "bytes": 27112,
+      "sha256": "79d731509f3cf665b53ea024ac8c4bfcf0c4f1c5833acedafe729257df6898c7",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución",
+      "width": 768,
+      "height": 1152
+    },
+    {
+      "path": "candidates-K01/vfx/original-effects.png",
+      "kind": "vfx",
+      "bytes": 13197,
+      "sha256": "b63752553879c19de1ca0c872000d5ecf96bf10f7ff4ec7b4012ac5c407fa339",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución",
+      "width": 320,
+      "height": 128
+    },
+    {
+      "path": "candidates-K01/vfx/telegraphs.png",
+      "kind": "vfx",
+      "bytes": 4168,
+      "sha256": "876e207bde84c7927c97c8bfee61789eb2904ff017cdee15e6f31d38a1b70fd5",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución",
+      "width": 512,
+      "height": 128
+    },
+    {
+      "path": "candidates-K01/scenery/dulces-fase-1-layout.json",
+      "kind": "map",
+      "bytes": 38417,
+      "sha256": "ef10b9fe528faa5ba760951bd7429400730217faebac4c9a49f70d77585b63f9",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución",
+      "phase": "dulces-fase-1"
+    },
+    {
+      "path": "candidates-K01/scenery/dulces-fase-2-layout.json",
+      "kind": "map",
+      "bytes": 38582,
+      "sha256": "b6028ff54116e0a1bb8aff054b42cb5549a71ca837e7699729ccc96825c579c4",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución",
+      "phase": "dulces-fase-2"
+    },
+    {
+      "path": "candidates-K01/scenery/dulces-fase-3-layout.json",
+      "kind": "map",
+      "bytes": 38784,
+      "sha256": "3363bc2ad2b4888a159b876fad045d0d012faeef3b8e0ba6fce811a443fed8f1",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución",
+      "phase": "dulces-fase-3"
+    },
+    {
+      "path": "candidates-K01/scenery/dulces-fase-4-layout.json",
+      "kind": "map",
+      "bytes": 41445,
+      "sha256": "c22bf28d3966ca5fdde9785874288cb43c919e83ed5b781a6d0133fa50d1a560",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución",
+      "phase": "dulces-fase-4"
+    },
+    {
+      "path": "candidates-K01/scenery/dulces-fase-5-layout.json",
+      "kind": "map",
+      "bytes": 42015,
+      "sha256": "f374e4d7b1f06de70ae7b79f23ecf596e0eb6bc702dbe96c5d55fc52ec3c5092",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución",
+      "phase": "dulces-fase-5"
+    },
+    {
+      "path": "candidates-D01/assets/equipment/equipment-32.png",
+      "kind": "icon",
+      "bytes": 12788,
+      "sha256": "4df6139c710592e0fb7b8ae63f656001d92b3deb7c16d89c186ca9f766050f8a",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución",
+      "width": 128,
+      "height": 96
+    },
+    {
+      "path": "candidates-D01/assets/audio/music/bosque-de-regaliz.ogg",
+      "kind": "music",
+      "bytes": 538347,
+      "sha256": "8ac3cacff37c2b5b41b0315fc0056c1bdea2206ad5e0d13407c87188ee2a0fda",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución"
+    },
+    {
+      "path": "candidates-D01/assets/audio/music/fortaleza-de-caramelo.ogg",
+      "kind": "music",
+      "bytes": 409833,
+      "sha256": "5baaad89982b8840ad3a28ef981f5824b68f56971c3c4cc9e52c2e338423a24d",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución"
+    },
+    {
+      "path": "candidates-D01/assets/audio/music/golem-de-chocolate.ogg",
+      "kind": "music",
+      "bytes": 322705,
+      "sha256": "31ecf225143539681cec1d4252f9ebef0c0c518452961b3c0d58eec89974ad04",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución"
+    },
+    {
+      "path": "candidates-D01/assets/audio/music/palacio-pesadillas-dulces.ogg",
+      "kind": "music",
+      "bytes": 585434,
+      "sha256": "3defd9958403a857ecc4943cceece9616f6d255ff5b8fdb87e0481abeb4dfe02",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución"
+    },
+    {
+      "path": "candidates-D01/assets/audio/music/praderas-de-azucar.ogg",
+      "kind": "music",
+      "bytes": 478862,
+      "sha256": "d5ef607baa44a1a35a837adbb0f89f22ef51d3a785478688c7433257f1025e71",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución"
+    },
+    {
+      "path": "candidates-D01/assets/audio/music/rey-pesadillas-dulces.ogg",
+      "kind": "music",
+      "bytes": 312220,
+      "sha256": "2b946f64946addadb29af5f7031d8c499bc29a71379e6db53f7e60003fafcf56",
+      "credit": "Daniel / Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución"
+    },
+    {
+      "path": "candidates-D01/assets/audio/music/rio-de-chocolate.ogg",
+      "kind": "music",
+      "bytes": 466896,
+      "sha256": "44a0212017602f479ed8f56058699ba1ea35bf68abfd41fa5a39edc3c61ca5bf",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución"
+    },
+    {
+      "path": "candidates-D01/assets/audio/music/victoria-dulces.ogg",
+      "kind": "music",
+      "bytes": 66376,
+      "sha256": "e93b9940070710ee0a31afdb080401c979d2968542ece78160836752cbf01fb2",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución"
+    },
+    {
+      "path": "candidates-D01/assets/audio/sfx/bruja-conjuro.ogg",
+      "kind": "sfx",
+      "bytes": 7222,
+      "sha256": "d1be9be806c52ce2b8f145d688cf0772c2824417dd427bbc02308cf04e85886b",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución"
+    },
+    {
+      "path": "candidates-D01/assets/audio/sfx/bruja-curacion.ogg",
+      "kind": "sfx",
+      "bytes": 6071,
+      "sha256": "60a87c4b93827f50d784f26b1c6109bc69b7b1b7d2e2c742f69a37d777e107c9",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución"
+    },
+    {
+      "path": "candidates-D01/assets/audio/sfx/caramelo-fractura.ogg",
+      "kind": "sfx",
+      "bytes": 7910,
+      "sha256": "84cfb0280fc7e9e34196c02a2b8ff4500f5c2b37e876bec99976d8c37670c342",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución"
+    },
+    {
+      "path": "candidates-D01/assets/audio/sfx/checkpoint-dulces.ogg",
+      "kind": "sfx",
+      "bytes": 6448,
+      "sha256": "e3d6006a9a73cb16e9f998796e39df1f62416d547760330dd4bb1f33a67370e0",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución"
+    },
+    {
+      "path": "candidates-D01/assets/audio/sfx/chocolate-burbuja.ogg",
+      "kind": "sfx",
+      "bytes": 6382,
+      "sha256": "02a3f75831258a52a3b32690b52058c4be694bf7975c82346d9b3ebb6614ee46",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución"
+    },
+    {
+      "path": "candidates-D01/assets/audio/sfx/chocolate-peligro.ogg",
+      "kind": "sfx",
+      "bytes": 6649,
+      "sha256": "fa40fab14642871a70c32adcede35ba13886b4cf16fab49b59aafa25cca73f3d",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución"
+    },
+    {
+      "path": "candidates-D01/assets/audio/sfx/cofre-confiteria.ogg",
+      "kind": "sfx",
+      "bytes": 6394,
+      "sha256": "1d1d341d6e497e666a1d697d24330ce7ccd76f2efe11a543d38dfef03792f00b",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución"
+    },
+    {
+      "path": "candidates-D01/assets/audio/sfx/golem-fractura.ogg",
+      "kind": "sfx",
+      "bytes": 8626,
+      "sha256": "64fb9c0ed3efa729770fc13d5a646a64286f7f786dac9df3e3cb070ff1321c2e",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución"
+    },
+    {
+      "path": "candidates-D01/assets/audio/sfx/golem-onda.ogg",
+      "kind": "sfx",
+      "bytes": 10131,
+      "sha256": "abd9e58956fdddd93611c2c08a107e3921239c8efd7ae6f76363ad1a6b823aa7",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución"
+    },
+    {
+      "path": "candidates-D01/assets/audio/sfx/golem-paso.ogg",
+      "kind": "sfx",
+      "bytes": 6241,
+      "sha256": "1ac596bdf791567692a00b2afb5e11896e343c2820251000f4b429bd3b151a04",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución"
+    },
+    {
+      "path": "candidates-D01/assets/audio/sfx/gominola-impacto-1.ogg",
+      "kind": "sfx",
+      "bytes": 5648,
+      "sha256": "93ad954046f84ba74037f546aadbe92bd678201fe1d26ef3f312ac375c163b2d",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución"
+    },
+    {
+      "path": "candidates-D01/assets/audio/sfx/gominola-impacto-2.ogg",
+      "kind": "sfx",
+      "bytes": 5757,
+      "sha256": "e9cc479798dfcb7c3fe7f24a5af6b61d186c810e12a3e0a12b80edde95842527",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución"
+    },
+    {
+      "path": "candidates-D01/assets/audio/sfx/jarabe-aviso.ogg",
+      "kind": "sfx",
+      "bytes": 6084,
+      "sha256": "46c6bf23ff6b7c7c19e3a65e9b8e5d657938064d9c49256857cef19fdb2040b7",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución"
+    },
+    {
+      "path": "candidates-D01/assets/audio/sfx/jarabe-impacto.ogg",
+      "kind": "sfx",
+      "bytes": 6078,
+      "sha256": "12f2c787eec79e2c6f45c474bb0489bc2a457980875b32513290f8b222c2c4ba",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución"
+    },
+    {
+      "path": "candidates-D01/assets/audio/sfx/puerta-caramelo.ogg",
+      "kind": "sfx",
+      "bytes": 10131,
+      "sha256": "4b2a30833c04082feee853a7ac1b5696ed817ece4f8e27431f63cbefec049538",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución"
+    },
+    {
+      "path": "candidates-D01/assets/audio/sfx/recogida-legendaria.ogg",
+      "kind": "sfx",
+      "bytes": 8019,
+      "sha256": "8128f7b558130804af2c482f845f33464c25be4d820198c11b1db3f62d4dd226",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución"
+    },
+    {
+      "path": "candidates-D01/assets/audio/sfx/regaliz-disparo.ogg",
+      "kind": "sfx",
+      "bytes": 5111,
+      "sha256": "e904db62b46c149d684f6a727df09be23f83803a794c1c2918efaf43b6c33593",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución"
+    },
+    {
+      "path": "candidates-D01/assets/audio/sfx/regaliz-impacto.ogg",
+      "kind": "sfx",
+      "bytes": 5376,
+      "sha256": "3f7bced5aab4244933e434742e2e44e9afac1c2c855bdd48a67c63976c6f211d",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución"
+    },
+    {
+      "path": "candidates-D01/assets/audio/sfx/rey-aviso.ogg",
+      "kind": "sfx",
+      "bytes": 7644,
+      "sha256": "c4ef806f21c03b8e602fe385e8a0e48be3744380cd3ab25b886ea7b019b12e29",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución"
+    },
+    {
+      "path": "candidates-D01/assets/audio/sfx/rey-cetro.ogg",
+      "kind": "sfx",
+      "bytes": 5649,
+      "sha256": "3eb7d94a4c3f385a61d676a139e6c46f37eecb76847e13a3aeb5fca8b7832ece",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución"
+    },
+    {
+      "path": "candidates-D01/assets/audio/sfx/rey-fase-dos.ogg",
+      "kind": "sfx",
+      "bytes": 7740,
+      "sha256": "58f4bcb722bb7be8ca4355b8c28209bdaac61fe5aab50447deff3b7203046367",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución"
+    },
+    {
+      "path": "candidates-D01/assets/audio/sfx/unicornio-aviso.ogg",
+      "kind": "sfx",
+      "bytes": 7229,
+      "sha256": "029cfd33bc3b17c6696e32cbdc4a27c01dc0dbeb35a5743329fdbe3dcab60fe1",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución"
+    },
+    {
+      "path": "candidates-D01/assets/audio/sfx/unicornio-embestida.ogg",
+      "kind": "sfx",
+      "bytes": 8237,
+      "sha256": "8be9757925efe466c32ac2612e0377790b2a3145e6d7d6f65a383ddc454e7370",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución"
+    },
+    {
+      "path": "candidates-D01/assets/audio/sfx/unicornio-impacto.ogg",
+      "kind": "sfx",
+      "bytes": 6716,
+      "sha256": "b6ac2c0e2068439e682ef6bf9ace598e969d08fcfd9a7e3108910dfa594a6c23",
+      "credit": "Wildverse con ChatGPT",
+      "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución"
+    }
+  ]
+}

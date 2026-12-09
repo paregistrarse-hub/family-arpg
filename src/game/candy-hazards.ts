@@ -1,3 +1,4 @@
+import { candyLoop } from '../graphics/candy-vfx.ts'
 import type Phaser from 'phaser'
 import type { DungeonMap } from '../content/maps/types.ts'
 import { clearPath, type CollisionMap } from './arena.ts'
@@ -6,12 +7,14 @@ import type { Player } from './player.ts'
 
 export class CandyHazards {
   private readonly graphics:Phaser.GameObjects.Graphics
+  private readonly art=new Map<string,NonNullable<ReturnType<typeof candyLoop>>>()
   private readonly pulses=new Map<string,{cycle:number;hit:Set<Player>}>()
   constructor(scene:Phaser.Scene,private map:DungeonMap,private collision:CollisionMap,private tookHit:()=>void){
     this.graphics=scene.add.graphics().setDepth(-.15)
   }
   update(players:readonly Player[],zone:string,time:number){
     const g=this.graphics.clear()
+    for(const entry of this.art.values())entry.image.setVisible(false)
     for(const [i,h] of (this.map.hazards??[]).entries()){
       if(h.zone!==zone || !players.some(p=>p.alive&&Math.hypot(p.position.x-h.position.x,p.position.y-h.position.y)<475))continue
       const start=time+577*i
@@ -21,6 +24,11 @@ export class CandyHazards {
       const c=active?0xff755a:warning?0xffc189:0xd19eca
       g.fillStyle(c,active?.38:warning?.18:.08).fillCircle(h.position.x,h.position.y,h.radius)
         .lineStyle(warning||active?3:1,c,warning||active?.84:.28).strokeCircle(h.position.x,h.position.y,h.radius)
+      if(active&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+        let view=this.art.get(h.id)
+        if(!view){view=candyLoop(this.graphics.scene,h.kind,h.position,h.radius*2);if(view)this.art.set(h.id,view)}
+        if(view){view.setTime(age-h.warningMs);view.image.setDepth(-.13).setAlpha(.58).setVisible(true)}
+      }
       let pulse=this.pulses.get(h.id)
       if(pulse?.cycle!==cycle){pulse={cycle,hit:new Set()};this.pulses.set(h.id,pulse)
         if(warning)sound('candy-jarabe-aviso',{priority:2,gain:.34,cooldownMs:420})}
@@ -35,5 +43,5 @@ export class CandyHazards {
       }
     }
   }
-  destroy(){this.graphics.destroy();this.pulses.clear()}
+  destroy(){this.graphics.destroy();for(const view of this.art.values())view.image.destroy();this.art.clear();this.pulses.clear()}
 }

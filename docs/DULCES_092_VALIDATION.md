@@ -1,6 +1,6 @@
 # Wildverse v0.9.2 · Validación de calidad y rendimiento
 
-Estado inicial: **preproducción; no es una entrega jugable**. Base comparativa de esta consolidación: `bd642fb94ff2e029fe2562764818adaac5489c6a` (main estable tras correcciones de mandos, interfaz y logo). La referencia histórica inicial fue `c598d4ea965c2075c8bc410712c5fb02fece4a51` (v0.9.1.a). Conserva los cambios de seguridad; no publica ni cambia reglas de main. Esta rama reúne el documento de diseño y el registro de audio; el piloto visual rechazado y las láminas incorrectas no se copian. Los 32 Ogg A02 y los recursos D01/E01 seleccionados ya están incorporados como candidatos aislados; los originales y MIDI permanecen fuera del repositorio. La marcha E02 aún no está transferida.
+Estado de la rama de integración: **campaña jugable con candidatos I01/J01/K01; aceptación final pendiente**. Base comparativa de esta consolidación: `bd642fb94ff2e029fe2562764818adaac5489c6a` (main estable tras correcciones de mandos, interfaz y logo). La referencia histórica inicial fue `c598d4ea965c2075c8bc410712c5fb02fece4a51` (v0.9.1.a). Conserva los cambios de seguridad; no publica ni cambia reglas de main. Las láminas rechazadas no se utilizan. Véase [integración](DULCES_092_INTEGRATION.md).
 
 ## Desde navegador
 
@@ -10,7 +10,7 @@ El estado `blocked-content` es un bloqueo de entrega, aunque el job de diagnóst
 
 ## Contrato de entrega de candidatos
 
-Ubicación aislada `art-reference/candy-092/handoff/handoff.json`; no se carga desde Phaser ni se copia a dist. Es un inventario previo a los manifiestos reales del motor. El formato:
+Ubicación `art-reference/candy-092/handoff.json` (también se admite el diseño histórico `handoff/handoff.json`); no se carga desde Phaser ni se copia a dist. Es un inventario previo a los manifiestos reales del motor. El formato:
 - version 1, world "dulces", phases ["dulces-fase-1",...,"dulces-fase-5"] (IDs propuestos del inventario, no renombrar otros mundos).
 - enemies: seis entradas {id,role}; roles soldado, tirador, chaman, tanque, minijefe, jefe. Conservar gominola, mago donut, chamán piruleta, unicornio malvado, gólem de chocolate y Rey de las pesadillas dulces. Dos encuentros de minijefe como objetivo; variantes no son nuevos arquetipos aprobados.
 - files: cada archivo {path,kind,bytes,sha256,credit,license}; PNG con width,height; para sprites añadir enemy; mapas añadir phase. kind: terrain, props, sprite, vfx, icon, music, sfx, map. Rutas relativas y únicas, sin enlaces ni traversal, SHA-256 minúsculas, PNG RGBA 8 bits con página <=2048 por eje, Ogg para audio, JSON para mapas. Mantener el contrato real de gráficos y adaptar los recursos al cargador de cada familia. No usar hashes ni créditos inventados.

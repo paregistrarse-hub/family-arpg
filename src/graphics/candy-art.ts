@@ -4,17 +4,16 @@ import type { DungeonMap, Point } from '../content/maps/types.ts'
 import { actorDepth } from './animation.ts'
 import { compileFrameTimeline, candidateFrame, candidatePhaseFrame } from './candidate-timing.ts'
 import manifest from '../../art-reference/candy-092/candidates-I01/manifest.json'
-import attacks from '../../art-reference/candy-092/candidates-G01/manifest.json'
 import j01 from '../../art-reference/candy-092/candidates-J01/manifest.json'
 
-const urls = import.meta.glob<string>('/art-reference/candy-092/candidates-{D01,F01-E02,G01,I01,J01}/**/*.{png,json}', { eager:true, import:'default', query:'?url' })
-const base = '/art-reference/candy-092/candidates-'
-const loaded = new WeakSet<Phaser.Textures.Texture>()
-export const candyFloor = 'candy-floor'
-const floors: Record<string,string> = {
-  'sugar-meadow':'sugar-meadow-floor','licorice-wood':'licorice-wood-floor','chocolate-river':'chocolate-river-floor',
-  'caramel-fortress':'caramel-fortress-floor','nightmare-palace':'nightmare-palace-floor',
-}
+const urls = import.meta.glob<string>([
+  '/art-reference/candy-092/candidates-D01/assets/bestiary/*.{png,json}',
+  '/art-reference/candy-092/candidates-I01/*.{png,json}',
+  '/art-reference/candy-092/candidates-J01/{clips,variants}/*.{png,json}',
+  '/art-reference/candy-092/candidates-K01/interactives/*.{png,json}',
+],{ eager:true,import:'default',query:'?url' })
+const base='/art-reference/candy-092/candidates-'
+const loaded=new WeakSet<Phaser.Textures.Texture>()
 const states = manifest.enemies
 type AnimatedBody = CandyBody | 'golem-caramelizado'
 const attacksByBody = new Map<AnimatedBody,{key:string;resource:string;frames:number;pivot:readonly number[];cell:number;frameMs:readonly number[]}>()
@@ -29,18 +28,13 @@ function tex(scene: Phaser.Scene,key:string) {
   return t
 }
 export function preloadCandy(scene:Phaser.Scene,map:DungeonMap) {
-  const biome=map.regions[0]?.motif??'sugar-meadow'
-  const floor=urls[base+'D01/assets/terrain/'+(floors[biome]??floors['sugar-meadow'])+'.png']
-  if(floor && !scene.textures.exists(candyFloor+'-'+biome))scene.load.image(candyFloor+'-'+biome,floor)
   function atlas(key:string,asset:string) {
     if(scene.textures.exists(key))return
     const png=urls[base+asset+'.png'], data=urls[base+asset+'.json']
     if(png&&data)scene.load.atlas(key,png,data)
   }
   atlas('candy-bestiary','D01/assets/bestiary/bestiario-candidato')
-  atlas('candy-props','F01-E02/props-F01/props')
-  atlas('candy-interactives','G01/interactives/interactives')
-  atlas('candy-effects','J01/effects/effects')
+  atlas('candy-interactives','K01/interactives/states')
   const ids = new Set<AnimatedBody>(['gominola','mago-donut','chaman-piruleta','unicornio-malvado'])
   if(map.encounters.some(e=>e.boss?.appearance==='nightmare-king')) ids.add('rey-pesadillas-dulces')
   if(map.encounters.some(e=>e.boss?.appearance==='chocolate-golem-molten')) ids.add('golem-chocolate')
@@ -51,16 +45,7 @@ export function preloadCandy(scene:Phaser.Scene,map:DungeonMap) {
     if(attack)atlas(attack.key,attack.resource)
   }
 }
-export function candyInteractFrame(id:string) {
-  const match=attacks.interactives.frames.find(frame=>frame.id===id)
-  return match && 'interactives/0'+match.index
-}
-export function candyImage(scene:Phaser.Scene,point:Point,key:'props'|'interactives'|'effects',frame:string,size:number) {
-  if(key==='interactives') {
-    const entry=attacks.interactives.frames.find(item=>item.id===frame)
-    if(!entry)return
-    frame='interactives/0'+entry.index
-  }
+export function candyImage(scene:Phaser.Scene,point:Point,key:'interactives',frame:string,size:number) {
   const texture=tex(scene,'candy-'+key)
   if(!texture?.has(frame))return
   const img=scene.add.image(point.x,point.y,texture.key,frame)

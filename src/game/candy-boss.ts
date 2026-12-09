@@ -1,5 +1,5 @@
 import type Phaser from 'phaser'
-import { candyImage } from '../graphics/candy-art.ts'
+import { candyBurst, candyTelegraph } from '../graphics/candy-vfx.ts'
 import { sound } from '../audio/game-audio.ts'
 import { CandyBossClock, candyHit, CANDY_THREAT, type CandyBossId } from '../content/candy/rules.ts'
 import { clearPath, clipPath, type CollisionMap, type Point } from './arena.ts'
@@ -17,6 +17,7 @@ const names:Record<string,string> = {
 export class CandyBoss implements BossBehavior {
   private clock:CandyBossClock
   private graphic:Phaser.GameObjects.Graphics
+  private decal?:Phaser.GameObjects.Image
   private hit=new Set<Player|Enemy>()
   private serial=-1
   private phaseTwo=false
@@ -30,13 +31,14 @@ export class CandyBoss implements BossBehavior {
   }
   update(players:readonly Player[],allies:readonly Enemy[],time:number,_delta:number) {
     this.graphic.clear()
+    this.decal?.setVisible(false)
     const origin=this.actor.position
     const cue=this.clock.update(time,this.actor.alive&&this.actor.canBeTargeted,this.actor.life/this.actor.maxLife,origin,
       players.map(p=>({x:p.position.x,y:p.position.y,alive:p.alive,visible:clearPath(origin,p.position,0,this.map),
         lastHitAt:this.actor.wasHitBy(p,time,CANDY_THREAT.windowMs)?time:undefined})))
     this.phase=cue.phase
     if(this.phase===2&&!this.phaseTwo&&this.id==='nightmare-king'){
-      this.phaseTwo=true;sound('candy-rey-fase-dos',{priority:4,gain:.62})
+      this.phaseTwo=true;candyBurst(this.scene,'king-phase-two',origin,155);sound('candy-rey-fase-dos',{priority:4,gain:.62})
     }
     const previous=this.cueStage
     this.cueStage=cue.stage
@@ -57,12 +59,9 @@ export class CandyBoss implements BossBehavior {
     if(previous!=='active'){
       if(!cue.remote&&this.id==='nightmare-king')this.onPattern(cue.pattern.id)
       sound(this.id==='nightmare-king'?'candy-rey-cetro':'candy-golem-onda',{priority:4,gain:.6})
-      // Arc only for the alternate discharge: the sweep art already carries its own arc.
-      if(cue.pattern.id==='nightmare-bolts'&&end){
-        const art=candyImage(this.scene,{x:(origin.x+end.x)/2,y:(origin.y+end.y)/2},'effects','royal-arc',175)
-        if(art){art.setAlpha(.75).setRotation(Math.atan2(end.y-origin.y,end.x-origin.x)).setDepth(4)
-          this.scene.tweens.add({targets:art,alpha:0,duration:cue.pattern.activeMs,onComplete:()=>art.destroy()})}
-      }
+      // Visuals are keyed to the real impact, not to an atlas timer.
+      const at=end?{x:(origin.x+end.x)/2,y:(origin.y+end.y)/2}:cue.target
+      candyBurst(this.scene,cue.pattern.id,at,Math.min(180,cue.pattern.radius*2),cue.pattern.activeMs)
     }
     for(const actor of [...players,...allies]){
       if(!actor.alive||this.hit.has(actor))continue
@@ -82,6 +81,10 @@ export class CandyBoss implements BossBehavior {
   private draw(cue:Cue,origin:Point):Point|undefined {
     const p=cue.pattern!, at=cue.target!, active=cue.stage==='active', color=active?0xff785c:0xffd57b
     const g=this.graphic
+    if(p.shape!=='lane'&&!active){
+      this.decal??=candyTelegraph(this.scene,p.shape,at,p.radius*2)
+      this.decal?.setFrame(p.shape).setPosition(at.x,at.y).setDisplaySize(p.radius*2,p.radius*2).setVisible(true)
+    }
     if(p.shape==='lane'){
       const d=Math.hypot(at.x-origin.x,at.y-origin.y)
       if(!d)return
@@ -94,5 +97,5 @@ export class CandyBoss implements BossBehavior {
       .lineStyle(3,color,1).strokeCircle(at.x,at.y,p.radius)
       .lineStyle(1,0xfff0d7,.78).strokeCircle(at.x,at.y,p.radius-7)
   }
-  destroy(){this.graphic.destroy();this.hit.clear()}
+  destroy(){this.graphic.destroy();this.decal?.destroy();this.hit.clear()}
 }

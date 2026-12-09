@@ -1,0 +1,1460 @@
+{
+  "version": 1,
+  "world": "dulces",
+  "revision": "K01",
+  "tasks": [
+    6,
+    7
+  ],
+  "status": "asset-package-ready-for-integration-review",
+  "destination": "art-reference/candy-092/candidates-K01/",
+  "provenance": "D01/F01/G01/H02 generated with ChatGPT; K01 derived pixel-art materials, modular composites, textured architectural pieces, and procedural raster VFX. No external assets.",
+  "terrain": [
+    {
+      "biome": "sugar-meadow",
+      "image": "terrain/sugar-meadow.png",
+      "data": "terrain/sugar-meadow.json",
+      "width": 1024,
+      "height": 768,
+      "cell": 128,
+      "frames": 44,
+      "rgbaBytes": 3145728,
+      "sha256": "28a05d57a97ccefb7899dc0c891f3e9c33be0cc37fda02f67ce2ccda97c63c66",
+      "dataSha256": "45ef576bd758717a57985dc353c1a04e8f7cf8880370dbb3debc21a9ad2c2abb",
+      "materials": [
+        "ground",
+        "path",
+        "secondary"
+      ],
+      "masks": {
+        "N": 1,
+        "E": 2,
+        "S": 4,
+        "W": 8
+      },
+      "sourceSha256": "acb73d24708627dad8bdd8fadbbbf5b774cbad6174d41a9387068dd1349e0527"
+    },
+    {
+      "biome": "licorice-wood",
+      "image": "terrain/licorice-wood.png",
+      "data": "terrain/licorice-wood.json",
+      "width": 1024,
+      "height": 768,
+      "cell": 128,
+      "frames": 44,
+      "rgbaBytes": 3145728,
+      "sha256": "271b22662a84fb24aab2fc0cd7d3ab73740b3bde17a238edb28b3fd9d9749cc0",
+      "dataSha256": "3a735f2bae2d3b4c24b4d72453c6de6b20d45c92e374572445e5c68df895add2",
+      "materials": [
+        "ground",
+        "path",
+        "secondary"
+      ],
+      "masks": {
+        "N": 1,
+        "E": 2,
+        "S": 4,
+        "W": 8
+      },
+      "sourceSha256": "f815e8d1a81934bb9d9a5b9416a325f2a0278ba8f298018b422af8e463219b00"
+    },
+    {
+      "biome": "chocolate-river",
+      "image": "terrain/chocolate-river.png",
+      "data": "terrain/chocolate-river.json",
+      "width": 1024,
+      "height": 768,
+      "cell": 128,
+      "frames": 44,
+      "rgbaBytes": 3145728,
+      "sha256": "0ebe855039154990f1a0004be0dd2802dc540e90c0f71b61d8a3769c9dbca44a",
+      "dataSha256": "8c04f221cc57c46ae1ad202d81476a3ad2854392fe74cdddf98bbf54f2212f96",
+      "materials": [
+        "ground",
+        "path",
+        "secondary"
+      ],
+      "masks": {
+        "N": 1,
+        "E": 2,
+        "S": 4,
+        "W": 8
+      },
+      "sourceSha256": "fc168c84022ded7ef3686bff5f1811a8e1621bd6d07d8af4244c71f5c33f48cb"
+    },
+    {
+      "biome": "caramel-fortress",
+      "image": "terrain/caramel-fortress.png",
+      "data": "terrain/caramel-fortress.json",
+      "width": 1024,
+      "height": 768,
+      "cell": 128,
+      "frames": 44,
+      "rgbaBytes": 3145728,
+      "sha256": "5bc78eb74dd6d98577495fa84436d535daba1f50133649747531a5721f51475f",
+      "dataSha256": "84a8e7402c07a56f0e93ecbe74112894b5fb33f3b238187c7c2116273403d3fc",
+      "materials": [
+        "ground",
+        "path",
+        "secondary"
+      ],
+      "masks": {
+        "N": 1,
+        "E": 2,
+        "S": 4,
+        "W": 8
+      },
+      "sourceSha256": "be1f7c5f7bdcb8b01bd42589df223065591ee70beceb43d20eadf1d06b1df508"
+    },
+    {
+      "biome": "nightmare-palace",
+      "image": "terrain/nightmare-palace.png",
+      "data": "terrain/nightmare-palace.json",
+      "width": 1024,
+      "height": 768,
+      "cell": 128,
+      "frames": 44,
+      "rgbaBytes": 3145728,
+      "sha256": "314167e195b64564f758c9791e15aa4c983a1d47696733765ac1080b8893feab",
+      "dataSha256": "3c32300ddd875a558dcfdffc8db39aca88d545692cb72dda0f626c21f661158d",
+      "materials": [
+        "ground",
+        "path",
+        "secondary"
+      ],
+      "masks": {
+        "N": 1,
+        "E": 2,
+        "S": 4,
+        "W": 8
+      },
+      "sourceSha256": "2b69b8264692aaf226fe82bd8ec50695d8ec9988a263350fab2bc367dda7c7d1"
+    }
+  ],
+  "landmarks": {
+    "atlas": {
+      "image": "scenery/landmarks.png",
+      "data": "scenery/landmarks.json",
+      "width": 1280,
+      "height": 768,
+      "cell": 256,
+      "frames": 15,
+      "rgbaBytes": 3932160,
+      "sha256": "2c705e5e033165877e4f5e3e620c9e5f6d5e073b1a4b78921a571c28ec7993c8",
+      "dataSha256": "09b84fe3d4e5f4650ba89abeabcc2016f418ba1eddeb781f7fe4fe7bae65cf1b"
+    },
+    "entries": {
+      "sugar-meadow-landmark-1": {
+        "label": "entrance-arch",
+        "biome": "sugar-meadow",
+        "pivot": [
+          128,
+          224
+        ],
+        "presentationOnly": true,
+        "existingAnchor": "sugar-meadow-landmark-1",
+        "recommendedWorldWidth": 150,
+        "collision": "none; use existing map geometry"
+      },
+      "sugar-meadow-landmark-2": {
+        "label": "biscuit-hills",
+        "biome": "sugar-meadow",
+        "pivot": [
+          128,
+          224
+        ],
+        "presentationOnly": true,
+        "existingAnchor": "sugar-meadow-landmark-2",
+        "recommendedWorldWidth": 150,
+        "collision": "none; use existing map geometry"
+      },
+      "sugar-meadow-landmark-3": {
+        "label": "sugar-garden",
+        "biome": "sugar-meadow",
+        "pivot": [
+          128,
+          224
+        ],
+        "presentationOnly": true,
+        "existingAnchor": "sugar-meadow-landmark-3",
+        "recommendedWorldWidth": 150,
+        "collision": "none; use existing map geometry"
+      },
+      "licorice-wood-landmark-1": {
+        "label": "licorice-grove",
+        "biome": "licorice-wood",
+        "pivot": [
+          128,
+          224
+        ],
+        "presentationOnly": true,
+        "existingAnchor": "licorice-wood-landmark-1",
+        "recommendedWorldWidth": 150,
+        "collision": "none; use existing map geometry"
+      },
+      "licorice-wood-landmark-2": {
+        "label": "root-arch",
+        "biome": "licorice-wood",
+        "pivot": [
+          128,
+          224
+        ],
+        "presentationOnly": true,
+        "existingAnchor": "licorice-wood-landmark-2",
+        "recommendedWorldWidth": 150,
+        "collision": "none; use existing map geometry"
+      },
+      "licorice-wood-landmark-3": {
+        "label": "golem-clearing",
+        "biome": "licorice-wood",
+        "pivot": [
+          128,
+          224
+        ],
+        "presentationOnly": true,
+        "existingAnchor": "licorice-wood-landmark-3",
+        "recommendedWorldWidth": 150,
+        "collision": "none; use existing map geometry"
+      },
+      "chocolate-river-landmark-1": {
+        "label": "wafer-bridge",
+        "biome": "chocolate-river",
+        "pivot": [
+          128,
+          224
+        ],
+        "presentationOnly": true,
+        "existingAnchor": "chocolate-river-landmark-1",
+        "recommendedWorldWidth": 170,
+        "collision": "none; use existing map geometry"
+      },
+      "chocolate-river-landmark-2": {
+        "label": "chocolate-waterfall",
+        "biome": "chocolate-river",
+        "pivot": [
+          128,
+          224
+        ],
+        "presentationOnly": true,
+        "existingAnchor": "chocolate-river-landmark-2",
+        "recommendedWorldWidth": 150,
+        "collision": "none; use existing map geometry"
+      },
+      "chocolate-river-landmark-3": {
+        "label": "chocolate-mill",
+        "biome": "chocolate-river",
+        "pivot": [
+          128,
+          224
+        ],
+        "presentationOnly": true,
+        "existingAnchor": "chocolate-river-landmark-3",
+        "recommendedWorldWidth": 150,
+        "collision": "none; use existing map geometry"
+      },
+      "caramel-fortress-landmark-1": {
+        "label": "caramel-wall",
+        "biome": "caramel-fortress",
+        "pivot": [
+          128,
+          224
+        ],
+        "presentationOnly": true,
+        "existingAnchor": "caramel-fortress-landmark-1",
+        "recommendedWorldWidth": 150,
+        "collision": "none; use existing map geometry"
+      },
+      "caramel-fortress-landmark-2": {
+        "label": "caramel-courtyard",
+        "biome": "caramel-fortress",
+        "pivot": [
+          128,
+          224
+        ],
+        "presentationOnly": true,
+        "existingAnchor": "caramel-fortress-landmark-2",
+        "recommendedWorldWidth": 150,
+        "collision": "none; use existing map geometry"
+      },
+      "caramel-fortress-landmark-3": {
+        "label": "caramel-tower",
+        "biome": "caramel-fortress",
+        "pivot": [
+          128,
+          224
+        ],
+        "presentationOnly": true,
+        "existingAnchor": "caramel-fortress-landmark-3",
+        "recommendedWorldWidth": 150,
+        "collision": "none; use existing map geometry"
+      },
+      "nightmare-palace-landmark-1": {
+        "label": "palace-window",
+        "biome": "nightmare-palace",
+        "pivot": [
+          128,
+          224
+        ],
+        "presentationOnly": true,
+        "existingAnchor": "nightmare-palace-landmark-1",
+        "recommendedWorldWidth": 150,
+        "collision": "none; use existing map geometry"
+      },
+      "nightmare-palace-landmark-2": {
+        "label": "palace-columns",
+        "biome": "nightmare-palace",
+        "pivot": [
+          128,
+          224
+        ],
+        "presentationOnly": true,
+        "existingAnchor": "nightmare-palace-landmark-2",
+        "recommendedWorldWidth": 150,
+        "collision": "none; use existing map geometry"
+      },
+      "nightmare-palace-landmark-3": {
+        "label": "palace-throne",
+        "biome": "nightmare-palace",
+        "pivot": [
+          128,
+          224
+        ],
+        "presentationOnly": true,
+        "existingAnchor": "nightmare-palace-landmark-3",
+        "recommendedWorldWidth": 150,
+        "collision": "none; use existing map geometry"
+      }
+    }
+  },
+  "decor": {
+    "atlas": {
+      "image": "scenery/decor.png",
+      "data": "scenery/decor.json",
+      "width": 1536,
+      "height": 512,
+      "cell": 256,
+      "frames": 12,
+      "rgbaBytes": 3145728,
+      "sha256": "8fb8fe8997d2f83f4c722cae936efad80fd972aec9a3ea532488b2cd1aafb00a",
+      "dataSha256": "945d76bf4372e7af400e99f1d87a0aa2af9ceb24fa28bf136a944e37c4f70163"
+    },
+    "entries": {
+      "cotton-candy-tree": {
+        "pivot": [
+          128,
+          224
+        ],
+        "source": "cotton-candy-tree",
+        "presentationOnly": true
+      },
+      "cotton-candy-tree-small": {
+        "pivot": [
+          128,
+          224
+        ],
+        "source": "cotton-candy-tree",
+        "presentationOnly": true
+      },
+      "lollipop-grove": {
+        "pivot": [
+          128,
+          224
+        ],
+        "source": "lollipop-grove",
+        "presentationOnly": true
+      },
+      "lollipop-grove-small": {
+        "pivot": [
+          128,
+          224
+        ],
+        "source": "lollipop-grove",
+        "presentationOnly": true
+      },
+      "licorice-tree": {
+        "pivot": [
+          128,
+          224
+        ],
+        "source": "licorice-tree",
+        "presentationOnly": true
+      },
+      "licorice-tree-small": {
+        "pivot": [
+          128,
+          224
+        ],
+        "source": "licorice-tree",
+        "presentationOnly": true
+      },
+      "chocolate-rocks": {
+        "pivot": [
+          128,
+          224
+        ],
+        "source": "chocolate-rocks",
+        "presentationOnly": true
+      },
+      "chocolate-rocks-small": {
+        "pivot": [
+          128,
+          224
+        ],
+        "source": "chocolate-rocks",
+        "presentationOnly": true
+      },
+      "caramel-crystals": {
+        "pivot": [
+          128,
+          224
+        ],
+        "source": "caramel-crystals",
+        "presentationOnly": true
+      },
+      "caramel-crystals-small": {
+        "pivot": [
+          128,
+          224
+        ],
+        "source": "caramel-crystals",
+        "presentationOnly": true
+      },
+      "palace-pillar": {
+        "pivot": [
+          128,
+          224
+        ],
+        "source": "palace-pillar",
+        "presentationOnly": true
+      },
+      "palace-pillar-small": {
+        "pivot": [
+          128,
+          224
+        ],
+        "source": "palace-pillar",
+        "presentationOnly": true
+      }
+    }
+  },
+  "interactives": {
+    "atlas": {
+      "image": "interactives/states.png",
+      "data": "interactives/states.json",
+      "width": 1024,
+      "height": 512,
+      "cell": 256,
+      "frames": 8,
+      "rgbaBytes": 2097152,
+      "sha256": "5adcf3f942db349524cd1cc9542a2b479b6166029a8f5755b8958a36052bb766",
+      "dataSha256": "60ae304716c800314e09f8c0a0bba638059d412c7816c4f797c3adede71ce2fe"
+    },
+    "states": [
+      "chest-closed",
+      "chest-open",
+      "checkpoint-inactive",
+      "checkpoint-active",
+      "caramel-gate-closed",
+      "candy-portal-active",
+      "caramel-gate-open",
+      "candy-portal-inactive"
+    ],
+    "pivot": [
+      128,
+      224
+    ],
+    "transitions": {
+      "chest": {
+        "from": "chest-closed",
+        "to": "chest-open",
+        "effect": "chest-opening",
+        "switchAt": "authoritative-open-event"
+      },
+      "checkpoint": {
+        "from": "checkpoint-inactive",
+        "to": "checkpoint-active",
+        "effect": "checkpoint-activation",
+        "switchAt": "authoritative-activation-event"
+      },
+      "gate": {
+        "from": "caramel-gate-closed",
+        "to": "caramel-gate-open",
+        "effect": "gate-opening",
+        "switchAt": "authoritative-unlock-event"
+      },
+      "portal": {
+        "from": "candy-portal-inactive",
+        "to": "candy-portal-active",
+        "effect": "portal-activation",
+        "switchAt": "authoritative-unlock-event"
+      }
+    },
+    "notes": "Discrete state switch plus independent VFX; no intermediate hand-drawn body frames. The original source frames are retained."
+  },
+  "vfx": [
+    {
+      "group": "hazards",
+      "image": "vfx/hazards.png",
+      "data": "vfx/hazards.json",
+      "width": 768,
+      "height": 1024,
+      "cell": 128,
+      "frames": 48,
+      "rgbaBytes": 3145728,
+      "sha256": "ff3487f9a7c4fd18354619c32cb5c552b14aeb62e4a4f206f118af7435269ada",
+      "dataSha256": "743059188fc3ff9322bb50595670cb9e18b780840059ea21e39efb5cdb31de08",
+      "clips": {
+        "syrup": {
+          "frames": [
+            "syrup/00",
+            "syrup/01",
+            "syrup/02",
+            "syrup/03",
+            "syrup/04",
+            "syrup/05"
+          ],
+          "frameMs": [
+            90,
+            90,
+            90,
+            90,
+            90,
+            90
+          ],
+          "loop": true,
+          "pivot": [
+            64,
+            64
+          ],
+          "presentationOnly": true,
+          "shape": "pool",
+          "useExistingGameplayGeometry": true
+        },
+        "licorice-snare": {
+          "frames": [
+            "licorice-snare/00",
+            "licorice-snare/01",
+            "licorice-snare/02",
+            "licorice-snare/03",
+            "licorice-snare/04",
+            "licorice-snare/05"
+          ],
+          "frameMs": [
+            90,
+            90,
+            90,
+            90,
+            90,
+            90
+          ],
+          "loop": true,
+          "pivot": [
+            64,
+            64
+          ],
+          "presentationOnly": true,
+          "shape": "snare",
+          "useExistingGameplayGeometry": true
+        },
+        "hot-chocolate": {
+          "frames": [
+            "hot-chocolate/00",
+            "hot-chocolate/01",
+            "hot-chocolate/02",
+            "hot-chocolate/03",
+            "hot-chocolate/04",
+            "hot-chocolate/05"
+          ],
+          "frameMs": [
+            90,
+            90,
+            90,
+            90,
+            90,
+            90
+          ],
+          "loop": true,
+          "pivot": [
+            64,
+            64
+          ],
+          "presentationOnly": true,
+          "shape": "pool",
+          "useExistingGameplayGeometry": true
+        },
+        "caramel-fracture": {
+          "frames": [
+            "caramel-fracture/00",
+            "caramel-fracture/01",
+            "caramel-fracture/02",
+            "caramel-fracture/03",
+            "caramel-fracture/04",
+            "caramel-fracture/05"
+          ],
+          "frameMs": [
+            90,
+            90,
+            90,
+            90,
+            90,
+            90
+          ],
+          "loop": true,
+          "pivot": [
+            64,
+            64
+          ],
+          "presentationOnly": true,
+          "shape": "fracture",
+          "useExistingGameplayGeometry": true
+        },
+        "nightmare-fracture": {
+          "frames": [
+            "nightmare-fracture/00",
+            "nightmare-fracture/01",
+            "nightmare-fracture/02",
+            "nightmare-fracture/03",
+            "nightmare-fracture/04",
+            "nightmare-fracture/05"
+          ],
+          "frameMs": [
+            90,
+            90,
+            90,
+            90,
+            90,
+            90
+          ],
+          "loop": true,
+          "pivot": [
+            64,
+            64
+          ],
+          "presentationOnly": true,
+          "shape": "fracture",
+          "useExistingGameplayGeometry": true
+        },
+        "chocolate-current": {
+          "frames": [
+            "chocolate-current/00",
+            "chocolate-current/01",
+            "chocolate-current/02",
+            "chocolate-current/03",
+            "chocolate-current/04",
+            "chocolate-current/05"
+          ],
+          "frameMs": [
+            90,
+            90,
+            90,
+            90,
+            90,
+            90
+          ],
+          "loop": true,
+          "pivot": [
+            64,
+            64
+          ],
+          "presentationOnly": true,
+          "shape": "current",
+          "useExistingGameplayGeometry": true
+        },
+        "chocolate-waterfall": {
+          "frames": [
+            "chocolate-waterfall/00",
+            "chocolate-waterfall/01",
+            "chocolate-waterfall/02",
+            "chocolate-waterfall/03",
+            "chocolate-waterfall/04",
+            "chocolate-waterfall/05"
+          ],
+          "frameMs": [
+            90,
+            90,
+            90,
+            90,
+            90,
+            90
+          ],
+          "loop": true,
+          "pivot": [
+            64,
+            64
+          ],
+          "presentationOnly": true,
+          "shape": "current",
+          "useExistingGameplayGeometry": true
+        },
+        "sugar-glint": {
+          "frames": [
+            "sugar-glint/00",
+            "sugar-glint/01",
+            "sugar-glint/02",
+            "sugar-glint/03",
+            "sugar-glint/04",
+            "sugar-glint/05"
+          ],
+          "frameMs": [
+            90,
+            90,
+            90,
+            90,
+            90,
+            90
+          ],
+          "loop": true,
+          "pivot": [
+            64,
+            64
+          ],
+          "presentationOnly": true,
+          "shape": "spark",
+          "useExistingGameplayGeometry": true
+        }
+      }
+    },
+    {
+      "group": "combat",
+      "image": "vfx/combat.png",
+      "data": "vfx/combat.json",
+      "width": 768,
+      "height": 2048,
+      "cell": 128,
+      "frames": 96,
+      "rgbaBytes": 6291456,
+      "sha256": "e167bb5c35f636340286ab96cb89d4b9dedc2fb3e47fe79c8ad79b8f62e032b8",
+      "dataSha256": "495d174d3ccce633d13c1c3b35f167c4944f905b8c322a869b736d983ab28e64",
+      "clips": {
+        "gominola-impact": {
+          "frames": [
+            "gominola-impact/00",
+            "gominola-impact/01",
+            "gominola-impact/02",
+            "gominola-impact/03",
+            "gominola-impact/04",
+            "gominola-impact/05"
+          ],
+          "frameMs": [
+            90,
+            90,
+            90,
+            90,
+            90,
+            90
+          ],
+          "loop": false,
+          "pivot": [
+            64,
+            64
+          ],
+          "presentationOnly": true,
+          "shape": "burst",
+          "useExistingGameplayGeometry": true
+        },
+        "donut-projectile": {
+          "frames": [
+            "donut-projectile/00",
+            "donut-projectile/01",
+            "donut-projectile/02",
+            "donut-projectile/03",
+            "donut-projectile/04",
+            "donut-projectile/05"
+          ],
+          "frameMs": [
+            90,
+            90,
+            90,
+            90,
+            90,
+            90
+          ],
+          "loop": true,
+          "pivot": [
+            64,
+            64
+          ],
+          "presentationOnly": true,
+          "shape": "projectile",
+          "useExistingGameplayGeometry": true
+        },
+        "donut-impact": {
+          "frames": [
+            "donut-impact/00",
+            "donut-impact/01",
+            "donut-impact/02",
+            "donut-impact/03",
+            "donut-impact/04",
+            "donut-impact/05"
+          ],
+          "frameMs": [
+            90,
+            90,
+            90,
+            90,
+            90,
+            90
+          ],
+          "loop": false,
+          "pivot": [
+            64,
+            64
+          ],
+          "presentationOnly": true,
+          "shape": "burst",
+          "useExistingGameplayGeometry": true
+        },
+        "lollipop-heal": {
+          "frames": [
+            "lollipop-heal/00",
+            "lollipop-heal/01",
+            "lollipop-heal/02",
+            "lollipop-heal/03",
+            "lollipop-heal/04",
+            "lollipop-heal/05"
+          ],
+          "frameMs": [
+            90,
+            90,
+            90,
+            90,
+            90,
+            90
+          ],
+          "loop": false,
+          "pivot": [
+            64,
+            64
+          ],
+          "presentationOnly": true,
+          "shape": "sigil",
+          "useExistingGameplayGeometry": true
+        },
+        "lollipop-summon": {
+          "frames": [
+            "lollipop-summon/00",
+            "lollipop-summon/01",
+            "lollipop-summon/02",
+            "lollipop-summon/03",
+            "lollipop-summon/04",
+            "lollipop-summon/05"
+          ],
+          "frameMs": [
+            90,
+            90,
+            90,
+            90,
+            90,
+            90
+          ],
+          "loop": false,
+          "pivot": [
+            64,
+            64
+          ],
+          "presentationOnly": true,
+          "shape": "sigil",
+          "useExistingGameplayGeometry": true
+        },
+        "unicorn-charge": {
+          "frames": [
+            "unicorn-charge/00",
+            "unicorn-charge/01",
+            "unicorn-charge/02",
+            "unicorn-charge/03",
+            "unicorn-charge/04",
+            "unicorn-charge/05"
+          ],
+          "frameMs": [
+            90,
+            90,
+            90,
+            90,
+            90,
+            90
+          ],
+          "loop": false,
+          "pivot": [
+            64,
+            64
+          ],
+          "presentationOnly": true,
+          "shape": "lane",
+          "useExistingGameplayGeometry": true
+        },
+        "unicorn-impact": {
+          "frames": [
+            "unicorn-impact/00",
+            "unicorn-impact/01",
+            "unicorn-impact/02",
+            "unicorn-impact/03",
+            "unicorn-impact/04",
+            "unicorn-impact/05"
+          ],
+          "frameMs": [
+            90,
+            90,
+            90,
+            90,
+            90,
+            90
+          ],
+          "loop": false,
+          "pivot": [
+            64,
+            64
+          ],
+          "presentationOnly": true,
+          "shape": "burst",
+          "useExistingGameplayGeometry": true
+        },
+        "molten-punch": {
+          "frames": [
+            "molten-punch/00",
+            "molten-punch/01",
+            "molten-punch/02",
+            "molten-punch/03",
+            "molten-punch/04",
+            "molten-punch/05"
+          ],
+          "frameMs": [
+            90,
+            90,
+            90,
+            90,
+            90,
+            90
+          ],
+          "loop": false,
+          "pivot": [
+            64,
+            64
+          ],
+          "presentationOnly": true,
+          "shape": "burst",
+          "useExistingGameplayGeometry": true
+        },
+        "molten-wave": {
+          "frames": [
+            "molten-wave/00",
+            "molten-wave/01",
+            "molten-wave/02",
+            "molten-wave/03",
+            "molten-wave/04",
+            "molten-wave/05"
+          ],
+          "frameMs": [
+            90,
+            90,
+            90,
+            90,
+            90,
+            90
+          ],
+          "loop": false,
+          "pivot": [
+            64,
+            64
+          ],
+          "presentationOnly": true,
+          "shape": "ring",
+          "useExistingGameplayGeometry": true
+        },
+        "caramel-break": {
+          "frames": [
+            "caramel-break/00",
+            "caramel-break/01",
+            "caramel-break/02",
+            "caramel-break/03",
+            "caramel-break/04",
+            "caramel-break/05"
+          ],
+          "frameMs": [
+            90,
+            90,
+            90,
+            90,
+            90,
+            90
+          ],
+          "loop": false,
+          "pivot": [
+            64,
+            64
+          ],
+          "presentationOnly": true,
+          "shape": "ring",
+          "useExistingGameplayGeometry": true
+        },
+        "crystal-impact": {
+          "frames": [
+            "crystal-impact/00",
+            "crystal-impact/01",
+            "crystal-impact/02",
+            "crystal-impact/03",
+            "crystal-impact/04",
+            "crystal-impact/05"
+          ],
+          "frameMs": [
+            90,
+            90,
+            90,
+            90,
+            90,
+            90
+          ],
+          "loop": false,
+          "pivot": [
+            64,
+            64
+          ],
+          "presentationOnly": true,
+          "shape": "fracture",
+          "useExistingGameplayGeometry": true
+        },
+        "scepter-sweep": {
+          "frames": [
+            "scepter-sweep/00",
+            "scepter-sweep/01",
+            "scepter-sweep/02",
+            "scepter-sweep/03",
+            "scepter-sweep/04",
+            "scepter-sweep/05"
+          ],
+          "frameMs": [
+            90,
+            90,
+            90,
+            90,
+            90,
+            90
+          ],
+          "loop": false,
+          "pivot": [
+            64,
+            64
+          ],
+          "presentationOnly": true,
+          "shape": "arc",
+          "useExistingGameplayGeometry": true
+        },
+        "sugar-fracture": {
+          "frames": [
+            "sugar-fracture/00",
+            "sugar-fracture/01",
+            "sugar-fracture/02",
+            "sugar-fracture/03",
+            "sugar-fracture/04",
+            "sugar-fracture/05"
+          ],
+          "frameMs": [
+            90,
+            90,
+            90,
+            90,
+            90,
+            90
+          ],
+          "loop": false,
+          "pivot": [
+            64,
+            64
+          ],
+          "presentationOnly": true,
+          "shape": "fracture",
+          "useExistingGameplayGeometry": true
+        },
+        "nightmare-bolts": {
+          "frames": [
+            "nightmare-bolts/00",
+            "nightmare-bolts/01",
+            "nightmare-bolts/02",
+            "nightmare-bolts/03",
+            "nightmare-bolts/04",
+            "nightmare-bolts/05"
+          ],
+          "frameMs": [
+            90,
+            90,
+            90,
+            90,
+            90,
+            90
+          ],
+          "loop": true,
+          "pivot": [
+            64,
+            64
+          ],
+          "presentationOnly": true,
+          "shape": "projectile",
+          "useExistingGameplayGeometry": true
+        },
+        "candy-retaliation": {
+          "frames": [
+            "candy-retaliation/00",
+            "candy-retaliation/01",
+            "candy-retaliation/02",
+            "candy-retaliation/03",
+            "candy-retaliation/04",
+            "candy-retaliation/05"
+          ],
+          "frameMs": [
+            90,
+            90,
+            90,
+            90,
+            90,
+            90
+          ],
+          "loop": false,
+          "pivot": [
+            64,
+            64
+          ],
+          "presentationOnly": true,
+          "shape": "ring",
+          "useExistingGameplayGeometry": true
+        },
+        "king-phase-two": {
+          "frames": [
+            "king-phase-two/00",
+            "king-phase-two/01",
+            "king-phase-two/02",
+            "king-phase-two/03",
+            "king-phase-two/04",
+            "king-phase-two/05"
+          ],
+          "frameMs": [
+            90,
+            90,
+            90,
+            90,
+            90,
+            90
+          ],
+          "loop": false,
+          "pivot": [
+            64,
+            64
+          ],
+          "presentationOnly": true,
+          "shape": "sigil",
+          "useExistingGameplayGeometry": true
+        }
+      }
+    },
+    {
+      "group": "loot",
+      "image": "vfx/loot.png",
+      "data": "vfx/loot.json",
+      "width": 768,
+      "height": 1152,
+      "cell": 128,
+      "frames": 54,
+      "rgbaBytes": 3538944,
+      "sha256": "79d731509f3cf665b53ea024ac8c4bfcf0c4f1c5833acedafe729257df6898c7",
+      "dataSha256": "ff8c9d15ca128364931d326995b9030fcc100356ea64b2cdb396089c842deb99",
+      "clips": {
+        "sugarblade-fracture": {
+          "frames": [
+            "sugarblade-fracture/00",
+            "sugarblade-fracture/01",
+            "sugarblade-fracture/02",
+            "sugarblade-fracture/03",
+            "sugarblade-fracture/04",
+            "sugarblade-fracture/05"
+          ],
+          "frameMs": [
+            90,
+            90,
+            90,
+            90,
+            90,
+            90
+          ],
+          "loop": false,
+          "pivot": [
+            64,
+            64
+          ],
+          "presentationOnly": true,
+          "shape": "arc",
+          "useExistingGameplayGeometry": true
+        },
+        "royal-licorice-bow-mark": {
+          "frames": [
+            "royal-licorice-bow-mark/00",
+            "royal-licorice-bow-mark/01",
+            "royal-licorice-bow-mark/02",
+            "royal-licorice-bow-mark/03",
+            "royal-licorice-bow-mark/04",
+            "royal-licorice-bow-mark/05"
+          ],
+          "frameMs": [
+            90,
+            90,
+            90,
+            90,
+            90,
+            90
+          ],
+          "loop": false,
+          "pivot": [
+            64,
+            64
+          ],
+          "presentationOnly": true,
+          "shape": "sigil",
+          "useExistingGameplayGeometry": true
+        },
+        "abyssal-cocoa-grimoire-pulse": {
+          "frames": [
+            "abyssal-cocoa-grimoire-pulse/00",
+            "abyssal-cocoa-grimoire-pulse/01",
+            "abyssal-cocoa-grimoire-pulse/02",
+            "abyssal-cocoa-grimoire-pulse/03",
+            "abyssal-cocoa-grimoire-pulse/04",
+            "abyssal-cocoa-grimoire-pulse/05"
+          ],
+          "frameMs": [
+            90,
+            90,
+            90,
+            90,
+            90,
+            90
+          ],
+          "loop": false,
+          "pivot": [
+            64,
+            64
+          ],
+          "presentationOnly": true,
+          "shape": "ring",
+          "useExistingGameplayGeometry": true
+        },
+        "nightmare-scepter-empower": {
+          "frames": [
+            "nightmare-scepter-empower/00",
+            "nightmare-scepter-empower/01",
+            "nightmare-scepter-empower/02",
+            "nightmare-scepter-empower/03",
+            "nightmare-scepter-empower/04",
+            "nightmare-scepter-empower/05"
+          ],
+          "frameMs": [
+            90,
+            90,
+            90,
+            90,
+            90,
+            90
+          ],
+          "loop": false,
+          "pivot": [
+            64,
+            64
+          ],
+          "presentationOnly": true,
+          "shape": "sigil",
+          "useExistingGameplayGeometry": true
+        },
+        "legendary-pickup": {
+          "frames": [
+            "legendary-pickup/00",
+            "legendary-pickup/01",
+            "legendary-pickup/02",
+            "legendary-pickup/03",
+            "legendary-pickup/04",
+            "legendary-pickup/05"
+          ],
+          "frameMs": [
+            90,
+            90,
+            90,
+            90,
+            90,
+            90
+          ],
+          "loop": false,
+          "pivot": [
+            64,
+            64
+          ],
+          "presentationOnly": true,
+          "shape": "spark",
+          "useExistingGameplayGeometry": true
+        },
+        "chest-opening": {
+          "frames": [
+            "chest-opening/00",
+            "chest-opening/01",
+            "chest-opening/02",
+            "chest-opening/03",
+            "chest-opening/04",
+            "chest-opening/05"
+          ],
+          "frameMs": [
+            90,
+            90,
+            90,
+            90,
+            90,
+            90
+          ],
+          "loop": false,
+          "pivot": [
+            64,
+            64
+          ],
+          "presentationOnly": true,
+          "shape": "spark",
+          "useExistingGameplayGeometry": true
+        },
+        "checkpoint-activation": {
+          "frames": [
+            "checkpoint-activation/00",
+            "checkpoint-activation/01",
+            "checkpoint-activation/02",
+            "checkpoint-activation/03",
+            "checkpoint-activation/04",
+            "checkpoint-activation/05"
+          ],
+          "frameMs": [
+            90,
+            90,
+            90,
+            90,
+            90,
+            90
+          ],
+          "loop": false,
+          "pivot": [
+            64,
+            64
+          ],
+          "presentationOnly": true,
+          "shape": "sigil",
+          "useExistingGameplayGeometry": true
+        },
+        "gate-opening": {
+          "frames": [
+            "gate-opening/00",
+            "gate-opening/01",
+            "gate-opening/02",
+            "gate-opening/03",
+            "gate-opening/04",
+            "gate-opening/05"
+          ],
+          "frameMs": [
+            90,
+            90,
+            90,
+            90,
+            90,
+            90
+          ],
+          "loop": false,
+          "pivot": [
+            64,
+            64
+          ],
+          "presentationOnly": true,
+          "shape": "spark",
+          "useExistingGameplayGeometry": true
+        },
+        "portal-activation": {
+          "frames": [
+            "portal-activation/00",
+            "portal-activation/01",
+            "portal-activation/02",
+            "portal-activation/03",
+            "portal-activation/04",
+            "portal-activation/05"
+          ],
+          "frameMs": [
+            90,
+            90,
+            90,
+            90,
+            90,
+            90
+          ],
+          "loop": false,
+          "pivot": [
+            64,
+            64
+          ],
+          "presentationOnly": true,
+          "shape": "sigil",
+          "useExistingGameplayGeometry": true
+        }
+      }
+    }
+  ],
+  "telegraphs": {
+    "image": "vfx/telegraphs.png",
+    "data": "vfx/telegraphs.json",
+    "width": 512,
+    "height": 128,
+    "cell": 128,
+    "frames": 4,
+    "rgbaBytes": 262144,
+    "sha256": "876e207bde84c7927c97c8bfee61789eb2904ff017cdee15e6f31d38a1b70fd5",
+    "dataSha256": "97dbc0b9692c162d2253e71e08291e8f941ae448e80fb2bfa2fa01af589a744e"
+  },
+  "sourceEffects": {
+    "image": "vfx/original-effects.png",
+    "data": "vfx/original-effects.json",
+    "ids": [
+      "donut-projectile",
+      "lollipop-sigil",
+      "lollipop-spark",
+      "royal-arc"
+    ]
+  },
+  "integration": {
+    "phaseIds": [
+      "dulces-fase-1",
+      "dulces-fase-2",
+      "dulces-fase-3",
+      "dulces-fase-4",
+      "dulces-fase-5"
+    ],
+    "landmarkAnchorIds": [
+      "sugar-meadow-landmark-1",
+      "sugar-meadow-landmark-2",
+      "sugar-meadow-landmark-3",
+      "licorice-wood-landmark-1",
+      "licorice-wood-landmark-2",
+      "licorice-wood-landmark-3",
+      "chocolate-river-landmark-1",
+      "chocolate-river-landmark-2",
+      "chocolate-river-landmark-3",
+      "caramel-fortress-landmark-1",
+      "caramel-fortress-landmark-2",
+      "caramel-fortress-landmark-3",
+      "nightmare-palace-landmark-1",
+      "nightmare-palace-landmark-2",
+      "nightmare-palace-landmark-3"
+    ],
+    "sourceMap": "art-reference/candy-092/maps-candidate.json",
+    "path": "Use existing map paths and walkable/obstacles/gates. No changes to game geometry. Choose ground/path/secondary and autotile masks according to material neighbours.",
+    "depth": "Sort props and interactives by feet; shadows separately. Use the existing warning hitbox shape and timers, no collision changes.",
+    "loading": "Load only active biome atlas and relevant sprites; do not load all 5 terrain pages or all VFX on boot.",
+    "sceneLayouts": [
+      "scenery/dulces-fase-1-layout.json",
+      "scenery/dulces-fase-2-layout.json",
+      "scenery/dulces-fase-3-layout.json",
+      "scenery/dulces-fase-4-layout.json",
+      "scenery/dulces-fase-5-layout.json"
+    ]
+  },
+  "limitations": [
+    "Derived architecture/terrain and procedural FX are production candidates, not hand-painted new art.",
+    "No Phaser gameplay or perceptual validation performed.",
+    "Transitions of interactives are state changes plus VFX rather than authored intermediate frames.",
+    "No collision changes or final scene composition in motor."
+  ]
+}
