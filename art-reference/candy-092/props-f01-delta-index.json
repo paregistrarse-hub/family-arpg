@@ -1,0 +1,60 @@
+{
+  "revision": "F01-E02-delta",
+  "world": "dulces",
+  "status": "external-partial-candidate",
+  "package": {
+    "name": "Wildverse-v0.9.2-delta-F01-E02.zip",
+    "bytes": 388773,
+    "sha256": "03283464b6b9d008a5388b0dd99427f93bed5ca9d9c174b2de99f5f12353b751"
+  },
+  "files": [
+    {
+      "path": "animation-E02/gominola-move-east.json",
+      "sha256": "28eceb52b659963ce07537ba9618ad479a42f525ee1a6c2c277cf73ab4e4c411",
+      "bytes": 2274
+    },
+    {
+      "path": "animation-E02/gominola-move-east.png",
+      "sha256": "ddc6ca2a8bb8c24727dfc3e50cf62728fa0138e6425186486d21f19a670baa85",
+      "bytes": 67083
+    },
+    {
+      "path": "props-F01/README.md",
+      "sha256": "78cf6359d7a0e6b7772531e66f805c22f744508e5ff411273776ba6fa631e4b5",
+      "bytes": 475
+    },
+    {
+      "path": "props-F01/manifest.json",
+      "sha256": "9141c1d6b906d34491d2a46b7b132e4ea2af28d7bc9f44bd3fe096c9b9a0a3ef",
+      "bytes": 3766
+    },
+    {
+      "path": "props-F01/props.json",
+      "sha256": "af8b90a36552e0c28a1a14cd9c65f609aec5904f9e4144f75ee998c030fa20fe",
+      "bytes": 2223
+    },
+    {
+      "path": "props-F01/props.png",
+      "sha256": "9c4f1132aaf608e72c65baae32a3ab78eb9ebe707014b54ea66181da9d99b3d8",
+      "bytes": 319192
+    }
+  ],
+  "atlas": {
+    "width": 768,
+    "height": 512,
+    "cell": 256,
+    "pivot": [
+      128,
+      224
+    ],
+    "frames": [
+      "cotton-candy-tree",
+      "lollipop-grove",
+      "licorice-tree",
+      "chocolate-rocks",
+      "caramel-crystals",
+      "palace-pillar"
+    ]
+  },
+  "transfer": "Los 53 archivos D01/E01 ya están en el árbol consolidado. Este delta añade exclusivamente F01 y la marcha E02. Los seis archivos del delta no están todavía en GitHub."
+}
