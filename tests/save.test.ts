@@ -9,7 +9,7 @@ import { DESERT_STARS } from '../src/content/desert/rules.ts'
 import { KEYBOARD, matchesDevice, validParty, type Device } from '../src/domain/party.ts'
 import { addCharacter, addProfile, parseRoster, type Character, type PlayerProfile } from '../src/domain/roster.ts'
 import { freshRound, LEGACY_ROUND_KEY } from '../src/game/save.ts'
-import { FORMAT, SAVE_VERSION, LEGACY_CONTROLS_KEY, legacySave, parseImport, parseSave, recordRound } from '../src/persistence/schema.ts'
+import { checkImportSize, exceedsTextLimit, MAX_IMPORT_BYTES, FORMAT, SAVE_VERSION, LEGACY_CONTROLS_KEY, legacySave, parseImport, parseSave, recordRound } from '../src/persistence/schema.ts'
 
 const appearance = { name: 'Bruma', role: 'mage', species: 'tiger', color: '#67edbc' } as const
 const roster = addCharacter(addProfile([], ' Alba ', 'alba'), 'alba', appearance, 'bruma')
@@ -135,4 +135,12 @@ test('rechaza huecos de IndexedDB en victorias y estrellas de los tres mundos si
     assert.ok(parseSave({ ...base, profiles: [{ ...roster[0]!, ...prerequisites, [field]: entries }] }))
     assert.equal(parseSave({ ...base, profiles: [{ ...roster[0]!, ...prerequisites, [field]: sparse }] }), undefined, field)
   }
+})
+
+
+test('la importación aplica su límite por bytes, no por caracteres', () => {
+  assert.doesNotThrow(() => checkImportSize(MAX_IMPORT_BYTES))
+  assert.throws(() => checkImportSize(MAX_IMPORT_BYTES + 1), /64 MiB/)
+  assert.equal(exceedsTextLimit('aé🦊', 7), false)
+  assert.equal(exceedsTextLimit('aé🦊', 6), true)
 })

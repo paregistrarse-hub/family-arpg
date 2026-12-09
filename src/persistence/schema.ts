@@ -22,6 +22,18 @@ export const FORMAT = 'wildverse.save'
 export const SAVE_VERSION = 13
 export const LEGACY_CONTROLS_KEY = 'family-arpg.controls.v1'
 export const MAX_PASTE_BYTES = 4 * 1024 * 1024
+export const MAX_IMPORT_BYTES = 64 * 1024 * 1024
+const IMPORT_SIZE_ERROR = 'La copia supera el límite de importación de 64 MiB.'
+
+export function checkImportSize(bytes: number): void {
+  if (bytes > MAX_IMPORT_BYTES) throw new Error(IMPORT_SIZE_ERROR)
+}
+
+// UTF-8 needs at most three bytes per UTF-16 code unit. Encode only near
+// the limit, and reject oversized strings without allocating another copy.
+export function exceedsTextLimit(text: string, limit: number): boolean {
+  return text.length > limit || (text.length * 3 > limit && new Blob([text]).size > limit)
+}
 
 export type Calibrations = [Array<[string, Profile]>, Array<[string, Profile]>]
 
@@ -182,6 +194,7 @@ export function parseSave(value: unknown, reuse = false): GameSave | undefined {
 }
 
 export function parseImport(text: string, current: GameSave): { data: GameSave; legacy: boolean } {
+  if (exceedsTextLimit(text, MAX_IMPORT_BYTES)) throw new Error(IMPORT_SIZE_ERROR)
   let value: unknown
   try { value = JSON.parse(text) } catch { throw new Error('El archivo no contiene JSON válido.') }
   if (isRecord(value) && value.format === FORMAT && !supportedVersion(value.version)) {

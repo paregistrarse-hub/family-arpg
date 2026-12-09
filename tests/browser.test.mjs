@@ -610,6 +610,28 @@ test('un fallo de escritura no rota copias ni altera el documento existente', as
   })
 })
 
+test('una copia por encima del límite se rechaza antes de leerla y deja el guardado intacto', async () => {
+  await scenario(async page => {
+    await page.locator('#open-profiles').click()
+    await createProfile(page, 'Copia conservada')
+    await page.locator('#profiles-screen').getByRole('button', { name: 'Volver al inicio' }).click()
+    const before = await saved(page)
+    await page.locator('#open-saves').click()
+    await page.locator('#import-save').click()
+    await page.locator('#import-file').evaluate(input => {
+      const file = new File(['{}'], 'copia-grande.json', { type: 'application/json' })
+      // Model file-picker metadata without allocating 64 MiB in the test.
+      Object.defineProperty(file, 'size', { value: 64 * 1024 * 1024 + 1 })
+      Object.defineProperty(input, 'files', { configurable: true, value: [file] })
+      file.text = () => { throw new Error('El archivo no debería leerse') }
+    })
+    await page.locator('#validate-import').click()
+    await page.locator('#import-status').getByText(/64 MiB/).waitFor()
+    assert.ok(await page.locator('#apply-import').isHidden())
+    assert.deepEqual(await saved(page), before)
+  })
+})
+
 test('una copia propia superior a 4 MiB se revisa y restaura por archivo', async () => {
   await scenario(async page => {
     await page.locator('#open-profiles').click()
