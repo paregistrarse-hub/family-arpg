@@ -1,0 +1,91 @@
+{
+  "revision": "E01",
+  "world": "dulces",
+  "status": "external-partial-candidate",
+  "package": {
+    "name": "Wildverse-v0.9.2-animaciones-E01.zip",
+    "bytes": 8215868,
+    "sha256": "b5cfd7bbe20d7896af470a8ae617bd77588cede793444d194ab5733821de201b",
+    "manifestSha256": "c45330ffa6121771b1021dc2ea3727965f4b155d34531df0b938a91c97acf961"
+  },
+  "clips": [
+    {
+      "id": "unicornio-malvado",
+      "clip": "idle",
+      "orientation": "east",
+      "cell": 192,
+      "pivot": [
+        96,
+        150
+      ],
+      "frameMs": [
+        140,
+        140,
+        140,
+        140,
+        140,
+        140
+      ],
+      "loop": true,
+      "sha256": "ae686c7fa0b6c58268a36b7cccf06724c11e0c11633cd214cee45323ac631fb7",
+      "dataSha256": "56626506987a5cf471df43a30de557530ae05ccda4ca7371ffbb2e227df68e20",
+      "bytes": 192017,
+      "status": "visual-review-required",
+      "frames": 6,
+      "image": "unicornio-malvado-idle-east.png",
+      "data": "unicornio-malvado-idle-east.json"
+    },
+    {
+      "id": "golem-chocolate",
+      "clip": "idle",
+      "orientation": "south-east",
+      "cell": 192,
+      "pivot": [
+        96,
+        150
+      ],
+      "frameMs": [
+        140,
+        140,
+        140,
+        140,
+        140,
+        140
+      ],
+      "loop": true,
+      "sha256": "9eab62031f4e742d35e4d9cb377642e045b904c00f213dcd03e4efbb1647c5e8",
+      "dataSha256": "ef4e79ba0171014f2c810f0e8c6417941fa3a0d236096ac3203f49dc7999d2a5",
+      "bytes": 222733,
+      "status": "candidate-awaiting-runtime-review",
+      "frames": 6,
+      "image": "golem-chocolate-idle-south-east.png",
+      "data": "golem-chocolate-idle-south-east.json"
+    },
+    {
+      "id": "unicornio-malvado",
+      "clip": "charge",
+      "orientation": "east",
+      "cell": 256,
+      "pivot": [
+        128,
+        200
+      ],
+      "frameMs": [
+        120,
+        220,
+        90,
+        90,
+        180,
+        180
+      ],
+      "loop": false,
+      "sha256": "b98e7d36d7b713a8b7d78e71d66db2e193752b3dd80376fb374121e83269d8e4",
+      "dataSha256": "f900d41b940595b1c6fb05048a7ca2cbf845586fb06fbdd996ea45a5d2d0ff77",
+      "bytes": 165621,
+      "status": "visual-review-required",
+      "frames": 6,
+      "image": "unicornio-malvado-charge-east.png",
+      "data": "unicornio-malvado-charge-east.json"
+    }
+  ]
+}
