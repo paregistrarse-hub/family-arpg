@@ -1,0 +1,2198 @@
+{
+  "version": 1,
+  "status": "candidate-unregistered",
+  "world": "dulces",
+  "title": "Mundo de dulces",
+  "requiresWorld": "desert",
+  "requiresDifficulty": "adventurer",
+  "requiresAllParticipatingProfiles": true,
+  "levelRange": [
+    25,
+    32
+  ],
+  "phases": [
+    {
+      "id": "dulces-fase-1",
+      "name": "Praderas de azúcar",
+      "biome": "sugar-meadow",
+      "recommended": 25,
+      "lootMin": 25,
+      "lootMax": 26,
+      "geometry": {
+        "columns": 38,
+        "rows": 20,
+        "tileSize": 180,
+        "walkable": [
+          [
+            1,
+            3,
+            10,
+            12
+          ],
+          [
+            13,
+            1,
+            11,
+            13
+          ],
+          [
+            26,
+            5,
+            11,
+            12
+          ],
+          [
+            11,
+            8,
+            2,
+            3
+          ],
+          [
+            24,
+            9,
+            2,
+            3
+          ]
+        ],
+        "obstacles": [
+          [
+            3,
+            13,
+            1,
+            1
+          ],
+          [
+            6,
+            4,
+            1,
+            1
+          ],
+          [
+            6,
+            13,
+            1,
+            1
+          ],
+          [
+            15,
+            12,
+            1,
+            1
+          ],
+          [
+            18,
+            3,
+            1,
+            1
+          ],
+          [
+            28,
+            15,
+            1,
+            1
+          ],
+          [
+            31,
+            6,
+            1,
+            1
+          ],
+          [
+            31,
+            15,
+            1,
+            1
+          ]
+        ],
+        "gates": [
+          {
+            "after": "zona-1",
+            "tiles": [
+              11,
+              8,
+              2,
+              3
+            ]
+          },
+          {
+            "after": "zona-2",
+            "tiles": [
+              24,
+              9,
+              2,
+              3
+            ]
+          }
+        ]
+      },
+      "palette": {
+        "ground": "#a8c58f",
+        "path": "#e8c895",
+        "shade": "#788f83",
+        "moss": "#83ae95",
+        "light": "#fff0d4",
+        "accent": "#d978a5"
+      },
+      "zones": [
+        {
+          "id": "zona-1",
+          "name": "Entrada de las golosinas",
+          "hint": "Explora el recinto y abre el siguiente paso.",
+          "checkpoint": {
+            "x": 450,
+            "y": 1710
+          },
+          "required": [
+            "zona-1-patrulla-1",
+            "zona-1-patrulla-2",
+            "zona-1-patrulla-3"
+          ],
+          "xp": 1936,
+          "life": 1,
+          "damage": 1
+        },
+        {
+          "id": "zona-2",
+          "name": "Jardín de las piruletas",
+          "hint": "Explora el recinto y abre el siguiente paso.",
+          "checkpoint": {
+            "x": 2610,
+            "y": 1350
+          },
+          "required": [
+            "zona-2-patrulla-1",
+            "zona-2-patrulla-2",
+            "zona-2-patrulla-3"
+          ],
+          "xp": 2200,
+          "life": 1,
+          "damage": 1
+        },
+        {
+          "id": "zona-3",
+          "name": "Arco de los cristales",
+          "hint": "Completa los objetivos del recinto final.",
+          "checkpoint": {
+            "x": 4950,
+            "y": 2070
+          },
+          "required": [
+            "zona-3-patrulla-1",
+            "zona-3-patrulla-2",
+            "zona-3-patrulla-3"
+          ],
+          "xp": 2464,
+          "life": 1,
+          "damage": 1
+        }
+      ],
+      "encounters": [
+        {
+          "id": "zona-1-patrulla-1",
+          "zone": "zona-1",
+          "position": {
+            "x": 810,
+            "y": 990
+          },
+          "enemies": [
+            "basic",
+            "shooter",
+            "healer"
+          ]
+        },
+        {
+          "id": "zona-1-patrulla-2",
+          "zone": "zona-1",
+          "position": {
+            "x": 1530,
+            "y": 1350
+          },
+          "enemies": [
+            "basic",
+            "tank",
+            "basic"
+          ]
+        },
+        {
+          "id": "zona-1-patrulla-3",
+          "zone": "zona-1",
+          "position": {
+            "x": 1530,
+            "y": 2250
+          },
+          "enemies": [
+            "shooter",
+            "healer",
+            "charger"
+          ]
+        },
+        {
+          "id": "zona-2-patrulla-1",
+          "zone": "zona-2",
+          "position": {
+            "x": 2970,
+            "y": 630
+          },
+          "enemies": [
+            "basic",
+            "tank",
+            "basic"
+          ]
+        },
+        {
+          "id": "zona-2-patrulla-2",
+          "zone": "zona-2",
+          "position": {
+            "x": 3870,
+            "y": 990
+          },
+          "enemies": [
+            "shooter",
+            "healer",
+            "charger"
+          ]
+        },
+        {
+          "id": "zona-2-patrulla-3",
+          "zone": "zona-2",
+          "position": {
+            "x": 3870,
+            "y": 2070
+          },
+          "enemies": [
+            "basic",
+            "shooter",
+            "healer"
+          ]
+        },
+        {
+          "id": "zona-3-patrulla-1",
+          "zone": "zona-3",
+          "position": {
+            "x": 5310,
+            "y": 1350
+          },
+          "enemies": [
+            "shooter",
+            "healer",
+            "charger"
+          ]
+        },
+        {
+          "id": "zona-3-patrulla-2",
+          "zone": "zona-3",
+          "position": {
+            "x": 6210,
+            "y": 1710
+          },
+          "enemies": [
+            "basic",
+            "shooter",
+            "healer"
+          ]
+        },
+        {
+          "id": "zona-3-patrulla-3",
+          "zone": "zona-3",
+          "position": {
+            "x": 6210,
+            "y": 2610
+          },
+          "enemies": [
+            "basic",
+            "tank",
+            "basic"
+          ]
+        }
+      ],
+      "chests": [
+        {
+          "id": "cofre-1",
+          "zone": "zona-1",
+          "position": {
+            "x": 450,
+            "y": 2430
+          },
+          "name": "Cofre de confitería",
+          "xp": 396
+        },
+        {
+          "id": "cofre-2",
+          "zone": "zona-2",
+          "position": {
+            "x": 2610,
+            "y": 2250
+          },
+          "name": "Cofre de confitería",
+          "xp": 396
+        }
+      ],
+      "paths": [
+        [
+          {
+            "x": 450,
+            "y": 1710
+          },
+          {
+            "x": 450,
+            "y": 1710
+          },
+          {
+            "x": 2070,
+            "y": 1710
+          },
+          {
+            "x": 2610,
+            "y": 1710
+          },
+          {
+            "x": 2610,
+            "y": 1350
+          }
+        ],
+        [
+          {
+            "x": 2610,
+            "y": 1350
+          },
+          {
+            "x": 2610,
+            "y": 1890
+          },
+          {
+            "x": 4410,
+            "y": 1890
+          },
+          {
+            "x": 4950,
+            "y": 1890
+          },
+          {
+            "x": 4950,
+            "y": 2070
+          }
+        ]
+      ],
+      "landmarks": [
+        {
+          "position": {
+            "x": 990,
+            "y": 2250
+          },
+          "assetId": "sugar-meadow-landmark-1"
+        },
+        {
+          "position": {
+            "x": 3150,
+            "y": 2070
+          },
+          "assetId": "sugar-meadow-landmark-2"
+        },
+        {
+          "position": {
+            "x": 5490,
+            "y": 2610
+          },
+          "assetId": "sugar-meadow-landmark-3"
+        }
+      ],
+      "hazards": [
+        {
+          "id": "zona-1-peligro-1",
+          "kind": "syrup",
+          "zone": "zona-1",
+          "position": {
+            "x": 990,
+            "y": 1710
+          },
+          "radius": 60,
+          "warningMs": 1400,
+          "activeMs": 650,
+          "periodMs": 4500
+        },
+        {
+          "id": "zona-2-peligro-1",
+          "kind": "syrup",
+          "zone": "zona-2",
+          "position": {
+            "x": 3150,
+            "y": 1350
+          },
+          "radius": 60,
+          "warningMs": 1400,
+          "activeMs": 650,
+          "periodMs": 4500
+        },
+        {
+          "id": "zona-3-peligro-1",
+          "kind": "syrup",
+          "zone": "zona-3",
+          "position": {
+            "x": 5490,
+            "y": 2070
+          },
+          "radius": 60,
+          "warningMs": 1400,
+          "activeMs": 650,
+          "periodMs": 4500
+        }
+      ],
+      "victoryXp": 2200
+    },
+    {
+      "id": "dulces-fase-2",
+      "name": "Bosque de regaliz",
+      "biome": "licorice-wood",
+      "recommended": 26,
+      "lootMin": 25,
+      "lootMax": 28,
+      "geometry": {
+        "columns": 38,
+        "rows": 20,
+        "tileSize": 180,
+        "walkable": [
+          [
+            1,
+            1,
+            10,
+            12
+          ],
+          [
+            13,
+            5,
+            11,
+            13
+          ],
+          [
+            26,
+            2,
+            11,
+            12
+          ],
+          [
+            11,
+            7,
+            2,
+            3
+          ],
+          [
+            24,
+            8,
+            2,
+            3
+          ]
+        ],
+        "obstacles": [
+          [
+            3,
+            11,
+            1,
+            1
+          ],
+          [
+            6,
+            3,
+            1,
+            1
+          ],
+          [
+            15,
+            16,
+            1,
+            1
+          ],
+          [
+            18,
+            6,
+            1,
+            1
+          ],
+          [
+            18,
+            16,
+            1,
+            1
+          ],
+          [
+            28,
+            12,
+            1,
+            1
+          ],
+          [
+            31,
+            4,
+            1,
+            1
+          ]
+        ],
+        "gates": [
+          {
+            "after": "zona-1",
+            "tiles": [
+              11,
+              7,
+              2,
+              3
+            ]
+          },
+          {
+            "after": "zona-2",
+            "tiles": [
+              24,
+              8,
+              2,
+              3
+            ]
+          }
+        ]
+      },
+      "palette": {
+        "ground": "#726978",
+        "path": "#b69c81",
+        "shade": "#46364e",
+        "moss": "#658b79",
+        "light": "#efd1ab",
+        "accent": "#a96f95"
+      },
+      "zones": [
+        {
+          "id": "zona-1",
+          "name": "Sendero de regaliz",
+          "hint": "Explora el recinto y abre el siguiente paso.",
+          "checkpoint": {
+            "x": 450,
+            "y": 1350
+          },
+          "required": [
+            "zona-1-patrulla-1",
+            "zona-1-patrulla-2",
+            "zona-1-patrulla-3"
+          ],
+          "xp": 2332,
+          "life": 1,
+          "damage": 1
+        },
+        {
+          "id": "zona-2",
+          "name": "Bosque trenzado",
+          "hint": "Explora el recinto y abre el siguiente paso.",
+          "checkpoint": {
+            "x": 2610,
+            "y": 2070
+          },
+          "required": [
+            "zona-2-patrulla-1",
+            "zona-2-patrulla-2",
+            "zona-2-patrulla-3"
+          ],
+          "xp": 2650,
+          "life": 1,
+          "damage": 1
+        },
+        {
+          "id": "zona-3",
+          "name": "Claro de cacao",
+          "hint": "Completa los objetivos del recinto final.",
+          "checkpoint": {
+            "x": 4950,
+            "y": 1530
+          },
+          "required": [
+            "zona-3-patrulla-1",
+            "zona-3-patrulla-2",
+            "zona-3-patrulla-3"
+          ],
+          "xp": 2968,
+          "life": 1,
+          "damage": 1
+        }
+      ],
+      "encounters": [
+        {
+          "id": "zona-1-patrulla-1",
+          "zone": "zona-1",
+          "position": {
+            "x": 810,
+            "y": 630
+          },
+          "enemies": [
+            "basic",
+            "tank",
+            "basic"
+          ]
+        },
+        {
+          "id": "zona-1-patrulla-2",
+          "zone": "zona-1",
+          "position": {
+            "x": 1530,
+            "y": 990
+          },
+          "enemies": [
+            "shooter",
+            "healer",
+            "charger"
+          ]
+        },
+        {
+          "id": "zona-1-patrulla-3",
+          "zone": "zona-1",
+          "position": {
+            "x": 1530,
+            "y": 1890
+          },
+          "enemies": [
+            "basic",
+            "shooter",
+            "healer"
+          ]
+        },
+        {
+          "id": "zona-2-patrulla-1",
+          "zone": "zona-2",
+          "position": {
+            "x": 2970,
+            "y": 1350
+          },
+          "enemies": [
+            "shooter",
+            "healer",
+            "charger"
+          ]
+        },
+        {
+          "id": "zona-2-patrulla-2",
+          "zone": "zona-2",
+          "position": {
+            "x": 3870,
+            "y": 1710
+          },
+          "enemies": [
+            "basic",
+            "shooter",
+            "healer"
+          ]
+        },
+        {
+          "id": "zona-2-patrulla-3",
+          "zone": "zona-2",
+          "position": {
+            "x": 3870,
+            "y": 2790
+          },
+          "enemies": [
+            "basic",
+            "tank",
+            "basic"
+          ]
+        },
+        {
+          "id": "zona-3-patrulla-1",
+          "zone": "zona-3",
+          "position": {
+            "x": 5310,
+            "y": 810
+          },
+          "enemies": [
+            "basic",
+            "shooter",
+            "healer"
+          ]
+        },
+        {
+          "id": "zona-3-patrulla-2",
+          "zone": "zona-3",
+          "position": {
+            "x": 6210,
+            "y": 1170
+          },
+          "enemies": [
+            "basic",
+            "tank",
+            "basic"
+          ]
+        },
+        {
+          "id": "zona-3-patrulla-3",
+          "zone": "zona-3",
+          "position": {
+            "x": 6210,
+            "y": 2070
+          },
+          "enemies": [
+            "basic",
+            "healer"
+          ],
+          "bossCandidate": "chocolate-golem-molten",
+          "requires": [
+            "zona-3-patrulla-1",
+            "zona-3-patrulla-2"
+          ]
+        }
+      ],
+      "chests": [
+        {
+          "id": "cofre-1",
+          "zone": "zona-1",
+          "position": {
+            "x": 450,
+            "y": 2070
+          },
+          "name": "Cofre de confitería",
+          "xp": 477
+        },
+        {
+          "id": "cofre-2",
+          "zone": "zona-2",
+          "position": {
+            "x": 2610,
+            "y": 2970
+          },
+          "name": "Cofre de confitería",
+          "xp": 477
+        }
+      ],
+      "paths": [
+        [
+          {
+            "x": 450,
+            "y": 1350
+          },
+          {
+            "x": 450,
+            "y": 1530
+          },
+          {
+            "x": 2070,
+            "y": 1530
+          },
+          {
+            "x": 2610,
+            "y": 1530
+          },
+          {
+            "x": 2610,
+            "y": 2070
+          }
+        ],
+        [
+          {
+            "x": 2610,
+            "y": 2070
+          },
+          {
+            "x": 2610,
+            "y": 1710
+          },
+          {
+            "x": 4410,
+            "y": 1710
+          },
+          {
+            "x": 4950,
+            "y": 1710
+          },
+          {
+            "x": 4950,
+            "y": 1530
+          }
+        ]
+      ],
+      "landmarks": [
+        {
+          "position": {
+            "x": 990,
+            "y": 1890
+          },
+          "assetId": "licorice-wood-landmark-1"
+        },
+        {
+          "position": {
+            "x": 3150,
+            "y": 2790
+          },
+          "assetId": "licorice-wood-landmark-2"
+        },
+        {
+          "position": {
+            "x": 5490,
+            "y": 2070
+          },
+          "assetId": "licorice-wood-landmark-3"
+        }
+      ],
+      "hazards": [
+        {
+          "id": "zona-1-peligro-1",
+          "kind": "licorice-snare",
+          "zone": "zona-1",
+          "position": {
+            "x": 990,
+            "y": 1350
+          },
+          "radius": 60,
+          "warningMs": 1400,
+          "activeMs": 650,
+          "periodMs": 4500
+        },
+        {
+          "id": "zona-2-peligro-1",
+          "kind": "licorice-snare",
+          "zone": "zona-2",
+          "position": {
+            "x": 3150,
+            "y": 2070
+          },
+          "radius": 60,
+          "warningMs": 1400,
+          "activeMs": 650,
+          "periodMs": 4500
+        },
+        {
+          "id": "zona-3-peligro-1",
+          "kind": "licorice-snare",
+          "zone": "zona-3",
+          "position": {
+            "x": 5490,
+            "y": 1530
+          },
+          "radius": 60,
+          "warningMs": 1400,
+          "activeMs": 650,
+          "periodMs": 4500
+        }
+      ],
+      "victoryXp": 2650
+    },
+    {
+      "id": "dulces-fase-3",
+      "name": "Río de chocolate",
+      "biome": "chocolate-river",
+      "recommended": 28,
+      "lootMin": 27,
+      "lootMax": 29,
+      "geometry": {
+        "columns": 38,
+        "rows": 20,
+        "tileSize": 180,
+        "walkable": [
+          [
+            1,
+            6,
+            10,
+            12
+          ],
+          [
+            13,
+            2,
+            11,
+            12
+          ],
+          [
+            26,
+            5,
+            11,
+            12
+          ],
+          [
+            11,
+            9,
+            2,
+            3
+          ],
+          [
+            24,
+            7,
+            2,
+            3
+          ]
+        ],
+        "obstacles": [
+          [
+            3,
+            16,
+            1,
+            1
+          ],
+          [
+            6,
+            7,
+            1,
+            1
+          ],
+          [
+            6,
+            16,
+            1,
+            1
+          ],
+          [
+            15,
+            12,
+            1,
+            1
+          ],
+          [
+            18,
+            4,
+            1,
+            1
+          ],
+          [
+            28,
+            15,
+            1,
+            1
+          ],
+          [
+            31,
+            6,
+            1,
+            1
+          ],
+          [
+            31,
+            15,
+            1,
+            1
+          ]
+        ],
+        "gates": [
+          {
+            "after": "zona-1",
+            "tiles": [
+              11,
+              9,
+              2,
+              3
+            ]
+          },
+          {
+            "after": "zona-2",
+            "tiles": [
+              24,
+              7,
+              2,
+              3
+            ]
+          }
+        ]
+      },
+      "palette": {
+        "ground": "#b68b65",
+        "path": "#e2bf8e",
+        "shade": "#65473e",
+        "moss": "#83a18b",
+        "light": "#ffe5b8",
+        "accent": "#ad654c"
+      },
+      "zones": [
+        {
+          "id": "zona-1",
+          "name": "Orilla de barquillo",
+          "hint": "Explora el recinto y abre el siguiente paso.",
+          "checkpoint": {
+            "x": 450,
+            "y": 2250
+          },
+          "required": [
+            "zona-1-patrulla-1",
+            "zona-1-patrulla-2",
+            "zona-1-patrulla-3"
+          ],
+          "xp": 2728,
+          "life": 1,
+          "damage": 1
+        },
+        {
+          "id": "zona-2",
+          "name": "Molino de cacao",
+          "hint": "Explora el recinto y abre el siguiente paso.",
+          "checkpoint": {
+            "x": 2610,
+            "y": 1530
+          },
+          "required": [
+            "zona-2-patrulla-1",
+            "zona-2-patrulla-2",
+            "zona-2-patrulla-3"
+          ],
+          "xp": 3100,
+          "life": 1,
+          "damage": 1
+        },
+        {
+          "id": "zona-3",
+          "name": "Cascada de chocolate",
+          "hint": "Completa los objetivos del recinto final.",
+          "checkpoint": {
+            "x": 4950,
+            "y": 2070
+          },
+          "required": [
+            "zona-3-patrulla-1",
+            "zona-3-patrulla-2",
+            "zona-3-patrulla-3"
+          ],
+          "xp": 3472,
+          "life": 1,
+          "damage": 1
+        }
+      ],
+      "encounters": [
+        {
+          "id": "zona-1-patrulla-1",
+          "zone": "zona-1",
+          "position": {
+            "x": 810,
+            "y": 1530
+          },
+          "enemies": [
+            "shooter",
+            "healer",
+            "charger"
+          ]
+        },
+        {
+          "id": "zona-1-patrulla-2",
+          "zone": "zona-1",
+          "position": {
+            "x": 1530,
+            "y": 1890
+          },
+          "enemies": [
+            "basic",
+            "shooter",
+            "healer"
+          ]
+        },
+        {
+          "id": "zona-1-patrulla-3",
+          "zone": "zona-1",
+          "position": {
+            "x": 1530,
+            "y": 2790
+          },
+          "enemies": [
+            "basic",
+            "tank",
+            "basic"
+          ]
+        },
+        {
+          "id": "zona-2-patrulla-1",
+          "zone": "zona-2",
+          "position": {
+            "x": 2970,
+            "y": 810
+          },
+          "enemies": [
+            "basic",
+            "shooter",
+            "healer"
+          ]
+        },
+        {
+          "id": "zona-2-patrulla-2",
+          "zone": "zona-2",
+          "position": {
+            "x": 3870,
+            "y": 1170
+          },
+          "enemies": [
+            "basic",
+            "tank",
+            "basic"
+          ]
+        },
+        {
+          "id": "zona-2-patrulla-3",
+          "zone": "zona-2",
+          "position": {
+            "x": 3870,
+            "y": 2070
+          },
+          "enemies": [
+            "shooter",
+            "healer",
+            "charger"
+          ]
+        },
+        {
+          "id": "zona-3-patrulla-1",
+          "zone": "zona-3",
+          "position": {
+            "x": 5310,
+            "y": 1350
+          },
+          "enemies": [
+            "basic",
+            "tank",
+            "basic"
+          ]
+        },
+        {
+          "id": "zona-3-patrulla-2",
+          "zone": "zona-3",
+          "position": {
+            "x": 6210,
+            "y": 1710
+          },
+          "enemies": [
+            "shooter",
+            "healer",
+            "charger"
+          ]
+        },
+        {
+          "id": "zona-3-patrulla-3",
+          "zone": "zona-3",
+          "position": {
+            "x": 6210,
+            "y": 2610
+          },
+          "enemies": [
+            "basic",
+            "shooter",
+            "healer"
+          ]
+        }
+      ],
+      "chests": [
+        {
+          "id": "cofre-1",
+          "zone": "zona-1",
+          "position": {
+            "x": 450,
+            "y": 2970
+          },
+          "name": "Cofre de confitería",
+          "xp": 558
+        },
+        {
+          "id": "cofre-2",
+          "zone": "zona-2",
+          "position": {
+            "x": 2610,
+            "y": 2250
+          },
+          "name": "Cofre de confitería",
+          "xp": 558
+        }
+      ],
+      "paths": [
+        [
+          {
+            "x": 450,
+            "y": 2250
+          },
+          {
+            "x": 450,
+            "y": 1890
+          },
+          {
+            "x": 2070,
+            "y": 1890
+          },
+          {
+            "x": 2610,
+            "y": 1890
+          },
+          {
+            "x": 2610,
+            "y": 1530
+          }
+        ],
+        [
+          {
+            "x": 2610,
+            "y": 1530
+          },
+          {
+            "x": 2610,
+            "y": 1530
+          },
+          {
+            "x": 4410,
+            "y": 1530
+          },
+          {
+            "x": 4950,
+            "y": 1530
+          },
+          {
+            "x": 4950,
+            "y": 2070
+          }
+        ]
+      ],
+      "landmarks": [
+        {
+          "position": {
+            "x": 990,
+            "y": 2790
+          },
+          "assetId": "chocolate-river-landmark-1"
+        },
+        {
+          "position": {
+            "x": 3150,
+            "y": 2070
+          },
+          "assetId": "chocolate-river-landmark-2"
+        },
+        {
+          "position": {
+            "x": 5490,
+            "y": 2610
+          },
+          "assetId": "chocolate-river-landmark-3"
+        }
+      ],
+      "hazards": [
+        {
+          "id": "zona-1-peligro-1",
+          "kind": "hot-chocolate",
+          "zone": "zona-1",
+          "position": {
+            "x": 990,
+            "y": 2250
+          },
+          "radius": 60,
+          "warningMs": 1400,
+          "activeMs": 650,
+          "periodMs": 4500
+        },
+        {
+          "id": "zona-2-peligro-1",
+          "kind": "hot-chocolate",
+          "zone": "zona-2",
+          "position": {
+            "x": 3150,
+            "y": 1530
+          },
+          "radius": 60,
+          "warningMs": 1400,
+          "activeMs": 650,
+          "periodMs": 4500
+        },
+        {
+          "id": "zona-3-peligro-1",
+          "kind": "hot-chocolate",
+          "zone": "zona-3",
+          "position": {
+            "x": 5490,
+            "y": 2070
+          },
+          "radius": 60,
+          "warningMs": 1400,
+          "activeMs": 650,
+          "periodMs": 4500
+        }
+      ],
+      "victoryXp": 3100
+    },
+    {
+      "id": "dulces-fase-4",
+      "name": "Fortaleza de caramelo",
+      "biome": "caramel-fortress",
+      "recommended": 30,
+      "lootMin": 29,
+      "lootMax": 31,
+      "geometry": {
+        "columns": 38,
+        "rows": 20,
+        "tileSize": 180,
+        "walkable": [
+          [
+            1,
+            2,
+            10,
+            13
+          ],
+          [
+            13,
+            5,
+            11,
+            12
+          ],
+          [
+            26,
+            1,
+            11,
+            14
+          ],
+          [
+            11,
+            8,
+            2,
+            3
+          ],
+          [
+            24,
+            8,
+            2,
+            3
+          ]
+        ],
+        "obstacles": [
+          [
+            3,
+            13,
+            1,
+            1
+          ],
+          [
+            6,
+            4,
+            1,
+            1
+          ],
+          [
+            15,
+            15,
+            1,
+            1
+          ],
+          [
+            18,
+            6,
+            1,
+            1
+          ],
+          [
+            18,
+            15,
+            1,
+            1
+          ],
+          [
+            28,
+            13,
+            1,
+            1
+          ],
+          [
+            31,
+            3,
+            1,
+            1
+          ]
+        ],
+        "gates": [
+          {
+            "after": "zona-1",
+            "tiles": [
+              11,
+              8,
+              2,
+              3
+            ]
+          },
+          {
+            "after": "zona-2",
+            "tiles": [
+              24,
+              8,
+              2,
+              3
+            ]
+          }
+        ]
+      },
+      "palette": {
+        "ground": "#b89774",
+        "path": "#e8c590",
+        "shade": "#7e594f",
+        "moss": "#839391",
+        "light": "#fff1d2",
+        "accent": "#b2717e"
+      },
+      "zones": [
+        {
+          "id": "zona-1",
+          "name": "Puerta cristalizada",
+          "hint": "Explora el recinto y abre el siguiente paso.",
+          "checkpoint": {
+            "x": 450,
+            "y": 1530
+          },
+          "required": [
+            "zona-1-patrulla-1",
+            "zona-1-patrulla-2",
+            "zona-1-patrulla-3"
+          ],
+          "xp": 3256,
+          "life": 1,
+          "damage": 1
+        },
+        {
+          "id": "zona-2",
+          "name": "Patio del azúcar tostado",
+          "hint": "Explora el recinto y abre el siguiente paso.",
+          "checkpoint": {
+            "x": 2610,
+            "y": 2070
+          },
+          "required": [
+            "zona-2-patrulla-1",
+            "zona-2-patrulla-2",
+            "zona-2-patrulla-3"
+          ],
+          "xp": 3700,
+          "life": 1,
+          "damage": 1
+        },
+        {
+          "id": "zona-3",
+          "name": "Torre del caramelo",
+          "hint": "Completa los objetivos del recinto final.",
+          "checkpoint": {
+            "x": 4950,
+            "y": 1530
+          },
+          "required": [
+            "zona-3-patrulla-1",
+            "zona-3-patrulla-2",
+            "zona-3-patrulla-3"
+          ],
+          "xp": 4144,
+          "life": 1,
+          "damage": 1
+        }
+      ],
+      "encounters": [
+        {
+          "id": "zona-1-patrulla-1",
+          "zone": "zona-1",
+          "position": {
+            "x": 810,
+            "y": 810
+          },
+          "enemies": [
+            "basic",
+            "shooter",
+            "healer"
+          ]
+        },
+        {
+          "id": "zona-1-patrulla-2",
+          "zone": "zona-1",
+          "position": {
+            "x": 1530,
+            "y": 1170
+          },
+          "enemies": [
+            "basic",
+            "tank",
+            "basic"
+          ]
+        },
+        {
+          "id": "zona-1-patrulla-3",
+          "zone": "zona-1",
+          "position": {
+            "x": 1530,
+            "y": 2250
+          },
+          "enemies": [
+            "shooter",
+            "healer",
+            "charger"
+          ]
+        },
+        {
+          "id": "zona-2-patrulla-1",
+          "zone": "zona-2",
+          "position": {
+            "x": 2970,
+            "y": 1350
+          },
+          "enemies": [
+            "basic",
+            "tank",
+            "basic"
+          ]
+        },
+        {
+          "id": "zona-2-patrulla-2",
+          "zone": "zona-2",
+          "position": {
+            "x": 3870,
+            "y": 1710
+          },
+          "enemies": [
+            "shooter",
+            "healer",
+            "charger"
+          ]
+        },
+        {
+          "id": "zona-2-patrulla-3",
+          "zone": "zona-2",
+          "position": {
+            "x": 3870,
+            "y": 2610
+          },
+          "enemies": [
+            "basic",
+            "shooter",
+            "healer"
+          ]
+        },
+        {
+          "id": "zona-3-patrulla-1",
+          "zone": "zona-3",
+          "position": {
+            "x": 5310,
+            "y": 630
+          },
+          "enemies": [
+            "shooter",
+            "healer",
+            "charger"
+          ]
+        },
+        {
+          "id": "zona-3-patrulla-2",
+          "zone": "zona-3",
+          "position": {
+            "x": 6210,
+            "y": 990
+          },
+          "enemies": [
+            "basic",
+            "shooter",
+            "healer"
+          ]
+        },
+        {
+          "id": "zona-3-patrulla-3",
+          "zone": "zona-3",
+          "position": {
+            "x": 6210,
+            "y": 2250
+          },
+          "enemies": [
+            "basic",
+            "healer"
+          ],
+          "bossCandidate": "chocolate-golem-caramel",
+          "requires": [
+            "zona-3-patrulla-1",
+            "zona-3-patrulla-2"
+          ]
+        }
+      ],
+      "chests": [
+        {
+          "id": "cofre-1",
+          "zone": "zona-1",
+          "position": {
+            "x": 450,
+            "y": 2430
+          },
+          "name": "Cofre de confitería",
+          "xp": 666
+        },
+        {
+          "id": "cofre-2",
+          "zone": "zona-2",
+          "position": {
+            "x": 2610,
+            "y": 2790
+          },
+          "name": "Cofre de confitería",
+          "xp": 666
+        }
+      ],
+      "paths": [
+        [
+          {
+            "x": 450,
+            "y": 1530
+          },
+          {
+            "x": 450,
+            "y": 1710
+          },
+          {
+            "x": 2070,
+            "y": 1710
+          },
+          {
+            "x": 2610,
+            "y": 1710
+          },
+          {
+            "x": 2610,
+            "y": 2070
+          }
+        ],
+        [
+          {
+            "x": 2610,
+            "y": 2070
+          },
+          {
+            "x": 2610,
+            "y": 1710
+          },
+          {
+            "x": 4410,
+            "y": 1710
+          },
+          {
+            "x": 4950,
+            "y": 1710
+          },
+          {
+            "x": 4950,
+            "y": 1530
+          }
+        ]
+      ],
+      "landmarks": [
+        {
+          "position": {
+            "x": 990,
+            "y": 2250
+          },
+          "assetId": "caramel-fortress-landmark-1"
+        },
+        {
+          "position": {
+            "x": 3150,
+            "y": 2610
+          },
+          "assetId": "caramel-fortress-landmark-2"
+        },
+        {
+          "position": {
+            "x": 5490,
+            "y": 2250
+          },
+          "assetId": "caramel-fortress-landmark-3"
+        }
+      ],
+      "hazards": [
+        {
+          "id": "zona-1-peligro-1",
+          "kind": "caramel-fracture",
+          "zone": "zona-1",
+          "position": {
+            "x": 990,
+            "y": 1530
+          },
+          "radius": 60,
+          "warningMs": 1400,
+          "activeMs": 650,
+          "periodMs": 4500
+        },
+        {
+          "id": "zona-2-peligro-1",
+          "kind": "caramel-fracture",
+          "zone": "zona-2",
+          "position": {
+            "x": 3150,
+            "y": 2070
+          },
+          "radius": 60,
+          "warningMs": 1400,
+          "activeMs": 650,
+          "periodMs": 4500
+        },
+        {
+          "id": "zona-3-peligro-1",
+          "kind": "caramel-fracture",
+          "zone": "zona-3",
+          "position": {
+            "x": 5490,
+            "y": 1530
+          },
+          "radius": 60,
+          "warningMs": 1400,
+          "activeMs": 650,
+          "periodMs": 4500
+        }
+      ],
+      "victoryXp": 3700
+    },
+    {
+      "id": "dulces-fase-5",
+      "name": "Palacio de las pesadillas dulces",
+      "biome": "nightmare-palace",
+      "recommended": 31,
+      "lootMin": 30,
+      "lootMax": 32,
+      "geometry": {
+        "columns": 38,
+        "rows": 20,
+        "tileSize": 180,
+        "walkable": [
+          [
+            1,
+            5,
+            10,
+            12
+          ],
+          [
+            13,
+            1,
+            11,
+            14
+          ],
+          [
+            26,
+            3,
+            11,
+            13
+          ],
+          [
+            11,
+            8,
+            2,
+            3
+          ],
+          [
+            24,
+            8,
+            2,
+            3
+          ]
+        ],
+        "obstacles": [
+          [
+            3,
+            15,
+            1,
+            1
+          ],
+          [
+            6,
+            6,
+            1,
+            1
+          ],
+          [
+            6,
+            15,
+            1,
+            1
+          ],
+          [
+            15,
+            13,
+            1,
+            1
+          ],
+          [
+            18,
+            3,
+            1,
+            1
+          ],
+          [
+            28,
+            14,
+            1,
+            1
+          ],
+          [
+            31,
+            4,
+            1,
+            1
+          ],
+          [
+            31,
+            14,
+            1,
+            1
+          ]
+        ],
+        "gates": [
+          {
+            "after": "zona-1",
+            "tiles": [
+              11,
+              8,
+              2,
+              3
+            ]
+          },
+          {
+            "after": "zona-2",
+            "tiles": [
+              24,
+              8,
+              2,
+              3
+            ]
+          }
+        ]
+      },
+      "palette": {
+        "ground": "#766379",
+        "path": "#b398ab",
+        "shade": "#47354d",
+        "moss": "#80958f",
+        "light": "#f4dacd",
+        "accent": "#cd729c"
+      },
+      "zones": [
+        {
+          "id": "zona-1",
+          "name": "Galería de azúcar oscuro",
+          "hint": "Explora el recinto y abre el siguiente paso.",
+          "checkpoint": {
+            "x": 450,
+            "y": 2070
+          },
+          "required": [
+            "zona-1-patrulla-1",
+            "zona-1-patrulla-2",
+            "zona-1-patrulla-3"
+          ],
+          "xp": 3894,
+          "life": 1,
+          "damage": 1
+        },
+        {
+          "id": "zona-2",
+          "name": "Salón de los vitrales",
+          "hint": "Explora el recinto y abre el siguiente paso.",
+          "checkpoint": {
+            "x": 2610,
+            "y": 1530
+          },
+          "required": [
+            "zona-2-patrulla-1",
+            "zona-2-patrulla-2",
+            "zona-2-patrulla-3"
+          ],
+          "xp": 4425,
+          "life": 1,
+          "damage": 1
+        },
+        {
+          "id": "zona-3",
+          "name": "Sala del trono",
+          "hint": "Completa los objetivos del recinto final.",
+          "checkpoint": {
+            "x": 4950,
+            "y": 1710
+          },
+          "required": [
+            "zona-3-patrulla-1",
+            "zona-3-patrulla-2",
+            "zona-3-patrulla-3"
+          ],
+          "xp": 4956,
+          "life": 1,
+          "damage": 1
+        }
+      ],
+      "encounters": [
+        {
+          "id": "zona-1-patrulla-1",
+          "zone": "zona-1",
+          "position": {
+            "x": 810,
+            "y": 1350
+          },
+          "enemies": [
+            "basic",
+            "tank",
+            "basic"
+          ]
+        },
+        {
+          "id": "zona-1-patrulla-2",
+          "zone": "zona-1",
+          "position": {
+            "x": 1530,
+            "y": 1710
+          },
+          "enemies": [
+            "shooter",
+            "healer",
+            "charger"
+          ]
+        },
+        {
+          "id": "zona-1-patrulla-3",
+          "zone": "zona-1",
+          "position": {
+            "x": 1530,
+            "y": 2610
+          },
+          "enemies": [
+            "basic",
+            "shooter",
+            "healer"
+          ]
+        },
+        {
+          "id": "zona-2-patrulla-1",
+          "zone": "zona-2",
+          "position": {
+            "x": 2970,
+            "y": 630
+          },
+          "enemies": [
+            "shooter",
+            "healer",
+            "charger"
+          ]
+        },
+        {
+          "id": "zona-2-patrulla-2",
+          "zone": "zona-2",
+          "position": {
+            "x": 3870,
+            "y": 990
+          },
+          "enemies": [
+            "basic",
+            "shooter",
+            "healer"
+          ]
+        },
+        {
+          "id": "zona-2-patrulla-3",
+          "zone": "zona-2",
+          "position": {
+            "x": 3870,
+            "y": 2250
+          },
+          "enemies": [
+            "basic",
+            "tank",
+            "basic"
+          ]
+        },
+        {
+          "id": "zona-3-patrulla-1",
+          "zone": "zona-3",
+          "position": {
+            "x": 5310,
+            "y": 990
+          },
+          "enemies": [
+            "basic",
+            "shooter",
+            "healer"
+          ]
+        },
+        {
+          "id": "zona-3-patrulla-2",
+          "zone": "zona-3",
+          "position": {
+            "x": 6210,
+            "y": 1350
+          },
+          "enemies": [
+            "basic",
+            "tank",
+            "basic"
+          ]
+        },
+        {
+          "id": "zona-3-patrulla-3",
+          "zone": "zona-3",
+          "position": {
+            "x": 6210,
+            "y": 2430
+          },
+          "enemies": [
+            "basic",
+            "healer"
+          ],
+          "bossCandidate": "nightmare-king",
+          "requires": [
+            "zona-3-patrulla-1",
+            "zona-3-patrulla-2"
+          ]
+        }
+      ],
+      "chests": [
+        {
+          "id": "cofre-1",
+          "zone": "zona-1",
+          "position": {
+            "x": 450,
+            "y": 2790
+          },
+          "name": "Cofre de confitería",
+          "xp": 797
+        },
+        {
+          "id": "cofre-2",
+          "zone": "zona-2",
+          "position": {
+            "x": 2610,
+            "y": 2430
+          },
+          "name": "Cofre de confitería",
+          "xp": 797
+        }
+      ],
+      "paths": [
+        [
+          {
+            "x": 450,
+            "y": 2070
+          },
+          {
+            "x": 450,
+            "y": 1710
+          },
+          {
+            "x": 2070,
+            "y": 1710
+          },
+          {
+            "x": 2610,
+            "y": 1710
+          },
+          {
+            "x": 2610,
+            "y": 1530
+          }
+        ],
+        [
+          {
+            "x": 2610,
+            "y": 1530
+          },
+          {
+            "x": 2610,
+            "y": 1710
+          },
+          {
+            "x": 4410,
+            "y": 1710
+          },
+          {
+            "x": 4950,
+            "y": 1710
+          },
+          {
+            "x": 4950,
+            "y": 1710
+          }
+        ]
+      ],
+      "landmarks": [
+        {
+          "position": {
+            "x": 990,
+            "y": 2610
+          },
+          "assetId": "nightmare-palace-landmark-1"
+        },
+        {
+          "position": {
+            "x": 3150,
+            "y": 2250
+          },
+          "assetId": "nightmare-palace-landmark-2"
+        },
+        {
+          "position": {
+            "x": 5490,
+            "y": 2430
+          },
+          "assetId": "nightmare-palace-landmark-3"
+        }
+      ],
+      "hazards": [
+        {
+          "id": "zona-1-peligro-1",
+          "kind": "nightmare-fracture",
+          "zone": "zona-1",
+          "position": {
+            "x": 990,
+            "y": 2070
+          },
+          "radius": 60,
+          "warningMs": 1400,
+          "activeMs": 650,
+          "periodMs": 4500
+        },
+        {
+          "id": "zona-2-peligro-1",
+          "kind": "nightmare-fracture",
+          "zone": "zona-2",
+          "position": {
+            "x": 3150,
+            "y": 1530
+          },
+          "radius": 60,
+          "warningMs": 1400,
+          "activeMs": 650,
+          "periodMs": 4500
+        },
+        {
+          "id": "zona-3-peligro-1",
+          "kind": "nightmare-fracture",
+          "zone": "zona-3",
+          "position": {
+            "x": 5490,
+            "y": 1710
+          },
+          "radius": 60,
+          "warningMs": 1400,
+          "activeMs": 650,
+          "periodMs": 4500
+        }
+      ],
+      "victoryXp": 4425
+    }
+  ],
+  "enemyRoles": {
+    "basic": "gominola",
+    "shooter": "mago-regaliz",
+    "healer": "bruja-chocolate",
+    "caller": "bruja-chocolate",
+    "tank": "unicornio-malvado",
+    "charger": "unicornio-malvado"
+  },
+  "bosses": [
+    {
+      "id": "chocolate-golem-molten",
+      "identity": "Gólem de chocolate",
+      "role": "minijefe",
+      "phase": 2,
+      "patterns": [
+        "molten-punch",
+        "molten-wave"
+      ]
+    },
+    {
+      "id": "chocolate-golem-caramel",
+      "identity": "Gólem de chocolate",
+      "role": "minijefe",
+      "phase": 4,
+      "patterns": [
+        "caramel-break",
+        "crystal-impact"
+      ]
+    },
+    {
+      "id": "nightmare-king",
+      "identity": "Rey de las pesadillas dulces",
+      "role": "jefe",
+      "phase": 5,
+      "patterns": [
+        "scepter-sweep",
+        "sugar-fracture",
+        "nightmare-bolts"
+      ],
+      "remoteResponse": "telegraphed-circle"
+    }
+  ],
+  "notes": "Geometría y XP candidatas. Multiplicadores 1 son marcadores, NO balance de combate. Peligros, hitboxes de jefe, arte y patrones todavía no implementados."
+}
