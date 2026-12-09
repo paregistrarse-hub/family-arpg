@@ -2,7 +2,7 @@ import type { SaveSession } from '../persistence/repository.ts'
 import { checkImportSize, exceedsTextLimit, MAX_PASTE_BYTES, parseImport, type GameSave } from '../persistence/schema.ts'
 import { find } from './dom.ts'
 
-function download(data: GameSave, label: string): void {
+export function downloadSave(data: GameSave, label: string): void {
   const file = new Blob([JSON.stringify(data)], { type: 'application/json' })
   const url = URL.createObjectURL(file)
   const link = document.createElement('a')
@@ -24,10 +24,10 @@ export function setupSaveMenu(saves: SaveSession, announce: (message: string) =>
   const cancel = find<HTMLButtonElement>('form[method="dialog"] button', dialog)
   let staged: ReturnType<typeof parseImport> | undefined
 
-  find('#export-save').addEventListener('click', () => download(saves.data, 'partida'))
+  find('#export-save').addEventListener('click', () => downloadSave(saves.data, 'partida'))
   find('#export-before-import').addEventListener('click', () => {
     const backup = saves.beforeImport()
-    if (backup) download(backup, 'anterior')
+    if (backup) downloadSave(backup, 'anterior')
     else announce('Todavía no hay una copia anterior a una importación.')
   })
 

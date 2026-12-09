@@ -3014,3 +3014,202 @@ test('inicio: identidad, texto, configuración de mandos y continuación de la e
     assert.equal((await saved(page)).dungeons[0].dungeon.run, checkpoint.run)
   }, undefined, false)
 })
+
+test('la portada no carga retratos y el creador y las copias los muestran al abrir Perfiles', async () => {
+  const sheets = page => page.evaluate(() => performance.getEntriesByType('resource')
+    .map(entry => new URL(entry.name).pathname)
+    .filter(path => /\/species\/[^/]+\/chibi\.png$/.test(path)))
+  const painted = (page, selector) => page.waitForFunction(selector => {
+    const canvas = document.querySelector(selector)
+    return canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height)
+      .data.some((value, index) => index % 4 === 3 && value > 0)
+  }, selector)
+  let backup
+  await scenario(async page => {
+    await page.waitForLoadState('networkidle')
+    assert.deepEqual(await sheets(page), [])
+    await page.locator('#open-profiles').click()
+    await page.waitForLoadState('networkidle')
+    assert.ok(await page.locator('#character-form').isHidden())
+    assert.deepEqual(await sheets(page), [])
+
+    await createProfile(page, 'Prueba de retratos')
+    await painted(page, '#character-preview')
+    const creator = page.locator('#character-preview')
+    const tiger = await creator.evaluate(canvas => canvas.toDataURL())
+    await page.getByLabel('Especie', { exact: true }).selectOption('panda')
+    await page.waitForFunction(previous => {
+      const canvas = document.querySelector('#character-preview')
+      return canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height)
+        .data.some((value, index) => index % 4 === 3 && value > 0) && canvas.toDataURL() !== previous
+    }, tiger)
+    assert.ok((await sheets(page)).some(path => path.endsWith('/panda/chibi.png')))
+    await createCharacter(page, 'Río', 'panda', 'warrior')
+    backup = await saved(page)
+  }, undefined, false)
+
+  await scenario(async page => {
+    await page.locator('#open-saves').click()
+    await page.locator('#import-save').click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByLabel('Archivo de partida').setInputFiles({
+      name: 'retratos.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)),
+    })
+    await dialog.getByRole('button', { name: 'Revisar copia' }).click()
+    await dialog.getByRole('button', { name: 'Restaurar esta copia' }).click()
+    await page.getByText('Copia restaurada.', { exact: true }).waitFor()
+    await page.waitForLoadState('networkidle')
+    assert.deepEqual(await sheets(page), [], 'importar no debe cargar retratos fuera de Perfiles')
+
+    await page.locator('#saves-screen').getByRole('button', { name: 'Volver al inicio' }).click()
+    await page.locator('#open-profiles').click()
+    await page.locator('#character-list').getByText('Río', { exact: true }).waitFor()
+    await painted(page, '#character-list canvas')
+    await painted(page, '#character-preview')
+  }, undefined, false)
+})
+
+test('sin IndexedDB avisa durante la expedición, permite exportar y volver con confirmación', async () => {
+  await scenario(async page => {
+    await page.addInitScript(() => Object.defineProperty(window, 'indexedDB', {
+      get() { throw new DOMException('Almacenamiento deshabilitado', 'SecurityError') },
+    }))
+    await page.reload()
+    const warning = page.locator('#temporary-save-warning')
+    await warning.getByText(/Sesión temporal/).waitFor()
+    await page.locator('#open-profiles').click()
+    await createProfile(page, 'Familia temporal')
+    await createCharacter(page, 'Viento', 'monkey', 'archer')
+    await page.keyboard.press('Escape')
+    await page.locator('#open-party').click()
+    await page.locator('#enter-village').click()
+    await page.locator('#forest-phase').selectOption(FOREST_DUNGEON.id)
+    await page.locator('#enter-dungeon').click()
+    await page.getByText('Listos para explorar', { exact: true }).waitFor()
+    assert.ok(await warning.isVisible())
+    await page.keyboard.press('Escape')
+    const dialog = page.locator('#return-village-dialog')
+    await page.locator('#pause-village').click()
+    await dialog.getByRole('heading', { name: 'Salir sin guardar' }).waitFor()
+    assert.ok(await page.locator('#confirm-village-return').isHidden())
+    await page.keyboard.press('Escape')
+    await page.locator('#village-return-status').getByText(/No se pudo guardar la expedición/).waitFor()
+    assert.ok(await page.locator('#village-screen').isHidden())
+    const file = page.waitForEvent('download')
+    await page.locator('#export-unsaved-expedition').click()
+    const download = await file
+    const { readFile } = await import('node:fs/promises')
+    const exported = JSON.parse(await readFile(await download.path(), 'utf8'))
+    assert.equal(download.suggestedFilename(), 'wildverse-sesion.json')
+    assert.equal(exported.version, 13)
+    assert.equal(exported.profiles[0].characters[0].name, 'Viento')
+    assert.equal(exported.dungeons?.length ?? 0, 0, 'la copia no finge haber registrado progreso no guardado')
+    await page.locator('#leave-unsaved-expedition').click()
+    await dialog.getByRole('heading', { name: 'Salir sin guardar' }).waitFor()
+    await page.keyboard.press('Escape')
+    assert.ok(await page.locator('#arena-menu').evaluate(element => element.open))
+    assert.ok(await page.locator('#village-screen').isHidden())
+    await page.locator('#leave-unsaved-expedition').click()
+    await page.locator('#confirm-unsaved-expedition').click()
+    await page.locator('#village-screen').waitFor()
+    await page.locator('#game canvas').waitFor({ state: 'detached' })
+    assert.ok(await warning.isVisible())
+    await page.locator('#menu-notice').getByText(/Saliste sin guardar/).waitFor()
+  }, undefined, false)
+})
+
+test('salir sin guardar tras un fallo de cuota no vuelve a escribir ni altera el guardado anterior', async () => {
+  await scenario(async page => {
+    await page.locator('#open-profiles').click()
+    await createProfile(page, 'Familia con copia')
+    await createCharacter(page, 'Viento', 'monkey', 'archer')
+    await page.keyboard.press('Escape')
+    await page.locator('#open-party').click()
+    await page.locator('#enter-village').click()
+    await page.locator('#forest-phase').selectOption(FOREST_DUNGEON.id)
+    await page.locator('#enter-dungeon').click()
+    await page.getByText('Listos para explorar', { exact: true }).waitFor()
+    await page.locator('#save-label').getByText('Guardado local activo').waitFor()
+    await page.evaluate(() => {
+      const put = IDBObjectStore.prototype.put
+      window.wildverseWriteAttempts = 0
+      IDBObjectStore.prototype.put = function (value, key) {
+        if (this.name === 'saves' && key === 'current') {
+          window.wildverseWriteAttempts++
+          throw new DOMException('Cuota simulada', 'QuotaExceededError')
+        }
+        return put.call(this, value, key)
+      }
+    })
+    await page.keyboard.press('d', { delay: 600 })
+    await page.keyboard.press('Escape')
+    await page.locator('#change-team').click()
+    await page.locator('#village-return-status').getByText(/No se pudo guardar la expedición/).waitFor()
+    const previous = await saved(page)
+    await page.locator('#leave-unsaved-expedition').click()
+    const attempts = await page.evaluate(() => window.wildverseWriteAttempts)
+    assert.ok(attempts > 0)
+    await page.locator('#confirm-unsaved-expedition').click()
+    await page.locator('#party-screen').waitFor()
+    assert.equal(await page.evaluate(() => window.wildverseWriteAttempts), attempts)
+    assert.deepEqual(await saved(page), previous)
+  }, undefined, false)
+})
+
+test('Contrarreloj pausa al perder el mando, confirma su retorno y no consume pulsaciones', async () => {
+  await scenario(async page => {
+    await page.locator('#open-profiles').click()
+    await createProfile(page, 'Mandos')
+    await createCharacter(page, 'Viento', 'monkey', 'archer')
+    const initial = await saved(page)
+    initial.profiles[0].forestVictories = FOREST_PHASES.map(phase => phase.id)
+    await overwriteSave(page, initial)
+    await page.reload()
+    await page.locator('#open-party').click()
+    await page.locator('#party-selectors fieldset').first().getByLabel('Dispositivo').selectOption('pad-0')
+    await page.locator('#enter-village').click()
+    await page.locator('#forest-phase').selectOption('contrarreloj')
+    await page.locator('#enter-dungeon').click()
+    const status = page.locator('#challenge-status')
+    await status.getByText(/5:00/).waitFor()
+    await setButton(page, 0, 15, true)
+    await status.getByText(/4:59/).waitFor()
+    await setButton(page, 0, 15, false)
+    await page.evaluate(() => { window.devices[0].connected = false })
+    const pause = page.locator('#arena-menu[open]')
+    const rescue = pause.locator('#pad-recovery')
+    await rescue.getByText(/desconectado el mando de Viento/).waitFor()
+    const resume = pause.locator('#pause-continue')
+    assert.ok(await resume.isDisabled())
+    assert.ok(await pause.locator('#change-team').isEnabled(), 'El teclado y el ratón conservan la opción de salida')
+    const frozen = await status.textContent()
+    await page.waitForTimeout(1200)
+    assert.equal(await status.textContent(), frozen)
+    await page.keyboard.press('Escape')
+    assert.ok(await pause.isVisible(), 'Esc no debe continuar sin mando')
+
+    await page.evaluate(() => {
+      const previous = window.devices[0]
+      previous.buttons[0] = { pressed: true, touched: true, value: 1 }
+      window.devices[2] = { ...previous, index: 2, connected: true }
+    })
+    await page.waitForTimeout(150)
+    assert.ok(await resume.isDisabled(), 'Un botón pulsado durante la conexión no confirma')
+    await setButton(page, 2, 0, false)
+    await page.waitForTimeout(120)
+    await setButton(page, 2, 0, true)
+    await rescue.getByText(/Mando reconocido/).waitFor()
+    assert.ok(await resume.isDisabled(), 'Todavía se está pulsando el botón de identificación')
+    await setButton(page, 2, 0, false)
+    await rescue.getByText(/Mando recuperado/).waitFor()
+    assert.equal(await status.textContent(), frozen)
+    assert.ok(await resume.isEnabled())
+
+    await pressPad(page, 2, 0)
+    await pause.waitFor({ state: 'hidden' })
+    await page.waitForFunction(previous => document.querySelector('#challenge-status').textContent !== previous, frozen)
+    await setButton(page, 2, 1, true)
+    await page.waitForFunction(() => document.querySelector('#player-1-mana').value < 100)
+    await setButton(page, 2, 1, false)
+  }, undefined, false)
+})
