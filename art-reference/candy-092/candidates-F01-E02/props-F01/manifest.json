@@ -1,0 +1,162 @@
+{
+  "revision": "F01",
+  "world": "dulces",
+  "status": "candidate",
+  "source": {
+    "origin": "Generated with ChatGPT",
+    "sha256": "7ce9fcc02d31c399954f79c65f7ec4ef09f78156478d9c016ee7c547bff596f8"
+  },
+  "atlas": {
+    "image": "props.png",
+    "data": "props.json",
+    "width": 768,
+    "height": 512,
+    "sha256": "9c4f1132aaf608e72c65baae32a3ab78eb9ebe707014b54ea66181da9d99b3d8",
+    "dataSha256": "af8b90a36552e0c28a1a14cd9c65f609aec5904f9e4144f75ee998c030fa20fe",
+    "bytes": 319192
+  },
+  "props": [
+    {
+      "id": "cotton-candy-tree",
+      "biomes": [
+        "sugar-meadow"
+      ],
+      "path": "props/cotton-candy-tree.png",
+      "width": 256,
+      "height": 256,
+      "pivot": [
+        128,
+        224
+      ],
+      "alphaBounds": [
+        25,
+        12,
+        231,
+        224
+      ],
+      "sha256": "f777a52b94babe1939726b106f9bf10ccc0fd2bead1b0c83919066ae76699d52",
+      "bytes": 67276,
+      "placement": "obstacle-art-or-margin",
+      "scaleCandidate": 0.65
+    },
+    {
+      "id": "lollipop-grove",
+      "biomes": [
+        "sugar-meadow",
+        "licorice-wood"
+      ],
+      "path": "props/lollipop-grove.png",
+      "width": 256,
+      "height": 256,
+      "pivot": [
+        128,
+        224
+      ],
+      "alphaBounds": [
+        56,
+        48,
+        200,
+        224
+      ],
+      "sha256": "d9be3e2585b4b3b04f623e3dcff4fcb00cf1ab5f6c7aa7a0b22151f93f948d6d",
+      "bytes": 43856,
+      "placement": "obstacle-art-or-margin",
+      "scaleCandidate": 0.55
+    },
+    {
+      "id": "licorice-tree",
+      "biomes": [
+        "licorice-wood"
+      ],
+      "path": "props/licorice-tree.png",
+      "width": 256,
+      "height": 256,
+      "pivot": [
+        128,
+        224
+      ],
+      "alphaBounds": [
+        26,
+        12,
+        230,
+        224
+      ],
+      "sha256": "ca0c29a7bf1975a311fd5038b27c559a2368509c1eea42ffa1b490c82bd44fbe",
+      "bytes": 62709,
+      "placement": "obstacle-art-or-margin",
+      "scaleCandidate": 0.65
+    },
+    {
+      "id": "chocolate-rocks",
+      "biomes": [
+        "chocolate-river",
+        "licorice-wood"
+      ],
+      "path": "props/chocolate-rocks.png",
+      "width": 256,
+      "height": 256,
+      "pivot": [
+        128,
+        224
+      ],
+      "alphaBounds": [
+        28,
+        67,
+        228,
+        224
+      ],
+      "sha256": "84d56a7bad384a9d861f5728833ae4f8caa37c1768d2911015280f7044d6b709",
+      "bytes": 47347,
+      "placement": "obstacle-art-or-margin",
+      "scaleCandidate": 0.55
+    },
+    {
+      "id": "caramel-crystals",
+      "biomes": [
+        "caramel-fortress",
+        "chocolate-river"
+      ],
+      "path": "props/caramel-crystals.png",
+      "width": 256,
+      "height": 256,
+      "pivot": [
+        128,
+        224
+      ],
+      "alphaBounds": [
+        37,
+        48,
+        218,
+        224
+      ],
+      "sha256": "f01e6853a825b364bbcfeb2bf43f5dcde17d6915f2568536e37be00e000b6c53",
+      "bytes": 46243,
+      "placement": "obstacle-art-or-margin",
+      "scaleCandidate": 0.55
+    },
+    {
+      "id": "palace-pillar",
+      "biomes": [
+        "nightmare-palace"
+      ],
+      "path": "props/palace-pillar.png",
+      "width": 256,
+      "height": 256,
+      "pivot": [
+        128,
+        224
+      ],
+      "alphaBounds": [
+        61,
+        12,
+        195,
+        224
+      ],
+      "sha256": "e3e8921632ed4dff77efd7c7cc369f10b5cf5de84c48a278e7e7e0fb363c150a",
+      "bytes": 51095,
+      "placement": "obstacle-art-or-margin",
+      "scaleCandidate": 0.65
+    }
+  ],
+  "notes": "Six separate original candidate props; no new collision geometry. Place only on existing obstacle/margin slots until depth, overlap and scale are validated. Preview is a composition, not a Phaser capture."
+}
