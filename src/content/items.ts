@@ -44,14 +44,14 @@ export const BACKPACK_CAPACITY = 30
 export const LEGENDARY = {
   sword: { name: 'Colmillo ancestral', description: 'Un 25 % de probabilidad por ataque básico de infligir un corte adicional del 45 % del daño.' },
   bow: { name: 'Arco de las espinas', description: 'La primera flecha básica que impacta reduce la velocidad del objetivo un 25 % durante 1,4 s.' },
-  spellbook: { name: 'Grimorio del bosque', description: 'El primer impacto de un proyectil básico salta a un enemigo visible a 100 px, con un 45 % del daño.' },
-  scepter: { name: 'Cetro del espíritu ancestral', description: 'Cada invocación crea una criatura adicional, si la habilidad invoca menos de tres.' },
+  spellbook: { name: 'Grimorio del bosque', description: 'El proyectil básico o la descarga eléctrica alcanza un enemigo visible adicional a 100 px, con un 45 % del daño.' },
+  scepter: { name: 'Cetro del espíritu ancestral', description: 'Cada invocación crea una criatura adicional si invoca menos de tres; en caso contrario, sus criaturas infligen un 10 % más de daño.' },
 } as const
 export type LegendaryKind = keyof typeof LEGENDARY
 export const isLegendaryKind = (kind: ItemKind): kind is LegendaryKind => Object.hasOwn(LEGENDARY, kind)
 
 export const LEGENDARY_RULES = { cutChance: 0.25, bonusDamage: 0.45, slowFactor: 0.75,
-  slowDuration: 1400, jumpRadius: 100, summonCap: 3 } as const
+  slowDuration: 1400, jumpRadius: 100, summonCap: 3, summonCapDamage: 1.10 } as const
 
 export const GUARDIAN_SET = {
   name: 'Guardián ancestral',

@@ -36,6 +36,7 @@ interface Ally {
   cast: Execution
   readyAt: number
   summon: NonNullable<Skill['summon']>
+  damageMultiplier: number
 }
 
 export function floatDamage(scene: Phaser.Scene, position: Point, amount: number, critical = false, friendly = false): void {
@@ -103,12 +104,14 @@ export class Skills {
       const summon = tide?.id === 'current-scepter'
         ? { ...base, speed: base.speed * tide.speedMultiplier, interval: base.interval * tide.intervalMultiplier } : base
       const count = summon.count + Number(cast.legendary === 'scepter' && summon.count < LEGENDARY_RULES.summonCap)
+      const damageMultiplier = cast.sun?.id === 'ra-scepter' ? 1.12 :
+        cast.legendary === 'scepter' && summon.count >= LEGENDARY_RULES.summonCap ? LEGENDARY_RULES.summonCapDamage : 1
       for (let index = 0; index < count; index++) {
         const offset = (index - (count - 1) / 2) * COMBAT.allySpacing
         const actor = this.spawn({ x: origin.x + offset, y: origin.y + COMBAT.allySpacing }, true, summon.life, skill.color)
         if (!actor) continue
         actor.expiresAt = time + summon.duration
-        this.allies.push({ actor, cast, readyAt: time, summon })
+        this.allies.push({ actor, cast, readyAt: time, summon, damageMultiplier })
       }
       if (this.allies.some(ally => ally.cast === cast)) {
         sound('summon', { group: `special:${player.number}`, cooldownMs: 250, priority: 2, gain: .53 })
@@ -190,7 +193,7 @@ export class Skills {
         actor.body.stop()
         if (time >= ally.readyAt) {
           actor.anticipate(target.position, time, Math.min(280, ally.summon.interval))
-          this.hit(cast, target, time, cast.sun?.id === 'ra-scepter' ? 1.12 : 1)
+          this.hit(cast, target, time, ally.damageMultiplier)
           ally.readyAt = time + ally.summon.interval
         }
       } else if (inReach.length) {
@@ -246,6 +249,14 @@ export class Skills {
       struck.add(target)
       from = end
       target = nearest(end, enemies.filter(enemy => !struck.has(enemy) && distance(end, enemy.position) <= jumps.radius), true, this.map)
+    }
+    // A chain basic must not disable the Forest grimoire when the mage unlocks level 20.
+    if (cast.kind === 'basic' && cast.legendary === 'spellbook' && struck.size) {
+      const extra = nearest(from, enemies.filter(enemy => !struck.has(enemy)), true, this.map, LEGENDARY_RULES.jumpRadius)
+      if (extra) {
+        art.lineBetween(from.x, from.y, extra.position.x, extra.position.y)
+        this.hit(cast, extra, time, LEGENDARY_RULES.bonusDamage)
+      }
     }
     this.fade(art, 260)
   }
@@ -375,7 +386,7 @@ export class Skills {
     const critical = this.forceCritical() || Math.random() < player.stats!.critical
     const ratio = enemy.life / enemy.maxLife
     const damage = outgoingDamage(cast.damage * factor, player.species, cast.kind, ratio, critical)
-    const dealt = enemy.hit(damage, time)
+    const dealt = enemy.hit(damage, time, player)
     this.onDamage?.(player, dealt)
     if (dealt > 0 && enemy.alive && !enemy.isBoss && cast.kind === 'basic' && cast.sun?.id === 'dune-grimoire') enemy.applySlow(.85, time + 1500, time)
     if (enemy.alive && skill.slow) enemy.applySlow(skill.slow.factor, time + skill.slow.duration, time)

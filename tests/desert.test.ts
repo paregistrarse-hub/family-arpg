@@ -5,11 +5,11 @@ import { DESERT_STARS, DESERT_VARIANTS } from '../src/content/desert/rules.ts'
 import { dungeonMap } from '../src/content/maps/index.ts'
 import { WATER_PHASES } from '../src/content/water/catalog.ts'
 import { FOREST_PHASES } from '../src/content/forest-campaign.ts'
-import { campaignUnlocked, challengePassed, portalProgress } from '../src/domain/campaign.ts'
+import { campaignCompletionNotice, campaignUnlocked, challengePassed, portalProgress } from '../src/domain/campaign.ts'
 import { dungeonXp, parseDungeon, startDungeon } from '../src/domain/dungeon.ts'
 import { dungeonWildlife } from '../src/domain/wildlife.ts'
 import { deriveStats, grantXp } from '../src/domain/progression.ts'
-import { generateItem, rollLoot } from '../src/domain/loot.ts'
+import { generateItem, rollLoot, lootRarityWeight, enemyRewardSource, adventureRewards } from '../src/domain/loot.ts'
 import { itemName, parseItem } from '../src/domain/inventory.ts'
 import type { Character, PlayerProfile } from '../src/domain/roster.ts'
 import { legacySave, parseSave, recordDungeon } from '../src/persistence/schema.ts'
@@ -80,4 +80,36 @@ test('el botín del Desierto valida los cuatro legendarios y los bonos de Dinast
   assert.ok(stats.defense >= baseline.defense + .03)
   assert.ok(stats.damage.special >= baseline.damage.special * 1.1)
   assert.equal(stats.manaRegen, 1.05 * 1.08)
+})
+
+test('botín y oro usan la misma política en los tres mundos', () => {
+  for (const [tier, weight] of [['',1], ['-veteran',1.5], ['-heroic',2.25], ['-legendary',3]] as const) {
+    for (const prefix of ['bosque', 'agua', 'desierto']) {
+      const id = prefix + '-fase-1' + tier
+      assert.equal(lootRarityWeight(id, 'common', 50), 50)
+      assert.equal(lootRarityWeight(id, 'uncommon', 28), 28)
+      assert.equal(lootRarityWeight(id, 'rare', 15), 15 * weight)
+      assert.equal(lootRarityWeight(id, 'epic', 6), 6 * weight)
+      assert.equal(lootRarityWeight(id, 'legendary', 5), 5 * weight)
+    }
+  }
+  assert.equal(enemyRewardSource(), 'normal')
+  for (const boss of ['spider','crab-captain','shark','temple-guardian','ant-queen'] as const) assert.equal(enemyRewardSource(boss), 'miniboss')
+  for (const boss of ['guardian','kraken','eternal-pharaoh'] as const) assert.equal(enemyRewardSource(boss), 'boss')
+  for (const phase of DESERT_PHASES) {
+    const map = dungeonMap(phase.id)!
+    const boss = map.encounters.find(pack => pack.boss)
+    if (!boss) continue
+    const save = startDungeon(map, 1, 'boss-gold')
+    const next = { ...save, defeats: { [boss.id]: 1 } }
+    assert.equal(adventureRewards(map, [hero], next, save, []).gold, boss.boss!.appearance === 'eternal-pharaoh' ? 40 : 20)
+    assert.equal(adventureRewards(map, [hero], next, next, []).gold, 0)
+  }
+})
+
+test('los anuncios de finalización reflejan los portales publicados', () => {
+  assert.match(campaignCompletionNotice('forest'), /Mareas|mareas/)
+  assert.match(campaignCompletionNotice('water'), /Desierto perdido.*abierto/)
+  assert.doesNotMatch(campaignCompletionNotice('water'), /Próximamente/)
+  assert.match(campaignCompletionNotice('desert'), /Desierto perdido completado.*dulces.*Próximamente/)
 })

@@ -99,8 +99,10 @@ export class DungeonLoot {
       if (!this.live) return
       this.effects.play('pickup', first.position, player.position)
       sound('pickup', { cooldownMs: 140, gain: .54, priority: 3 })
-      const name = drops.length === 1 ? itemName(first.item) : `${drops.length} piezas`
-      floatText(this.scene, player.position, name, '#f4e3ba')
+      const legendary = drops.find(drop => drop.item.rarity === 'legendary')
+      const name = legendary ? `¡Legendario! ${itemName(legendary.item)}${drops.length > 1 ? ` (+${drops.length - 1})` : ''}` :
+        drops.length === 1 ? itemName(first.item) : `${drops.length} piezas`
+      floatText(this.scene, player.position, name, legendary ? '#ffc475' : '#f4e3ba')
       this.notices.set(owner, { message: `J${player.number} · Recogido: ${name}`, until: time + 2100 })
     } catch (error) {
       this.blockedUntil.set(owner, time + 3200)
@@ -139,9 +141,11 @@ export class DungeonLoot {
       const exclusive = waterItemIcon(drop.item)
       const waterArt = exclusive && (desertImage(this.scene, { x, y }, exclusive, 19) ?? waterImage(this.scene, { x, y }, exclusive, 19))
       if (waterArt) views.push(waterArt.setDepth(1.21))
-      else if (this.scene.textures.exists(ITEM_ATLAS)) views.push(this.scene.add.image(x, y, ITEM_ATLAS, ITEMS[drop.item.kind].frame)
-        .setDisplaySize(19, 19).setDepth(1.21))
-      else graphic.fillStyle(color).fillCircle(0, 0, 4)
+      else if (this.scene.textures.exists(ITEM_ATLAS) && this.scene.textures.get(ITEM_ATLAS).has(String(ITEMS[drop.item.kind].frame)))
+        views.push(this.scene.add.image(x, y, ITEM_ATLAS, ITEMS[drop.item.kind].frame).setDisplaySize(19, 19).setDepth(1.21))
+      else views.push(this.scene.add.text(x, y, ITEMS[drop.item.kind].name.slice(0, 3), {
+        fontFamily: 'monospace', fontSize: '9px', color: '#' + color.toString(16).padStart(6, '0'),
+      }).setOrigin(.5).setDepth(1.21))
       const owners = [...new Set(pile.map(entry => numbers.get(entry.owner)).filter(Boolean))].map(number => `J${number}`).join('/')
       views.push(this.scene.add.text(x, y + 13, `${owners}${pile.length > 1 ? ` · ${pile.length}` : ''}`,
         { fontFamily: 'monospace', fontSize: '12px', color: '#f2efdc', stroke: '#172327', strokeThickness: 3 })

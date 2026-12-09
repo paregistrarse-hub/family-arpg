@@ -173,7 +173,7 @@ export function parseRoster(value: unknown, legacy = false, inventory = false, r
     const stars = campaign ? profile.forestStars : undefined
     if (!sealed && victories !== undefined && !validVictories(victories)) return
     if (!sealed && stars !== undefined && (!Array.isArray(stars) || stars.length > FOREST_STARS.length ||
-        !stars.every(isForestStar) || new Set(stars).size !== stars.length ||
+        !Array.from(stars).every(isForestStar) || new Set(stars).size !== stars.length ||
         !FOREST_PHASES.every(phase => (victories as string[] | undefined)?.includes(phase.id)))) return
     const waterVictories = water ? profile.waterVictories : undefined
     const waterStars = water ? profile.waterStars : undefined
@@ -181,13 +181,13 @@ export function parseRoster(value: unknown, legacy = false, inventory = false, r
     const desertStars = desert ? profile.desertStars : undefined
     const waterDone = Array.isArray(waterVictories) && WATER_PHASES.every(phase => waterVictories.includes(phase.id))
     if (!sealed && desertVictories !== undefined && (!Array.isArray(desertVictories) || desertVictories.length > 20 ||
-        new Set(desertVictories).size !== desertVictories.length || !desertVictories.every(id =>
+        new Set(desertVictories).size !== desertVictories.length || !Array.from(desertVictories).every(id =>
           typeof id === 'string' && desertUnlocked(id, desertVictories, waterDone)))) return
-    if (!sealed && desertStars !== undefined && (!Array.isArray(desertStars) || !desertStars.every(isDesertStar) ||
+    if (!sealed && desertStars !== undefined && (!Array.isArray(desertStars) || !Array.from(desertStars).every(isDesertStar) ||
         new Set(desertStars).size !== desertStars.length || !DESERT_PHASES.every(p => (desertVictories as string[] | undefined)?.includes(p.id)))) return
     const forestDone = FOREST_PHASES.every(phase => (victories as string[] | undefined)?.includes(phase.id))
     if (!sealed && waterVictories !== undefined && !validWaterVictories(waterVictories, forestDone)) return
-    if (!sealed && waterStars !== undefined && (!Array.isArray(waterStars) || !waterStars.every(isWaterStar) ||
+    if (!sealed && waterStars !== undefined && (!Array.isArray(waterStars) || !Array.from(waterStars).every(isWaterStar) ||
         new Set(waterStars).size !== waterStars.length || waterStars.length > WATER_STARS.length ||
         !WATER_PHASES.every(phase => (waterVictories as string[] | undefined)?.includes(phase.id)))) return
     const characters: Character[] = []

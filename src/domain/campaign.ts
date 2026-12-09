@@ -53,6 +53,13 @@ export function portalProgress(profiles: readonly PlayerProfile[], ids: readonly
   return { available, complete, mastered, missing, members }
 }
 
+/** Completion announcements match the worlds actually published. */
+export function campaignCompletionNotice(world: WorldId): string {
+  if (world === 'forest') return 'El portal al Reino de las mareas está abierto para este equipo.'
+  if (world === 'water') return 'El portal al Desierto perdido está abierto para este equipo.'
+  return 'Desierto perdido completado. Mundo de dulces · Próximamente.'
+}
+
 export function campaignUnlocked(profiles: readonly PlayerProfile[], ids: readonly string[], mapId: string): boolean {
   const route = campaignIdentity(mapId)
   if (!route) return mapId === FOREST_DUNGEON.id
@@ -78,7 +85,7 @@ export function validVictories(values: unknown): values is string[] {
   if (!Array.isArray(values) || values.length > FOREST_PHASES.length * FOREST_DIFFICULTY_IDS.length ||
       new Set(values).size !== values.length) return false
   const victories = new Set(values)
-  return values.every(value => {
+  return Array.from(values).every(value => {
     const route = typeof value === 'string' && forestMapIdentity(value)
     return !!route && forestPhaseUnlocked(route.phase, route.difficulty, victories)
   })

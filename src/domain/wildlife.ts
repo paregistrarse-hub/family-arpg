@@ -4,7 +4,7 @@ import type { EnemyId } from '../content/combat.ts'
 import type { DungeonMap, Point } from '../content/maps/types.ts'
 import { campaignIdentity } from '../content/worlds.ts'
 import { ENEMY_RADIUS, canOccupy } from '../game/arena.ts'
-import { distance } from './combat.ts'
+import { adventureScale, distance } from './combat.ts'
 import { dungeonCollision, inTiles, mapWalls, tileRectangle, walkableTile } from './map-geometry.ts'
 
 export const WILDLIFE = { perZone: 4, alive: 8, aggro: 4, encounterRange: 245, leash: 620 } as const
@@ -16,6 +16,12 @@ const species: Record<string, readonly EnemyId[]> = {
 }
 export interface WildlifeResident { id: string; home: Point; zone: number; archetype: EnemyId; heading: number }
 const layouts = new WeakMap<DungeonMap, { run: string; actors: readonly WildlifeResident[] }>()
+
+/** Use the native zone rather than the party's latest checkpoint for damage. */
+export const wildlifeDamageScale = (map: DungeonMap, zone: number, count: number) => {
+  const area = map.zones[zone]!
+  return adventureScale(area.life, area.damage, count).damage
+}
 
 export const wildlifeXp = (map: DungeonMap) => map.wildlife === false ? 0 : map.bestiary === 'desert' ? 34 : map.bestiary === 'water' ? 22 : 14
 

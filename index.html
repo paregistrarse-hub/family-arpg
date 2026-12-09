@@ -10,31 +10,30 @@
     <main id="app">
       <header class="masthead">
         <div class="brand">
-          <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <img class="brand-mark" src="./assets/wildverse/emblem.svg" width="48" height="48" alt="">
           <div><h1>Wildverse</h1><p>Cooperativo local</p></div>
         </div>
         <div class="toolbar">
-          <button type="button" id="open-diagnostics"><span class="button-icon pad-icon" aria-hidden="true"></span>Diagnóstico de mandos</button>
-          <button type="button" id="open-audio">Sonido</button>
+          <button type="button" id="open-diagnostics"><span class="button-icon pad-icon" aria-hidden="true"></span>Configuración de mandos</button>
+          <button type="button" id="open-audio"><svg class="button-icon audio-icon" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h3l4-3v10l-4-3H2zM11 5q3 3 0 6M13 3q5 5 0 10"/></svg>Sonido</button>
           <button type="button" id="fullscreen"><span class="button-icon screen-icon" aria-hidden="true"></span><span id="fullscreen-label">Pantalla completa</span></button>
         </div>
       </header>
 
       <section id="home-screen" class="home-screen" aria-labelledby="home-title">
         <div class="home-intro">
-          <p class="home-kicker"><span aria-hidden="true"></span> De 1 a 3 jugadores</p>
           <h2 id="home-title">Wildverse</h2>
-          <p>Crea personajes y juega en equipo en el Bosque encantado.</p>
+          <p>Explora mundos, derrota jefes y forja tu leyenda.</p>
           <div class="home-actions">
             <button type="button" class="primary" id="open-party">Jugar</button>
-            <button type="button" id="resume-dungeon" hidden>Continuar exploración</button>
+            <button type="button" id="resume-dungeon" hidden><span>Continuar expedición</span><small id="resume-dungeon-summary"></small></button>
             <button type="button" id="resume-party" hidden>Continuar partida</button>
             <button type="button" id="open-profiles">Perfiles y personajes</button>
             <button type="button" id="open-saves">Copias de partidas</button>
             <button type="button" id="open-legacy" hidden>Arena del prototipo v0.1</button>
           </div>
         </div>
-        <img id="home-art" src="./assets/wildverse/logo.png" alt="">
+        <img id="home-art" src="./assets/wildverse/logo.webp" alt="">
       </section>
 
       <section id="profiles-screen" class="menu-panel" aria-labelledby="profiles-title" hidden>
@@ -82,7 +81,8 @@
         </div>
         <div id="party-selectors" class="party-selectors"></div>
         <p id="party-status" role="status"></p>
-        <div class="toolbar"><button type="button" class="primary" id="enter-village">Entrar en la aldea</button><button type="button" id="enter-forest" hidden>Continuar Bosque Alpha</button><button type="button" id="enter-arena" hidden>Entrar en la arena</button><button type="button" id="enter-laboratory" hidden>Laboratorio de combate</button></div>
+        <p id="party-resume-hint" hidden>Confirma los mandos del equipo guardado para continuar. Puedes cambiar de equipo y entrar en la aldea sin perder la expedición.</p>
+        <div class="toolbar"><button type="button" class="primary" id="resume-expedition" aria-describedby="party-resume-hint" hidden>Continuar expedición</button><button type="button" class="primary" id="enter-village">Entrar en la aldea</button><button type="button" id="enter-forest" hidden>Continuar Bosque Alpha</button><button type="button" id="enter-arena" hidden>Entrar en la arena</button><button type="button" id="enter-laboratory" hidden>Laboratorio de combate</button></div>
       </section>
 
       <section id="village-screen" class="menu-panel" aria-labelledby="village-title" hidden>
@@ -244,7 +244,7 @@
         <button type="button" id="pause-restart">Reiniciar o reintentar</button>
         <button type="button" id="pause-audio">Sonido</button>
         <button type="button" id="pause-fullscreen">Pantalla completa</button>
-        <button type="button" id="pause-diagnostics">Diagnóstico de mandos</button>
+        <button type="button" id="pause-diagnostics">Configuración de mandos</button>
         <button type="button" id="change-team">Cambiar equipo</button>
         <button type="button" id="leave-arena">Volver al inicio</button>
       </div>
@@ -384,7 +384,7 @@
 
     <dialog id="diagnostics" aria-labelledby="diagnostics-title">
       <div class="diagnostics-heading">
-        <div><h2 id="diagnostics-title">Diagnóstico de mandos</h2><p>Conecta los mandos y pulsa un botón en cada uno para que el navegador los detecte.</p></div>
+        <div><h2 id="diagnostics-title">Configuración de mandos</h2><p>Conecta los mandos y pulsa un botón en cada uno para que el navegador los detecte.</p></div>
         <form method="dialog"><button type="submit">Cerrar</button></form>
       </div>
       <p id="device-status" role="status"></p>

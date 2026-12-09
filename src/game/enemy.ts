@@ -11,6 +11,7 @@ import { EnemyView, type EnemyResources } from '../graphics/enemy-art.ts'
 import { ARENA_COLLISION, ENEMY_LIFE, ENEMY_RADIUS, clearPath, type Point } from './arena.ts'
 import { drawForestBoss } from './forest-art.ts'
 import type { Navigation } from './navigation.ts'
+import type { Player } from './player.ts'
 import type { RoundState } from './save.ts'
 
 export interface BodyTarget {
@@ -47,6 +48,7 @@ export class Enemy {
   readonly maxLife: number
   readonly archetype?: EnemyId
   private flashUntil = 0
+  private hitsBy?: WeakMap<Player, number>
   private drawnLife = -1
   private drawnColor?: number
   private drawnSlowed = false
@@ -105,6 +107,7 @@ export class Enemy {
 
   get definition() { return this.profile?.definition ?? (this.archetype ? ENEMIES[this.archetype] : undefined) }
   get isBoss(): boolean { return this.boss !== undefined }
+  get canBeTargeted(): boolean { return !this.isBoss || this.body.enable }
   get alive(): boolean { return this.life > 0 }
   get position(): Point { return this.body.center }
   get hitRadius(): number { return this.boss === 'kraken' ? 62 : isDesertBoss(this.boss) ? 43 : ENEMY_RADIUS }
@@ -137,9 +140,16 @@ export class Enemy {
     this.body.setVelocity(dx * velocity / length, dy * velocity / length)
   }
 
-  hit(damage: number, time: number): number {
+  wasHitBy(player: Player, time: number, window: number): boolean {
+    const last = this.hitsBy?.get(player)
+    return last !== undefined && last <= time && time - last <= window
+  }
+
+  hit(damage: number, time: number, source?: Player): number {
+    if (!this.canBeTargeted) return 0
     const dealt = Math.min(this.life, damage)
     this.life -= dealt
+    if (source && this.isBoss && dealt > 0) (this.hitsBy ??= new WeakMap()).set(source, time)
     if (!this.ally && dealt > 0) impactSound(dealt >= 28)
     this.flashUntil = time + 130
     if (!this.alive) {

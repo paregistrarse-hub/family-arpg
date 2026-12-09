@@ -52,21 +52,10 @@ button:disabled { opacity: 0.5; cursor: default; }
 }
 .masthead { margin-bottom: 17px; }
 .brand { display: flex; align-items: center; gap: 12px; }
-.brand-mark {
-  display: grid;
-  flex: 0 0 42px;
-  width: 42px;
-  height: 42px;
-  place-content: center;
-  grid-template-columns: repeat(2, 6px);
-  grid-template-rows: repeat(2, 6px);
-  gap: 4px;
-  border: 1px solid #3c685f;
-  border-radius: 11px;
-  background: #16332f;
-}
-.brand-mark i { border-radius: 1px; background: var(--mint); transform: rotate(45deg); }
-.brand-mark i:last-child { background: #82adeb; opacity: 0.85; }
+.brand-mark { display: block; flex: 0 0 48px; width: 48px; height: 48px; object-fit: contain; }
+.masthead > .toolbar { align-items: stretch; }
+.masthead > .toolbar > button { min-height: 46px; }
+.audio-icon { height: 15px; }
 h1, h2, h3, p { margin: 0; }
 .brand h1 { font-size: 1.24rem; line-height: 1.18; letter-spacing: -0.035em; }
 .brand p { margin-top: 3px; color: var(--muted); font: 0.68rem var(--mono); letter-spacing: 0.06em; }

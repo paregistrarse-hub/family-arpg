@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <title>Emblema Wildverse</title>
+  <defs>
+    <linearGradient id="gold" x1="0" x2=".8" y1="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#fff5c3"/><stop offset=".35" stop-color="#ffd653"/><stop offset=".68" stop-color="#f6a31c"/><stop offset="1" stop-color="#ab4516"/></linearGradient>
+    <linearGradient id="portal" x1="0" x2="1" y1=".1" y2=".9"><stop stop-color="#00b8ff"/><stop offset=".48" stop-color="#2323b6"/><stop offset="1" stop-color="#ae3aff"/></linearGradient>
+    <linearGradient id="letters" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#fff9d6"/><stop offset=".38" stop-color="#ffce46"/><stop offset=".68" stop-color="#ff981a"/><stop offset="1" stop-color="#39dafa"/></linearGradient>
+    <radialGradient id="core"><stop stop-color="#312382"/><stop offset=".82" stop-color="#101348"/><stop offset="1" stop-color="#090e2e"/></radialGradient>
+  </defs>
+  <circle cx="64" cy="64" r="52" fill="url(#core)" stroke="#4b261f" stroke-width="7"/>
+  <circle cx="64" cy="64" r="52" fill="none" stroke="url(#gold)" stroke-width="5"/>
+  <circle cx="64" cy="64" r="45" fill="none" stroke="url(#portal)" stroke-width="7"/>
+  <path d="M22 48C31 24 65 15 86 31M41 101c26 12 55-1 67-25" fill="none" stroke="#73e8ff" stroke-width="3" stroke-linecap="round"/>
+  <path d="M89 25c15 12 22 22 21 38M17 66c0 20 14 33 32 40" fill="none" stroke="#c867ff" stroke-width="3" stroke-linecap="round"/>
+  <path d="M64 2 75 17 64 32 53 17Z M64 96 75 111 64 126 53 111Z" fill="#183c9f" stroke="url(#gold)" stroke-width="3" stroke-linejoin="round"/>
+  <path d="m64 8 6 9-6 10-6-10Z" fill="#5cf4ff"/><path d="m64 102 6 9-6 9-6-9Z" fill="#e2a2ff"/>
+  <!-- The right stroke of W meets the left stroke of V at the shared diagonal. -->
+  <path d="M15 40h29l-5 7 11 31 12-29 12 29 10-31-5-7h34l-8 9-21 45-10 14-13-33-13 30-7-8-20-48Z" fill="#111126" stroke="#141231" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M15 40h29l-5 7 11 31 12-29 12 29 10-31-5-7h34l-8 9-21 45-10 14-13-33-13 30-7-8-20-48Z" fill="url(#letters)" stroke="#fbe8a1" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="m79 40 14 0-5 9-14 40-12-34 7-14" fill="none" stroke="#fff1a0" stroke-width="2" opacity=".8"/>
+</svg>

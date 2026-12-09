@@ -24,16 +24,16 @@ export function aim<T extends { position: Point; alive: boolean; extraReach?: nu
 ): T | undefined {
   let nearest: T | undefined
   let limit = range
+  const cone = Math.cos(halfAngle)
   for (const target of targets) {
     if (!target.alive) continue
     const radius = Math.max(0, distance(origin, target.position) - (target.extraReach ?? 0))
-    const angle = Math.atan2(target.position.y - origin.y, target.position.x - origin.x) - heading
-    if (radius > limit || (radius > 0 && Math.cos(angle) < Math.cos(halfAngle)) ||
-        !clearPath(origin, target.position, 0, map)) continue
-    if (!nearest || radius < limit) {
-      nearest = target
-      limit = radius
-    }
+    // Reject distant targets and equal-distance ties before angle/visibility work.
+    if (radius > limit || (nearest && radius >= limit)) continue
+    if (radius > 0 && Math.cos(Math.atan2(target.position.y - origin.y, target.position.x - origin.x) - heading) < cone) continue
+    if (!clearPath(origin, target.position, 0, map)) continue
+    nearest = target
+    limit = radius
   }
   return nearest
 }

@@ -21,7 +21,8 @@ function field(title: string, control: HTMLSelectElement): HTMLLabelElement {
 }
 
 export function setupParty(controls: Controls, saves: SaveSession, start: (participants: Participant[], mode: GameMode) => void,
-  openVillage: (party: Participant[]) => void, openInventory: (ids: string[], source: HTMLElement, initial?: string) => void) {
+  openVillage: (party: Participant[]) => void, openInventory: (ids: string[], source: HTMLElement, initial?: string) => void,
+  resumeDungeon: (party: Participant[]) => void) {
   const size = find<HTMLSelectElement>('#party-size')
   const container = find('#party-selectors')
   const status = find('#party-status')
@@ -29,6 +30,9 @@ export function setupParty(controls: Controls, saves: SaveSession, start: (parti
   const laboratory = find<HTMLButtonElement>('#enter-laboratory')
   const forest = find<HTMLButtonElement>('#enter-forest')
   const village = find<HTMLButtonElement>('#enter-village')
+  const resume = find<HTMLButtonElement>('#resume-expedition')
+  const resumeHint = find('#party-resume-hint')
+  let resumeIds: string[] | undefined
   const launches = [[launch, 'arena'], [forest, 'forest'], [laboratory, 'laboratory']] as const
   let deviceSignature = ''
   let cards: ReturnType<typeof card>[] = []
@@ -105,6 +109,10 @@ export function setupParty(controls: Controls, saves: SaveSession, start: (parti
     if (status.textContent !== message) status.textContent = message
     for (const [button] of launches) button.disabled = !!message
     village.disabled = !!message
+    resume.hidden = resumeHint.hidden = !resumeIds
+    village.classList.toggle('primary', !resumeIds)
+    resume.disabled = !!message || !resumeIds || party.length !== resumeIds.length ||
+      party.some(({ character }, index) => character.id !== resumeIds?.[index])
     forest.hidden = !!message || !findCheckpoint(saves.data, party.map(p => p.character.id), true)
     for (const card of cards) {
       const { character } = selected(card)
@@ -141,6 +149,11 @@ export function setupParty(controls: Controls, saves: SaveSession, start: (parti
     if (party.length === cards.length && validParty(party)) openVillage(party)
     else validate()
   })
+  resume.addEventListener('click', () => {
+    controls.poll()
+    validate()
+    if (!resume.hidden && !resume.disabled) resumeDungeon(participants())
+  })
   size.addEventListener('change', () => render())
   for (const [button, mode] of launches) {
     button.addEventListener('click', () => {
@@ -155,9 +168,10 @@ export function setupParty(controls: Controls, saves: SaveSession, start: (parti
   return {
     show(ids?: string[], resumeMode?: GameMode) {
       controls.poll()
+      resumeIds = resumeMode === 'dungeon' && ids?.length ? [...ids] : undefined
       if (ids?.length) size.value = String(ids.length)
       render(ids)
-      if (resumeMode === 'dungeon' && !village.disabled) village.focus()
+      if (!resume.hidden && !resume.disabled) resume.focus()
       else if (resumeMode === 'forest' && !forest.hidden) forest.focus()
       else size.focus()
     },

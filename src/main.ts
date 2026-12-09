@@ -1,8 +1,8 @@
 import { music, resetSounds } from './audio/game-audio.ts'
 import { setupAudioSettings } from './ui/audio-settings.ts'
-import { FOREST_DUNGEON } from './content/maps/forest.ts'
-import { campaignIdentity } from './content/worlds.ts'
-import { dungeonRouteUnlocked, nextCampaignMap, portalProgress, type DungeonRoute } from './domain/campaign.ts'
+import { campaignIdentity, DIFFICULTIES, WORLDS } from './content/worlds.ts'
+import { findDungeonCheckpoint } from './persistence/schema.ts'
+import { campaignCompletionNotice, dungeonRouteUnlocked, nextCampaignMap, portalProgress, type DungeonRoute } from './domain/campaign.ts'
 import { ArenaRuntime } from './game/runtime.ts'
 import { Controls } from './input/controls.ts'
 import { SaveSession } from './persistence/repository.ts'
@@ -49,7 +49,16 @@ const profiles = setupProfiles(saves, announce, inventory)
 const party = setupParty(controls, saves, (participants, mode) => enterArena(participants, mode), participants => {
   villageParty = participants
   show('village')
-}, inventory)
+}, inventory, participants => {
+  const ids = participants.map(({ character }) => character.id)
+  if (!selectedRoute || !findDungeonCheckpoint(saves.data, selectedRoute.mapId, ids) ||
+      !dungeonRouteUnlocked(saves.data.profiles, ids, selectedRoute)) {
+    announce('La expedición guardada ya no está disponible para este equipo.')
+    return
+  }
+  villageParty = participants
+  enterArena(participants, 'dungeon', selectedRoute)
+})
 const village = setupVillage(saves, inventory, enterDungeon, () => show('party', villageParty.map(({ character }) => character.id)))
 
 function enterDungeon(route: DungeonRoute): void {
@@ -82,7 +91,12 @@ function show(screen: 'home' | 'profiles' | 'party' | 'village' | 'saves' | 'are
   announce('')
   if (screen === 'home') {
     find('#open-legacy').hidden = !internalTools || saves.data.legacyRound === undefined
-    find('#resume-dungeon').hidden = !saves.data.dungeons?.length
+    const expedition = saves.data.dungeons?.[0]
+    find('#resume-dungeon').hidden = !expedition
+    const identity = expedition && campaignIdentity(expedition.dungeon.mapId)
+    find('#resume-dungeon-summary').textContent = identity
+      ? `${WORLDS[identity.world].name} · Fase ${WORLDS[identity.world].phases.findIndex(phase => phase.id === identity.phase) + 1} · ${DIFFICULTIES[identity.difficulty].name}`
+      : expedition ? 'Bosque encantado · Expedición original' : ''
     const resume = find('#resume-party')
     const checkpoint = saves.data.arenas.find(entry => entry.forest || internalTools)
     resume.hidden = !checkpoint
@@ -160,9 +174,7 @@ async function stopArena(screen: 'home' | 'party' | 'village', next?: string): P
     const world = completed.world
     const participants = villageParty.map(({ character }) => character.id)
     if (portalProgress(saves.committed.profiles, participants, world).complete) {
-      find('#village-status').textContent = world === 'forest'
-        ? 'El portal al Reino de las mareas está abierto para este equipo.'
-        : 'Reino de las mareas completado. Desierto perdido · Próximamente.'
+      find('#village-status').textContent = campaignCompletionNotice(world)
     }
   }
   returning = false
@@ -176,8 +188,9 @@ find('#open-saves').addEventListener('click', () => show('saves'))
 find('#open-legacy').addEventListener('click', () => enterArena())
 find('#resume-dungeon').addEventListener('click', () => {
   const checkpoint = saves.data.dungeons?.[0]
-  selectedRoute = { mapId: checkpoint?.dungeon.mapId ?? FOREST_DUNGEON.id }
-  show('party', checkpoint?.characters, 'dungeon')
+  if (!checkpoint) return
+  selectedRoute = { mapId: checkpoint.dungeon.mapId }
+  show('party', checkpoint.characters, 'dungeon')
 })
 find('#resume-party').addEventListener('click', () => {
   const checkpoint = saves.data.arenas.find(entry => entry.forest || internalTools)

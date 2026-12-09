@@ -5,6 +5,7 @@ import { WaterBossClock, type WaterBossId, type WaterBossPattern } from '../cont
 import { distance, traceFraction } from '../domain/combat.ts'
 import { waterImage } from '../graphics/water-art.ts'
 import { ENEMY_RADIUS, clearPath, clipPath, type CollisionMap, type Point } from './arena.ts'
+import { distantAttacker } from './boss-retaliation.ts'
 import { Enemy, nearest } from './enemy.ts'
 import { Navigation } from './navigation.ts'
 import type { Player } from './player.ts'
@@ -59,7 +60,8 @@ export class WaterBoss implements BossBehavior {
     }
     const at = this.actor.position
     const target = () => nearest(at, players, true, this.map, 435)
-    const cue = this.clock.update(time, this.actor.life / this.actor.maxLife, () => target()?.position)
+    const cue = this.clock.update(time, this.actor.life / this.actor.maxLife, () => target()?.position,
+      () => distantAttacker(this.actor, players, this.map, time)?.position)
     this.phase = cue.phase
     if (cue.stage === 'rest' || cue.stage === 'recovery') {
       this.tell = undefined

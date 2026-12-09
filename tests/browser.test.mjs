@@ -229,7 +229,7 @@ test('migra la arena y la calibración v0.1 y conserva el combate del prototipo'
   })
   Object.assign(legacy.enemies[0], { x: 420, y: 193 })
   await scenario(async page => {
-    await page.getByRole('button', { name: 'Diagnóstico de mandos' }).click()
+    await page.getByRole('button', { name: 'Configuración de mandos' }).click()
     const dialog = page.getByRole('dialog')
     await dialog.getByText(/2 mandos detectados/).waitFor()
     const raw = dialog.locator('.diagnostic-card').nth(1)
@@ -1235,7 +1235,8 @@ test('la mazmorra desplaza cámara y minimapa, activa al explorar y restaura un 
     await overwriteSave(page, explored)
     await page.reload()
     await page.locator('#resume-dungeon').click()
-    assert.equal(await page.evaluate(() => document.activeElement?.id), 'enter-village')
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'resume-expedition')
+    await page.locator('#enter-village').focus()
     await page.keyboard.press('Enter')
     await page.locator('#village-screen').waitFor()
     await page.keyboard.press('Enter')
@@ -1276,6 +1277,7 @@ test('la mazmorra desplaza cámara y minimapa, activa al explorar y restaura un 
     await overwriteSave(page, restored)
     await page.reload()
     await page.locator('#resume-dungeon').click()
+    await page.locator('#enter-village').focus()
     await page.keyboard.press('Enter')
     await page.keyboard.down('j')
     await page.locator('#enter-dungeon').click()
@@ -1615,7 +1617,7 @@ for (const size of [2, 3]) test(`${size} participantes reciben botín de cofre i
   })
 })
 
-test('los cuatro legendarios modifican el combate con límites, duración y línea de visión', async () => {
+test('los doce legendarios de los tres mundos modifican el combate con límites, duración y línea de visión', async () => {
   const { createServer } = await import('vite')
   const fixture = await createServer({ server: { host: '127.0.0.1', port: 0 } })
   const page = await browser.newPage()
@@ -1636,11 +1638,25 @@ test('los cuatro legendarios modifican el combate con límites, duración y lín
     assert.ok(result.replaced)
     assert.equal(result.expired, 0)
     assert.equal(result.higher, 4)
+    assert.ok(Math.abs(result.higherHit - result.expectedSummonDamage) <= 1e-8)
+    assert.equal(result.chain.length, 3)
+    assert.ok(Math.abs(result.chain[1] - result.chain[0] * .65) <= 1)
+    assert.ok(Math.abs(result.chain[2] - result.chain[0] * .45) <= 1)
+    assert.equal(result.blockedChain, 2)
     for (const [hits, count, factor] of [[result.tideSword, 3, .40], [result.coralBow, 2, .45], [result.grimoire, 2, .35]]) {
       assert.equal(hits.length, count)
       assert.ok(Math.abs(hits[1] - hits[0] * factor) <= 1)
     }
     assert.equal(result.reefBlock, 1)
+    assert.equal(result.abyssChain.length, 4)
+    for (const hit of result.abyssChain.slice(1, 3)) assert.ok(Math.abs(hit - result.abyssChain[0] * .35) <= 1)
+    assert.equal(result.solar.length, 2)
+    assert.ok(Math.abs(result.solar[1] - result.solar[0] * .20) <= 1)
+    assert.equal(result.horizon.length, 2)
+    assert.ok(Math.abs(result.horizon[1] - result.horizon[0] * .45) <= 1)
+    assert.equal(result.duneSlow, .85)
+    assert.equal(result.duneExpired, 1)
+    assert.equal(result.raHit, result.raExpected)
     assert.equal(result.waterSummon.count, 2)
     assert.equal(result.waterSummon.duration, 7200)
     assert.ok(Math.abs(result.waterSummon.speed - 137 * 1.15) < .01)
@@ -2303,7 +2319,8 @@ test('Reino de las mareas completa las cinco fases con combate normal, tres juga
         stats: result.snapshot.stats, cleared: result.cleared }))
       assert.deepEqual(result.checkpoints, [0, 1, 2])
       assert.equal(result.invalid, 0)
-      assert.equal(result.snapshot.chests.length, 2)
+      assert.equal(result.snapshot.chests.length, 2, map.id)
+      assert.deepEqual([...result.snapshot.chests].sort(), map.chests.map(chest => chest.id).sort(), map.id)
       assert.ok(result.snapshot.stats.every(stats => stats.damage > 0))
       assert.equal(result.initialBestiary.length, 5)
       assert.equal(result.finalBestiary.length, map.encounters.some(pack => pack.boss) ? 6 : 5)
@@ -2326,7 +2343,8 @@ test('Reino de las mareas completa las cinco fases con combate normal, tres juga
         return exerciseDungeon(members, { mapId, normal: true, characters, chests: true })
       }, { mapId, members, characters: roster(members, level) })
       assert.equal(result.phase, 'victory', JSON.stringify({ mapId, goal: result.goal, cleared: result.cleared }))
-      assert.equal(result.snapshot.chests.length, 2)
+      assert.equal(result.snapshot.chests.length, 2, mapId)
+      assert.deepEqual([...result.snapshot.chests].sort(), dungeonMap(mapId).chests.map(chest => chest.id).sort(), mapId)
     }
     const trials = [
       { mapId: 'agua-fase-1-veteran', level: 15 },
@@ -2644,6 +2662,55 @@ test('los cinco jefes permanecen ausentes hasta abrir combate y muestran vida re
   } finally { await page?.close(); await fixture.close() }
 })
 
+test('un jefe precargado no se puede apuntar ni herir hasta activar el encuentro', async () => {
+  const { createServer } = await import('vite')
+  const fixture = await createServer({ server: { host: '127.0.0.1', port: 0 } })
+  let page
+  try {
+    await fixture.listen()
+    const blank = fixture.resolvedUrls.local[0] + 'boss-target-091.html'
+    page = await browser.newPage()
+    await page.route(blank, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
+    await page.goto(blank)
+    const boss = await page.evaluate(async () =>
+      (await import('/tests/fixtures/transversal-091-probe.mjs')).exerciseDormantBossTarget())
+    assert.equal(boss.targetedBefore, false, JSON.stringify(boss))
+    assert.equal(boss.hitBefore, 0, JSON.stringify(boss))
+    assert.equal(boss.directHitBefore, 0, JSON.stringify(boss))
+    assert.equal(boss.targetedAfter, true)
+    assert.ok(boss.hitAfter > 0, JSON.stringify(boss))
+  } finally { await page?.close(); await fixture.close() }
+})
+
+test('los cuatro jefes activos castigan al tirador inmóvil sin anular alcance, esquiva ni cobertura', async () => {
+  const { createServer } = await import('vite')
+  const fixture = await createServer({ server: { host: '127.0.0.1', port: 0 } })
+  let page
+  try {
+    await fixture.listen()
+    const blank = fixture.resolvedUrls.local[0] + 'boss-response-091.html'
+    page = await browser.newPage()
+    await page.route(blank, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
+    await page.goto(blank)
+    const cases = await page.evaluate(async () =>
+      (await import('/tests/fixtures/transversal-091-probe.mjs')).exerciseBossRetaliation())
+    assert.equal(cases.length, 16)
+    const closeWarnings = {
+      'agua-fase-5': 'Golpe de tentáculo', 'desierto-fase-3': 'Lanza de piedra',
+      'desierto-fase-4': 'Mandíbulas reales', 'desierto-fase-5-heroic': 'Rayos solares',
+    }
+    for (const trial of cases) {
+      const label = JSON.stringify(trial)
+      assert.ok(trial.dormant && trial.quietBefore && trial.distanceFromBoss > 455 && trial.landed > 0, label)
+      assert.equal(trial.warning, trial.mode === 'cover' ? undefined : trial.mode === 'team' ? closeWarnings[trial.mapId] : trial.tell, label)
+      assert.equal(trial.duringWarning, 0, label)
+      if (trial.mode === 'stand') assert.ok(trial.damage > 0, label)
+      else assert.equal(trial.mode === 'team' ? trial.firstExchange : trial.damage, 0, label)
+      if (trial.mode !== 'team') assert.equal(trial.later, undefined, label)
+    }
+  } finally { await page?.close(); await fixture.close() }
+})
+
 test('la fauna de Bosque y Agua se precarga fuera de cámara, patrulla y conserva sus bajas', async () => {
   const { createServer } = await import('vite')
   const fixture = await createServer({ server: { host: '127.0.0.1', port: 0 } })
@@ -2727,6 +2794,11 @@ test('Desierto recorre las cinco fases, aplica recompensas y alcanza el nivel 24
           chests: star.id === 'desierto-equipo' })
       }, { star, roles })
       assert.equal(result.phase, 'victory', star.id)
+      if (star.id === 'desierto-dominio') {
+        assert.deepEqual(result.snapshot.stats.map(player => player.downs), [0, 0, 0])
+        assert.equal(result.snapshot.bossSpecials ?? 0, 0)
+        assert.deepEqual([...result.tells].sort(), ['Maldición', 'Rayos solares', 'Tormenta solar'])
+      }
       assert.ok(challengePassed(star.id, dungeonMap(star.mapId), result.snapshot), JSON.stringify({
         star: star.id, stats: result.snapshot.stats, traps: result.snapshot.trapHits, specials: result.snapshot.bossSpecials }))
     }
@@ -2735,4 +2807,188 @@ test('Desierto recorre las cinco fases, aplica recompensas y alcanza el nivel 24
     assert.ok(music.has('desert-dunes') && music.has('desert-temple') && music.has('desert-boss'))
     assert.deepEqual(errors, [])
   } finally { await page?.close(); await fixture.close() }
+})
+
+test('el minimapa repinta expediciones distintas con igual número de casillas y nombra el Desierto', async () => {
+  const { createServer } = await import('vite')
+  const fixture = await createServer({ server: { host: '127.0.0.1', port: 0 } })
+  let page
+  try {
+    await fixture.listen()
+    const blank = fixture.resolvedUrls.local[0] + 'hud-audit.html'
+    page = await browser.newPage()
+    await page.route(blank, route => route.fulfill({ contentType: 'text/html', body: `
+      <!doctype html><div id="dungeon-minimap"><canvas id="dungeon-map" width="300" height="150"></canvas></div>
+      <div id="dungeon-prompt"></div><div id="forest-objective"></div><progress id="forest-progress"></progress>
+      <div id="victory-loot-status"></div>` }))
+    await page.goto(blank)
+    const result = await page.evaluate(async () => {
+      const { createDungeonHud } = await import('/src/ui/dungeon-hud.ts')
+      const { dungeonMap } = await import('/src/content/maps/index.ts')
+      const map = dungeonMap('desierto-fase-1')
+      const render = createDungeonHud()
+      const view = { map, zone: 0, completed: 0, cleared: 0, required: 3, seen: new Set([0]), chests: [], players: [], xp: 0, elapsed: 0 }
+      render(view, false)
+      const canvas = document.querySelector('#dungeon-map')
+      const first = canvas.toDataURL()
+      render({ ...view, seen: new Set([1]) }, false)
+      const second = canvas.toDataURL()
+      render({ ...view, completed: map.zones.length }, true)
+      return { changed: first !== second, title: document.querySelector('#forest-objective').textContent }
+    })
+    assert.deepEqual(result, { changed: true, title: 'Desierto recorrido · 3/3 zonas' })
+  } finally { await page?.close(); await fixture.close() }
+})
+
+test('inventario muestra los doce legendarios, recortes contenidos y ganancia del efecto exclusivo', async () => {
+  await scenario(async page => {
+    await page.locator('#open-profiles').click()
+    await createProfile(page, 'Familia')
+    await createCharacter(page, 'Forja', 'panda', 'warrior')
+    const data = await saved(page)
+    const member = data.profiles[0].characters[0]
+    const variants = [
+      ['sword', undefined, 'tide-sword', 'solar-sword'],
+      ['bow', undefined, 'coral-bow', 'horizon-bow'],
+      ['spellbook', undefined, 'abyss-grimoire', 'dune-grimoire'],
+      ['scepter', undefined, 'current-scepter', 'ra-scepter'],
+    ]
+    member.items = variants.flatMap(([kind, ...worlds]) => worlds.map((variant, index) => ({
+      id: kind + '-' + index, kind, rarity: 'legendary', level: 1, affixes: { vitality: 1, defense: 1, luck: 1 },
+      ...(variant ? { variant } : {}),
+    })))
+    member.items.push({ id: 'epic-equipped', kind: 'sword', rarity: 'epic', level: 1, affixes: { vitality: 2, defense: 2, luck: 2 } })
+    member.equipment.weapon = 'epic-equipped'
+    await overwriteSave(page, data)
+    await page.reload()
+    await page.locator('#open-party').click()
+    await page.locator('#party-selectors').getByRole('button', { name: 'Inventario' }).first().click()
+    const inventory = page.locator('#inventory-dialog')
+    for (const [width, height] of [[1366, 768], [1920, 1080]]) {
+      await page.setViewportSize({ width, height })
+      await page.waitForFunction(() => {
+        const images = [...document.querySelectorAll('#inventory-grid button[data-item] .item-icon img')]
+        return images.length === 12 && images.every(image => image.complete && image.naturalWidth > 0)
+      })
+      const boxes = await inventory.locator('#inventory-grid button[data-item] .item-icon').evaluateAll(nodes => nodes.map(tile => {
+        const outer = tile.getBoundingClientRect()
+        const crop = (tile.querySelector('.item-water-icon') ?? tile.querySelector('img')).getBoundingClientRect()
+        const image = tile.querySelector('img')
+        return { width: crop.width, height: crop.height, contained: crop.left >= outer.left - 1 && crop.top >= outer.top - 1 &&
+          crop.right <= outer.right + 1 && crop.bottom <= outer.bottom + 1, source: image.src }
+      }))
+      assert.equal(boxes.length, 12)
+      assert.ok(boxes.every(box => box.width >= 12 && box.height >= 12 && box.contained))
+      assert.equal(boxes.filter(box => box.source.endsWith('/art/water/items.png')).length, 4)
+      assert.equal(boxes.filter(box => box.source.endsWith('/art/desert/items.png')).length, 4)
+      assert.equal(boxes.filter(box => box.source.includes('/art/items/icons/')).length, 4)
+      // A loaded atlas and a correctly sized wrapper can still show blank or mostly blank pixels.
+      const opaqueFractions = await inventory.locator('#inventory-grid button[data-item] .item-icon').evaluateAll(nodes =>
+        nodes.map(tile => {
+          const img = tile.querySelector('img')
+          const crop = (tile.querySelector('.item-water-icon') ?? img).getBoundingClientRect()
+          const full = img.getBoundingClientRect()
+          const canvas = document.createElement('canvas')
+          canvas.width = canvas.height = 32
+          const ctx = canvas.getContext('2d')
+          const sx = img.naturalWidth / full.width, sy = img.naturalHeight / full.height
+          ctx.drawImage(img, (crop.left - full.left) * sx, (crop.top - full.top) * sy,
+            crop.width * sx, crop.height * sy, 0, 0, 32, 32)
+          const data = ctx.getImageData(0, 0, 32, 32).data
+          let visible = 0
+          for (let i = 3; i < data.length; i += 4) if (data[i] > 127) visible++
+          return visible / 1024
+        }))
+      assert.ok(opaqueFractions.every(value => value >= .03), JSON.stringify(opaqueFractions))
+      const output = process.env.WILDVERSE_VISUAL_OUT
+      if (output) {
+        await mkdir(output, { recursive: true })
+        await inventory.screenshot({path: join(output, `inventario-legendarios-${width}.png`), animations: 'disabled'})
+      }
+    }
+    await inventory.locator('[data-item="sword-1"]').click()
+    await inventory.getByText('Ganas el efecto de Espada de la marea').waitFor()
+    await inventory.locator('#inventory-action').click()
+    await inventory.getByText('Pieza equipada.').waitFor()
+    assert.equal((await saved(page)).profiles[0].characters[0].equipment.weapon, 'sword-1')
+    const equipped = inventory.locator('#inventory-slots [data-item="sword-1"] .item-water-icon img')
+    await equipped.waitFor()
+    assert.ok(await equipped.evaluate(img => img.complete && img.naturalWidth > 0))
+
+    await page.route('**/art/water/items.png', route => route.abort())
+    await page.reload()
+    await page.locator('#open-party').click()
+    await page.locator('#party-selectors').getByRole('button', { name: 'Inventario' }).first().click()
+    await inventory.locator('#inventory-slots [data-item="sword-1"] img[src*="/art/items/icons/sword.png"]').waitFor()
+    await page.waitForFunction(() => {
+      const img = document.querySelector('#inventory-slots [data-item="sword-1"] img')
+      return img?.complete && img.naturalWidth > 0
+    })
+  }, undefined, false)
+})
+
+test('todos los proyectiles alcanzan enemigos lejanos, respetan muros y expiran al agotar su alcance', async () => {
+  const { createServer } = await import('vite')
+  const fixture = await createServer({ server: { host: '127.0.0.1', port: 0 } })
+  let page
+  try {
+    await fixture.listen()
+    const blank = fixture.resolvedUrls.local[0] + 'long-range-091.html'
+    page = await browser.newPage()
+    await page.route(blank, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
+    await page.goto(blank)
+    const result = await page.evaluate(async () =>
+      (await import('/tests/fixtures/transversal-091-probe.mjs')).exerciseLongRange())
+    assert.equal(Object.keys(result).length, 12)
+    for (const [skill, [distant, outside, wall, free]] of Object.entries(result)) {
+      assert.ok(distant.hit, skill + ': no alcanzó el objetivo lejano')
+      assert.equal(outside.hit, false, skill + ': excedió alcance')
+      assert.equal(wall.hit, false, skill + ': atravesó muro')
+      assert.ok(free.aliveMid, skill + ': desapareció demasiado pronto')
+      assert.ok([distant, outside, wall, free].every(trial => trial.expired), skill + ': proyectil persistente')
+    }
+  } finally { await page?.close(); await fixture.close() }
+})
+
+test('inicio: identidad, texto, configuración de mandos y continuación de la expedición exacta', async () => {
+  await scenario(async page => {
+    await page.getByText('Explora mundos, derrota jefes y forja tu leyenda.', { exact: true }).waitFor()
+    assert.equal(await page.locator('.home-kicker').count(), 0)
+    assert.ok(await page.locator('.brand-mark').evaluate(img => img.complete && img.naturalWidth > 0))
+    assert.ok(await page.locator('#open-audio svg').isVisible())
+    assert.ok(await page.getByRole('button', { name: 'Configuración de mandos' }).isVisible())
+    assert.ok(await page.locator('#resume-dungeon').isHidden())
+    await page.locator('#open-profiles').click()
+    await createProfile(page, 'Familia')
+    await createCharacter(page, 'Brasa', 'tiger', 'warrior')
+    await createCharacter(page, 'Viento', 'monkey', 'archer')
+    const data = await saved(page)
+    const members = data.profiles[0].characters
+    const map = dungeonMap(FOREST_PHASES[0].id)
+    const checkpoint = startDungeon(map, 1, 'reanudar-menu')
+    data.dungeons = [{ characters: [members[1].id], dungeon: checkpoint }]
+    await overwriteSave(page, data)
+    await page.reload()
+    await page.locator('#resume-dungeon-summary').getByText('Bosque encantado · Fase 1 · Aventurero', { exact: true }).waitFor()
+    await page.locator('#resume-dungeon').click()
+    const resume = page.locator('#resume-expedition')
+    assert.ok(await resume.isEnabled())
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'resume-expedition')
+    const character = page.locator('#party-selectors').getByLabel('Personaje', { exact: true })
+    assert.equal(await character.inputValue(), members[1].id)
+    await character.selectOption(members[0].id)
+    assert.ok(await resume.isDisabled())
+    assert.ok(await page.locator('#enter-village').isEnabled())
+    await character.selectOption(members[1].id)
+    assert.ok(await resume.isEnabled())
+    await resume.click()
+    await page.getByText('Listos para explorar', { exact: true }).waitFor()
+    assert.ok(await page.locator('#village-screen').isHidden())
+    assert.equal((await saved(page)).dungeons[0].dungeon.run, checkpoint.run)
+    await page.keyboard.press('Escape')
+    await page.locator('#pause-village').click()
+    await page.locator('#confirm-village-return').click()
+    await page.locator('#village-screen').waitFor()
+    assert.equal((await saved(page)).dungeons[0].dungeon.run, checkpoint.run)
+  }, undefined, false)
 })

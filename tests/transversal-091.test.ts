@@ -7,7 +7,7 @@ import { aim, distance, leadProjectile, movingTraceFraction, traceFraction } fro
 import { challengeDungeon } from '../src/domain/campaign.ts'
 import { dungeonWalls, dungeonXp, parseDungeon, retryDungeon, startDungeon } from '../src/domain/dungeon.ts'
 import { dungeonCollision } from '../src/domain/map-geometry.ts'
-import { dungeonWildlife, wildlifeXp, WILDLIFE } from '../src/domain/wildlife.ts'
+import { dungeonWildlife, wildlifeDamageScale, wildlifeXp, WILDLIFE } from '../src/domain/wildlife.ts'
 import { canOccupy, ENEMY_RADIUS } from '../src/game/arena.ts'
 import { legacySave, parseImport, parseSave, recordDungeon } from '../src/persistence/schema.ts'
 
@@ -79,4 +79,15 @@ test('una baja de fauna se acredita una vez, persiste tras caer y no marca objet
   assert.equal(parseDungeon({ ...earned, wildDefeats: [defeated.id, defeated.id] }, 1), undefined)
   assert.equal(parseDungeon({ ...earned, wildDefeats: ['fauna-3-99'] }, 1), undefined)
   assert.equal(parseSave({ ...restored, version: 11 }), undefined)
+})
+
+test('el daño de fauna corresponde a su zona de origen y tamaño del equipo', () => {
+  for (const id of ['bosque-fase-1','agua-fase-1','desierto-fase-1']) {
+    const map = dungeonMap(id)!
+    for (const [zone, area] of map.zones.entries()) {
+      assert.equal(wildlifeDamageScale(map, zone, 1), area.damage)
+      assert.equal(wildlifeDamageScale(map, zone, 2), area.damage * 1.10)
+      assert.equal(wildlifeDamageScale(map, zone, 3), area.damage * 1.18)
+    }
+  }
 })

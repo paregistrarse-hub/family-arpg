@@ -15,12 +15,13 @@ export function createDungeonHud() {
   const lootStatus = find('#victory-loot-status')
   lootStatus.hidden = true
   let previous = ''
+  let previousSeen: ReadonlySet<number> | undefined
 
   return function showDungeon(view: DungeonView, victory: boolean): void {
     const { map, zone, completed, cleared, required, goal, players, seen, chests } = view
     const { geometry } = map
     const current = map.zones[zone]!
-    const title = victory ? `${map.bestiary === 'water' ? 'Mareas recorridas' : 'Bosque recorrido'} · ${completed}/${map.zones.length} zonas` :
+    const title = victory ? `${map.bestiary === 'desert' ? 'Desierto recorrido' : map.bestiary === 'water' ? 'Mareas recorridas' : 'Bosque recorrido'} · ${completed}/${map.zones.length} zonas` :
       `Zona ${zone + 1}/${map.zones.length} · ${current.name} · ${cleared}/${required} patrullas`
     if (objective.textContent !== title) objective.textContent = title
     progress.hidden = victory || required === 0
@@ -38,7 +39,9 @@ export function createDungeonHud() {
     if (victory) return
 
     const signature = `${map.id}:${seen.size}:${completed}:${chests.length}:${players.map(point => tileIndex(geometry, point))}:${goal && tileIndex(geometry, goal)}`
-    if (signature === previous) return
+    // New expeditions can have the same number of revealed cells but different contents.
+    if (seen === previousSeen && signature === previous) return
+    previousSeen = seen
     previous = signature
     const ctx = canvas.getContext('2d')
     if (!ctx) return

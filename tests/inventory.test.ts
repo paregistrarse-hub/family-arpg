@@ -1,12 +1,12 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
 import { ATTRIBUTES } from '../src/content/progression.ts'
-import { ITEMS } from '../src/content/items.ts'
+import { DROP_RARITIES, ITEMS } from '../src/content/items.ts'
 import { FOREST_DUNGEON as map } from '../src/content/maps/forest.ts'
 import { dungeonParty, retryDungeon, startDungeon } from '../src/domain/dungeon.ts'
-import { addToBackpack, backpack, changeInventory, equipmentModifiers, parseItem, transferItem, type Item } from '../src/domain/inventory.ts'
-import { rollLoot } from '../src/domain/loot.ts'
-import { deriveStats } from '../src/domain/progression.ts'
+import { addToBackpack, affixPower, backpack, changeInventory, equipmentModifiers, itemModifiers, parseItem, transferItem, type Item } from '../src/domain/inventory.ts'
+import { adventureRewards, generateItem, LOOT, rollLoot } from '../src/domain/loot.ts'
+import { deriveStats, equipmentLossPenalty } from '../src/domain/progression.ts'
 import type { Character } from '../src/domain/roster.ts'
 import { combatRound } from '../src/game/save.ts'
 import { legacySave, parseSave, collectDungeonLoot, recordDungeon, recordEquipment } from '../src/persistence/schema.ts'
@@ -178,4 +178,61 @@ test('transferencia pura entre perfiles preserva piezas, favoritos, capacidad y 
   assert.throws(() => transferItem([profile([changeInventory(from, { kind: 'favorite', id: item.id }), to])], party, from.id, to.id, item.id), /favorito/)
   assert.throws(() => transferItem([profile([from, { ...to, items: Array.from({ length: 30 }, (_, i) => piece('full-' + i)) }])],
     party, from.id, to.id, item.id), /llena/)
+})
+
+test('la mejora orientativa penaliza perder conjuntos y legendarios de cualquier mundo', () => {
+  const ordinary = deriveStats(hero())
+  for (const kind of ['guardian','reef','dynasty'] as const) {
+    const equipped = kind === 'dynasty' ? { ...ordinary, dynasty: 1 } : { ...ordinary, [kind]: { ...ordinary[kind], count: 1 } }
+    assert.equal(equipmentLossPenalty(equipped, ordinary), 10)
+    assert.equal(equipmentLossPenalty(ordinary, equipped), 0)
+  }
+  const member = hero()
+  for (const mapId of ['bosque-fase-1','agua-fase-1','desierto-fase-1']) {
+    const item = Array.from({ length: 1500 }, (_, i) => rollLoot('comparison-' + i, member, 1, 0, 'boss', mapId)).find(item => item?.rarity === 'legendary')!
+    assert.ok(item)
+    const equipped = deriveStats({ ...member, items: [item], equipment: { weapon: item.id } })
+    assert.equal(equipmentLossPenalty(equipped, ordinary), 10)
+    assert.equal(equipmentLossPenalty(equipped, equipped), 0)
+  }
+})
+
+test('los legendarios de cualquier nivel superan el presupuesto de atributos de las rarezas inferiores sin alterar sus afijos guardados', () => {
+  const total = (item: Item) => Object.values(itemModifiers(item)).reduce((sum, value) => sum + value, 0)
+  for (const kind of ['sword', 'bow', 'spellbook', 'scepter'] as const) {
+    for (let level = 1; level <= 50; level++) {
+      const old = generateItem('legend-old', kind, 'epic', level, () => 0)
+      const legendary: Item = { ...old, rarity: 'legendary' }
+      const stored = JSON.stringify(legendary)
+      for (const upgrade of [undefined, 1, 5]) {
+        const effective = { ...legendary, upgrade }
+        const bonus = itemModifiers(effective)
+        for (const attribute of Object.keys(legendary.affixes) as (keyof Item['affixes'])[]) {
+          assert.equal(bonus[attribute], affixPower(level))
+        }
+        for (const rarity of DROP_RARITIES.filter(r => r !== 'legendary')) {
+          const best = { ...generateItem('lower-best', kind, rarity, level, () => .99999), upgrade }
+          assert.ok(total(effective) >= total(best) + affixPower(level))
+        }
+        assert.ok(parseItem(effective))
+      }
+      assert.equal(JSON.stringify(legendary), stored)
+      const fresh = generateItem('legend-new', kind, 'legendary', level, () => 0)
+      assert.ok(Object.values(fresh.affixes).every(value => value === affixPower(level)))
+      assert.deepEqual(itemModifiers(fresh), itemModifiers(legendary))
+    }
+  }
+})
+
+test('abrir un cofre antes del combate no consume el botín garantizado de la primera baja', () => {
+  const member = hero()
+  const pack = map.encounters[0]!
+  const run = Array.from({ length: 100 }, (_, i) => 'chest-first-' + i).find(id =>
+    !rollLoot(`loot-${id}-enemy-${pack.id}-0-${member.id}`, member, LOOT.killChance, 0))!
+  assert.ok(run)
+  const prior = { ...startDungeon(map, 1, run), chests: [map.chests[0]!.id] }
+  const next = { ...prior, defeats: { [pack.id]: 1 } }
+  const reward = adventureRewards(map, [member], next, prior, [])
+  assert.equal(reward.loot.length, 1)
+  assert.equal(adventureRewards(map, [member], next, next, reward.loot).loot.length, 1)
 })
