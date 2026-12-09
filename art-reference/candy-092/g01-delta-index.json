@@ -1,0 +1,100 @@
+{
+  "revision": "G01",
+  "world": "dulces",
+  "status": "external-partial-candidate",
+  "package": {
+    "name": "Wildverse-v0.9.2-delta-G01.zip",
+    "bytes": 1118798,
+    "sha256": "4ef0cd32de53b3dfe686420642421a1da5aa557317f60f86aa353f099080e06b"
+  },
+  "destination": "art-reference/candy-092/candidates-G01/",
+  "files": [
+    {
+      "path": "clips/chaman-piruleta-cast-candidate.json",
+      "sha256": "14b5e204765cab0fa1e4ba74f418e3542c10cc43fdf6382abcf90ef110dd4ac1",
+      "bytes": 2332
+    },
+    {
+      "path": "clips/chaman-piruleta-cast-candidate.png",
+      "sha256": "17e04fcdfe1d59d438637786a9c9a3fa970166dc5ca6bb32830fa96d5609b4",
+      "bytes": 67353
+    },
+    {
+      "path": "clips/golem-chocolate-slam-candidate.json",
+      "sha256": "ee8c4c556f637658e5d09b5befec4bcdf1b9b8ca0a9dd8b7a24f0a0fc25e36ce",
+      "bytes": 2332
+    },
+    {
+      "path": "clips/golem-chocolate-slam-candidate.png",
+      "sha256": "3f2a63960c78dbde6807afb49b4e4db6af84d8c4bbcdd6e4669abb99b2e1d740",
+      "bytes": 203244
+    },
+    {
+      "path": "clips/gominola-attack-candidate.json",
+      "sha256": "d53271899634c65a1e433c2affbdfaa51212e576b4a4087405d36ccbed0abc90",
+      "bytes": 2297
+    },
+    {
+      "path": "clips/gominola-attack-candidate.png",
+      "sha256": "96d0f325b0691fd1d2659377c5b6b8178c24c7c1f97e7570e4fc5b7000587ddc",
+      "bytes": 69339
+    },
+    {
+      "path": "clips/mago-donut-cast-candidate.json",
+      "sha256": "509439f3761cfd508e8e6ac1a38a28f137f5af902098ddc670c94a59b5435a5f",
+      "bytes": 2297
+    },
+    {
+      "path": "clips/mago-donut-cast-candidate.png",
+      "sha256": "7be313c32b659fc2b2a699f08810cccafe7dd9a36e5b97fb229905f108695d37",
+      "bytes": 98515
+    },
+    {
+      "path": "clips/rey-pesadillas-dulces-sweep-candidate.json",
+      "sha256": "4a9cc71c1c036e5d87406d9ebb6dee0726f77dc514baf23687de04d52f341f05",
+      "bytes": 2381
+    },
+    {
+      "path": "clips/rey-pesadillas-dulces-sweep-candidate.png",
+      "sha256": "5d67f5c0e8d68142e744976f27e4e8cca836cfb689684f7ac3600337c1374c6d",
+      "bytes": 365518
+    },
+    {
+      "path": "interactives/interactives.json",
+      "sha256": "2108eb75823496880915ffd3790d8bcb40154cabefc7d8d4364e87f369e7df3b",
+      "bytes": 2206
+    },
+    {
+      "path": "interactives/interactives.png",
+      "sha256": "da491436ae1666d3416906be769e51fda9ead7acb3c7d38e16402f7e409f8726",
+      "bytes": 316223
+    },
+    {
+      "path": "manifest.json",
+      "sha256": "b611dabd767ff0ffa9d764ab6fc63be27dd17d02d0a64304063e8dc079a69c02",
+      "bytes": 7274
+    },
+    {
+      "path": "README.md",
+      "sha256": "70fd449cc107b3dc744370300b4edde8f8a5c1e5237c1c773cd4096ba4b8f8de",
+      "bytes": 452
+    },
+    {
+      "path": "SHA256SUMS",
+      "sha256": "9a7ffc312e6d300189ba8fe814099a7073128362fc0c080966777b74c512c447",
+      "bytes": 1418
+    }
+  ],
+  "added": {
+    "attackClips": 5,
+    "frames": 30,
+    "interactiveStates": 6
+  },
+  "limitations": [
+    "Visual review required",
+    "Embedded magic effects on mage, shaman and king",
+    "Variable timings and orientations need runtime adaptation",
+    "Defeat clips and movement remain incomplete",
+    "Not in public or dist"
+  ]
+}
