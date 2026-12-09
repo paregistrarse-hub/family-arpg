@@ -146,3 +146,9 @@ Este ejemplo ilustra el formato. Completa las direcciones, poses y especies para
 `combatVariants[species][weapon][basic|special][east|west]` usa los mismos campos que un clip de cuerpo. Son imágenes compuestas con arma incluida. El laboratorio las carga por selección y las muestra sin una segunda arma ni un segundo efecto. Los ataques verticales conservan el respaldo modular suministrado. Las poses compuestas quedan fuera de la carga normal de arena.
 
 El logotipo y los retratos están en `public/assets/wildverse/`. Los GIF y láminas originales quedan en `art-reference/`. El catálogo de efectos original se conserva como referencia. Las tres imágenes de proyectil activadas viajan con las entidades del juego. Consulta el [informe de integración](ART_INTEGRATION_REPORT.md) y la [entrega del paquete](art-package-v041/LEEME.md).
+
+### Entrega del logo de portada
+
+`public/assets/wildverse/logo.webp` es el original aprobado y el respaldo en navegadores sin JPEG XL. `logo.jxl` conserva los píxeles RGB y las dimensiones (1514 × 1039); no es un segundo diseño ni un recurso de Phaser. El navegador elige un único archivo con `<picture>`. El JPEG XL pesa 1.477.407 bytes frente a 1.774.392 del WebP (−16,7 %).
+
+Al actualizar el original, regenerar el derivado sin redimensionar ni introducir pérdidas. Para el logo actual se decodificó WebP a PNG RGB y se convirtió con `ffmpeg -i logo.png -frames:v 1 -c:v libjxl -distance 0 -effort 9 logo.jxl`. La prueba de navegador compara los píxeles con el WebP en un navegador compatible y verifica que el respaldo se carga al desactivar la fuente preferente.

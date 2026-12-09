@@ -1,5 +1,9 @@
 # Changelog
 
+## Sin publicar
+
+- Portada: el mismo logo en JPEG XL sin pérdida cuando el navegador lo admite; el WebP original se mantiene como respaldo.
+
 ## [0.9.1] — Desierto perdido y pulido transversal
 
 - Menú principal: emblema WV, lema, icono de sonido, configuración de mandos y continuación directa tras confirmar equipo y mandos.
