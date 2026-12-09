@@ -1,0 +1,64 @@
+name: Calidad v0.9.2 (preproducción)
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-092-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality-092:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'development/v0.9.2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          path: candidate
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: c598d4ea965c2075c8bc410712c5fb02fece4a51
+          persist-credentials: false
+          path: baseline
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: candidate/.nvmrc
+      - name: Validar arnés
+        working-directory: candidate
+        run: node --test tests/quality-092.test.ts
+      - name: Instalar candidato
+        working-directory: candidate
+        run: npm ci --ignore-scripts
+      - name: Instalar base
+        working-directory: baseline
+        run: npm ci --ignore-scripts
+      - name: Instalar Chromium
+        working-directory: candidate
+        run: node node_modules/playwright-core/cli.js install --with-deps chromium
+      - name: Inventario y estado del nuevo mundo
+        run: node candidate/scripts/check-092.mjs candidate quality-report
+      - name: Comparación secuencial de arena
+        run: node candidate/scripts/compare-092.mjs baseline candidate quality-report
+      - name: Resumen de resultados
+        if: always()
+        run: |
+          if test -f quality-report/performance.md; then
+            cat quality-report/performance.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if test -f quality-report/readiness.json; then
+            printf '\n### Disponibilidad del mundo\n\n```json\n' >> "$GITHUB_STEP_SUMMARY"
+            cat quality-report/readiness.json >> "$GITHUB_STEP_SUMMARY"
+            printf '\n```\n' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: wildverse-quality-092
+          path: quality-report
+          if-no-files-found: warn
