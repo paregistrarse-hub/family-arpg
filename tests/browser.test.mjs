@@ -3213,3 +3213,50 @@ test('inicio: identidad, texto, configuración de mandos y continuación de la e
     assert.equal((await saved(page)).dungeons[0].dungeon.run, checkpoint.run)
   }, undefined, false)
 })
+
+test('portada: logo sin pérdida, una descarga y respaldo WebP', async () => {
+  const pattern = /\/assets\/wildverse\/logo\.(?:jxl|webp)$/
+  for (const fallback of [false, true]) {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true })
+    try {
+      const requests = []
+      page.on('request', request => {
+        if (pattern.test(request.url())) requests.push(new URL(request.url()).pathname.split('/').pop())
+      })
+      if (fallback) {
+        await page.route(url, async route => {
+          const response = await route.fetch()
+          const body = (await response.text()).replace('type="image/jxl"', 'type="image/x-wildverse-unsupported"')
+          await route.fulfill({ response, body })
+        })
+      }
+      await page.goto(url)
+      const chosen = await page.locator('#home-art').evaluate(async img => {
+        await img.decode()
+        return { name: new URL(img.currentSrc).pathname.split('/').pop(), dimensions: [img.naturalWidth, img.naturalHeight] }
+      })
+      assert.deepEqual(chosen.dimensions, [1514, 1039])
+      const rows = await page.locator('#home-screen').evaluate(el => getComputedStyle(el).gridTemplateRows.split(' '))
+      assert.equal(rows.length, 2, 'picture no debe generar una fila adicional en móvil')
+      assert.deepEqual(requests, [chosen.name])
+      if (fallback) assert.equal(chosen.name, 'logo.webp')
+      else if (chosen.name === 'logo.jxl') {
+        assert.ok(await page.locator('#home-art').evaluate(async img => {
+          const original = new Image()
+          original.src = img.src
+          await original.decode()
+          const canvas = document.createElement('canvas')
+          canvas.width = img.naturalWidth
+          canvas.height = img.naturalHeight
+          const ctx = canvas.getContext('2d', { willReadFrequently: true })
+          const pixels = art => {
+            ctx.drawImage(art, 0, 0)
+            return new Uint32Array(ctx.getImageData(0, 0, canvas.width, canvas.height).data.buffer)
+          }
+          const reference = pixels(original)
+          return pixels(img).every((pixel, index) => pixel === reference[index])
+        }))
+      } else assert.equal(chosen.name, 'logo.webp')
+    } finally { await page.close() }
+  }
+})
