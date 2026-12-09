@@ -158,7 +158,8 @@ export class Dungeon {
   }
   get enemies(): Enemy[] {
     return [...this.active, ...Array.from(this.residents.values()).filter(entry => this.accessible(entry))]
-      .flatMap(pack => pack.enemies).concat(this.wildlife.enemies, this.bossAdds)
+      .flatMap(({ pack, enemies }) => pack.boss && !enemies[0]?.canBeTargeted ? enemies.slice(1) : enemies)
+      .concat(this.wildlife.enemies, this.bossAdds)
   }
 
   drawWaiting(time: number, delta: number, visible: (enemy: Enemy) => boolean): void {
@@ -206,8 +207,8 @@ export class Dungeon {
   }
 
   private activate(entry: ActivePack): void {
-    // Residents are rendered and can receive projectile hits before waking, but only
-    // moving enemies need Arcade collision against the map.
+    // Ordinary residents can take projectile hits before waking. A preloaded
+    // boss only enters combat when its body is enabled here.
     this.residents.delete(entry.pack.id)
     for (const enemy of entry.enemies) {
       if (!enemy.alive) continue

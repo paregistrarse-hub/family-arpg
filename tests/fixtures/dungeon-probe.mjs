@@ -1,6 +1,7 @@
 import { DESERT_HAZARDS } from '../../src/content/desert/catalog.ts'
 import { desertIdentity } from '../../src/content/desert/rules.ts'
 import Phaser from 'phaser'
+import { COMBAT } from '../../src/content/combat.ts'
 import { FOREST_DUNGEON } from '../../src/content/maps/forest.ts'
 import { challengeCharacter, challengeDungeon } from '../../src/domain/campaign.ts'
 import { hazardState, insideHazard, waterHazards, waterMotion } from '../../src/content/water/rules.ts'
@@ -93,12 +94,24 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
           if (at && inside) return { ...idle, x: at.x - origin.x, y: at.y - origin.y, basic: true }
         }
       }
-      const visibleEnemy = options.normal && scene.enemies.find(enemy => enemy.alive &&
+      // A ranged target must not pull a follower away from the party or replace the chest route.
+      const regroup = (water || desert && options.challenge) && lead !== player && distance(origin, lead.position) > COMBAT.separation * .75
+      const collecting = water && !!chestGoal
+      const special = !!options.normal && !collecting && !(options.star === 'desierto-dominio' && scene.dungeon.desertBossActive)
+      const visibleEnemy = options.normal && !collecting && !regroup && scene.enemies.find(enemy => enemy.alive &&
         distance(origin, enemy.position) <= player.stats.basic.range + enemy.extraReach && clearPath(origin, enemy.position, 0, collision))
       if (chestGoal && distance(origin, chestGoal) <= DUNGEON.interactionRange && clearPath(origin, chestGoal, 0, collision)) {
         return { ...idle, interact: true }
       }
-      const destination = visibleEnemy?.position ?? (lead === player || water && distance(lead.position, focus) < 280 ? focus : lead.position)
+      const destination = regroup ? lead.position : visibleEnemy?.position ??
+        (lead === player || water && distance(lead.position, focus) < 280 ? focus : lead.position)
+      // Hold medium range once aimed. Outside this band, keep steering or following
+      // the leader instead of parking a follower at the edge of the shared camera.
+      if (desert && options.challenge && lead !== player && visibleEnemy && player.stats.basic.shape === 'bolt' &&
+          distance(origin, destination) > 125 && distance(origin, destination) < 375) {
+        const angle = Math.atan2(destination.y - origin.y, destination.x - origin.x)
+        if (Math.cos(player.heading - angle) > .98) return { ...idle, basic: true, special }
+      }
       let target = destination
       if (!clearPath(origin, destination, 15, collision)) {
         paths[index].update([destination])
@@ -120,7 +133,7 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
         x = x * speed / length - velocity.x
         y = y * speed / length - velocity.y
       }
-      return { ...idle, x, y, basic: true, special: !!options.normal && !(options.star === 'desierto-dominio' && scene.dungeon.desertBossActive) }
+      return { ...idle, x, y, basic: !collecting, special }
     }),
     save: async () => { throw new Error('La mazmorra debe guardar su propia partida') },
   }, current => { view = current })

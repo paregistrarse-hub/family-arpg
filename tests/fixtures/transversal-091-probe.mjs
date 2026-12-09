@@ -1,7 +1,7 @@
 import Phaser from 'phaser'
 import { dungeonMap } from '../../src/content/maps/index.ts'
 import { SKILLS } from '../../src/content/skills.ts'
-import { distance } from '../../src/domain/combat.ts'
+import { aim, distance } from '../../src/domain/combat.ts'
 import { dungeonWalls, startDungeon } from '../../src/domain/dungeon.ts'
 import { dungeonCollision } from '../../src/domain/map-geometry.ts'
 import { dungeonWildlife } from '../../src/domain/wildlife.ts'
@@ -203,4 +203,60 @@ export function exerciseLongRange() {
     }
     return results
   }, 'long-range-091')
+}
+
+// Camera preloading can create a resident before the combat update activates it.
+export function exerciseDormantBossTarget() {
+  return probe((scene, tick) => {
+    const map = dungeonMap('desierto-fase-5')
+    const boss = map.encounters.find(pack => pack.boss)
+    const zone = map.zones.findIndex(region => region.id === boss.zone)
+    const state = startDungeon(map, 1, 'boss-target-probe')
+    state.checkpoint = zone
+    state.cleared = [...new Set([...map.zones.slice(0, zone).flatMap(entry => entry.required), ...boss.requires])]
+    const dungeon = new Dungeon(scene, map, state)
+    scene.physics.world.setBounds(0, 0, dungeon.collision.width, dungeon.collision.height)
+    const points = Array.from({ length: 16 }, (_, index) => {
+      const angle = index * Math.PI / 8
+      return Object.fromEntries([245, 395].map(range => [range, {
+        x: boss.position.x + Math.cos(angle) * range, y: boss.position.y + Math.sin(angle) * range,
+      }]))
+    }).find(points => Object.values(points).every(point => canOccupy(point, 21, dungeon.collision) &&
+      clearPath(point, boss.position, 0, dungeon.collision)))
+    if (!points) throw new Error('No hay línea de tiro para el Faraón')
+    const near = points[245], far = points[395]
+    const player = new Player(scene, { ...near, life: 100, mana: 100, heading: 0 }, 0xaaffff, 1, {
+      ...hero('archer'), skills: { basic: 'spectral-arrow' }, progression: { level: 40, xp: 0, points: 78 },
+    })
+    const skills = new Skills(scene, () => undefined, () => {}, () => false, () => true, undefined, undefined, dungeon.collision)
+    dungeon.camera([player], 0, true)
+    const actor = dungeon.residents.get(boss.id)?.enemies[0]
+    if (!actor) throw new Error('La cámara no precargó al Faraón')
+    const candidates = () => dungeon.enemies.filter(enemy => enemy === actor)
+    const lock = () => aim(player.position, player.heading, player.stats.basic.range, candidates(),
+      player.stats.basic.halfAngle, dungeon.collision) === actor
+    const shoot = (from, headingOffset) => {
+      player.body.reset(from.x, from.y)
+      player.heading = Math.atan2(actor.position.y - from.y, actor.position.x - from.x) + headingOffset
+      const locked = lock()
+      let now = tick(1000)
+      if (!skills.attack(player, candidates(), 'basic', now)) throw new Error('Disparo rechazado')
+      for (let frame = 0; frame < 60; frame++) {
+        now = tick()
+        skills.update(candidates(), now, 1000 / 60)
+      }
+      return locked
+    }
+    const before = actor.life
+    const targetedBefore = shoot(far, 0)
+    const hitBefore = before - actor.life
+    const directHitBefore = actor.hit(10, tick())
+    player.body.reset(near.x, near.y)
+    dungeon.beforeCombat([player], [], tick())
+    if (!dungeon.active.some(pack => pack.pack.id === boss.id)) throw new Error('El Faraón no se activó')
+    const activeLife = actor.life
+    // An angled shot misses the silhouette without the semiautomatic lock.
+    const targetedAfter = shoot(far, .38)
+    return { targetedBefore, hitBefore, directHitBefore, targetedAfter, hitAfter: activeLife - actor.life }
+  }, 'boss-target-probe')
 }

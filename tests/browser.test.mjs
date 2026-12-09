@@ -2319,7 +2319,8 @@ test('Reino de las mareas completa las cinco fases con combate normal, tres juga
         stats: result.snapshot.stats, cleared: result.cleared }))
       assert.deepEqual(result.checkpoints, [0, 1, 2])
       assert.equal(result.invalid, 0)
-      assert.equal(result.snapshot.chests.length, 2)
+      assert.equal(result.snapshot.chests.length, 2, map.id)
+      assert.deepEqual([...result.snapshot.chests].sort(), map.chests.map(chest => chest.id).sort(), map.id)
       assert.ok(result.snapshot.stats.every(stats => stats.damage > 0))
       assert.equal(result.initialBestiary.length, 5)
       assert.equal(result.finalBestiary.length, map.encounters.some(pack => pack.boss) ? 6 : 5)
@@ -2342,7 +2343,8 @@ test('Reino de las mareas completa las cinco fases con combate normal, tres juga
         return exerciseDungeon(members, { mapId, normal: true, characters, chests: true })
       }, { mapId, members, characters: roster(members, level) })
       assert.equal(result.phase, 'victory', JSON.stringify({ mapId, goal: result.goal, cleared: result.cleared }))
-      assert.equal(result.snapshot.chests.length, 2)
+      assert.equal(result.snapshot.chests.length, 2, mapId)
+      assert.deepEqual([...result.snapshot.chests].sort(), dungeonMap(mapId).chests.map(chest => chest.id).sort(), mapId)
     }
     const trials = [
       { mapId: 'agua-fase-1-veteran', level: 15 },
@@ -2660,6 +2662,26 @@ test('los cinco jefes permanecen ausentes hasta abrir combate y muestran vida re
   } finally { await page?.close(); await fixture.close() }
 })
 
+test('un jefe precargado no se puede apuntar ni herir hasta activar el encuentro', async () => {
+  const { createServer } = await import('vite')
+  const fixture = await createServer({ server: { host: '127.0.0.1', port: 0 } })
+  let page
+  try {
+    await fixture.listen()
+    const blank = fixture.resolvedUrls.local[0] + 'boss-target-091.html'
+    page = await browser.newPage()
+    await page.route(blank, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
+    await page.goto(blank)
+    const boss = await page.evaluate(async () =>
+      (await import('/tests/fixtures/transversal-091-probe.mjs')).exerciseDormantBossTarget())
+    assert.equal(boss.targetedBefore, false, JSON.stringify(boss))
+    assert.equal(boss.hitBefore, 0, JSON.stringify(boss))
+    assert.equal(boss.directHitBefore, 0, JSON.stringify(boss))
+    assert.equal(boss.targetedAfter, true)
+    assert.ok(boss.hitAfter > 0, JSON.stringify(boss))
+  } finally { await page?.close(); await fixture.close() }
+})
+
 test('la fauna de Bosque y Agua se precarga fuera de cámara, patrulla y conserva sus bajas', async () => {
   const { createServer } = await import('vite')
   const fixture = await createServer({ server: { host: '127.0.0.1', port: 0 } })
@@ -2743,6 +2765,11 @@ test('Desierto recorre las cinco fases, aplica recompensas y alcanza el nivel 24
           chests: star.id === 'desierto-equipo' })
       }, { star, roles })
       assert.equal(result.phase, 'victory', star.id)
+      if (star.id === 'desierto-dominio') {
+        assert.deepEqual(result.snapshot.stats.map(player => player.downs), [0, 0, 0])
+        assert.equal(result.snapshot.bossSpecials ?? 0, 0)
+        assert.deepEqual([...result.tells].sort(), ['Maldición', 'Rayos solares', 'Tormenta solar'])
+      }
       assert.ok(challengePassed(star.id, dungeonMap(star.mapId), result.snapshot), JSON.stringify({
         star: star.id, stats: result.snapshot.stats, traps: result.snapshot.trapHits, specials: result.snapshot.bossSpecials }))
     }

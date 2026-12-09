@@ -105,6 +105,7 @@ export class Enemy {
 
   get definition() { return this.profile?.definition ?? (this.archetype ? ENEMIES[this.archetype] : undefined) }
   get isBoss(): boolean { return this.boss !== undefined }
+  get canBeTargeted(): boolean { return !this.isBoss || this.body.enable }
   get alive(): boolean { return this.life > 0 }
   get position(): Point { return this.body.center }
   get hitRadius(): number { return this.boss === 'kraken' ? 62 : isDesertBoss(this.boss) ? 43 : ENEMY_RADIUS }
@@ -138,6 +139,7 @@ export class Enemy {
   }
 
   hit(damage: number, time: number): number {
+    if (!this.canBeTargeted) return 0
     const dealt = Math.min(this.life, damage)
     this.life -= dealt
     if (!this.ally && dealt > 0) impactSound(dealt >= 28)
