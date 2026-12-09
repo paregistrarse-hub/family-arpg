@@ -96,7 +96,7 @@
       "kind": "sprite",
       "bytes": 1413174,
       "sha256": "9bd92153ed50b93858cdefe90ac5dd8f02046e00cdedcd93f87259ded93120a1",
-      "credit": "Daniel / Wildverse con ChatGPT",
+      "credit": "Autor del proyecto Wildverse con ChatGPT",
       "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución",
       "enemy": "rey-pesadillas-dulces",
       "width": 1536,
@@ -147,7 +147,7 @@
       "kind": "sprite",
       "bytes": 365518,
       "sha256": "5d67f5c0e8d68142e744976f27e4e8cca836cfb689684f7ac3600337c1374c6d",
-      "credit": "Daniel / Wildverse con ChatGPT",
+      "credit": "Autor del proyecto Wildverse con ChatGPT",
       "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución",
       "width": 960,
       "height": 640
@@ -412,7 +412,7 @@
       "kind": "music",
       "bytes": 312220,
       "sha256": "2b946f64946addadb29af5f7031d8c499bc29a71379e6db53f7e60003fafcf56",
-      "credit": "Daniel / Wildverse con ChatGPT",
+      "credit": "Autor del proyecto Wildverse con ChatGPT",
       "license": "Recurso original para Wildverse; el inventario no añade licencia de redistribución"
     },
     {
