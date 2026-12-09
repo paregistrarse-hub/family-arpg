@@ -2767,3 +2767,57 @@ test('el minimapa repinta expediciones distintas con igual número de casillas y
     assert.deepEqual(result, { changed: true, title: 'Desierto recorrido · 3/3 zonas' })
   } finally { await page?.close(); await fixture.close() }
 })
+
+test('inventario muestra los doce legendarios, recortes contenidos y ganancia del efecto exclusivo', async () => {
+  await scenario(async page => {
+    await page.locator('#open-profiles').click()
+    await createProfile(page, 'Familia')
+    await createCharacter(page, 'Forja', 'panda', 'warrior')
+    const data = await saved(page)
+    const member = data.profiles[0].characters[0]
+    const variants = [
+      ['sword', undefined, 'tide-sword', 'solar-sword'],
+      ['bow', undefined, 'coral-bow', 'horizon-bow'],
+      ['spellbook', undefined, 'abyss-grimoire', 'dune-grimoire'],
+      ['scepter', undefined, 'current-scepter', 'ra-scepter'],
+    ]
+    member.items = variants.flatMap(([kind, ...worlds]) => worlds.map((variant, index) => ({
+      id: kind + '-' + index, kind, rarity: 'legendary', level: 1, affixes: { vitality: 1, defense: 1, luck: 1 },
+      ...(variant ? { variant } : {}),
+    })))
+    member.items.push({ id: 'epic-equipped', kind: 'sword', rarity: 'epic', level: 1, affixes: { vitality: 2, defense: 2, luck: 2 } })
+    member.equipment.weapon = 'epic-equipped'
+    await overwriteSave(page, data)
+    await page.reload()
+    await page.locator('#open-party').click()
+    await page.locator('#party-selectors').getByRole('button', { name: 'Inventario' }).first().click()
+    const inventory = page.locator('#inventory-dialog')
+    for (const [width, height] of [[1366, 768], [1920, 1080]]) {
+      await page.setViewportSize({ width, height })
+      await page.waitForFunction(() => {
+        const images = [...document.querySelectorAll('#inventory-grid button[data-item] .item-icon img')]
+        return images.length === 12 && images.every(image => image.complete && image.naturalWidth > 0)
+      })
+      const boxes = await inventory.locator('#inventory-grid button[data-item] .item-icon').evaluateAll(nodes => nodes.map(tile => {
+        const outer = tile.getBoundingClientRect()
+        const crop = (tile.querySelector('.item-water-icon') ?? tile.querySelector('img')).getBoundingClientRect()
+        const image = tile.querySelector('img')
+        return { width: crop.width, height: crop.height, contained: crop.left >= outer.left - 1 && crop.top >= outer.top - 1 &&
+          crop.right <= outer.right + 1 && crop.bottom <= outer.bottom + 1, source: image.src }
+      }))
+      assert.equal(boxes.length, 12)
+      assert.ok(boxes.every(box => box.width >= 12 && box.height >= 12 && box.contained))
+      assert.equal(boxes.filter(box => box.source.endsWith('/art/water/items.png')).length, 4)
+      assert.equal(boxes.filter(box => box.source.endsWith('/art/desert/items.png')).length, 4)
+      assert.equal(boxes.filter(box => box.source.includes('/art/items/icons/')).length, 4)
+    }
+    await inventory.locator('[data-item="sword-1"]').click()
+    await inventory.getByText('Ganas el efecto de Espada de la marea').waitFor()
+    await inventory.locator('#inventory-action').click()
+    await inventory.getByText('Pieza equipada.').waitFor()
+    assert.equal((await saved(page)).profiles[0].characters[0].equipment.weapon, 'sword-1')
+    const equipped = inventory.locator('#inventory-slots [data-item="sword-1"] .item-water-icon img')
+    await equipped.waitFor()
+    assert.ok(await equipped.evaluate(img => img.complete && img.naturalWidth > 0))
+  }, undefined, false)
+})

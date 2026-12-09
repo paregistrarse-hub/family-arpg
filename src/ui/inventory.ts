@@ -1,7 +1,6 @@
 import { WATER_ITEMS } from '../content/water/equipment.ts'
-import { desertCrop } from '../graphics/campaign-art.ts'
-import { desertEquipment } from '../content/desert/equipment.ts'
-import { waterCrop } from '../graphics/water-art.ts'
+import { crops as desertCrops } from '../content/desert/crops.ts'
+import { itemsCrops, itemsSize } from '../content/water/assets.ts'
 import { sound } from '../audio/game-audio.ts'
 import { COMBAT } from '../content/combat.ts'
 import { CLASSES, SPECIES } from '../content/characters.ts'
@@ -32,18 +31,39 @@ function icon(model: ItemKind, rarity?: Item['rarity'], water?: string): HTMLEle
     tile.style.backgroundImage = `url("${art(`rarity/${rarity}.png`)}")`
     tile.style.setProperty('--item-tint', `#${RARITIES[rarity].color.toString(16)}`)
   }
-  if (water) {
-    const image = element('span', '', 'item-water-icon')
-    image.setAttribute('aria-hidden', 'true')
-    const crop = water.startsWith('dynasty-') || desertEquipment.legendaries.some(item => item.id === water) ? desertCrop : waterCrop
-    crop(image, 'items', water)
-    tile.append(image)
-    return tile
+  const fallback = () => {
+    const image = element('img')
+    image.alt = ''
+    image.addEventListener('error', () => {
+      tile.replaceChildren(element('span', ITEMS[model].name.slice(0, 3), 'item-icon-fallback'))
+    }, { once: true })
+    image.src = art(`icons/${model}.png`)
+    tile.replaceChildren(image)
   }
-  const image = element('img')
-  image.src = art(`icons/${model}.png`)
-  image.alt = ''
-  tile.append(image)
+  if (water) {
+    const desert = (desertCrops.items.frames as Readonly<Record<string, { frame: { x: number; y: number; w: number; h: number } }>>)[water]
+    const aquatic = (itemsCrops as Readonly<Record<string, readonly [number, number, number, number]>>)[water]
+    const frame = desert ? [desert.frame.x, desert.frame.y, desert.frame.w, desert.frame.h] : aquatic
+    if (frame) {
+      const [x, y, width, height] = frame as readonly [number, number, number, number]
+      const atlasWidth = desert ? desertCrops.items.meta.size.w : itemsSize[0]
+      const crop = element('span', '', 'item-water-icon')
+      crop.setAttribute('aria-hidden', 'true')
+      crop.style.width = `${Math.min(86, 86 * width / height)}%`
+      crop.style.aspectRatio = `${width} / ${height}`
+      const image = element('img')
+      image.alt = ''
+      image.style.width = `${100 * atlasWidth / width}%`
+      image.style.left = `${-100 * x / width}%`
+      image.style.top = `${-100 * y / height}%`
+      image.addEventListener('error', fallback, { once: true })
+      image.src = new URL(`art/${desert ? 'desert' : 'water'}/items.png`, document.baseURI).href
+      crop.append(image)
+      tile.append(crop)
+      return tile
+    }
+  }
+  fallback()
   return tile
 }
 
@@ -144,6 +164,15 @@ function compareStats(member: Character, projected: Character): HTMLElement {
     panel.append(element('p', `◆ ${WATER_ITEMS.set.name} ${before.reef.count}/5 → ${after.reef.count}/5`))
   }
   if (before.dynasty !== after.dynasty) panel.append(element('p', `◆ Dinastía eterna ${before.dynasty}/5 → ${after.dynasty}/5`))
+  if (after.sunLegendary && before.sunLegendary !== after.sunLegendary) {
+    panel.append(element('p', `Ganas el efecto de ${after.sunLegendary.name}`, 'gain'))
+  }
+  if (after.tideLegendary && before.tideLegendary !== after.tideLegendary) {
+    panel.append(element('p', `Ganas el efecto de ${after.tideLegendary.name}`, 'gain'))
+  }
+  if (after.legendary && before.legendary !== after.legendary && isLegendaryKind(after.legendary)) {
+    panel.append(element('p', `Ganas el efecto de ${LEGENDARY[after.legendary].name}`, 'gain'))
+  }
   if (before.sunLegendary && before.sunLegendary !== after.sunLegendary) {
     panel.append(element('p', `Pierdes el efecto de ${before.sunLegendary.name}`, 'loss'))
   }
@@ -257,12 +286,12 @@ export function setupInventory(saves: SaveSession, refreshCombat: (character: Ch
         if (reasonToEquip(member, item)) return [item.id, -100]
         const next = deriveStats(changeInventory(member, { kind: 'equip', id: item.id }))
         const total = stats(next).reduce((sum, row, index) => sum + Math.sign(row.value - baseline[index]!.value), 0)
-        return [item.id, total - equipmentLossPenalty(derived, next)]
+        return [item.id, total - equipmentLossPenalty(derived, next) + equipmentLossPenalty(next, derived)]
       }))
-      shown.sort((a, b) => score.get(b.id)! - score.get(a.id)!)
+      shown.sort((a, b) => score.get(b.id)! - score.get(a.id)! || DROP_RARITIES.indexOf(b.rarity) - DROP_RARITIES.indexOf(a.rarity) || b.level - a.level)
     }
     order.textContent = `Ordenar · ${ORDERS[orderMode]}`
-    order.title = orderMode === 4 ? 'Más atributos que mejoran que empeoran. Perder un legendario o piezas de conjunto resta prioridad.' : 'Cambiar criterio de ordenación'
+    order.title = orderMode === 4 ? 'Más atributos que mejoran que empeoran. Ganar o perder efectos legendarios o piezas de conjunto cambia la prioridad.' : 'Cambiar criterio de ordenación'
     shownItems = new Set([...Object.values(member.equipment), ...shown.map(item => item.id)])
     const cells = shown.map(item => {
       const control = element('button', '', 'inventory-cell')

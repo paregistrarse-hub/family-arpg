@@ -70,7 +70,8 @@ export function generateItem(id: string, kind: ItemKind, rarity: Rarity, level: 
   const affixes: Attributes = {}
   for (let index = 0; index < RARITIES[rarity].extras; index++) {
     const [attribute] = attributes.splice(Math.floor(random() * attributes.length), 1)
-    affixes[attribute!] = 1 + Math.floor(random() * affixPower(level))
+    const rolled = 1 + Math.floor(random() * affixPower(level))
+    affixes[attribute!] = rarity === 'legendary' ? affixPower(level) : rolled
   }
   return { id, kind, rarity, level, affixes }
 }

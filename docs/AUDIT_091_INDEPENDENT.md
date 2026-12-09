@@ -15,6 +15,10 @@ Rama: `maintenance/v091-audit`. Cambios preparados directamente en GitHub, sin t
 
 - Guardado: rechazar arrays dispersos de victorias y estrellas en los tres mundos, incluidos los huecos preservados por IndexedDB; evita conceder maestría por una estrella ausente. Reutilizar el conjunto de victorias de Agua durante la validación.
 
+- Iconos: sustituir fondos de atlas en inventario por recortes de imágenes con dimensiones explícitas, proporciones conservadas y alternativa de icono base ante recorte desconocido o error de carga. Mantener todos los recursos existentes.
+- Legendarios: tres afijos al máximo de su nivel y prima en atributo principal igual a affixPower(level). Los objetos existentes reciben la misma regla derivada sin mutar sus tiradas ni cambiar versión de guardado. Las probabilidades y los efectos exclusivos no cambian.
+- Comparación: anunciar ganancia además de pérdida del efecto legendario; la ordenación orientativa pondera ambas direcciones y desempata por rareza/nivel.
+
 ## Validación
 Se han añadido pruebas de dominio para recompensas, inventario, fauna, apuntado y anuncios; prueba de navegador para título y minimapa. Ejecutar CI existente (typecheck, pruebas de dominio y navegador, compilación y auditoría). No se ha podido clonar el repositorio en el entorno local por restricciones de red; por tanto la revisión estática no equivale a una ejecución completa. No afirmar mejoras de FPS sin medición comparativa. No hay migración de guardado ni cambio de resolución de terreno.
 

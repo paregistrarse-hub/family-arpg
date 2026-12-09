@@ -54,7 +54,12 @@ export function parseItem(value: unknown): Item | undefined {
 export const affixPower = (level: number) => 2 + Math.floor((level - 1) / 8)
 
 export function itemModifiers(item: Item): Attributes {
-  return { ...item.affixes, [ITEMS[item.kind].attribute]: 2 + Math.floor((item.level - 1) / 4) + (item.upgrade ?? 0) }
+  const affixes = { ...item.affixes }
+  const legendary = item.rarity === 'legendary'
+  const premium = legendary ? affixPower(item.level) : 0
+  // Apply the rarity rule to existing saved weapons as well, without changing their serialized rolls.
+  if (legendary) for (const attribute of ATTRIBUTES) if (affixes[attribute] !== undefined) affixes[attribute] = premium
+  return { ...affixes, [ITEMS[item.kind].attribute]: 2 + Math.floor((item.level - 1) / 4) + (item.upgrade ?? 0) + premium }
 }
 
 export function reasonToEquip(character: Character, item: Item): string | undefined {

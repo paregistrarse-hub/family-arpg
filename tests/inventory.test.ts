@@ -1,11 +1,11 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
 import { ATTRIBUTES } from '../src/content/progression.ts'
-import { ITEMS } from '../src/content/items.ts'
+import { DROP_RARITIES, ITEMS } from '../src/content/items.ts'
 import { FOREST_DUNGEON as map } from '../src/content/maps/forest.ts'
 import { dungeonParty, retryDungeon, startDungeon } from '../src/domain/dungeon.ts'
-import { addToBackpack, backpack, changeInventory, equipmentModifiers, parseItem, transferItem, type Item } from '../src/domain/inventory.ts'
-import { rollLoot } from '../src/domain/loot.ts'
+import { addToBackpack, affixPower, backpack, changeInventory, equipmentModifiers, itemModifiers, parseItem, transferItem, type Item } from '../src/domain/inventory.ts'
+import { generateItem, rollLoot } from '../src/domain/loot.ts'
 import { deriveStats, equipmentLossPenalty } from '../src/domain/progression.ts'
 import type { Character } from '../src/domain/roster.ts'
 import { combatRound } from '../src/game/save.ts'
@@ -194,5 +194,32 @@ test('la mejora orientativa penaliza perder conjuntos y legendarios de cualquier
     const equipped = deriveStats({ ...member, items: [item], equipment: { weapon: item.id } })
     assert.equal(equipmentLossPenalty(equipped, ordinary), 10)
     assert.equal(equipmentLossPenalty(equipped, equipped), 0)
+  }
+})
+
+test('los legendarios de cualquier nivel superan el presupuesto de atributos de las rarezas inferiores sin alterar sus afijos guardados', () => {
+  const total = (item: Item) => Object.values(itemModifiers(item)).reduce((sum, value) => sum + value, 0)
+  for (const kind of ['sword', 'bow', 'spellbook', 'scepter'] as const) {
+    for (let level = 1; level <= 50; level++) {
+      const old = generateItem('legend-old', kind, 'epic', level, () => 0)
+      const legendary: Item = { ...old, rarity: 'legendary' }
+      const stored = JSON.stringify(legendary)
+      for (const upgrade of [undefined, 1, 5]) {
+        const effective = { ...legendary, upgrade }
+        const bonus = itemModifiers(effective)
+        for (const attribute of Object.keys(legendary.affixes) as (keyof Item['affixes'])[]) {
+          assert.equal(bonus[attribute], affixPower(level))
+        }
+        for (const rarity of DROP_RARITIES.filter(r => r !== 'legendary')) {
+          const best = { ...generateItem('lower-best', kind, rarity, level, () => .99999), upgrade }
+          assert.ok(total(effective) >= total(best) + affixPower(level))
+        }
+        assert.ok(parseItem(effective))
+      }
+      assert.equal(JSON.stringify(legendary), stored)
+      const fresh = generateItem('legend-new', kind, 'legendary', level, () => 0)
+      assert.ok(Object.values(fresh.affixes).every(value => value === affixPower(level)))
+      assert.deepEqual(itemModifiers(fresh), itemModifiers(legendary))
+    }
   }
 })

@@ -22,9 +22,9 @@
 .inventory-slot { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0; min-height: 54px; padding: 3px; font-size: clamp(.58rem, 1.3vw, .73rem); }
 .inventory-slot .item-icon { width: 32px; }
 .inventory-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
-.inventory-cell { display: grid; place-items: center; aspect-ratio: 1; position: relative; min-width: 0; padding: 2px; }
+.inventory-cell { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); place-items: center; aspect-ratio: 1; position: relative; min-width: 0; padding: 2px; }
 .inventory-cell[aria-pressed='true'], .inventory-slot[aria-pressed='true'] { box-shadow: inset 0 0 0 2px #c5fbea; }
-.item-icon { width: min(100%, 56px); aspect-ratio: 1; background: #1b323a center / contain no-repeat; border: 1px solid var(--item-tint, #3e6463); border-radius: 6px; display: grid; place-items: center; box-sizing: border-box; }
+.item-icon { width: 56px; max-width: 100%; aspect-ratio: 1; background: #1b323a center / contain no-repeat; border: 1px solid var(--item-tint, #3e6463); border-radius: 6px; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); place-items: center; box-sizing: border-box; }
 .item-icon img { display: block; width: 86%; height: auto; object-fit: contain; }
 .empty-cell { opacity: .8; border: 1px solid #365458; border-radius: 8px; background: #14252d; }
 .empty-slot { color: #6fa69c; }
@@ -65,9 +65,11 @@
 .inventory-stat-table { border-collapse: collapse; width: 100%; font-size: .7rem; }
 .inventory-stat-table td, .inventory-stat-table th { padding: 3px; text-align: end; border-bottom: 1px solid #335057; }
 .inventory-stat-table th:first-child { text-align: start; font-weight: normal; }
-.inventory-stat-table .gain { color: #acfac1; }
+.inventory-stat-table .gain, .inventory-stats-comparison > .gain { color: #acfac1; }
 .inventory-stat-table .loss, .inventory-stats-comparison > .loss { color: #ffb6ab; }
 .inventory-stats-comparison > p { font-size: .75rem; margin-block: 4px; }
 #inventory-destroy:not(:disabled) { color: #ffd0c7; }
 
-.item-water-icon { display: block; width: 76%; margin: auto; image-rendering: pixelated; }
+.item-water-icon { display: block; position: relative; overflow: hidden; margin: auto; image-rendering: pixelated; }
+.item-water-icon img { position: absolute; max-width: none; height: auto; image-rendering: pixelated; }
+.item-icon-fallback { font-size: .65rem; color: #e7f2ef; }
