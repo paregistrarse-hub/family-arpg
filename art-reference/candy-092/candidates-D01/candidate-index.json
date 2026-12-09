@@ -1,0 +1,441 @@
+{
+  "revision": "D01",
+  "world": "dulces",
+  "status": "partial-candidates-not-production",
+  "sourceRevisions": [
+    "B02",
+    "C01",
+    "A02",
+    "D01"
+  ],
+  "files": [
+    {
+      "path": "assets/animation/king-idle-south.json",
+      "bytes": 2355,
+      "sha256": "0729f828b92d6f463806daa3bf5dcfbb8502ad6d8425d44d0f539783552cd495"
+    },
+    {
+      "path": "assets/animation/king-idle-south.png",
+      "bytes": 308051,
+      "sha256": "baa9fc537b2f2d9bd6700c5a635f97283a2387fc745d2bd864b9475057f30390",
+      "width": 768,
+      "height": 512,
+      "rgbaBytes": 1572864
+    },
+    {
+      "path": "assets/audio/music/bosque-de-regaliz.ogg",
+      "bytes": 538347,
+      "sha256": "8ac3cacff37c2b5b41b0315fc0056c1bdea2206ad5e0d13407c87188ee2a0fda",
+      "audio": {
+        "codec_name": "vorbis",
+        "sample_rate": "44100",
+        "channels": 2
+      }
+    },
+    {
+      "path": "assets/audio/music/fortaleza-de-caramelo.ogg",
+      "bytes": 409833,
+      "sha256": "5baaad89982b8840ad3a28ef981f5824b68f56971c3c4cc9e52c2e338423a24d",
+      "audio": {
+        "codec_name": "vorbis",
+        "sample_rate": "44100",
+        "channels": 2
+      }
+    },
+    {
+      "path": "assets/audio/music/golem-de-chocolate.ogg",
+      "bytes": 322705,
+      "sha256": "31ecf225143539681cec1d4252f9ebef0c0c518452961b3c0d58eec89974ad04",
+      "audio": {
+        "codec_name": "vorbis",
+        "sample_rate": "44100",
+        "channels": 2
+      }
+    },
+    {
+      "path": "assets/audio/music/palacio-pesadillas-dulces.ogg",
+      "bytes": 585434,
+      "sha256": "3defd9958403a857ecc4943cceece9616f6d255ff5b8fdb87e0481abeb4dfe02",
+      "audio": {
+        "codec_name": "vorbis",
+        "sample_rate": "44100",
+        "channels": 2
+      }
+    },
+    {
+      "path": "assets/audio/music/praderas-de-azucar.ogg",
+      "bytes": 478862,
+      "sha256": "d5ef607baa44a1a35a837adbb0f89f22ef51d3a785478688c7433257f1025e71",
+      "audio": {
+        "codec_name": "vorbis",
+        "sample_rate": "44100",
+        "channels": 2
+      }
+    },
+    {
+      "path": "assets/audio/music/rey-pesadillas-dulces.ogg",
+      "bytes": 312220,
+      "sha256": "2b946f64946addadb29af5f7031d8c499bc29a71379e6db53f7e60003fafcf56",
+      "audio": {
+        "codec_name": "vorbis",
+        "sample_rate": "44100",
+        "channels": 2
+      }
+    },
+    {
+      "path": "assets/audio/music/rio-de-chocolate.ogg",
+      "bytes": 466896,
+      "sha256": "44a0212017602f479ed8f56058699ba1ea35bf68abfd41fa5a39edc3c61ca5bf",
+      "audio": {
+        "codec_name": "vorbis",
+        "sample_rate": "44100",
+        "channels": 2
+      }
+    },
+    {
+      "path": "assets/audio/music/victoria-dulces.ogg",
+      "bytes": 66376,
+      "sha256": "e93b9940070710ee0a31afdb080401c979d2968542ece78160836752cbf01fb2",
+      "audio": {
+        "codec_name": "vorbis",
+        "sample_rate": "44100",
+        "channels": 2
+      }
+    },
+    {
+      "path": "assets/audio/sfx/bruja-conjuro.ogg",
+      "bytes": 7222,
+      "sha256": "d1be9be806c52ce2b8f145d688cf0772c2824417dd427bbc02308cf04e85886b",
+      "audio": {
+        "codec_name": "vorbis",
+        "sample_rate": "44100",
+        "channels": 1
+      }
+    },
+    {
+      "path": "assets/audio/sfx/bruja-curacion.ogg",
+      "bytes": 6071,
+      "sha256": "60a87c4b93827f50d784f26b1c6109bc69b7b1b7d2e2c742f69a37d777e107c9",
+      "audio": {
+        "codec_name": "vorbis",
+        "sample_rate": "44100",
+        "channels": 1
+      }
+    },
+    {
+      "path": "assets/audio/sfx/caramelo-fractura.ogg",
+      "bytes": 7910,
+      "sha256": "84cfb0280fc7e9e34196c02a2b8ff4500f5c2b37e876bec99976d8c37670c342",
+      "audio": {
+        "codec_name": "vorbis",
+        "sample_rate": "44100",
+        "channels": 1
+      }
+    },
+    {
+      "path": "assets/audio/sfx/checkpoint-dulces.ogg",
+      "bytes": 6448,
+      "sha256": "e3d6006a9a73cb16e9f998796e39df1f62416d547760330dd4bb1f33a67370e0",
+      "audio": {
+        "codec_name": "vorbis",
+        "sample_rate": "44100",
+        "channels": 1
+      }
+    },
+    {
+      "path": "assets/audio/sfx/chocolate-burbuja.ogg",
+      "bytes": 6382,
+      "sha256": "02a3f75831258a52a3b32690b52058c4be694bf7975c82346d9b3ebb6614ee46",
+      "audio": {
+        "codec_name": "vorbis",
+        "sample_rate": "44100",
+        "channels": 1
+      }
+    },
+    {
+      "path": "assets/audio/sfx/chocolate-peligro.ogg",
+      "bytes": 6649,
+      "sha256": "fa40fab14642871a70c32adcede35ba13886b4cf16fab49b59aafa25cca73f3d",
+      "audio": {
+        "codec_name": "vorbis",
+        "sample_rate": "44100",
+        "channels": 1
+      }
+    },
+    {
+      "path": "assets/audio/sfx/cofre-confiteria.ogg",
+      "bytes": 6394,
+      "sha256": "1d1d341d6e497e666a1d697d24330ce7ccd76f2efe11a543d38dfef03792f00b",
+      "audio": {
+        "codec_name": "vorbis",
+        "sample_rate": "44100",
+        "channels": 1
+      }
+    },
+    {
+      "path": "assets/audio/sfx/golem-fractura.ogg",
+      "bytes": 8626,
+      "sha256": "64fb9c0ed3efa729770fc13d5a646a64286f7f786dac9df3e3cb070ff1321c2e",
+      "audio": {
+        "codec_name": "vorbis",
+        "sample_rate": "44100",
+        "channels": 1
+      }
+    },
+    {
+      "path": "assets/audio/sfx/golem-onda.ogg",
+      "bytes": 10131,
+      "sha256": "abd9e58956fdddd93611c2c08a107e3921239c8efd7ae6f76363ad1a6b823aa7",
+      "audio": {
+        "codec_name": "vorbis",
+        "sample_rate": "44100",
+        "channels": 1
+      }
+    },
+    {
+      "path": "assets/audio/sfx/golem-paso.ogg",
+      "bytes": 6241,
+      "sha256": "1ac596bdf791567692a00b2afb5e11896e343c2820251000f4b429bd3b151a04",
+      "audio": {
+        "codec_name": "vorbis",
+        "sample_rate": "44100",
+        "channels": 1
+      }
+    },
+    {
+      "path": "assets/audio/sfx/gominola-impacto-1.ogg",
+      "bytes": 5648,
+      "sha256": "93ad954046f84ba74037f546aadbe92bd678201fe1d26ef3f312ac375c163b2d",
+      "audio": {
+        "codec_name": "vorbis",
+        "sample_rate": "44100",
+        "channels": 1
+      }
+    },
+    {
+      "path": "assets/audio/sfx/gominola-impacto-2.ogg",
+      "bytes": 5757,
+      "sha256": "e9cc479798dfcb7c3fe7f24a5af6b61d186c810e12a3e0a12b80edde95842527",
+      "audio": {
+        "codec_name": "vorbis",
+        "sample_rate": "44100",
+        "channels": 1
+      }
+    },
+    {
+      "path": "assets/audio/sfx/jarabe-aviso.ogg",
+      "bytes": 6084,
+      "sha256": "46c6bf23ff6b7c7c19e3a65e9b8e5d657938064d9c49256857cef19fdb2040b7",
+      "audio": {
+        "codec_name": "vorbis",
+        "sample_rate": "44100",
+        "channels": 1
+      }
+    },
+    {
+      "path": "assets/audio/sfx/jarabe-impacto.ogg",
+      "bytes": 6078,
+      "sha256": "12f2c787eec79e2c6f45c474bb0489bc2a457980875b32513290f8b222c2c4ba",
+      "audio": {
+        "codec_name": "vorbis",
+        "sample_rate": "44100",
+        "channels": 1
+      }
+    },
+    {
+      "path": "assets/audio/sfx/puerta-caramelo.ogg",
+      "bytes": 10131,
+      "sha256": "4b2a30833c04082feee853a7ac1b5696ed817ece4f8e27431f63cbefec049538",
+      "audio": {
+        "codec_name": "vorbis",
+        "sample_rate": "44100",
+        "channels": 1
+      }
+    },
+    {
+      "path": "assets/audio/sfx/recogida-legendaria.ogg",
+      "bytes": 8019,
+      "sha256": "8128f7b558130804af2c482f845f33464c25be4d820198c11b1db3f62d4dd226",
+      "audio": {
+        "codec_name": "vorbis",
+        "sample_rate": "44100",
+        "channels": 1
+      }
+    },
+    {
+      "path": "assets/audio/sfx/regaliz-disparo.ogg",
+      "bytes": 5111,
+      "sha256": "e904db62b46c149d684f6a727df09be23f83803a794c1c2918efaf43b6c33593",
+      "audio": {
+        "codec_name": "vorbis",
+        "sample_rate": "44100",
+        "channels": 1
+      }
+    },
+    {
+      "path": "assets/audio/sfx/regaliz-impacto.ogg",
+      "bytes": 5376,
+      "sha256": "3f7bced5aab4244933e434742e2e44e9afac1c2c855bdd48a67c63976c6f211d",
+      "audio": {
+        "codec_name": "vorbis",
+        "sample_rate": "44100",
+        "channels": 1
+      }
+    },
+    {
+      "path": "assets/audio/sfx/rey-aviso.ogg",
+      "bytes": 7644,
+      "sha256": "c4ef806f21c03b8e602fe385e8a0e48be3744380cd3ab25b886ea7b019b12e29",
+      "audio": {
+        "codec_name": "vorbis",
+        "sample_rate": "44100",
+        "channels": 1
+      }
+    },
+    {
+      "path": "assets/audio/sfx/rey-cetro.ogg",
+      "bytes": 5649,
+      "sha256": "3eb7d94a4c3f385a61d676a139e6c46f37eecb76847e13a3aeb5fca8b7832ece",
+      "audio": {
+        "codec_name": "vorbis",
+        "sample_rate": "44100",
+        "channels": 1
+      }
+    },
+    {
+      "path": "assets/audio/sfx/rey-fase-dos.ogg",
+      "bytes": 7740,
+      "sha256": "58f4bcb722bb7be8ca4355b8c28209bdaac61fe5aab50447deff3b7203046367",
+      "audio": {
+        "codec_name": "vorbis",
+        "sample_rate": "44100",
+        "channels": 1
+      }
+    },
+    {
+      "path": "assets/audio/sfx/unicornio-aviso.ogg",
+      "bytes": 7229,
+      "sha256": "029cfd33bc3b17c6696e32cbdc4a27c01dc0dbeb35a5743329fdbe3dcab60fe1",
+      "audio": {
+        "codec_name": "vorbis",
+        "sample_rate": "44100",
+        "channels": 1
+      }
+    },
+    {
+      "path": "assets/audio/sfx/unicornio-embestida.ogg",
+      "bytes": 8237,
+      "sha256": "8be9757925efe466c32ac2612e0377790b2a3145e6d7d6f65a383ddc454e7370",
+      "audio": {
+        "codec_name": "vorbis",
+        "sample_rate": "44100",
+        "channels": 1
+      }
+    },
+    {
+      "path": "assets/audio/sfx/unicornio-impacto.ogg",
+      "bytes": 6716,
+      "sha256": "b6ac2c0e2068439e682ef6bf9ace598e969d08fcfd9a7e3108910dfa594a6c23",
+      "audio": {
+        "codec_name": "vorbis",
+        "sample_rate": "44100",
+        "channels": 1
+      }
+    },
+    {
+      "path": "assets/bestiary/bestiario-candidato.json",
+      "bytes": 2340,
+      "sha256": "ac6993a99c29a6e55072a8348232ed593fdf00956853b8df5c482a3682e75158"
+    },
+    {
+      "path": "assets/bestiary/bestiario-candidato.png",
+      "bytes": 177750,
+      "sha256": "4a02821c9248795314477c3240d6599446f55498077d427b77e5c37a5260c8bb",
+      "width": 1024,
+      "height": 256,
+      "rgbaBytes": 1048576
+    },
+    {
+      "path": "assets/equipment/equipment-32.json",
+      "bytes": 3246,
+      "sha256": "d6129ac866930ece2af7ac241c3bac8f3d2f916a0814ce5389e1c1817b638b8b"
+    },
+    {
+      "path": "assets/equipment/equipment-32.png",
+      "bytes": 12788,
+      "sha256": "4df6139c710592e0fb7b8ae63f656001d92b3deb7c16d89c186ca9f766050f8a",
+      "width": 128,
+      "height": 96,
+      "rgbaBytes": 49152
+    },
+    {
+      "path": "assets/equipment/equipment-64.json",
+      "bytes": 3252,
+      "sha256": "56018823f4256013baedb3ebe2513388126b917a119d0d43ddb84b5870240aec"
+    },
+    {
+      "path": "assets/equipment/equipment-64.png",
+      "bytes": 46173,
+      "sha256": "d3693180164b4246336bad98ae907954bce7ea05ce7041404b77a0cf5ae03d25",
+      "width": 256,
+      "height": 192,
+      "rgbaBytes": 196608
+    },
+    {
+      "path": "assets/terrain/caramel-fortress-floor.png",
+      "bytes": 36040,
+      "sha256": "be1f7c5f7bdcb8b01bd42589df223065591ee70beceb43d20eadf1d06b1df508",
+      "width": 128,
+      "height": 128,
+      "rgbaBytes": 65536
+    },
+    {
+      "path": "assets/terrain/chocolate-river-floor.png",
+      "bytes": 39936,
+      "sha256": "fc168c84022ded7ef3686bff5f1811a8e1621bd6d07d8af4244c71f5c33f48cb",
+      "width": 128,
+      "height": 128,
+      "rgbaBytes": 65536
+    },
+    {
+      "path": "assets/terrain/licorice-wood-floor.png",
+      "bytes": 39738,
+      "sha256": "f815e8d1a81934bb9d9a5b9416a325f2a0278ba8f298018b422af8e463219b00",
+      "width": 128,
+      "height": 128,
+      "rgbaBytes": 65536
+    },
+    {
+      "path": "assets/terrain/nightmare-palace-floor.png",
+      "bytes": 39352,
+      "sha256": "2b69b8264692aaf226fe82bd8ec50695d8ec9988a263350fab2bc367dda7c7d1",
+      "width": 128,
+      "height": 128,
+      "rgbaBytes": 65536
+    },
+    {
+      "path": "assets/terrain/sugar-meadow-floor.png",
+      "bytes": 40629,
+      "sha256": "acb73d24708627dad8bdd8fadbbbf5b774cbad6174d41a9387068dd1349e0527",
+      "width": 128,
+      "height": 128,
+      "rgbaBytes": 65536
+    }
+  ],
+  "provenance": "Generated with ChatGPT; original cake king image generated by user in another ChatGPT conversation per user confirmation. Source packs remain external.",
+  "pending": [
+    "5 modular environments: transitions, props, landmarks, walls, rivers and hazard visuals",
+    "All remaining animation clips and orientations; caramel golem variant",
+    "VFX and interactives",
+    "Engine integration and quality/performance validation"
+  ],
+  "counts": {
+    "enemyIdentities": 6,
+    "equipmentIcons": 9,
+    "floorTextures": 5,
+    "idleClips": 1,
+    "music": 8,
+    "sfx": 24
+  },
+  "limits": "This package is not the handoff contract and must not be registered as a playable world. Atlas source metadata and alpha geometry need runtime adaptation."
+}
