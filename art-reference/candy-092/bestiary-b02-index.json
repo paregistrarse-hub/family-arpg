@@ -100,8 +100,9 @@
       "frames": 1
     }
   ],
-  "licensePending": [
-    "rey-pesadillas-dulces"
-  ],
-  "note": "No contiene binarios ni constituye handoff de producción. No cargar en Phaser."
+  "licensePending": [],
+  "note": "No contiene binarios ni constituye handoff de producción. No cargar en Phaser.",
+  "provenance": {
+    "rey-pesadillas-dulces": "Imagen creada por el usuario en otro hilo de ChatGPT, según confirmación expresa; sin verificación jurídica independiente."
+  }
 }
