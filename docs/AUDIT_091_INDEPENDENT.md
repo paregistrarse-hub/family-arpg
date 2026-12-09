@@ -13,6 +13,8 @@ Rama: `maintenance/v091-audit`. Cambios preparados directamente en GitHub, sin t
 - Peligros: mantener hitbox y aviso de superficie; limitar tamaño del sprite temático del Desierto conservando proporciones; reutilizar sprite entre estados que comparten frame; regenerar contornos solo cuando cambia el conjunto visible o su estado.
 - Apuntado: filtrar por alcance y mejor distancia antes de ángulo y visibilidad, conservando desempate y alcance adicional de jefe.
 
+- Guardado: rechazar arrays dispersos de victorias y estrellas en los tres mundos, incluidos los huecos preservados por IndexedDB; evita conceder maestría por una estrella ausente. Reutilizar el conjunto de victorias de Agua durante la validación.
+
 ## Validación
 Se han añadido pruebas de dominio para recompensas, inventario, fauna, apuntado y anuncios; prueba de navegador para título y minimapa. Ejecutar CI existente (typecheck, pruebas de dominio y navegador, compilación y auditoría). No se ha podido clonar el repositorio en el entorno local por restricciones de red; por tanto la revisión estática no equivale a una ejecución completa. No afirmar mejoras de FPS sin medición comparativa. No hay migración de guardado ni cambio de resolución de terreno.
 

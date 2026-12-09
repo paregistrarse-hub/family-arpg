@@ -26,7 +26,8 @@ export function waterUnlocked(id:string, victories:ReadonlySet<string>, forestCo
 }
 export function validWaterVictories(values:unknown, forestComplete:boolean):values is string[] {
   if(!Array.isArray(values)||values.length>20||new Set(values).size!==values.length)return false
-  return values.every(v=>typeof v==='string'&&waterUnlocked(v,new Set(values),forestComplete))
+  const victories = new Set(values)
+  return Array.from(values).every(v=>typeof v==='string'&&waterUnlocked(v,victories,forestComplete))
 }
 export function waterNext(id:string):string|undefined {
   const r=waterIdentity(id);if(!r)return

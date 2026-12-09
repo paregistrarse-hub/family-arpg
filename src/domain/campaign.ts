@@ -85,7 +85,7 @@ export function validVictories(values: unknown): values is string[] {
   if (!Array.isArray(values) || values.length > FOREST_PHASES.length * FOREST_DIFFICULTY_IDS.length ||
       new Set(values).size !== values.length) return false
   const victories = new Set(values)
-  return values.every(value => {
+  return Array.from(values).every(value => {
     const route = typeof value === 'string' && forestMapIdentity(value)
     return !!route && forestPhaseUnlocked(route.phase, route.difficulty, victories)
   })

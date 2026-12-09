@@ -1,6 +1,11 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
 import { CLASSES, SPECIES } from '../src/content/characters.ts'
+import { FOREST_PHASES, FOREST_STARS } from '../src/content/forest-campaign.ts'
+import { WATER_PHASES } from '../src/content/water/catalog.ts'
+import { WATER_STARS } from '../src/content/water/rules.ts'
+import { DESERT_PHASES } from '../src/content/desert/catalog.ts'
+import { DESERT_STARS } from '../src/content/desert/rules.ts'
 import { KEYBOARD, matchesDevice, validParty, type Device } from '../src/domain/party.ts'
 import { addCharacter, addProfile, parseRoster, type Character, type PlayerProfile } from '../src/domain/roster.ts'
 import { freshRound, LEGACY_ROUND_KEY } from '../src/game/save.ts'
@@ -96,4 +101,38 @@ test('actualiza las especies de v0.2 temprana al cargar o importar sin perder lo
   assert.equal(legacy.profiles[0].characters[0].species, 'wolf')
   legacy.profiles[0].characters[1].species = 'unknown'
   assert.equal(parseSave(legacy), undefined)
+})
+
+test('rechaza huecos de IndexedDB en victorias y estrellas de los tres mundos sin conceder maestría', () => {
+  const forestVictories = FOREST_PHASES.map(phase => phase.id)
+  const waterVictories = WATER_PHASES.map(phase => phase.id)
+  const desertVictories = DESERT_PHASES.map(phase => phase.id)
+  const victories = { forestVictories, waterVictories, desertVictories }
+  const stars = {
+    forestStars: FOREST_STARS.map(star => star.id),
+    waterStars: WATER_STARS.map(star => star.id),
+    desertStars: DESERT_STARS.map(star => star.id),
+  }
+  const complete = { ...roster[0]!, ...victories, ...stars }
+  const base = legacySave()
+  const valid = parseSave({ ...base, profiles: [complete] })
+  assert.ok(valid)
+  const hero = valid.profiles[0]!.characters[0]!
+  assert.ok(hero.forestMastery && hero.waterMastery && hero.desertMastery)
+  for (const [field, entries] of Object.entries(stars)) {
+    const sparse = [...entries]
+    delete sparse[sparse.length - 1]
+    assert.equal(parseSave({ ...base, profiles: [{ ...complete, [field]: sparse }] }), undefined, field)
+  }
+  const stages = [
+    { field: 'forestVictories', entries: forestVictories, prerequisites: {} },
+    { field: 'waterVictories', entries: waterVictories, prerequisites: { forestVictories } },
+    { field: 'desertVictories', entries: desertVictories, prerequisites: { forestVictories, waterVictories } },
+  ]
+  for (const { field, entries, prerequisites } of stages) {
+    const sparse = [...entries]
+    delete sparse[sparse.length - 1]
+    assert.ok(parseSave({ ...base, profiles: [{ ...roster[0]!, ...prerequisites, [field]: entries }] }))
+    assert.equal(parseSave({ ...base, profiles: [{ ...roster[0]!, ...prerequisites, [field]: sparse }] }), undefined, field)
+  }
 })
