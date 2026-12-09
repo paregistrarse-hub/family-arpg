@@ -52,9 +52,11 @@ jobs:
             cat quality-report/performance.md >> "$GITHUB_STEP_SUMMARY"
           fi
           if test -f quality-report/readiness.json; then
-            printf '\n### Disponibilidad del mundo\n\n```json\n' >> "$GITHUB_STEP_SUMMARY"
-            cat quality-report/readiness.json >> "$GITHUB_STEP_SUMMARY"
-            printf '\n```\n' >> "$GITHUB_STEP_SUMMARY"
+            {
+              printf '\n### Disponibilidad del mundo\n\n```json\n'
+              cat quality-report/readiness.json
+              printf '\n```\n'
+            } >> "$GITHUB_STEP_SUMMARY"
           fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
