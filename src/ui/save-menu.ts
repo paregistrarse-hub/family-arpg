@@ -1,5 +1,5 @@
 import type { SaveSession } from '../persistence/repository.ts'
-import { MAX_PASTE_BYTES, parseImport, type GameSave } from '../persistence/schema.ts'
+import { checkImportSize, exceedsTextLimit, MAX_PASTE_BYTES, parseImport, type GameSave } from '../persistence/schema.ts'
 import { find } from './dom.ts'
 
 function download(data: GameSave, label: string): void {
@@ -50,7 +50,8 @@ export function setupSaveMenu(saves: SaveSession, announce: (message: string) =>
     review.disabled = true
     reset()
     try {
-      if (!chosen && new Blob([content.value]).size > MAX_PASTE_BYTES) {
+      if (chosen) checkImportSize(chosen.size)
+      if (!chosen && exceedsTextLimit(content.value, MAX_PASTE_BYTES)) {
         throw new Error('Para copias de más de 4 MiB, selecciona el archivo JSON.')
       }
       const text = chosen ? await chosen.text() : content.value
