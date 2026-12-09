@@ -1615,7 +1615,7 @@ for (const size of [2, 3]) test(`${size} participantes reciben botín de cofre i
   })
 })
 
-test('los cuatro legendarios modifican el combate con límites, duración y línea de visión', async () => {
+test('los doce legendarios de los tres mundos modifican el combate con límites, duración y línea de visión', async () => {
   const { createServer } = await import('vite')
   const fixture = await createServer({ server: { host: '127.0.0.1', port: 0 } })
   const page = await browser.newPage()
@@ -1646,6 +1646,15 @@ test('los cuatro legendarios modifican el combate con límites, duración y lín
       assert.ok(Math.abs(hits[1] - hits[0] * factor) <= 1)
     }
     assert.equal(result.reefBlock, 1)
+    assert.equal(result.abyssChain.length, 4)
+    for (const hit of result.abyssChain.slice(1, 3)) assert.ok(Math.abs(hit - result.abyssChain[0] * .35) <= 1)
+    assert.equal(result.solar.length, 2)
+    assert.ok(Math.abs(result.solar[1] - result.solar[0] * .20) <= 1)
+    assert.equal(result.horizon.length, 2)
+    assert.ok(Math.abs(result.horizon[1] - result.horizon[0] * .45) <= 1)
+    assert.equal(result.duneSlow, .85)
+    assert.equal(result.duneExpired, 1)
+    assert.equal(result.raHit, result.raExpected)
     assert.equal(result.waterSummon.count, 2)
     assert.equal(result.waterSummon.duration, 7200)
     assert.ok(Math.abs(result.waterSummon.speed - 137 * 1.15) < .01)
@@ -2815,6 +2824,29 @@ test('inventario muestra los doce legendarios, recortes contenidos y ganancia de
       assert.equal(boxes.filter(box => box.source.endsWith('/art/water/items.png')).length, 4)
       assert.equal(boxes.filter(box => box.source.endsWith('/art/desert/items.png')).length, 4)
       assert.equal(boxes.filter(box => box.source.includes('/art/items/icons/')).length, 4)
+      // A loaded atlas and a correctly sized wrapper can still show blank or mostly blank pixels.
+      const opaqueFractions = await inventory.locator('#inventory-grid button[data-item] .item-icon').evaluateAll(nodes =>
+        nodes.map(tile => {
+          const img = tile.querySelector('img')
+          const crop = (tile.querySelector('.item-water-icon') ?? img).getBoundingClientRect()
+          const full = img.getBoundingClientRect()
+          const canvas = document.createElement('canvas')
+          canvas.width = canvas.height = 32
+          const ctx = canvas.getContext('2d')
+          const sx = img.naturalWidth / full.width, sy = img.naturalHeight / full.height
+          ctx.drawImage(img, (crop.left - full.left) * sx, (crop.top - full.top) * sy,
+            crop.width * sx, crop.height * sy, 0, 0, 32, 32)
+          const data = ctx.getImageData(0, 0, 32, 32).data
+          let visible = 0
+          for (let i = 3; i < data.length; i += 4) if (data[i] > 127) visible++
+          return visible / 1024
+        }))
+      assert.ok(opaqueFractions.every(value => value >= .03), JSON.stringify(opaqueFractions))
+      const output = process.env.WILDVERSE_VISUAL_OUT
+      if (output) {
+        await mkdir(output, { recursive: true })
+        await inventory.screenshot({path: join(output, `inventario-legendarios-${width}.png`), animations: 'disabled'})
+      }
     }
     await inventory.locator('[data-item="sword-1"]').click()
     await inventory.getByText('Ganas el efecto de Espada de la marea').waitFor()
@@ -2824,5 +2856,15 @@ test('inventario muestra los doce legendarios, recortes contenidos y ganancia de
     const equipped = inventory.locator('#inventory-slots [data-item="sword-1"] .item-water-icon img')
     await equipped.waitFor()
     assert.ok(await equipped.evaluate(img => img.complete && img.naturalWidth > 0))
+
+    await page.route('**/art/water/items.png', route => route.abort())
+    await page.reload()
+    await page.locator('#open-party').click()
+    await page.locator('#party-selectors').getByRole('button', { name: 'Inventario' }).first().click()
+    await inventory.locator('#inventory-slots [data-item="sword-1"] img[src*="/art/items/icons/sword.png"]').waitFor()
+    await page.waitForFunction(() => {
+      const img = document.querySelector('#inventory-slots [data-item="sword-1"] img')
+      return img?.complete && img.naturalWidth > 0
+    })
   }, undefined, false)
 })

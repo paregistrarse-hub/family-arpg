@@ -67,10 +67,24 @@ export async function exerciseLegendary() {
     const tideSword = cast('warrior', 'sword', [enemy(140, 120), enemy(99, 179)], 'basic', map, 16, undefined, 'tide-sword')
     const coralBow = cast('archer', 'bow', [enemy(150, 120), enemy(200, 120), enemy(240, 120)], 'basic', map, 16, undefined, 'coral-bow')
     const grimoire = cast('mage', 'spellbook', [enemy(170, 120), enemy(170, 175), enemy(170, 188)], 'basic', map, 16, undefined, 'abyss-grimoire')
+    const abyssChain = cast('mage', 'spellbook', [enemy(170, 120), enemy(170, 150), enemy(170, 180)],
+      'basic', map, 20, undefined, 'abyss-grimoire', 'electric-discharge')
     const reefBlock = cast('mage', 'spellbook', [enemy(170, 120), enemy(170, 175)], 'basic', wall, 16, undefined, 'abyss-grimoire')
     const currentScepter = cast('summoner', 'scepter', [], 'special', map, 16, undefined, 'current-scepter')
     const waterSummon = currentScepter.skills.allies[0].summon
-    return { tideSword: tideSword.hits, coralBow: coralBow.hits, grimoire: grimoire.hits, reefBlock: reefBlock.hits.length,
+    const solar = cast('warrior', 'sword', [enemy(140, 120), enemy(140, 189)], 'basic', map, 20, undefined, 'solar-sword')
+    const horizon = cast('archer', 'bow', [enemy(150, 120), enemy(200, 120), enemy(245, 120)], 'basic', map, 20, undefined, 'horizon-bow')
+    const duneTarget = enemy(170, 120)
+    cast('mage', 'spellbook', [duneTarget], 'basic', map, 20, undefined, 'dune-grimoire')
+    const duneSlow = duneTarget.movementFactor
+    duneTarget.updateSlow(clock + 1500)
+    const ra = cast('summoner', 'scepter', [], 'special', map, 20, undefined, 'ra-scepter')
+    const raAlly = ra.skills.allies[0]
+    const raTarget = enemy(raAlly.actor.position.x + 5, raAlly.actor.position.y)
+    ra.skills.update([raTarget], clock + 16, 16)
+    const raExpected = outgoingDamage(raAlly.cast.damage * 1.12, 'panda', 'special', 1, true)
+    return { abyssChain: abyssChain.hits, solar: solar.hits, horizon: horizon.hits, duneSlow, duneExpired: duneTarget.movementFactor,
+      raHit: ra.hits[0], raExpected, tideSword: tideSword.hits, coralBow: coralBow.hits, grimoire: grimoire.hits, reefBlock: reefBlock.hits.length,
       waterSummon: { count: currentScepter.skills.companions.length, speed: waterSummon.speed, interval: waterSummon.interval, duration: waterSummon.duration },
       sword: sword.hits, slow, expiredSlow: slowed.movementFactor, book: book.hits,
       blocked: blocked.hits.length, summoned, replaced, expired: summoner.skills.companions.length,

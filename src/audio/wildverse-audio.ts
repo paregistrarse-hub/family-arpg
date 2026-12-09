@@ -49,7 +49,8 @@ export class WildverseAudio {
   private disposed = false
   private warmed = false
   private settings = readSettings()
-  constructor(private readonly base = new URL('audio/wildverse/', document.baseURI)) {}
+  private readonly base: URL
+  constructor(base = new URL('audio/wildverse/', document.baseURI)) { this.base = base }
   get running(): boolean { return this.context?.state === 'running' && !this.hidden }
   get activeVoices(): number { return this.voices.size }
   get values(): Readonly<AudioSettings> { return { ...this.settings } }
@@ -71,7 +72,7 @@ export class WildverseAudio {
       if (this.context.state !== 'running') await this.context.resume()
       if (this.context.state !== 'running') return false
       this.warmCommon()
-      if (this.desired && !this.track) void this.playMusic(this.desired)
+      if (this.desired && this.track?.name !== this.desired) void this.playMusic(this.desired)
       return true
     } catch { return false } // Audio failures must never block the game.
   }
@@ -191,7 +192,7 @@ export class WildverseAudio {
     if (!this.context || this.disposed) return
     try {
       if (hidden) { this.sceneGeneration++; this.stopVoices(); await this.context.suspend() }
-      else { await this.context.resume(); if (this.desired && !this.track) await this.playMusic(this.desired) }
+      else { await this.context.resume(); if (this.desired && this.track?.name !== this.desired) await this.playMusic(this.desired) }
     } catch { /* browser may require a new gesture */ }
   }
   private stopVoices(): void { for (const v of this.voices) { try { v.source.stop() } catch {} }; this.voices.clear() }
