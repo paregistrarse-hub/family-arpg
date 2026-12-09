@@ -20,6 +20,8 @@
         </div>
       </header>
 
+      <p class="menu-notice" id="temporary-save-warning" role="status" hidden></p>
+
       <section id="home-screen" class="home-screen" aria-labelledby="home-title">
         <div class="home-intro">
           <h2 id="home-title">Wildverse</h2>
@@ -190,6 +192,7 @@
 
     <dialog id="arena-menu" aria-labelledby="pause-title">
       <div class="diagnostics-heading"><div><h2 id="pause-title">Partida en pausa</h2><p>El equipo retomará la partida al continuar.</p></div></div>
+      <p id="pad-recovery" role="status" hidden></p>
       <details id="pause-party-info">
         <summary>Mandos y habilidades</summary>
         <ul id="pause-party-details"></ul>
@@ -239,9 +242,11 @@
         </div>
       </div>
       <div class="saves-actions">
-        <form method="dialog"><button type="submit" class="primary">Continuar</button></form>
+        <form method="dialog"><button type="submit" class="primary" id="pause-continue">Continuar</button></form>
         <button type="button" id="pause-village" hidden>Volver a la aldea</button>
         <p id="village-return-status" role="status"></p>
+        <button type="button" id="export-unsaved-expedition" hidden>Exportar datos disponibles</button>
+        <button type="button" id="leave-unsaved-expedition" hidden>Salir sin guardar…</button>
         <button type="button" id="pause-inventory" hidden>Inventario</button>
         <label id="auto-loot-field" hidden><input type="checkbox" id="auto-loot" checked> Recogida automática de botín</label>
         <button type="button" id="pause-restart">Reiniciar o reintentar</button>
@@ -295,6 +300,7 @@
       <div class="toolbar">
         <form method="dialog"><button type="submit">Seguir en el Bosque</button></form>
         <button type="button" id="confirm-village-return">Guardar y volver</button>
+        <button type="button" id="confirm-unsaved-expedition" hidden>Salir sin guardar</button>
       </div>
     </dialog>
     <dialog id="village-shop" aria-labelledby="village-shop-title">

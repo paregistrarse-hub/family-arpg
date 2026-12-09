@@ -14,6 +14,7 @@ export class Controls {
   private physicalKeys = new Set<string>()
   private slots: [number | undefined, number | undefined] = [undefined, undefined]
   private connected = new Map<number, Gamepad>()
+  private padObservers = new Set<() => void>()
   private profiles: [Map<string, Profile>, Map<string, Profile>] = [new Map(), new Map()]
   private suspended = true
   gamepadsAvailable = typeof navigator.getGamepads === 'function'
@@ -65,6 +66,11 @@ export class Controls {
         this.slots[slot] = [...this.connected.keys()].find(index => !this.slots.includes(index))
       }
     }
+    for (const observer of this.padObservers) observer()
+  }
+
+  observePads(observer: () => void): void {
+    this.padObservers.add(observer)
   }
 
   get pads(): Gamepad[] {
@@ -74,6 +80,10 @@ export class Controls {
   pad(slot: PadSlot): Gamepad | undefined {
     const index = this.slots[slot]
     return index === undefined ? undefined : this.connected.get(index)
+  }
+
+  slotForPort(index: number): PadSlot | undefined {
+    return PAD_SLOTS.find(slot => this.slots[slot] === index)
   }
 
   assign(slot: PadSlot, index: number): void {
