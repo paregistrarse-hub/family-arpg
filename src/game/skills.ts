@@ -1,3 +1,4 @@
+import { CandyLegendaryCombat, candyPulseTargets, type CandyCast } from '../domain/candy-legendary.ts'
 import { sound } from '../audio/game-audio.ts'
 import Phaser from 'phaser'
 import { LEGENDARY_RULES } from '../content/items.ts'
@@ -12,7 +13,7 @@ import { waterImage } from '../graphics/water-art.ts'
 import { boltImpact, projectileArt, type BoltStyle, type ProjectileArt } from '../graphics/projectile-art.ts'
 import type { CharacterResources } from '../graphics/resources.ts'
 
-type Execution = Cast & { player: Player; skill: Skill; damage: number; legendary?: NonNullable<Player['stats']>['legendary']; tideLegendary?: NonNullable<Player['stats']>['tideLegendary']; sun?: NonNullable<Player['stats']>['sunLegendary']; procUsed?: boolean }
+type Execution = Cast & CandyCast & { player: Player; skill: Skill; damage: number; legendary?: NonNullable<Player['stats']>['legendary']; tideLegendary?: NonNullable<Player['stats']>['tideLegendary']; sun?: NonNullable<Player['stats']>['sunLegendary']; candy?: NonNullable<Player['stats']>['candyLegendary']; procUsed?: boolean }
 interface Projectile {
   cast: Execution
   position: Point
@@ -58,6 +59,7 @@ export class Skills {
   private allies: Ally[] = []
   private navigation: Navigation
   private solarReady = new Map<Player, number>()
+  private candyCombat = new CandyLegendaryCombat<Player, Enemy>()
 
   constructor(private scene: Phaser.Scene, private spawn: (near: Point, ally: boolean, life?: number, color?: number) => Enemy | undefined,
     private report: (event: string) => void, private forceCritical: () => boolean,
@@ -81,7 +83,7 @@ export class Skills {
     player.nextAttack = time + Math.round(skill.cooldown * (1 - player.stats!.haste))
     player.recoveryAt = time + COMBAT.recoveryDelay
     const buff = kind === 'basic' && player.buff && player.buff.until > time ? player.buff.damage : 1
-    const cast: Execution = { player, skill, kind, effective: false, legendary: player.stats!.legendary, tideLegendary: player.stats!.tideLegendary, sun: player.stats!.sunLegendary, damage: skill.damage * player.stats!.damage[kind] * buff }
+    const cast: Execution = { player, skill, kind, effective: false, legendary: player.stats!.legendary, tideLegendary: player.stats!.tideLegendary, sun: player.stats!.sunLegendary, candy: player.stats!.candyLegendary, damage: skill.damage * player.stats!.damage[kind] * buff }
     const origin = { ...player.position }
     const target = aim(origin, player.heading, skill.range, enemies, skill.halfAngle, this.map)
     let destination = target?.position
@@ -193,7 +195,7 @@ export class Skills {
         actor.body.stop()
         if (time >= ally.readyAt) {
           actor.anticipate(target.position, time, Math.min(280, ally.summon.interval))
-          this.hit(cast, target, time, ally.damageMultiplier)
+          this.hit(cast, target, time, ally.damageMultiplier, enemies, true)
           ally.readyAt = time + ally.summon.interval
         }
       } else if (inReach.length) {
@@ -220,7 +222,7 @@ export class Skills {
     for (const enemy of enemies) {
       if (!enemy.alive || distance(origin, enemy.position) > skill.range + enemy.extraReach || !clearPath(origin, enemy.position, 0, this.map)) continue
       if (arc && !aim(origin, angle, skill.range, [enemy], halfAngle, this.map)) continue
-      this.hit(cast, enemy, time)
+      this.hit(cast, enemy, time, 1, enemies)
       this.waterProc(cast, enemy, enemies, time)
       if (cast.kind === 'basic' && cast.legendary === 'sword' && !cast.procUsed) {
         cast.procUsed = true
@@ -244,7 +246,7 @@ export class Skills {
     for (let index = 0; index < jumps.count && target; index++) {
       const end: Point = { ...target.position }
       art.lineBetween(from.x, from.y, end.x, end.y)
-      this.hit(cast, target, time, jumps.falloff ** index)
+      this.hit(cast, target, time, jumps.falloff ** index, enemies)
       this.waterProc(cast, target, enemies, time)
       struck.add(target)
       from = end
@@ -287,7 +289,7 @@ export class Skills {
       projectile.hit.add(enemy)
       boltImpact(this.scene, { x: position.x + (end.x - position.x) * fraction, y: position.y + (end.y - position.y) * fraction },
         Math.atan2(direction.y, direction.x), cast.skill.color, projectile.style)
-      this.hit(cast, enemy, time, projectile.hit.size > baseAllowance ? .45 : 1)
+      this.hit(cast, enemy, time, projectile.hit.size > baseAllowance ? .45 : 1, enemies)
       this.waterProc(cast, enemy, enemies, time, projectile)
       if (cast.skill.radius) this.impact(cast, enemy.position, enemies, time, enemy)
       if (cast.kind === 'basic' && !cast.procUsed) {
@@ -365,7 +367,7 @@ export class Skills {
     const radius = cast.skill.radius!
     for (const enemy of enemies) {
       if (enemy !== skip && enemy.alive && distance(position, enemy.position) <= radius &&
-          clearPath(position, enemy.position, 0, this.map)) this.hit(cast, enemy, time)
+          clearPath(position, enemy.position, 0, this.map)) this.hit(cast, enemy, time, 1, enemies)
     }
     const art = this.scene.add.graphics().setPosition(position.x, position.y).setDepth(5)
     art.fillStyle(cast.skill.color, 0.24).fillCircle(0, 0, radius)
@@ -381,13 +383,37 @@ export class Skills {
     this.fade(art, 355)
   }
 
-  private hit(cast: Execution, enemy: Enemy, time: number, factor = 1): void {
+  private hit(cast: Execution, enemy: Enemy, time: number, factor = 1,
+    enemies?: readonly Enemy[], companion = false): void {
     const { player, skill } = cast
+    if (!enemy.canBeTargeted) return
     const critical = this.forceCritical() || Math.random() < player.stats!.critical
     const ratio = enemy.life / enemy.maxLife
     const damage = outgoingDamage(cast.damage * factor, player.species, cast.kind, ratio, critical)
-    const dealt = enemy.hit(damage, time, player)
+    const variant = cast.candy
+    // All callers supplying impact context have already tested line of sight
+    // from the real origin (bolt, landing, chain link or companion).
+    const proc = enemies && variant && player.stats?.candyLegendary?.id === variant.id
+      ? this.candyCombat.impact(player, cast, enemy, variant.id, companion ? 'companion' : cast.kind,
+        time, damage, enemy.alive)
+      : undefined
+    const dealt = enemy.hit(damage * (1 + (proc?.bonusFactor ?? 0)), time, player)
     this.onDamage?.(player, dealt)
+    if (dealt > 0 && proc && variant && proc.bonusFactor > 0) {
+      if (variant.id === 'abyssal-cocoa-grimoire' && proc.extraTargets) {
+        const targets = candyPulseTargets(enemy, enemies!, variant.radius, proc.extraTargets,
+          (origin, destination) => clearPath(origin, destination, 0, this.map))
+        for (const other of targets) {
+          // Direct extra damage: never call hit() here (no recast, mana,
+          // repeated status effects, critical reroll or proc recursion).
+          const extra = other.hit(damage * proc.extraFactor, time, player)
+          this.onDamage?.(player, extra)
+          floatDamage(this.scene, other.position, extra, critical)
+        }
+        this.fade(this.scene.add.graphics(enemy.position).setDepth(5).lineStyle(3, 0xdf91ff, .75)
+          .strokeCircle(0, 0, variant.radius), 240)
+      }
+    }
     if (dealt > 0 && enemy.alive && !enemy.isBoss && cast.kind === 'basic' && cast.sun?.id === 'dune-grimoire') enemy.applySlow(.85, time + 1500, time)
     if (enemy.alive && skill.slow) enemy.applySlow(skill.slow.factor, time + skill.slow.duration, time)
     floatDamage(this.scene, enemy.position, dealt, critical)
@@ -399,7 +425,8 @@ export class Skills {
     const passive = player.species === 'tiger' && ratio < COMBAT.tigerThreshold ? ' · Instinto salvaje' :
       player.species === 'dragon' && cast.kind === 'special' ? ' · Furia ancestral' : ''
     const mana = player.mana > before ? ` · +${(player.mana - before).toFixed(1)} maná` : ''
-    this.report(`${skill.name}: ${dealt.toFixed(1)} daño${critical ? ' crítico' : ''}${passive}${mana}${bonus.mana > COMBAT.manaPerEffectiveCast ? ' · Astucia' : ''}`)
+    const effect = dealt > 0 && variant && (proc?.bonusFactor ?? 0) > 0 ? ` · ${variant.name}` : ''
+    this.report(`${skill.name}: ${dealt.toFixed(1)} daño${critical ? ' crítico' : ''}${passive}${mana}${bonus.mana > COMBAT.manaPerEffectiveCast ? ' · Astucia' : ''}${effect}`)
   }
 
   private fade(graphics: Phaser.GameObjects.Graphics, duration: number): void {

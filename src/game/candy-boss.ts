@@ -1,0 +1,98 @@
+import type Phaser from 'phaser'
+import { candyImage } from '../graphics/candy-art.ts'
+import { sound } from '../audio/game-audio.ts'
+import { CandyBossClock, candyHit, CANDY_THREAT, type CandyBossId } from '../content/candy/rules.ts'
+import { clearPath, clipPath, type CollisionMap, type Point } from './arena.ts'
+import { Enemy } from './enemy.ts'
+import type { Player } from './player.ts'
+import { floatDamage } from './skills.ts'
+import type { BossBehavior } from './water-boss.ts'
+
+type Cue = ReturnType<CandyBossClock['update']>
+const names:Record<string,string> = {
+  'molten-punch':'Puño de cacao','molten-wave':'Onda de chocolate','caramel-break':'Fractura de caramelo',
+  'crystal-impact':'Impacto de cristal','scepter-sweep':'Barrido de cetro','sugar-fracture':'Fractura de azúcar',
+  'nightmare-bolts':'Descarga de pesadilla','candy-retaliation':'Contraataque',
+}
+export class CandyBoss implements BossBehavior {
+  private clock:CandyBossClock
+  private graphic:Phaser.GameObjects.Graphics
+  private hit=new Set<Player|Enemy>()
+  private serial=-1
+  private phaseTwo=false
+  private cueStage='rest'
+  phase=1
+  tell:string|undefined
+  constructor(private scene:Phaser.Scene,private actor:Enemy,private id:CandyBossId,private scale:number,
+    private map:CollisionMap,private onHit:()=>void,private onPattern:(id:string)=>void) {
+    this.clock=new CandyBossClock(id)
+    this.graphic=scene.add.graphics().setDepth(2.5)
+  }
+  update(players:readonly Player[],allies:readonly Enemy[],time:number,_delta:number) {
+    this.graphic.clear()
+    const origin=this.actor.position
+    const cue=this.clock.update(time,this.actor.alive&&this.actor.canBeTargeted,this.actor.life/this.actor.maxLife,origin,
+      players.map(p=>({x:p.position.x,y:p.position.y,alive:p.alive,visible:clearPath(origin,p.position,0,this.map),
+        lastHitAt:this.actor.wasHitBy(p,time,CANDY_THREAT.windowMs)?time:undefined})))
+    this.phase=cue.phase
+    if(this.phase===2&&!this.phaseTwo&&this.id==='nightmare-king'){
+      this.phaseTwo=true;sound('candy-rey-fase-dos',{priority:4,gain:.62})
+    }
+    const previous=this.cueStage
+    this.cueStage=cue.stage
+    if(cue.pattern&&cue.target&&cue.stage!=='rest'&&previous!==cue.stage) {
+      const ms=cue.stage==='warning'?cue.pattern.warningMs:cue.stage==='active'?cue.pattern.activeMs:cue.pattern.recoverMs
+      this.actor.candySwing(cue.target,time,ms,cue.stage)
+    }
+    if(!cue.pattern||!cue.target||(cue.stage!=='warning'&&cue.stage!=='active')){
+      this.tell=undefined;return
+    }
+    if(this.serial!==cue.serial){
+      this.serial=cue.serial;this.hit.clear()
+      sound(this.id==='nightmare-king'?'candy-rey-aviso':'boss-warning',{priority:4,gain:.58})
+    }
+    this.tell=names[cue.pattern.id]
+    const end=this.draw(cue,origin)
+    if(cue.stage!=='active')return
+    if(previous!=='active'){
+      if(!cue.remote&&this.id==='nightmare-king')this.onPattern(cue.pattern.id)
+      sound(this.id==='nightmare-king'?'candy-rey-cetro':'candy-golem-onda',{priority:4,gain:.6})
+      // Arc only for the alternate discharge: the sweep art already carries its own arc.
+      if(cue.pattern.id==='nightmare-bolts'&&end){
+        const art=candyImage(this.scene,{x:(origin.x+end.x)/2,y:(origin.y+end.y)/2},'effects','royal-arc',175)
+        if(art){art.setAlpha(.75).setRotation(Math.atan2(end.y-origin.y,end.x-origin.x)).setDepth(4)
+          this.scene.tweens.add({targets:art,alpha:0,duration:cue.pattern.activeMs,onComplete:()=>art.destroy()})}
+      }
+    }
+    for(const actor of [...players,...allies]){
+      if(!actor.alive||this.hit.has(actor))continue
+      if(!candyHit(cue,origin,actor.position,clearPath(origin,actor.position,0,this.map)))continue
+      if(end){
+        const dx=end.x-origin.x,dy=end.y-origin.y
+        if((actor.position.x-origin.x)*dx+(actor.position.y-origin.y)*dy>dx*dx+dy*dy)continue
+      }
+      this.hit.add(actor)
+      const amount=(this.actor.definition?.damage??23)*this.scale*(cue.remote?CANDY_THREAT.damageFactor:1)
+      const byEnemy=actor instanceof Enemy
+      const dealt=byEnemy?actor.hit(amount,time):actor.hurt(amount,time)
+      if(!byEnemy&&dealt>0)this.onHit()
+      floatDamage(this.scene,actor.position,dealt,false,true)
+    }
+  }
+  private draw(cue:Cue,origin:Point):Point|undefined {
+    const p=cue.pattern!, at=cue.target!, active=cue.stage==='active', color=active?0xff785c:0xffd57b
+    const g=this.graphic
+    if(p.shape==='lane'){
+      const d=Math.hypot(at.x-origin.x,at.y-origin.y)
+      if(!d)return
+      const end=clipPath(origin,{x:origin.x+(at.x-origin.x)*p.reach/d,y:origin.y+(at.y-origin.y)*p.reach/d},0,this.map)
+      g.lineStyle(p.radius*2,color,active?.39:.18).lineBetween(origin.x,origin.y,end.x,end.y)
+      g.lineStyle(2,color,.95).lineBetween(origin.x,origin.y,end.x,end.y)
+      return end
+    }
+    g.fillStyle(color,active?.38:.16).fillCircle(at.x,at.y,p.radius)
+      .lineStyle(3,color,1).strokeCircle(at.x,at.y,p.radius)
+      .lineStyle(1,0xfff0d7,.78).strokeCircle(at.x,at.y,p.radius-7)
+  }
+  destroy(){this.graphic.destroy();this.hit.clear()}
+}

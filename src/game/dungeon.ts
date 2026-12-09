@@ -1,3 +1,7 @@
+import { candyProfile, isCandyBoss } from '../content/candy/bestiary.ts'
+import { candyImage, candyInteractFrame } from '../graphics/candy-art.ts'
+import { CandyBoss } from './candy-boss.ts'
+import { CandyHazards } from './candy-hazards.ts'
 import { DESERT } from '../content/desert/catalog.ts'
 import { desertEnemyProfile, isDesertBoss } from '../content/desert/bestiary.ts'
 import { desertImage } from '../graphics/campaign-art.ts'
@@ -44,9 +48,9 @@ interface ActivePack extends EncounterDefinition {
   behavior?: BossBehavior
 }
 
-export function upcomingBosses(map: DungeonMap, objective: number, cleared: readonly string[]): BossAppearance[] {
+export function upcomingBosses(map: DungeonMap, objective: number, cleared: readonly string[]): Exclude<BossAppearance, import('../content/candy/rules.ts').CandyBossId>[] {
   return map.encounters.flatMap(({ id, boss, zone }) =>
-    boss && !cleared.includes(id) && map.zones.findIndex(candidate => candidate.id === zone) <= objective + 1 ? [boss.appearance] : [])
+    boss && !isCandyBoss(boss.appearance) && !cleared.includes(id) && map.zones.findIndex(candidate => candidate.id === zone) <= objective + 1 ? [boss.appearance] : [])
 }
 
 export interface DungeonView {
@@ -94,6 +98,7 @@ export class Dungeon {
   private entranceMarker: Phaser.GameObjects.Graphics
   private readonly loot?: DungeonLoot
   readonly water?: WaterHazards
+  private readonly candyHazards?: CandyHazards
   private readonly wildlife: Wildlife
   readonly dropPositions = new Map<string, Point>()
 
@@ -111,13 +116,19 @@ export class Dungeon {
     if (map.bestiary === 'water' || map.bestiary === 'desert') this.water = new WaterHazards(scene, map, this.collision, () => {
       if (map.bestiary === 'desert') this.state.trapHits = (this.state.trapHits ?? 0) + 1
     })
+    if (map.bestiary === 'candy') this.candyHazards = new CandyHazards(scene,map,this.collision,()=>{
+      this.state.trapHits=(this.state.trapHits??0)+1
+    })
     this.definitions = map.encounters.map(pack => {
       const zoneIndex = map.zones.findIndex(zone => zone.id === pack.zone)
       const zone = map.zones[zoneIndex]!
       return { pack, zone, zoneIndex, optional: !zone.required.includes(pack.id) }
     })
     this.terrain = new DungeonTerrain(scene, map)
-    this.shrines = map.zones.map((zone, index) => map.bestiary === 'desert'
+    this.shrines = map.zones.map((zone, index) => map.bestiary === 'candy'
+      ? candyImage(scene,zone.checkpoint,'interactives',index <= save.checkpoint?'checkpoint-active':'checkpoint-inactive',84)?.setDepth(-.5) ??
+        checkpointArt(scene,zone.checkpoint,index <= save.checkpoint)
+      : map.bestiary === 'desert'
       ? desertImage(scene, zone.checkpoint, 'shrine-' + (index < save.checkpoint ? 'cleared' : index === save.checkpoint ? 'active' : 'inactive'), 102)
         ?.setOrigin(.5, .76).setDepth(-.5) ?? checkpointArt(scene, zone.checkpoint, index === save.checkpoint)
       : this.water
@@ -130,11 +141,11 @@ export class Dungeon {
     for (const [index, gate] of this.gates) {
       const body = scene.add.rectangle(gate.x, gate.y, gate.width, gate.height).setVisible(false)
       this.walls.add(body)
-      this.gateViews.set(index, { body, art: map.bestiary === 'desert' ? desertImage(scene, { x: gate.x + gate.width / 2, y: gate.y + gate.height / 2 }, 'gate-bars', gate.width, gate.height) ?? gateArt(scene, gate) : this.water ? waterGate(scene, gate, true) : gateArt(scene, gate) })
+      this.gateViews.set(index, { body, art: map.bestiary === 'candy' ? candyImage(scene,{x:gate.x+gate.width/2,y:gate.y+gate.height/2},'interactives','caramel-gate-closed',Math.min(180,gate.width)) ?? gateArt(scene,gate) : map.bestiary === 'desert' ? desertImage(scene, { x: gate.x + gate.width / 2, y: gate.y + gate.height / 2 }, 'gate-bars', gate.width, gate.height) ?? gateArt(scene, gate) : this.water ? waterGate(scene, gate, true) : gateArt(scene, gate) })
     }
     for (const chest of map.chests) {
       const opened = save.chests.includes(chest.id)
-      this.chestViews.set(chest.id, ((map.bestiary === 'desert' ? desertImage(scene, chest.position, opened ? 'chest-open' : 'chest-closed', 59)?.setOrigin(.5, .65) : this.water && waterChest(scene, chest.position, opened)) ??
+      this.chestViews.set(chest.id, ((map.bestiary === 'candy' ? candyImage(scene,chest.position,'interactives',opened?'chest-open':'chest-closed',68) : map.bestiary === 'desert' ? desertImage(scene, chest.position, opened ? 'chest-open' : 'chest-closed', 59)?.setOrigin(.5, .65) : this.water && waterChest(scene, chest.position, opened)) ??
         chestArt(scene, chest.position, opened)).setVisible(opened))
     }
     this.entranceMarker = scene.add.graphics().setDepth(1).setVisible(false)
@@ -187,14 +198,15 @@ export class Dungeon {
     const bossDifficulty = identity ? DIFFICULTIES[identity.difficulty].life : 1
     const enemies = states.map((state, index) => {
       const boss = index === 0 ? pack.boss : undefined
-      const bossScale = this.map.bestiary === 'water' || this.map.bestiary === 'desert' ? adventureScale(1, zone.damage, this.state.players.length).bossLife : scale.bossLife
+      const bossScale = this.map.bestiary === 'water' || this.map.bestiary === 'desert' || this.map.bestiary === 'candy' ? adventureScale(1, zone.damage, this.state.players.length).bossLife : scale.bossLife
       const lifeScale = boss ? boss.life * bossScale * bossDifficulty / ENEMIES[boss.archetype].life : scale.life
       const tint = boss?.appearance === 'spider' ? 0xd887be : boss ? 0x88ba87 : undefined
       const profile = state.archetype && (this.map.bestiary === 'water' ? waterEnemyProfile(state.archetype, boss?.appearance) :
         this.map.bestiary === 'desert' ? desertEnemyProfile(state.archetype, boss?.appearance) :
+        this.map.bestiary === 'candy' ? candyProfile(state.archetype,boss?.appearance) :
         this.map.bestiary === 'forest' ? forestProfile(state.archetype,
           boss?.appearance === 'guardian' || boss?.appearance === 'spider' ? boss.appearance : undefined, legacy) : undefined) || undefined
-      const position = (boss?.appearance === 'kraken' || isDesertBoss(boss?.appearance)) ? { ...state, ...pack.position } : state
+      const position = (boss?.appearance === 'kraken' || isDesertBoss(boss?.appearance) || isCandyBoss(boss?.appearance)) ? { ...state, ...pack.position } : state
       const enemy = new Enemy(this.scene, position, lifeScale, false, tint, boss?.appearance, this.collision, profile, this.resources)
       if (dormant) enemy.body.enable = false
       this.scales.set(enemy, scale.damage)
@@ -224,6 +236,9 @@ export class Dungeon {
         entry.behavior = new DesertBoss(this.scene, actor, boss.strategy as keyof typeof DESERT.patterns, scale,
           this.collision, solo ? boss.soloRecovery ?? 1.45 : 1, this.walls, this.resources)
       }
+      if (isCandyBoss(boss.appearance)) entry.behavior = new CandyBoss(this.scene,actor,boss.appearance,scale,this.collision,
+        ()=>{this.state.bossHits=(this.state.bossHits??0)+1},
+        id=>{const seen=this.state.bossPatterns??=[]; if(!seen.includes(id))seen.push(id)})
       if (boss.strategy === 'guardian') entry.behavior = new Guardian(this.scene, actor, scale, this.collision,
         solo ? boss.soloRecovery : undefined, this.effects)
       if (boss.appearance === 'kraken' || boss.appearance === 'crab-captain' || boss.appearance === 'shark') {
@@ -270,9 +285,10 @@ export class Dungeon {
     if (checkpoint && nextCheckpoint <= this.objective &&
         living.some(player => this.reachable(player.position, checkpoint.checkpoint, DUNGEON.checkpointRange))) {
       this.state.checkpoint = nextCheckpoint
-      sound(this.map.bestiary === 'desert' ? 'desert-checkpoint' : this.water ? audioMapping.checkpoint : 'checkpoint', { priority: 3, gain: .6 })
+      sound(this.map.bestiary === 'candy' ? 'candy-checkpoint-dulces' : this.map.bestiary === 'desert' ? 'desert-checkpoint' : this.water ? audioMapping.checkpoint : 'checkpoint', { priority: 3, gain: .6 })
       const shrine = this.shrines[nextCheckpoint]
-      if (this.water && shrine?.type === 'Image') {
+      if (this.map.bestiary==='candy' && shrine?.type==='Image') (shrine as Phaser.GameObjects.Image).setFrame(candyInteractFrame('checkpoint-active')!)
+      else if (this.water && shrine?.type === 'Image') {
         const current = shrine as Phaser.GameObjects.Image
         const previous = this.shrines[nextCheckpoint - 1] as Phaser.GameObjects.Image
         current.setFrame('shrine-active')
@@ -301,9 +317,10 @@ export class Dungeon {
         if (!command?.interact || command.x || command.y || players.some(other => !other.alive &&
             this.reachable(player.position, other.position, COMBAT.reviveRange))) continue
         this.state.chests.push(chest.id)
-        sound(this.map.bestiary === 'desert' ? 'desert-chest' : this.water ? audioMapping.chest : 'chest', { priority: 3, gain: .6 })
+        sound(this.map.bestiary === 'candy' ? 'candy-cofre-confiteria' : this.map.bestiary === 'desert' ? 'desert-chest' : this.water ? audioMapping.chest : 'chest', { priority: 3, gain: .6 })
         const art = this.chestViews.get(chest.id)
-        if (art?.type === 'Image' && this.map.bestiary === 'desert') (art as Phaser.GameObjects.Image).setFrame('chest-open')
+        if (art?.type==='Image' && this.map.bestiary==='candy') (art as Phaser.GameObjects.Image).setFrame(candyInteractFrame('chest-open')!)
+        else if (art?.type === 'Image' && this.map.bestiary === 'desert') (art as Phaser.GameObjects.Image).setFrame('chest-open')
         else if (art?.type === 'Image' && this.water) openWaterChest(this.scene, art as Phaser.GameObjects.Image)
         else if (art) openChestArt(this.scene, art)
         this.loot?.effects.play('chest-open', chest.position)
@@ -348,7 +365,7 @@ export class Dungeon {
       const { pack } = entry
       if (entry.zoneIndex > this.objective + 1 || this.state.cleared.includes(pack.id) || this.residents.has(pack.id) ||
           this.active.some(active => active.pack.id === pack.id)) continue
-      if (pack.boss && (!this.accessible(entry) || isDesertBoss(pack.boss.appearance) && players.some(p => distance(p.position, pack.position) < 95) || !players.some(player =>
+      if (pack.boss && (!this.accessible(entry) || (isDesertBoss(pack.boss.appearance) || isCandyBoss(pack.boss.appearance)) && players.some(p => distance(p.position, pack.position) < 95) || !players.some(player =>
         this.reachable(player.position, pack.position, DUNGEON.activationRange)))) continue
       const mask = this.state.defeats?.[pack.id] ?? 0
       const homes = this.homes.get(pack.id)!
@@ -388,6 +405,7 @@ export class Dungeon {
   }
 
   afterCombat(players: readonly Player[], allies: readonly Enemy[], time: number, delta: number): boolean {
+    this.candyHazards?.update(players,this.map.zones[this.objective]!.id,time)
     const wildlifeFallen = this.wildlife.collectDefeats()
     for (const enemy of wildlifeFallen) {
       enemy.releaseCollider()
@@ -446,6 +464,7 @@ export class Dungeon {
         if (!zoneCleared(this.map.zones[index]!, this.state)) continue
         this.walls.remove(gate.body, true, true)
         gate.art.destroy()
+        if(this.map.bestiary==='candy')sound('candy-puerta-caramelo',{priority:3,gain:.5})
         const bounds = this.gates.get(index)
         if (this.map.bestiary === 'water' && bounds) waterGate(this.scene, bounds, false)
         this.gateViews.delete(index)

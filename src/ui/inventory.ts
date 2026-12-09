@@ -1,3 +1,4 @@
+import { CANDY_SET } from '../content/candy/rules.ts'
 import { WATER_ITEMS } from '../content/water/equipment.ts'
 import { crops as desertCrops } from '../content/desert/crops.ts'
 import { itemsCrops, itemsSize } from '../content/water/assets.ts'
@@ -6,9 +7,10 @@ import { COMBAT } from '../content/combat.ts'
 import { CLASSES, SPECIES } from '../content/characters.ts'
 import { BACKPACK_CAPACITY, DROP_RARITIES, GUARDIAN_SET, ITEMS, LEGENDARY, RARITIES, SLOTS, SLOT_NAMES, isLegendaryKind, type ItemKind, type Slot } from '../content/items.ts'
 import { ATTRIBUTES, ATTRIBUTE_LABELS } from '../content/progression.ts'
-import { backpack, changeInventory, characterById, itemModifiers, itemName, waterItemIcon, desertLegendary, waterLegendary, reasonToEquip, replaceCharacter, transferItem, type InventoryAction, type Item } from '../domain/inventory.ts'
+import { backpack, changeInventory, characterById, itemModifiers, itemName, waterItemIcon, candyLegendary, desertLegendary, waterLegendary, reasonToEquip, replaceCharacter, transferItem, type InventoryAction, type Item } from '../domain/inventory.ts'
 import { deriveStats, equipmentLossPenalty } from '../domain/progression.ts'
 import type { Character } from '../domain/roster.ts'
+import { CANDY_ITEM_ATLAS, CANDY_ITEM_URL, candyItemFrame } from '../graphics/candy-icons.ts'
 import { equipmentLook } from '../graphics/equipment-look.ts'
 import type { SaveSession } from '../persistence/repository.ts'
 import { recordEquipment } from '../persistence/schema.ts'
@@ -41,12 +43,14 @@ function icon(model: ItemKind, rarity?: Item['rarity'], water?: string): HTMLEle
     tile.replaceChildren(image)
   }
   if (water) {
+    const candy = (CANDY_ITEM_ATLAS.frames as Readonly<Record<string, { frame: { x:number;y:number;w:number;h:number } }>>)[water]
     const desert = (desertCrops.items.frames as Readonly<Record<string, { frame: { x: number; y: number; w: number; h: number } }>>)[water]
     const aquatic = (itemsCrops as Readonly<Record<string, readonly [number, number, number, number]>>)[water]
-    const frame = desert ? [desert.frame.x, desert.frame.y, desert.frame.w, desert.frame.h] : aquatic
+    const cell = candy?.frame ?? desert?.frame
+    const frame = cell ? [cell.x, cell.y, cell.w, cell.h] : aquatic
     if (frame) {
       const [x, y, width, height] = frame as readonly [number, number, number, number]
-      const atlasWidth = desert ? desertCrops.items.meta.size.w : itemsSize[0]
+      const atlasWidth = candy ? CANDY_ITEM_ATLAS.meta.size.w : desert ? desertCrops.items.meta.size.w : itemsSize[0]
       const crop = element('span', '', 'item-water-icon')
       crop.setAttribute('aria-hidden', 'true')
       crop.style.width = `${Math.min(86, 86 * width / height)}%`
@@ -57,7 +61,7 @@ function icon(model: ItemKind, rarity?: Item['rarity'], water?: string): HTMLEle
       image.style.left = `${-100 * x / width}%`
       image.style.top = `${-100 * y / height}%`
       image.addEventListener('error', fallback, { once: true })
-      image.src = new URL(`art/${desert ? 'desert' : 'water'}/items.png`, document.baseURI).href
+      image.src = candy ? CANDY_ITEM_URL : new URL(`art/${desert ? 'desert' : 'water'}/items.png`, document.baseURI).href
       crop.append(image)
       tile.append(crop)
       return tile
@@ -78,7 +82,7 @@ export function itemDetail(title: string, item?: Item): HTMLElement {
     section.append(element('p', 'Ranura vacía'))
     return section
   }
-  section.append(icon(item.kind, item.rarity, waterItemIcon(item)), element('strong', displayItem(item)))
+  section.append(icon(item.kind, item.rarity, candyItemFrame(item) ?? waterItemIcon(item)), element('strong', displayItem(item)))
   const bonuses = itemModifiers(item)
   const values = element('ul')
   for (const key of ATTRIBUTES) if (bonuses[key]) values.append(element('li', `+${bonuses[key]} ${ATTRIBUTE_LABELS[key]}`))
@@ -86,7 +90,12 @@ export function itemDetail(title: string, item?: Item): HTMLElement {
   if (item.rarity === 'legendary' && isLegendaryKind(item.kind)) {
     const water = waterLegendary(item)
     const desert = desertLegendary(item)
+    const candy = candyLegendary(item)
     const descriptions = {
+      sugarblade: 'El primer impacto del básico inflige un 25 % de daño adicional. Recarga: 1,8 s.',
+      'royal-licorice-bow': 'El tercer básico consecutivo sobre el mismo enemigo inflige un 35 % de daño adicional. Ventana: 2,5 s. Recarga: 1,8 s.',
+      'abyssal-cocoa-grimoire': 'El primer impacto del especial añade un 15 % de daño al objetivo y alcanza hasta dos enemigos visibles cercanos. Recarga: 2,2 s.',
+      'nightmare-scepter': 'El básico prepara el siguiente golpe de una criatura: +25 % de daño durante 1,8 s. Recarga tras el golpe: 2 s.',
       'solar-sword': 'El básico causa un 20 % del daño a otro enemigo cercano. Se recarga en 2,5 s.',
       'horizon-bow': 'El básico perfora un objetivo adicional con un 45 % del daño si lo alcanza.',
       'dune-grimoire': 'El básico ralentiza un 15 % a enemigos comunes durante 1,5 s.',
@@ -96,7 +105,7 @@ export function itemDetail(title: string, item?: Item): HTMLElement {
       'abyss-grimoire': 'El primer impacto del básico crea un pulso de 65 px con un 35 % del daño a enemigos secundarios.',
       'current-scepter': 'Las invocaciones se mueven un 15 % más rápido y su intervalo de ataque se multiplica por 0,88.',
     }
-    const exclusive = water ?? desert
+    const exclusive = water ?? desert ?? candy
     section.append(element('p', exclusive ? descriptions[exclusive.id] : LEGENDARY[item.kind].description))
   }
   return section
@@ -112,6 +121,7 @@ function stats(stat: ReturnType<typeof deriveStats>) {
     { name: 'Daño básico', value: stat.basic.damage * stat.damage.basic, format: number.format },
     { name: 'Daño especial', value: stat.special.damage * stat.damage.special, format: number.format },
     { name: 'Defensa', value: stat.defense, format: percent },
+    { name: 'Velocidad de movimiento', value: stat.speed, format: number.format },
     { name: 'Recuperación de vida/s', value: stat.recovery, format: number.format },
     { name: 'Crítico', value: stat.critical, format: percent },
     { name: 'Recarga', value: stat.haste, format: percent },
@@ -164,6 +174,10 @@ function compareStats(member: Character, projected: Character): HTMLElement {
     panel.append(element('p', `◆ ${WATER_ITEMS.set.name} ${before.reef.count}/5 → ${after.reef.count}/5`))
   }
   if (before.dynasty !== after.dynasty) panel.append(element('p', `◆ Dinastía eterna ${before.dynasty}/5 → ${after.dynasty}/5`))
+  if (before.sugarCourt !== after.sugarCourt) panel.append(element('p', `◆ ${CANDY_SET.name} ${before.sugarCourt}/5 → ${after.sugarCourt}/5`))
+  if (after.candyLegendary && before.candyLegendary !== after.candyLegendary) {
+    panel.append(element('p', `Ganas el efecto de ${after.candyLegendary.name}`, 'gain'))
+  }
   if (after.sunLegendary && before.sunLegendary !== after.sunLegendary) {
     panel.append(element('p', `Ganas el efecto de ${after.sunLegendary.name}`, 'gain'))
   }
@@ -172,6 +186,9 @@ function compareStats(member: Character, projected: Character): HTMLElement {
   }
   if (after.legendary && before.legendary !== after.legendary && isLegendaryKind(after.legendary)) {
     panel.append(element('p', `Ganas el efecto de ${LEGENDARY[after.legendary].name}`, 'gain'))
+  }
+  if (before.candyLegendary && before.candyLegendary !== after.candyLegendary) {
+    panel.append(element('p', `Pierdes el efecto de ${before.candyLegendary.name}`, 'loss'))
   }
   if (before.sunLegendary && before.sunLegendary !== after.sunLegendary) {
     panel.append(element('p', `Pierdes el efecto de ${before.sunLegendary.name}`, 'loss'))
@@ -246,6 +263,10 @@ export function setupInventory(saves: SaveSession, refreshCombat: (character: Ch
     const derived = deriveStats(member)
     const baseline = stats(derived)
     find('#inventory-stats').replaceChildren(...baseline.slice(0, 2).map(stat => element('span', `${stat.name} ${stat.format(stat.value)}`)))
+    if (derived.sugarCourt > 0) {
+      const [life, defense, speed] = CANDY_SET.bonuses
+      find('#inventory-stats').append(element('span', `◆ ${CANDY_SET.name} ${derived.sugarCourt}/5 · ${life.pieces}: +${life.life} vida · ${defense.pieces}: +${percent(defense.defense)} defensa · ${speed.pieces}: +${percent(speed.moveMultiplier - 1)} velocidad`))
+    }
     if (derived.dynasty > 0) {
       find('#inventory-stats').append(element('span', `◆ Dinastía eterna ${derived.dynasty}/5 · 2: +3 % defensa · 3: +8 % regeneración de maná · 5: +10 % daño especial`))
     }
@@ -265,7 +286,7 @@ export function setupInventory(saves: SaveSession, refreshCombat: (character: Ch
       control.type = 'button'
       control.disabled = !item || busy
       control.setAttribute('aria-label', `${SLOT_NAMES[id]}: ${item ? displayItem(item) : 'vacío'}`)
-      control.append(item ? icon(item.kind, item.rarity, waterItemIcon(item)) : element('span', '·', 'item-icon empty-slot'), element('span', item?.set ? `◆ ${SLOT_NAMES[id]}` : SLOT_NAMES[id]))
+      control.append(item ? icon(item.kind, item.rarity, candyItemFrame(item) ?? waterItemIcon(item)) : element('span', '·', 'item-icon empty-slot'), element('span', item?.set ? `◆ ${SLOT_NAMES[id]}` : SLOT_NAMES[id]))
       if (item) {
         control.dataset.item = item.id
         control.setAttribute('aria-pressed', String(item.id === selected))
@@ -302,7 +323,7 @@ export function setupInventory(saves: SaveSession, refreshCombat: (character: Ch
       control.title = displayItem(item)
       control.setAttribute('aria-label', `${displayItem(item)}${item.favorite ? ' · Favorito' : ''}`)
       control.setAttribute('aria-pressed', String(item.id === selected))
-      control.append(icon(item.kind, item.rarity, waterItemIcon(item)), element('span',
+      control.append(icon(item.kind, item.rarity, candyItemFrame(item) ?? waterItemIcon(item)), element('span',
         `N${item.level}${item.upgrade ? ` +${item.upgrade}` : ''}`, 'item-level'))
       if (item.set || item.favorite) control.append(element('span', `${item.set ? '◆' : ''}${item.favorite ? '★' : ''}`, 'favorite-star'))
       control.addEventListener('focus', () => selectItem(item.id))

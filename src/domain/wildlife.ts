@@ -13,6 +13,9 @@ const species: Record<string, readonly EnemyId[]> = {
   hollow: ['basic', 'shooter', 'tank'], silk: ['basic', 'healer', 'tank'], runes: ['shooter', 'healer', 'tank'],
   reef: ['basic', 'basic', 'shooter'], kelp: ['basic', 'shooter', 'healer'],
   ruins: ['shooter', 'basic', 'tank'], abyss: ['healer', 'shooter', 'tank'], temple: ['basic', 'healer', 'tank'],
+  'sugar-meadow': ['basic', 'basic', 'shooter'], 'licorice-wood': ['basic', 'healer', 'tank'],
+  'chocolate-river': ['shooter', 'basic', 'charger'], 'caramel-fortress': ['healer', 'shooter', 'tank'],
+  'nightmare-palace': ['basic', 'healer', 'charger'],
 }
 export interface WildlifeResident { id: string; home: Point; zone: number; archetype: EnemyId; heading: number }
 const layouts = new WeakMap<DungeonMap, { run: string; actors: readonly WildlifeResident[] }>()
@@ -23,7 +26,7 @@ export const wildlifeDamageScale = (map: DungeonMap, zone: number, count: number
   return adventureScale(area.life, area.damage, count).damage
 }
 
-export const wildlifeXp = (map: DungeonMap) => map.wildlife === false ? 0 : map.bestiary === 'desert' ? 34 : map.bestiary === 'water' ? 22 : 14
+export const wildlifeXp = (map: DungeonMap) => map.wildlife === false ? 0 : map.bestiary === 'candy' ? 42 : map.bestiary === 'desert' ? 34 : map.bestiary === 'water' ? 22 : 14
 
 export function dungeonWildlife(map: DungeonMap, run: string): readonly WildlifeResident[] {
   if (map.wildlife === false || !campaignIdentity(map.id)) return []
@@ -41,7 +44,8 @@ export function dungeonWildlife(map: DungeonMap, run: string): readonly Wildlife
   const collision = dungeonCollision(geometry, [...mapWalls(geometry), ...gates.map(gate => tileRectangle(gate, side))])
   const safe = [...map.zones.map(zone => ({ point: zone.checkpoint, radius: 280 })),
     ...map.encounters.map(pack => ({ point: pack.position, radius: pack.boss ? 370 : 135 })),
-    ...map.chests.map(chest => ({ point: chest.position, radius: 105 }))]
+    ...map.chests.map(chest => ({ point: chest.position, radius: 105 })),
+    ...(map.hazards ?? []).map(hazard => ({ point: hazard.position, radius: hazard.radius + 55 }))]
   const actors: WildlifeResident[] = []
   const desert = desertIdentity(map.id)
   if (desert) {

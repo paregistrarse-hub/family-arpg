@@ -1,3 +1,4 @@
+import { candyFloor, candyImage } from '../graphics/candy-art.ts'
 import { DESERT } from '../content/desert/catalog.ts'
 import { DETAIL_BIOMES, drawDetailChunk } from '../content/polish091/terrain.ts'
 import { campaignFrames } from '../graphics/campaign-art.ts'
@@ -27,7 +28,7 @@ function drawChunk(scene: Phaser.Scene, map: DungeonMap, startX: number, startY:
   const motif = map.regions[0]?.motif ?? 'glade'
   const frames = campaignFrames(scene, map.bestiary ?? 'forest')
   const desert = DESERT.terrain[motif as keyof typeof DESERT.terrain]
-  const art = map.bestiary === 'desert' ? desert && { ...desert, shade: map.regions[0]!.palette.shade } : DETAIL_BIOMES[motif]
+  const art = map.bestiary === 'desert' ? desert && { ...desert, shade: map.regions[0]!.palette.shade } : DETAIL_BIOMES[motif as keyof typeof DETAIL_BIOMES]
   const detailed = art && frames(art.floor)
   const side = detailed ? 120 : Math.min(72, Math.floor(tileSize / 2))
   const scale = tileSize / side
@@ -45,10 +46,11 @@ function drawChunk(scene: Phaser.Scene, map: DungeonMap, startX: number, startY:
       const biome = (column: number, row: number) => {
         if (map.regions.length < 2 || map.bestiary === 'desert') return art
         const local = map.regions.find(region => inTiles(column, row, region.bounds))?.motif
-        return local && DETAIL_BIOMES[local] || art
+        return local && DETAIL_BIOMES[local as keyof typeof DETAIL_BIOMES] || art
       }
       drawDetailChunk(ctx, map.geometry, biome, frames, startX, startY, width / side, height / side, side, map.paths)
     }
+    else if (map.bestiary === 'candy') paintCandy(scene,ctx,map,startX,startY,width,height,side,scale)
     else if (map.bestiary === 'water') drawWaterChunk(ctx, map.geometry, map.regions[0]!.motif ?? 'reef',
       waterFrames(scene), startX, startY, width / side, height / side, side, map.paths)
     else paintForest(scene, ctx, map, startX, startY, width, height, side, scale)
@@ -64,6 +66,40 @@ function drawChunk(scene: Phaser.Scene, map: DungeonMap, startX: number, startY:
   const image = scene.add.image(startX * tileSize, startY * tileSize, key).setOrigin(0)
     .setDisplaySize(width * scale, height * scale).setDepth(-4)
   return { key, image }
+}
+
+function paintCandy(scene:Phaser.Scene,ctx:CanvasRenderingContext2D,map:DungeonMap,
+  startX:number,startY:number,width:number,height:number,side:number,scale:number):void {
+  const biome=map.regions[0]?.motif??'sugar-meadow'
+  const palette=map.regions[0]!.palette
+  const key=candyFloor+'-'+biome
+  const frame=scene.textures.exists(key)?scene.textures.getFrame(key):undefined
+  ctx.imageSmoothingEnabled=false
+  for(let y=0;y<height/side;y++)for(let x=0;x<width/side;x++){
+    const col=startX+x,row=startY+y, px=x*side,py=y*side
+    const open=walkableTile(map.geometry,col,row)
+    ctx.fillStyle=palette.ground;ctx.fillRect(px,py,side,side)
+    if(frame)ctx.drawImage(frame.source.image as CanvasImageSource,frame.cutX,frame.cutY,frame.cutWidth,frame.cutHeight,px,py,side,side)
+    ctx.globalAlpha=open ? .11 : .73
+    ctx.fillStyle=palette.shade;ctx.fillRect(px,py,side,side);ctx.globalAlpha=1
+    if(open){
+      ctx.fillStyle=palette.shade
+      if(!walkableTile(map.geometry,col,row-1))ctx.fillRect(px,py,side,2)
+      if(!walkableTile(map.geometry,col,row+1))ctx.fillRect(px,py+side-3,side,3)
+      if(!walkableTile(map.geometry,col-1,row))ctx.fillRect(px,py,2,side)
+      if(!walkableTile(map.geometry,col+1,row))ctx.fillRect(px+side-2,py,2,side)
+    }
+  }
+  ctx.globalAlpha=.30;ctx.strokeStyle=palette.path;ctx.lineWidth=side*.37;ctx.lineCap='round';ctx.lineJoin='round'
+  for(const path of map.paths){
+    ctx.beginPath()
+    for(const [i,p] of path.entries()) {
+      const x=p.x/scale-startX*side,y=p.y/scale-startY*side
+      if(i)ctx.lineTo(x,y);else ctx.moveTo(x,y)
+    }
+    ctx.stroke()
+  }
+  ctx.globalAlpha=1
 }
 
 function paintForest(scene: Phaser.Scene, ctx: CanvasRenderingContext2D, map: DungeonMap,
@@ -228,6 +264,19 @@ export class DungeonTerrain {
       if (motif === 'temple') {
         const { x, y } = map.zones[1]!.checkpoint
         waterImage(scene, { x: x + 110, y: y - 70 }, 'temple-gate', 122)?.setOrigin(.5, .82).setDepth(-2)
+      }
+    } else if (map.bestiary === 'candy') {
+      const motif=map.regions[0]?.motif??'sugar-meadow'
+      const accents:Record<string,string[]> = {
+        'sugar-meadow':['cotton-candy-tree','lollipop-grove'],'licorice-wood':['licorice-tree','lollipop-grove'],
+        'chocolate-river':['chocolate-rocks','caramel-crystals'],'caramel-fortress':['caramel-crystals'],
+        'nightmare-palace':['palace-pillar'],
+      }
+      const variants=accents[motif]??accents['sugar-meadow']!
+      for(const [i,landmark] of map.landmarks.entries()){
+        const sprite=candyImage(scene,landmark.position,'props',variants[i%variants.length]!,120)
+        if(sprite)sprite.setOrigin(.5,.875).setDepth(-2)
+        else landmarkArt(scene,landmark)
       }
     } else if (map.bestiary !== 'desert') for (const landmark of map.landmarks) landmarkArt(scene, landmark)
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, this.release)

@@ -24,7 +24,7 @@ test('20 rutas del Desierto, desbloqueo por equipo, nivel 24 y migración de v12
   const guest = { ...family, id: 'guest', waterVictories: [], characters: [{ ...hero, id: 'guest' }] }
   assert.equal(portalProgress([family, guest], [hero.id, 'guest'], 'desert').available, false)
   const imported = parseSave({ ...legacySave(), version: 12, profiles: [family] })!
-  assert.equal(imported.version, 13)
+  assert.equal(imported.version, 14)
   assert.ok(campaignUnlocked(imported.profiles, [hero.id], DESERT_PHASES[0].id))
   let progress = imported
   let xp = 0
@@ -111,5 +111,5 @@ test('los anuncios de finalización reflejan los portales publicados', () => {
   assert.match(campaignCompletionNotice('forest'), /Mareas|mareas/)
   assert.match(campaignCompletionNotice('water'), /Desierto perdido.*abierto/)
   assert.doesNotMatch(campaignCompletionNotice('water'), /Próximamente/)
-  assert.match(campaignCompletionNotice('desert'), /Desierto perdido completado.*dulces.*Próximamente/)
+  assert.match(campaignCompletionNotice('desert'), /portal al Mundo de dulces está abierto/)
 })

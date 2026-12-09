@@ -3,7 +3,7 @@ import { DIFFICULTIES, WORLDS, campaignIdentity, campaignMapId, campaignStar, ty
 import { desertCrop } from '../graphics/campaign-art.ts'
 import { waterCrop } from '../graphics/water-art.ts'
 import { dungeonMap } from '../content/maps/index.ts'
-import { campaignUnlocked, challengeMapId, challengeUnlocked, participantProfiles, playableWorld, portalProgress, type DungeonRoute } from '../domain/campaign.ts'
+import { campaignUnlocked, challengeMapId, challengeUnlocked, participantProfiles, playableWorld, portalProgress, previousWorld, villagePortalId, type DungeonRoute } from '../domain/campaign.ts'
 import { ITEMS } from '../content/items.ts'
 import { VILLAGE_ALPHA as V } from '../content/village-alpha.ts'
 import { FOREST_DUNGEON } from '../content/maps/forest.ts'
@@ -23,6 +23,7 @@ import './village.css'
 
 const asset = (path: string) => new URL(import.meta.env.BASE_URL + path, document.baseURI).href
 const plazaAsset = (path: string) => asset('art/village-portals/' + path)
+const previousWorldLabel = { forest: 'el Bosque', water: 'el Reino de las mareas', desert: 'el Desierto perdido', candy: 'el Mundo de dulces' } as const
 
 function button(label: string, clicked: (control: HTMLButtonElement) => void) {
   const control = document.createElement('button')
@@ -105,13 +106,14 @@ export function setupVillage(saves: SaveSession, openInventory: (ids: string[], 
     const mastery = find('#forest-mastery')
     mastery.textContent = progress?.members.map(member =>
       `${member.name} · ${member.wins}/5 fases · ${member.stars}/3 estrellas${member.tier ? ' · ' + DIFFICULTIES[member.tier].name : ''}${
-        member.stars === 3 && world ? ' · ' + WORLDS[world].bonus : ''}`).join(' / ') ?? ''
+        member.stars === 3 && world && WORLDS[world].bonus ? ' · ' + WORLDS[world].bonus : ''}`).join(' / ') ?? ''
     const level = `Nivel orientativo ${definition.levels.join('–')}`
+    const prerequisite = world && previousWorld[world]
     if (!world || !enabled) {
       portal.hidden = oldLoot.hidden = find('#forest-difficulty-field').hidden = true
       portal.disabled = true
       routeStatus.textContent = world
-        ? `${definition.name} · ${level} · Bloqueado. Completa ${world === 'desert' ? 'el Reino de las mareas' : 'el Bosque'} en Aventurero.${
+        ? `${definition.name} · ${level} · Bloqueado. ${prerequisite ? 'Completa ' + previousWorldLabel[prerequisite] + ' en Aventurero.' : 'Selecciona un equipo para entrar.'}${
           progress?.missing.length ? ' Pendiente para ' + progress.missing.join(' y ') + '.' : ''}`
         : `${definition.name} · ${level} · Próximamente`
       return
@@ -136,7 +138,7 @@ export function setupVillage(saves: SaveSession, openInventory: (ids: string[], 
     const summary = star ? campaignStar(star)!.description :
       identity ? `${map.name} · Nivel orientativo ${catalogue.phases.find(entry => entry.id === identity.phase)!.recommended}` : 'Expedición clásica'
     const hint = available ? completed ? 'Completada' : 'Disponible' : star ?
-      (star === 'equipo-unido' || star === 'agua-equipo' ? 'Requiere 2–3 participantes y completar Aventurero en cada perfil' : 'Completa Aventurero en cada perfil') :
+      (star === 'equipo-unido' || star === 'agua-equipo' || star === 'desierto-equipo' || star === 'dulces-equipo' ? 'Requiere 2–3 participantes y completar Aventurero en cada perfil' : 'Completa Aventurero en cada perfil') :
       'Bloqueada · Completa las fases anteriores en todos los perfiles'
     routeStatus.textContent = `${summary} · ${hint}`
     for (const control of cards.querySelectorAll<HTMLButtonElement>('button')) {
@@ -439,7 +441,8 @@ export function setupVillage(saves: SaveSession, openInventory: (ids: string[], 
   return {
     show(characters: string[], preferred?: DungeonRoute) {
       ids = characters
-      worlds.value = preferred && campaignIdentity(preferred.mapId)?.world || 'forest'
+      const world = preferred && campaignIdentity(preferred.mapId)?.world
+      worlds.value = world ? villagePortalId(world) : 'forest'
       setWorld(preferred)
       drawParty()
       find('#village-status').textContent = ''

@@ -1,0 +1,39 @@
+import type Phaser from 'phaser'
+import type { DungeonMap } from '../content/maps/types.ts'
+import { clearPath, type CollisionMap } from './arena.ts'
+import { sound } from '../audio/game-audio.ts'
+import type { Player } from './player.ts'
+
+export class CandyHazards {
+  private readonly graphics:Phaser.GameObjects.Graphics
+  private readonly pulses=new Map<string,{cycle:number;hit:Set<Player>}>()
+  constructor(scene:Phaser.Scene,private map:DungeonMap,private collision:CollisionMap,private tookHit:()=>void){
+    this.graphics=scene.add.graphics().setDepth(-.15)
+  }
+  update(players:readonly Player[],zone:string,time:number){
+    const g=this.graphics.clear()
+    for(const [i,h] of (this.map.hazards??[]).entries()){
+      if(h.zone!==zone || !players.some(p=>p.alive&&Math.hypot(p.position.x-h.position.x,p.position.y-h.position.y)<475))continue
+      const start=time+577*i
+      const cycle=Math.floor(start/h.periodMs), age=start%h.periodMs
+      const active=age>=h.warningMs&&age<h.warningMs+h.activeMs
+      const warning=age<h.warningMs
+      const c=active?0xff755a:warning?0xffc189:0xd19eca
+      g.fillStyle(c,active?.38:warning?.18:.08).fillCircle(h.position.x,h.position.y,h.radius)
+        .lineStyle(warning||active?3:1,c,warning||active?.84:.28).strokeCircle(h.position.x,h.position.y,h.radius)
+      let pulse=this.pulses.get(h.id)
+      if(pulse?.cycle!==cycle){pulse={cycle,hit:new Set()};this.pulses.set(h.id,pulse)
+        if(warning)sound('candy-jarabe-aviso',{priority:2,gain:.34,cooldownMs:420})}
+      if(!active)continue
+      for(const player of players){
+        if(!player.alive||pulse.hit.has(player)||
+          Math.hypot(player.position.x-h.position.x,player.position.y-h.position.y)>h.radius||
+          !clearPath(h.position,player.position,0,this.collision))continue
+        pulse.hit.add(player)
+        const scale=this.map.zones.find(z=>z.id===zone)?.damage??1
+        if(player.hurt(10*scale,time)>0){this.tookHit();sound('candy-jarabe-impacto',{priority:3,gain:.48,cooldownMs:180})}
+      }
+    }
+  }
+  destroy(){this.graphics.destroy();this.pulses.clear()}
+}

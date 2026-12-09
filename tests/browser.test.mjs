@@ -287,7 +287,7 @@ test('exporta JSON, valida y restaura una copia y recupera la versión anterior 
     const { readFile } = await import('node:fs/promises')
     const exported = JSON.parse(await readFile(await download.path(), 'utf8'))
     assert.equal(exported.profiles[0].characters[0].name, 'Luz')
-    assert.equal(exported.version, 13)
+    assert.equal(exported.version, 14)
     assert.equal(exported.profiles[0].characters[0].species, 'dragon')
 
     await page.locator('#import-save').click()
@@ -1472,7 +1472,7 @@ test('una aventura de nivel 1 da botín real y permite comparar, equipar, combat
     await page.locator('#apply-import').click()
     await page.locator('#menu-notice').getByText('Copia restaurada.').waitFor()
     const migrated = await saved(page)
-    assert.equal(migrated.version, 13)
+    assert.equal(migrated.version, 14)
     assert.equal(migrated.profiles[0].characters[0].legacyEquipment.helmet, 'referencia-v06')
     await page.keyboard.press('Escape')
     await page.locator('#open-party').click()
@@ -2435,7 +2435,7 @@ test('portal de Agua migra v10, reanuda el punto de control y permite volver al 
     await page.getByText('Listos para explorar', { exact: true }).waitFor()
     await page.locator('#save-label').getByText('Guardado local activo').waitFor()
     const current = await saved(page)
-    assert.equal(current.version, 13)
+    assert.equal(current.version, 14)
     assert.deepEqual(new Set(current.dungeons.map(entry => entry.dungeon.mapId)),
       new Set(['agua-fase-1', FOREST_DUNGEON.id]))
     assert.equal(current.profiles[0].characters[0].gold, 89)
@@ -2533,7 +2533,7 @@ test('la plaza presenta seis portales espaciales y confirma rutas solo con una s
     await show()
     assert.equal(await forest.getAttribute('data-state'), 'open')
     assert.equal(await water.getAttribute('data-state'), 'locked')
-    assert.equal(await hub.locator('[data-state=future]').count(), 3)
+    assert.equal(await hub.locator('[data-state=future]').count(), 2)
     await forest.focus()
     await page.keyboard.press('ArrowRight')
     assert.equal(await water.evaluate(button => button === document.activeElement), true)
@@ -2619,7 +2619,7 @@ test('la plaza presenta seis portales espaciales y confirma rutas solo con una s
     assert.equal(await desert.getAttribute('data-state'), 'open')
     await desert.click()
     assert.equal(await enter.isHidden(), false)
-    assert.equal((await saved(page)).version, 13)
+    assert.equal((await saved(page)).version, 14)
 
     await page.setViewportSize({ width: 1366, height: 768 })
     await water.click()
@@ -2638,6 +2638,102 @@ test('la plaza presenta seis portales espaciales y confirma rutas solo con una s
     assert.equal(await selector.evaluate(control => document.activeElement === control), true)
     await hub.locator('#forest-route-status').getByText(/Bloqueado.*Visita/).waitFor()
     assert.equal(await enter.isHidden(), true)
+  }, undefined, false)
+})
+
+test('Dulces: un trío recorre las cinco fases, obtiene los cofres y libera el terreno', async () => {
+  const { createServer } = await import('vite')
+  const { CANDY_PHASES } = await import('../src/content/candy/catalog.ts')
+  const fixture = await createServer({ server: { host: '127.0.0.1', port: 0 } })
+  let page
+  try {
+    await fixture.listen()
+    const blank = fixture.resolvedUrls.local[0] + 'candy-route.html'
+    page = await browser.newPage({ viewport: { width: 1366, height: 768 } })
+    const errors = []
+    page.on('pageerror', error => errors.push(error.message))
+    page.on('response', response => {
+      if (response.status() >= 400) errors.push(`${response.status()} ${response.url()}`)
+    })
+    await page.route(blank, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
+    await page.goto(blank)
+    for (const { id } of CANDY_PHASES) {
+      // The shared probe shortens fights to 1 HP. This suite verifies routes,
+      // collisions, interactions and built snapshots, not balancing.
+      const result = await page.evaluate(async mapId => {
+        const { exerciseDungeon } = await import('/tests/fixtures/dungeon-probe.mjs')
+        const roles = ['warrior', 'archer', 'summoner']
+        const characters = roles.map(role => ({ id: role, name: role, role, species: 'panda', color: '#67edbc',
+          skills: {}, attributes: { vitality: 16, defense: 10, strength: 10, power: 10 }, equipment: {},
+          progression: { level: 24, xp: 0, points: 0 } }))
+        return exerciseDungeon(roles, { mapId, characters, chests: true })
+      }, id)
+      assert.equal(result.phase, 'victory', id)
+      assert.deepEqual(result.checkpoints, [0, 1, 2], id)
+      assert.equal(result.packs.length, 9, id)
+      assert.deepEqual(result.snapshot.chests, ['cofre-1', 'cofre-2'], id)
+      assert.equal(result.invalid, 0, id)
+      assert.deepEqual(result.terrainAfterShutdown, [], id)
+    }
+    assert.deepEqual(errors, [])
+  } finally { await page?.close(); await fixture.close() }
+})
+
+test('Dulces se desbloquea para todos los perfiles y abre Praderas en la campaña real', async () => {
+  const { WATER_PHASES } = await import('../src/content/water/catalog.ts')
+  const { DESERT_PHASES } = await import('../src/content/desert/catalog.ts')
+  await scenario(async page => {
+    await page.locator('#open-profiles').click()
+    await createProfile(page, 'Aurora')
+    await createCharacter(page, 'Bruma', 'tiger', 'warrior')
+    await createProfile(page, 'Visita')
+    await createCharacter(page, 'Vela', 'dragon', 'mage')
+    const data = await saved(page)
+    const hub = page.locator('#village-screen')
+    const sweets = hub.locator('[data-portal=sweets]')
+    const enter = hub.locator('#enter-dungeon')
+    for (const profile of data.profiles) {
+      profile.forestVictories = FOREST_PHASES.map(phase => phase.id)
+      profile.waterVictories = WATER_PHASES.map(phase => phase.id)
+      profile.desertVictories = DESERT_PHASES.map(phase => phase.id)
+    }
+    data.profiles[1].desertVictories.pop()
+    const show = async () => {
+      await page.reload()
+      await page.locator('#open-party').click()
+      await page.locator('#party-size').selectOption('2')
+      const slots = page.locator('#party-selectors fieldset')
+      await slots.nth(0).getByLabel('Perfil').selectOption({ label: 'Aurora' })
+      await slots.nth(1).getByLabel('Perfil').selectOption({ label: 'Visita' })
+      await slots.nth(1).getByLabel('Dispositivo').selectOption('pad-0')
+      await page.locator('#enter-village').click()
+      await hub.waitFor()
+      await sweets.click()
+    }
+    await overwriteSave(page, data)
+    await show()
+    assert.equal(await sweets.getAttribute('data-state'), 'locked')
+    await hub.locator('#forest-route-status').getByText(/Bloqueado.*Desierto perdido.*Visita/).waitFor()
+    assert.equal(await enter.isHidden(), true)
+    data.profiles[1].desertVictories = DESERT_PHASES.map(phase => phase.id)
+    await overwriteSave(page, data)
+    await show()
+    assert.equal(await sweets.getAttribute('data-state'), 'open')
+    assert.equal(await hub.locator('#campaign-cards button').count(), 5)
+    assert.equal(await hub.locator('#forest-difficulty option').count(), 4)
+    assert.equal(await hub.locator('#campaign-cards button[data-state=locked]').count(), 4)
+    await hub.locator('#forest-difficulty').selectOption('veteran')
+    assert.equal(await enter.isDisabled(), true)
+    await hub.locator('#forest-difficulty').selectOption('adventurer')
+    await enter.click()
+    await page.getByText('Listos para explorar', { exact: true }).waitFor()
+    assert.equal(await page.locator('#game canvas').count(), 1)
+    await page.keyboard.press('Escape')
+    await page.locator('#pause-village').click()
+    await page.locator('#confirm-village-return').click()
+    await hub.waitFor()
+    assert.equal(await hub.locator('#campaign-world').inputValue(), 'sweets')
+    assert.match(await enter.textContent(), /Portal a Dulces · Continuar/)
   }, undefined, false)
 })
 
@@ -2862,7 +2958,7 @@ test('el minimapa repinta expediciones distintas con igual número de casillas y
   } finally { await page?.close(); await fixture.close() }
 })
 
-test('inventario muestra los doce legendarios, recortes contenidos y ganancia del efecto exclusivo', async () => {
+test('inventario muestra los dieciséis legendarios, recortes contenidos y ganancia del efecto exclusivo', async () => {
   await scenario(async page => {
     await page.locator('#open-profiles').click()
     await createProfile(page, 'Familia')
@@ -2870,16 +2966,17 @@ test('inventario muestra los doce legendarios, recortes contenidos y ganancia de
     const data = await saved(page)
     const member = data.profiles[0].characters[0]
     const variants = [
-      ['sword', undefined, 'tide-sword', 'solar-sword'],
-      ['bow', undefined, 'coral-bow', 'horizon-bow'],
-      ['spellbook', undefined, 'abyss-grimoire', 'dune-grimoire'],
-      ['scepter', undefined, 'current-scepter', 'ra-scepter'],
+      ['sword', undefined, 'tide-sword', 'solar-sword', 'sugarblade'],
+      ['bow', undefined, 'coral-bow', 'horizon-bow', 'royal-licorice-bow'],
+      ['spellbook', undefined, 'abyss-grimoire', 'dune-grimoire', 'abyssal-cocoa-grimoire'],
+      ['scepter', undefined, 'current-scepter', 'ra-scepter', 'nightmare-scepter'],
     ]
     member.items = variants.flatMap(([kind, ...worlds]) => worlds.map((variant, index) => ({
       id: kind + '-' + index, kind, rarity: 'legendary', level: 1, affixes: { vitality: 1, defense: 1, luck: 1 },
       ...(variant ? { variant } : {}),
     })))
     member.items.push({ id: 'epic-equipped', kind: 'sword', rarity: 'epic', level: 1, affixes: { vitality: 2, defense: 2, luck: 2 } })
+    member.items.push({id:'sugar-court-belt',kind:'belt',rarity:'rare',level:1,affixes:{luck:1,defense:1},set:'sugar-court'})
     member.equipment.weapon = 'epic-equipped'
     await overwriteSave(page, data)
     await page.reload()
@@ -2890,7 +2987,7 @@ test('inventario muestra los doce legendarios, recortes contenidos y ganancia de
       await page.setViewportSize({ width, height })
       await page.waitForFunction(() => {
         const images = [...document.querySelectorAll('#inventory-grid button[data-item] .item-icon img')]
-        return images.length === 12 && images.every(image => image.complete && image.naturalWidth > 0)
+        return images.length === 17 && images.every(image => image.complete && image.naturalWidth > 0)
       })
       const boxes = await inventory.locator('#inventory-grid button[data-item] .item-icon').evaluateAll(nodes => nodes.map(tile => {
         const outer = tile.getBoundingClientRect()
@@ -2899,11 +2996,12 @@ test('inventario muestra los doce legendarios, recortes contenidos y ganancia de
         return { width: crop.width, height: crop.height, contained: crop.left >= outer.left - 1 && crop.top >= outer.top - 1 &&
           crop.right <= outer.right + 1 && crop.bottom <= outer.bottom + 1, source: image.src }
       }))
-      assert.equal(boxes.length, 12)
+      assert.equal(boxes.length, 17)
       assert.ok(boxes.every(box => box.width >= 12 && box.height >= 12 && box.contained))
       assert.equal(boxes.filter(box => box.source.endsWith('/art/water/items.png')).length, 4)
       assert.equal(boxes.filter(box => box.source.endsWith('/art/desert/items.png')).length, 4)
       assert.equal(boxes.filter(box => box.source.includes('/art/items/icons/')).length, 4)
+      assert.equal(boxes.filter(box => /equipment-32[^/]*\.png$/.test(box.source)).length, 5)
       // A loaded atlas and a correctly sized wrapper can still show blank or mostly blank pixels.
       const opaqueFractions = await inventory.locator('#inventory-grid button[data-item] .item-icon').evaluateAll(nodes =>
         nodes.map(tile => {
@@ -2928,6 +3026,8 @@ test('inventario muestra los doce legendarios, recortes contenidos y ganancia de
         await inventory.screenshot({path: join(output, `inventario-legendarios-${width}.png`), animations: 'disabled'})
       }
     }
+    await inventory.locator('[data-item="sword-3"]').click()
+    await inventory.getByText('Ganas el efecto de Espada de azúcar quebrada').waitFor()
     await inventory.locator('[data-item="sword-1"]').click()
     await inventory.getByText('Ganas el efecto de Espada de la marea').waitFor()
     await inventory.locator('#inventory-action').click()
@@ -3058,7 +3158,7 @@ test('sin IndexedDB avisa durante la expedición, permite exportar y volver con 
     const { readFile } = await import('node:fs/promises')
     const exported = JSON.parse(await readFile(await download.path(), 'utf8'))
     assert.equal(download.suggestedFilename(), 'wildverse-sesion.json')
-    assert.equal(exported.version, 13)
+    assert.equal(exported.version, 14)
     assert.equal(exported.profiles[0].characters[0].name, 'Viento')
     assert.equal(exported.dungeons?.length ?? 0, 0, 'la copia no finge haber registrado progreso no guardado')
     await page.locator('#leave-unsaved-expedition').click()
@@ -3258,5 +3358,32 @@ test('portada: logo sin pérdida, una descarga y respaldo WebP', async () => {
         }))
       } else assert.equal(chosen.name, 'logo.webp')
     } finally { await page.close() }
+  }
+})
+
+test('los cuatro legendarios de Dulces modifican golpes reales en Phaser', async () => {
+  const { createServer } = await import('vite')
+  const fixture = await createServer({ server: { host: '127.0.0.1', port: 0 } })
+  const page = await browser.newPage()
+  try {
+    await fixture.listen()
+    const blank = fixture.resolvedUrls.local[0] + 'candy-legendary-probe.html'
+    await page.route(blank, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
+    await page.goto(blank)
+    const result = await page.evaluate(async () => (await import('/tests/fixtures/legendary-probe.mjs')).exerciseCandyLegendary())
+    assert.deepEqual(result.sword,[result.swordExpected*1.25,result.swordExpected])
+    assert.deepEqual(result.bow,[result.bowExpected,result.bowExpected,result.bowExpected*1.35])
+    const [main,...other] = result.mage
+    assert.ok(Math.abs(main-result.mageExpected*1.15)<1e-8)
+    assert.equal(other.filter(amount=>Math.abs(amount-result.mageExpected*.15)<1e-8).length,2)
+    assert.equal(other.filter(amount=>amount===result.mageExpected).length,3)
+    assert.ok(result.sleeping)
+    assert.equal(result.scepterBuff,1)
+    assert.ok(result.scepterAfter.some(amount=>Math.abs(amount-result.scepterExpected*1.25)<1e-8))
+    assert.ok(result.scepterAfter.some(amount=>Math.abs(amount-result.scepterExpected)<1e-8))
+    assert.equal(result.summonCount,2)
+  } finally {
+    await page.close()
+    await fixture.close()
   }
 })

@@ -1,3 +1,4 @@
+import { candyImage } from '../graphics/candy-art.ts'
 import { desertImage } from '../graphics/campaign-art.ts'
 import type { WorldId } from '../content/maps/types.ts'
 import { audioMapping } from '../content/water/assets.ts'
@@ -176,7 +177,10 @@ export class EnemyAI {
         if (enemy.profile?.visual === 'spider' && targets.some(target => distance(enemy.position, target.position) < 280)) {
           sound('boss-warning', { cooldownMs: 300, priority: 4, gain: .5 })
         }
-        enemy.anticipate(state.intent.position, time,
+        if(this.world==='candy'){
+          enemy.candySwing(state.intent.position,time,enemy.definition.windup,'warning')
+          if(state.intent.kind==='charge')sound('candy-unicornio-aviso',{priority:3,gain:.49,cooldownMs:340})
+        }else enemy.anticipate(state.intent.position, time,
           swing && (this.world === 'water' || this.world === 'desert' || state.intent.kind === 'strike' || state.intent.kind === 'area') ? enemy.definition.windup * 2 : undefined)
         this.warn(enemy, state.intent)
       } else if (support && !inRange(support, enemy.definition.range * 0.8)) {
@@ -253,13 +257,15 @@ export class EnemyAI {
     const audible = (id: Sfx, priority = 1) => {
       if (visible) sound(id, { cooldownMs: 280, gain: .4, priority })
     }
+    if(this.world==='candy'&&intent.kind!=='charge')enemy.candySwing(intent.position,time,360,'active')
     if (intent.kind === 'heal') {
       const target = intent.target
       if (target?.alive && distance(origin, target.position) <= enemy.definition!.range && clearPath(origin, target.position, 0, this.map)) {
         target.life = Math.min(target.maxLife, target.life + ENEMY_TUNING.heal * this.damageScale(enemy))
         if (enemy.profile?.visual === 'shaman') this.effects?.play('shaman-heal', target.position, time, { duration: 720 })
         if (this.world === 'water' || this.world === 'desert') this.waterEffect('heal-ring', target.position)
-        audible(this.world === 'water' ? audioMapping.healer : this.world === 'desert' ? 'desert-mummy-heal' : 'shaman-heal')
+        if(this.world==='candy')this.candyEffect('lollipop-spark',target.position)
+        audible(this.world==='candy'?'candy-bruja-curacion':this.world === 'water' ? audioMapping.healer : this.world === 'desert' ? 'desert-mummy-heal' : 'shaman-heal')
         this.report('Sanador: curación enemiga')
       }
       return
@@ -280,6 +286,9 @@ export class EnemyAI {
           } else if (this.world === 'desert') {
             this.waterEffect('summon-ring', summon.position)
             audible('desert-mummy-summon')
+          } else if(this.world==='candy'){
+            this.candyEffect('lollipop-sigil',summon.position)
+            audible('candy-bruja-conjuro',2)
           }
         }
         this.report('Invocador enemigo: refuerzo temporal')
@@ -287,10 +296,12 @@ export class EnemyAI {
       return
     }
     if (intent.kind === 'charge') {
-      if (enemy.profile?.visual === 'spider') audible('boss-impact', 4)
+      if(this.world==='candy')audible('candy-unicornio-embestida',3)
+      else if (enemy.profile?.visual === 'spider') audible('boss-impact', 4)
       else if (this.world === 'water') audible(audioMapping.tank, 2)
       else if (this.world === 'desert') { audible('desert-scarab-charge', 2); this.waterEffect('charge-dust', origin) }
       else if (enemy.profile?.visual === 'ent') audible('ent-charge', 2)
+      if(this.world==='candy')enemy.candySwing(intent.position,time,650,'active')
       state.dash = { goal: intent.position, previous: { ...origin }, until: time + 650, hit: new Set() }
       if (enemy.profile?.charge) {
         state.chargeReady = time + enemy.profile.charge.interval
@@ -301,11 +312,11 @@ export class EnemyAI {
     if (intent.kind === 'projectile') {
       const distanceToMark = distance(origin, intent.position)
       if (distanceToMark > 0) {
-        audible(this.world === 'water' ? audioMapping.shooter : this.world === 'desert' ? 'desert-poison-shot' : 'plant-shot')
+        audible(this.world==='candy'?'candy-regaliz-disparo':this.world === 'water' ? audioMapping.shooter : this.world === 'desert' ? 'desert-poison-shot' : 'plant-shot')
         const direction = { x: (intent.position.x - origin.x) / distanceToMark, y: (intent.position.y - origin.y) / distanceToMark }
         const water = this.world === 'water'
         const flight = this.world === 'desert' ? polishFlight(this.scene, origin, Math.atan2(direction.y, direction.x), 'poison', time) : undefined
-        const image = water ? waterImage(this.scene, origin, 'bubble-shot', 17)?.setDepth(5) : this.world === 'desert' ? desertImage(this.scene, origin, 'poison-shot', 22)?.setDepth(5).setRotation(Math.atan2(direction.y, direction.x)) : undefined
+        const image = this.world==='candy'?candyImage(this.scene,origin,'effects','donut-projectile',23)?.setDepth(5):water ? waterImage(this.scene, origin, 'bubble-shot', 17)?.setDepth(5) : this.world === 'desert' ? desertImage(this.scene, origin, 'poison-shot', 22)?.setDepth(5).setRotation(Math.atan2(direction.y, direction.x)) : undefined
         if (flight) image?.destroy()
         const trail = boltTrail(this.scene, origin, Math.atan2(direction.y, direction.x), water ? 'water' : 'seed',
           water ? 0x8feaff : 0xacf270)
@@ -317,6 +328,7 @@ export class EnemyAI {
     if (this.world === 'water' && enemy.profile?.visual === 'axolotl') audible(audioMapping.basic)
     else if (this.world === 'desert' && enemy.profile?.visual === 'ant-soldier') audible('desert-ant')
     else if (enemy.profile?.visual === 'wolf') audible('wolf-attack')
+    else if(this.world==='candy'&&enemy.archetype==='basic')audible('candy-gominola-impacto-1')
     const beam = intent.kind === 'beam'
     const range = enemy.archetype === 'healer' ? ENEMY_TUNING.supportReach : enemy.definition!.range
     for (const target of targets) {
@@ -325,6 +337,11 @@ export class EnemyAI {
         : distance(origin, target.position) <= range) this.damage(enemy, target, time)
     }
     if (intent.kind === 'explode') enemy.hit(enemy.life, time)
+  }
+
+  private candyEffect(id:string,at:Point):void {
+    const art=candyImage(this.scene,at,'effects',id,65)?.setDepth(4)
+    if(art)this.scene.tweens.add({targets:art,alpha:0,duration:390,onComplete:()=>art.destroy()})
   }
 
   private waterEffect(id: string, at: Point): void {
@@ -377,6 +394,7 @@ export class EnemyAI {
     }
     if (impact) {
       const dealt = this.damage(enemy, impact, time, position)
+      if (dealt > 0 && this.world === 'candy') sound('candy-regaliz-impacto',{cooldownMs:260,gain:.38})
       if (dealt > 0 && this.world === 'desert') sound('desert-poison-hit', { cooldownMs: 260, gain: .38 })
       const water = this.world === 'water'
       boltImpact(this.scene, { x: position.x + (end.x - position.x) * first, y: position.y + (end.y - position.y) * first },
