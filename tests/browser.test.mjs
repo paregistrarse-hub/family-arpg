@@ -1636,6 +1636,11 @@ test('los cuatro legendarios modifican el combate con límites, duración y lín
     assert.ok(result.replaced)
     assert.equal(result.expired, 0)
     assert.equal(result.higher, 4)
+    assert.ok(Math.abs(result.higherHit - result.expectedSummonDamage) <= 1e-8)
+    assert.equal(result.chain.length, 3)
+    assert.ok(Math.abs(result.chain[1] - result.chain[0] * .65) <= 1)
+    assert.ok(Math.abs(result.chain[2] - result.chain[0] * .45) <= 1)
+    assert.equal(result.blockedChain, 2)
     for (const [hits, count, factor] of [[result.tideSword, 3, .40], [result.coralBow, 2, .45], [result.grimoire, 2, .35]]) {
       assert.equal(hits.length, count)
       assert.ok(Math.abs(hits[1] - hits[0] * factor) <= 1)

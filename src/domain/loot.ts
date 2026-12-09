@@ -94,7 +94,7 @@ export function adventureRewards(map: DungeonMap, characters: readonly Character
     }
   }
   let gold = 0
-  let first = !prior?.cleared.length && !prior?.chests.length && !prior?.active.some(pack => pack.enemies.some(enemy => !enemy.life)) &&
+  let first = !prior?.cleared.length && !prior?.active.some(pack => pack.enemies.some(enemy => !enemy.life)) &&
     !Object.keys(prior?.defeats ?? {}).length
   for (const pack of map.encounters) {
     if (prior?.cleared.includes(pack.id)) continue

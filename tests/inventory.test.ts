@@ -5,7 +5,7 @@ import { DROP_RARITIES, ITEMS } from '../src/content/items.ts'
 import { FOREST_DUNGEON as map } from '../src/content/maps/forest.ts'
 import { dungeonParty, retryDungeon, startDungeon } from '../src/domain/dungeon.ts'
 import { addToBackpack, affixPower, backpack, changeInventory, equipmentModifiers, itemModifiers, parseItem, transferItem, type Item } from '../src/domain/inventory.ts'
-import { generateItem, rollLoot } from '../src/domain/loot.ts'
+import { adventureRewards, generateItem, LOOT, rollLoot } from '../src/domain/loot.ts'
 import { deriveStats, equipmentLossPenalty } from '../src/domain/progression.ts'
 import type { Character } from '../src/domain/roster.ts'
 import { combatRound } from '../src/game/save.ts'
@@ -222,4 +222,17 @@ test('los legendarios de cualquier nivel superan el presupuesto de atributos de 
       assert.deepEqual(itemModifiers(fresh), itemModifiers(legendary))
     }
   }
+})
+
+test('abrir un cofre antes del combate no consume el botín garantizado de la primera baja', () => {
+  const member = hero()
+  const pack = map.encounters[0]!
+  const run = Array.from({ length: 100 }, (_, i) => 'chest-first-' + i).find(id =>
+    !rollLoot(`loot-${id}-enemy-${pack.id}-0-${member.id}`, member, LOOT.killChance, 0))!
+  assert.ok(run)
+  const prior = { ...startDungeon(map, 1, run), chests: [map.chests[0]!.id] }
+  const next = { ...prior, defeats: { [pack.id]: 1 } }
+  const reward = adventureRewards(map, [member], next, prior, [])
+  assert.equal(reward.loot.length, 1)
+  assert.equal(adventureRewards(map, [member], next, next, reward.loot).loot.length, 1)
 })

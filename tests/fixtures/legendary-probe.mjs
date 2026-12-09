@@ -3,6 +3,7 @@ import { ENEMY_LIFE } from '../../src/game/arena.ts'
 import { Enemy } from '../../src/game/enemy.ts'
 import { Player } from '../../src/game/player.ts'
 import { Skills } from '../../src/game/skills.ts'
+import { outgoingDamage } from '../../src/domain/combat.ts'
 
 export async function exerciseLegendary() {
   const scene = new Phaser.Scene('legendary')
@@ -25,9 +26,9 @@ export async function exerciseLegendary() {
       actor.body.reset(x, y)
       return actor
     }
-    const cast = (role, kind, enemies, attack = 'basic', collision = map, level = 1, special, variant) => {
+    const cast = (role, kind, enemies, attack = 'basic', collision = map, level = 1, special, variant, basic) => {
       const character = { id: role, name: role, role, species: 'panda', color: '#67edbc',
-        skills: { special }, equipment: { weapon: kind }, attributes: {}, progression: { level, xp: 0, points: 0 },
+        skills: { special, basic }, equipment: { weapon: kind }, attributes: {}, progression: { level, xp: 0, points: 0 },
         items: [{ id: kind, kind, rarity: 'legendary', level: 1, variant, affixes: { vitality: 1, energy: 1, luck: 1 } }] }
       const player = new Player(scene, { x: 100, y: 120, life: 100, mana: 100, heading: 0 }, 0xaaffff, 1, character)
       player.body.reset(100, 120)
@@ -54,6 +55,15 @@ export async function exerciseLegendary() {
     const replaced = !summoner.skills.companions.includes(first) && summoner.skills.companions.length === summoned
     summoner.skills.update([], clock + 2500 + 7200, 16)
     const higher = cast('summoner', 'scepter', [], 'special', map, 40, 'spirit-army')
+    const ally = higher.skills.allies[0]
+    const summonedTarget = enemy(ally.actor.position.x + 5, ally.actor.position.y)
+    const expectedSummonDamage = outgoingDamage(ally.cast.damage, 'panda', 'special', 1, true) * 1.10
+    higher.skills.update([summonedTarget], clock + 16, 16)
+    const chain = cast('mage', 'spellbook', [enemy(170, 120), enemy(230, 120), enemy(315, 120)],
+      'basic', map, 20, undefined, undefined, 'electric-discharge')
+    const chainWall = { ...map, obstacles: [{ x: 270, y: 120, width: 10, height: 50 }] }
+    const blockedChain = cast('mage', 'spellbook', [enemy(170, 120), enemy(230, 120), enemy(315, 120)],
+      'basic', chainWall, 20, undefined, undefined, 'electric-discharge')
     const tideSword = cast('warrior', 'sword', [enemy(140, 120), enemy(99, 179)], 'basic', map, 16, undefined, 'tide-sword')
     const coralBow = cast('archer', 'bow', [enemy(150, 120), enemy(200, 120), enemy(240, 120)], 'basic', map, 16, undefined, 'coral-bow')
     const grimoire = cast('mage', 'spellbook', [enemy(170, 120), enemy(170, 175), enemy(170, 188)], 'basic', map, 16, undefined, 'abyss-grimoire')
@@ -64,7 +74,8 @@ export async function exerciseLegendary() {
       waterSummon: { count: currentScepter.skills.companions.length, speed: waterSummon.speed, interval: waterSummon.interval, duration: waterSummon.duration },
       sword: sword.hits, slow, expiredSlow: slowed.movementFactor, book: book.hits,
       blocked: blocked.hits.length, summoned, replaced, expired: summoner.skills.companions.length,
-      higher: higher.skills.companions.length }
+      higher: higher.skills.companions.length, higherHit: higher.hits[0], expectedSummonDamage,
+      chain: chain.hits, blockedChain: blockedChain.hits.length }
   } finally {
     Math.random = random
     game.destroy(true)
