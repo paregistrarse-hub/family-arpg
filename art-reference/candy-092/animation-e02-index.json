@@ -1,0 +1,128 @@
+{
+  "revision": "E02",
+  "world": "dulces",
+  "status": "external-partial-candidate",
+  "package": {
+    "name": "Wildverse-v0.9.2-animaciones-E02.zip",
+    "bytes": 2924702,
+    "sha256": "af33b7de342789a5916b4b1b96a069e4ead552d67121f72fc2ad3206cde8d9ef",
+    "manifestSha256": "9113a34b8b25b7a6007b761d9eeddad4d5b4374c389f12a0ce7cb33728c329ca"
+  },
+  "newClips": 1,
+  "newFrames": 6,
+  "totalCandidateClips": 5,
+  "totalCandidateFrames": 30,
+  "completeEnemySets": 0,
+  "clips": [
+    {
+      "id": "gominola",
+      "pose": "move",
+      "orientation": "east",
+      "cell": 128,
+      "pivot": [
+        64,
+        100
+      ],
+      "frameMs": [
+        110,
+        110,
+        110,
+        110,
+        110,
+        110
+      ],
+      "loop": true,
+      "frames": 6,
+      "image": "clips/gominola-move-east.png",
+      "sha256": "ddc6ca2a8bb8c24727dfc3e50cf62728fa0138e6425186486d21f19a670baa85",
+      "dataSha256": "28eceb52b659963ce07537ba9618ad479a42f525ee1a6c2c277cf73ab4e4c411",
+      "status": "visual-review-required"
+    },
+    {
+      "id": "unicornio-malvado",
+      "pose": "idle",
+      "orientation": "east",
+      "frames": 6,
+      "sha256": "ae686c7fa0b6c58268a36b7cccf06724c11e0c11633cd214cee45323ac631fb7",
+      "status": "visual-review-required",
+      "previous": "E01"
+    },
+    {
+      "id": "golem-chocolate",
+      "pose": "idle",
+      "orientation": "south-east",
+      "frames": 6,
+      "sha256": "9eab62031f4e742d35e4d9cb377642e045b904c00f213dcd03e4efbb1647c5e8",
+      "status": "runtime-review-required",
+      "previous": "E01"
+    },
+    {
+      "id": "unicornio-malvado",
+      "pose": "charge",
+      "orientation": "east",
+      "frames": 6,
+      "sha256": "b98e7d36d7b713a8b7d78e71d66db2e193752b3dd80376fb374121e83269d8e4",
+      "status": "visual-review-required",
+      "previous": "E01"
+    },
+    {
+      "id": "rey-pesadillas-dulces",
+      "pose": "idle",
+      "orientation": "south",
+      "frames": 6,
+      "sha256": "baa9fc537b2f2d9bd6700c5a635f97283a2387fc745d2bd864b9475057f30390",
+      "status": "runtime-review-required",
+      "previous": "C01"
+    }
+  ],
+  "engineContract": {
+    "source": [
+      "src/graphics/enemy-manifest.ts",
+      "src/graphics/enemy-art.ts",
+      "src/content/forest-enemies.ts"
+    ],
+    "poses": [
+      "idle",
+      "move",
+      "attack",
+      "death"
+    ],
+    "framesPerPose": 6,
+    "requiredFacing": "east",
+    "previewSheets": [
+      {
+        "id": "gominola",
+        "path": "preview-sheets/gominola.png",
+        "sha256": "fb8d857820cf51c8297f1169f61cbbdb38a554bf95c1dcc4a3b95af5106fd57e",
+        "cell": 128,
+        "width": 768,
+        "height": 512,
+        "available": [
+          "move"
+        ],
+        "missing": [
+          "idle",
+          "attack",
+          "death"
+        ]
+      },
+      {
+        "id": "unicornio-malvado",
+        "path": "preview-sheets/unicornio-malvado.png",
+        "sha256": "331b8455aae48fe9303bbeaf1a56561cbee6c5939104cb51aedff7d1a199657f",
+        "cell": 192,
+        "width": 1152,
+        "height": 768,
+        "available": [
+          "idle"
+        ],
+        "missing": [
+          "move",
+          "attack",
+          "death"
+        ]
+      }
+    ],
+    "note": "Only two candidate slots structurally fit the current east-facing loader; neither approved for release. No fake frames. No runtime manifest."
+  }
+}
