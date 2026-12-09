@@ -12,6 +12,12 @@
 - Cinco fases del Desierto, cuatro dificultades, tres jefes, trampas, audio original, cuatro legendarios y el conjunto Dinastía eterna. Tres maestrías otorgan regeneración de maná por perfil.
 - Atlas de suelo y decoración y tiras de proyectiles del paquete de pulido. [Integración y evidencias](docs/DESERT_091.md) · [Auditoría previa](docs/PLAYABLE_091.md)
 
+### Mantenimiento pendiente de publicación
+
+- Si se desconecta un mando asignado, Wildverse pausa la expedición y pide confirmar el mando antes de continuar.
+- Si no se puede guardar, se pueden exportar los datos disponibles y salir con confirmación, sin sobrescribir el último guardado válido.
+- Los retratos del creador y del listado se cargan al mostrarlos, no desde la portada.
+
 ## [0.9.0] — Reino de las mareas
 
 - Segundo mundo prediseñado con cinco fases, cuatro dificultades, 45 encuentros, diez cofres, minimapa y puntos de control.

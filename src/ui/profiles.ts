@@ -7,6 +7,7 @@ import { drawPortrait } from './portraits.ts'
 
 export function setupProfiles(saves: SaveSession, announce: (message: string) => void,
   openInventory: (ids: string[], source: HTMLElement) => void) {
+  const screen = find('#profiles-screen')
   const select = find<HTMLSelectElement>('#profile-select')
   const profileName = find<HTMLInputElement>('#profile-name')
   const form = find<HTMLFormElement>('#character-form')
@@ -27,13 +28,13 @@ export function setupProfiles(saves: SaveSession, announce: (message: string) =>
   color.replaceChildren(...COLORS.map(([name, value]) => new Option(name, value)))
 
   function preview(): void {
+    if (screen.hidden || form.hidden) return
     const choice = species.value as SpeciesId
     find('#preview-species').textContent = SPECIES[choice].name
     find('#preview-role').textContent = CLASSES[role.value as ClassId].name
     drawPortrait(find<HTMLCanvasElement>('#character-preview'), choice)
   }
   for (const control of [species, role, color]) control.addEventListener('change', preview)
-  preview()
 
   function render(preferred = select.value): void {
     select.replaceChildren(...saves.data.profiles.map(profile => new Option(profile.name, profile.id)))
@@ -47,7 +48,7 @@ export function setupProfiles(saves: SaveSession, announce: (message: string) =>
       const canvas = document.createElement('canvas')
       canvas.width = canvas.height = 52
       canvas.setAttribute('aria-hidden', 'true')
-      drawPortrait(canvas, character.species)
+      if (!screen.hidden) drawPortrait(canvas, character.species)
       const details = document.createElement('div')
       const name = document.createElement('strong')
       name.textContent = character.name
@@ -85,6 +86,7 @@ export function setupProfiles(saves: SaveSession, announce: (message: string) =>
     }))
     find('#roster-title').textContent = `Personajes · ${characters.length}/${MAX_CHARACTERS}`
     form.hidden = !profile || characters.length >= MAX_CHARACTERS
+    preview()
   }
 
   function store(profiles: typeof saves.data.profiles, message: string): void {

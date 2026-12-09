@@ -16,7 +16,7 @@ import { setupInventory } from './ui/inventory.ts'
 import { setupVillage } from './ui/village.ts'
 import { characterById } from './domain/inventory.ts'
 import { setupProfiles } from './ui/profiles.ts'
-import { setupSaveMenu } from './ui/save-menu.ts'
+import { downloadSave, setupSaveMenu } from './ui/save-menu.ts'
 import { setupScreenKeyboard } from './ui/screen-keyboard.ts'
 import './style.css'
 import './ui/menu.css'
@@ -24,7 +24,7 @@ import './ui/presentation.css'
 
 const saves = await SaveSession.open()
 const controls = new Controls(saves.data.calibrations, calibrations => saves.update({ ...saves.data, calibrations }))
-const arena = new ArenaRuntime(controls, saves)
+const arena = new ArenaRuntime(controls, saves, openPause)
 const notice = find('#menu-notice')
 const pause = find<HTMLDialogElement>('#arena-menu')
 const home = find('#open-party')
@@ -38,6 +38,26 @@ let selectedRoute: DungeonRoute | undefined
 const returnDialog = find<HTMLDialogElement>('#return-village-dialog')
 const pauseVillage = find('#pause-village')
 const returnStatus = find('#village-return-status')
+const exportUnsaved = find<HTMLButtonElement>('#export-unsaved-expedition')
+const leaveUnsaved = find<HTMLButtonElement>('#leave-unsaved-expedition')
+const confirmReturn = find<HTMLButtonElement>('#confirm-village-return')
+const confirmUnsaved = find<HTMLButtonElement>('#confirm-unsaved-expedition')
+type ExitScreen = 'home' | 'party' | 'village'
+let unsavedExit: ExitScreen | undefined
+
+function offerUnsavedExit(screen?: ExitScreen): void {
+  unsavedExit = screen
+  exportUnsaved.hidden = leaveUnsaved.hidden = !screen
+  returnStatus.textContent = screen
+    ? 'No se pudo guardar la expedición. Puedes exportar una copia, reintentar o salir sin guardar.'
+    : ''
+}
+
+const temporaryWarning = find('#temporary-save-warning')
+if (!saves.durable) {
+  temporaryWarning.textContent = 'Sesión temporal: el navegador no puede guardar. Puedes exportar tus perfiles y los datos disponibles.'
+  temporaryWarning.hidden = false
+}
 
 function announce(message: string): void {
   notice.textContent = message
@@ -138,7 +158,7 @@ function openPause(): void {
   arena.pause(true)
   pauseVillage.hidden = !inForest
   find('#pause-restart').hidden = !!selectedRoute?.star && inForest
-  returnStatus.textContent = ''
+  offerUnsavedExit(!saves.durable && inForest ? 'village' : undefined)
   pauseInventory.hidden = !arena.inventoryCharacters.length
   const partyInfo = find<HTMLDetailsElement>('#pause-party-info')
   partyInfo.open = false
@@ -152,24 +172,27 @@ function openPause(): void {
   find('button', pause).focus()
 }
 
-async function stopArena(screen: 'home' | 'party' | 'village', next?: string): Promise<void> {
+async function stopArena(screen: ExitScreen, next?: string, discard = false): Promise<void> {
   if (returning) return
   returning = true
-  const completed = screen === 'village' && !next && selectedRoute && !selectedRoute.star &&
+  const completed = !discard && screen === 'village' && !next && selectedRoute && !selectedRoute.star &&
     find('#arena-message').dataset.phase === 'victory' && !nextCampaignMap(selectedRoute.mapId)
     ? campaignIdentity(selectedRoute.mapId) : undefined
-  const stopped = await arena.stop(screen === 'village')
+  const stopped = await arena.stop(discard ? 'discard' : inForest || screen === 'village' ? 'required' : 'best-effort')
   if (returnDialog.open) returnDialog.close()
   if (!stopped) {
     returning = false
     if (!pause.open) openPause()
-    returnStatus.textContent = 'No se pudo guardar la expedición. Puedes intentar volver de nuevo o seguir jugando.'
-    pauseVillage.focus()
+    offerUnsavedExit(screen)
+    if (screen === 'village' && !pauseVillage.hidden) pauseVillage.focus()
+    else exportUnsaved.focus()
     return
   }
+  offerUnsavedExit()
   pause.close()
   if (next) selectedRoute = { mapId: next }
   show(screen)
+  if (discard) announce('Saliste sin guardar en este navegador. La copia guardada anteriormente no se ha sobrescrito.')
   if (completed?.difficulty === 'adventurer') {
     const world = completed.world
     const participants = villageParty.map(({ character }) => character.id)
@@ -198,25 +221,41 @@ find('#resume-party').addEventListener('click', () => {
 })
 for (const button of document.querySelectorAll('[data-home]')) button.addEventListener('click', () => show('home'))
 find('#pause-arena').addEventListener('click', openPause)
-pauseVillage.addEventListener('click', () => {
-  find('#village-return-description').textContent = selectedRoute?.star
-    ? 'Salir termina este intento del desafío.'
-    : 'Se guardará la expedición y podrás reanudarla desde el portal.'
+function openReturnDialog(discard: boolean): void {
+  find('#village-return-title').textContent = discard ? 'Salir sin guardar' : 'Volver a la aldea'
+  find('#village-return-description').textContent = discard
+    ? 'El progreso no guardado de esta expedición puede perderse. Puedes cancelar para exportar los datos disponibles; la copia puede no incluir este intento.'
+    : selectedRoute?.star ? 'Salir termina este intento del desafío.'
+      : 'Se guardará la expedición y podrás reanudarla desde el portal.'
+  confirmReturn.hidden = discard
+  confirmUnsaved.hidden = !discard
   returnDialog.showModal()
   find('button', returnDialog).focus()
+}
+pauseVillage.addEventListener('click', () => {
+  if (!saves.durable) offerUnsavedExit('village')
+  openReturnDialog(!saves.durable)
 })
+exportUnsaved.addEventListener('click', () => {
+  if (!unsavedExit) return
+  downloadSave(saves.data, 'sesion')
+})
+leaveUnsaved.addEventListener('click', () => { if (unsavedExit) openReturnDialog(true) })
 returnDialog.addEventListener('close', () => {
-  if (pause.open && !returning) pauseVillage.focus()
+  if (pause.open && !returning) (confirmUnsaved.hidden ? pauseVillage : leaveUnsaved).focus()
 })
-find('#confirm-village-return').addEventListener('click', async () => {
+async function finishReturn(screen: ExitScreen, discard = false): Promise<void> {
+  if (returning) return
   returnDialog.dataset.capturing = 'true'
   const controls = [...returnDialog.querySelectorAll('button')]
   for (const control of controls) control.disabled = true
-  try { await stopArena('village') } finally {
+  try { await stopArena(screen, undefined, discard) } finally {
     delete returnDialog.dataset.capturing
     for (const control of controls) control.disabled = false
   }
-})
+}
+confirmReturn.addEventListener('click', () => void finishReturn('village'))
+confirmUnsaved.addEventListener('click', () => { if (unsavedExit) void finishReturn(unsavedExit, true) })
 returnDialog.addEventListener('cancel', event => { if (returning) event.preventDefault() })
 find('#victory-next').addEventListener('click', () => {
   const next = arena.nextMapId

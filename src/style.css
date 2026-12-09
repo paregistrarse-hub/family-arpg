@@ -373,3 +373,18 @@ summary { color: #d3e2e8; font-size: 0.82rem; cursor: pointer; }
 #audio-settings input[type="range"] { width: 100%; accent-color: #9fdb9a; }
 #audio-settings .toolbar { margin-top: 1rem; }
 #audio-status { min-height: 2lh; font-size: .85rem; }
+
+.compact-play #temporary-save-warning:not([hidden]) {
+  position: fixed;
+  z-index: 3;
+  right: 12px;
+  bottom: 56px;
+  width: min(390px, 85vw);
+  margin: 0;
+  padding: .5em .7em;
+  color: #fff3d4;
+  background: #17272df5;
+  border: 1px solid #8e7650;
+  border-radius: 6px;
+  pointer-events: none;
+}
