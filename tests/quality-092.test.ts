@@ -32,21 +32,28 @@ test('rechaza comparar navegadores o hardware distintos',()=>{
   assert.throws(()=>compareArena(base,Array.from({length:3},()=>parseArena(log({}, {chromium:'160'})))))
   assert.throws(()=>compareArena(base,Array.from({length:3},()=>parseArena(log({hardware:'other'})))))
 })
-const roles=['soldado','tirador','chaman','tanque','minijefe','jefe']
+const identities={soldado:'gominola',tirador:'mago-donut',chaman:'chaman-piruleta',tanque:'unicornio-malvado',minijefe:'golem-chocolate',jefe:'rey-pesadillas-dulces'}
+const roles=Object.keys(identities) as (keyof typeof identities)[]
 const phases=Array.from({length:5},(_,i)=>'dulces-fase-'+(i+1))
 const entry=(kind,path,extra={})=>({kind,path,bytes:100,sha256:'a'.repeat(64),credit:'Autor',license:'Original',...extra})
 const image=(kind,path,extra={})=>entry(kind,path,{width:128,height:128,...extra})
-const inventory=()=>({version:1,world:'dulces',phases,enemies:roles.map(role=>({id:role,role})),
-  files:[...roles.map(role=>image('sprite',role+'.png',{enemy:role})),...phases.map(phase=>entry('map',phase+'.json',{phase})),
+const inventory=()=>({version:1,world:'dulces',phases,enemies:roles.map(role=>({id:identities[role],role})),
+  files:[...roles.map(role=>image('sprite',identities[role]+'.png',{enemy:identities[role]})),...phases.map(phase=>entry('map',phase+'.json',{phase})),
     image('terrain','terrain.png'),image('props','props.png'),image('vfx','vfx.png'),image('icon','icon.png'),entry('music','music.ogg'),entry('sfx','sfx.ogg')]})
 test('inventario completo: roles, fases y categorías',()=>assert.equal(checkInventory(inventory()).length,17))
 test('inventario rechaza arte ausente, fase ausente y roles duplicados',()=>{
-  const m=inventory();m.files=m.files.filter(f=>f.enemy!=='tanque');assert.throws(()=>checkInventory(m))
+  const m=inventory();m.files=m.files.filter(f=>f.enemy!=='unicornio-malvado');assert.throws(()=>checkInventory(m))
   const n=inventory();n.files=n.files.filter(f=>f.phase!=='dulces-fase-5');assert.throws(()=>checkInventory(n))
   const o=inventory();o.enemies[0].role='jefe';assert.throws(()=>checkInventory(o))
 })
 test('inventario rechaza traversal, hash, dimensión, licencia y duplicados',()=>{
-  for(const change of [{path:'../secret.png'},{sha256:'x'},{width:4096},{license:''},{path:'tirador.png'}]){
+  for(const change of [{path:'../secret.png'},{sha256:'x'},{width:4096},{license:''},{path:'mago-donut.png'}]){
     const m=inventory();Object.assign(m.files[0],change);assert.throws(()=>checkInventory(m))
   }
+})
+
+test('B02 rechaza identidades retiradas y roles intercambiados',()=>{
+  const m=inventory();m.enemies[1].id='mago-regaliz' as any;assert.throws(()=>checkInventory(m))
+  const n=inventory();n.enemies[2].id='bruja-chocolate' as any;assert.throws(()=>checkInventory(n))
+  const o=inventory();[o.enemies[1].id,o.enemies[2].id]=[o.enemies[2].id,o.enemies[1].id];assert.throws(()=>checkInventory(o))
 })

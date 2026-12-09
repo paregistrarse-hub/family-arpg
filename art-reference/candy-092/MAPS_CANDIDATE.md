@@ -1,6 +1,6 @@
 # Dulces 0.9.2 · Mapas candidatos, no registrados
 
-Cinco mapas de diseño lógico en [maps-candidate.json](maps-candidate.json). 15 zonas, 45 encuentros de objetivo, diez cofres, quince anclas de peligro, tres encuentros de jefe. Propuesta de 38×20 celdas, 180 px/celda; tres recintos por fase con desplazamientos verticales y corredores de dos celdas de largo y tres de ancho; obstáculos y anclas con espacio para el cooperativo. Los dos encuentros del gólem son variantes del mismo minijefe. La gominola, mago de regaliz, bruja de chocolate, unicornio malvado y Rey de las pesadillas dulces conservan sus roles. No sustituir el arte canónico.
+Cinco mapas de diseño lógico en [maps-candidate.json](maps-candidate.json). 15 zonas, 45 encuentros de objetivo, diez cofres, quince anclas de peligro, tres encuentros de jefe. Propuesta de 38×20 celdas, 180 px/celda; tres recintos por fase con desplazamientos verticales y corredores de dos celdas de largo y tres de ancho; obstáculos y anclas con espacio para el cooperativo. Los dos encuentros del gólem son variantes del mismo minijefe. La gominola, mago donut, chamán piruleta, unicornio malvado y Rey de las pesadillas dulces conservan sus roles. No sustituir el arte canónico.
 
 | Fase | XP obligatoria propuesta |
 | --- | ---: |

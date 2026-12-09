@@ -3,7 +3,8 @@ import { readFile, lstat, realpath, mkdir, writeFile } from 'node:fs/promises'
 import { resolve, join, relative, isAbsolute, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-const roles = ['soldado','tirador','chaman','tanque','minijefe','jefe']
+const identities = {soldado:'gominola',tirador:'mago-donut',chaman:'chaman-piruleta',tanque:'unicornio-malvado',minijefe:'golem-chocolate',jefe:'rey-pesadillas-dulces'}
+const roles = Object.keys(identities)
 const categories = ['terrain','props','sprite','vfx','icon','music','sfx','map']
 const pngSignature = '89504e470d0a1a0a'
 const fail = message => { throw Error(message) }
@@ -14,7 +15,7 @@ export function checkInventory(manifest) {
   if (!Array.isArray(manifest.phases) || manifest.phases.length !== 5 || new Set(manifest.phases).size !== 5 ||
       manifest.phases.some(id=>typeof id !== 'string' || !/^dulces-fase-[1-5]$/.test(id))) fail('Se requieren las cinco fases')
   if (!Array.isArray(manifest.enemies) || manifest.enemies.length !== roles.length ||
-      roles.some(role=>manifest.enemies.filter(enemy=>enemy?.role===role).length!==1) ||
+      roles.some(role=>manifest.enemies.filter(enemy=>enemy?.role===role && enemy.id===identities[role]).length!==1) ||
       manifest.enemies.some(enemy=>typeof enemy.id!=='string' || !/^[a-z][a-z0-9-]*$/.test(enemy.id)) ||
       new Set(manifest.enemies.map(enemy=>enemy.id)).size!==roles.length) fail('Bestiario incompleto o duplicado')
   if (!Array.isArray(manifest.files) || !manifest.files.length) fail('Sin archivos')

@@ -31,11 +31,13 @@ Capas: suelo modular continuo, transiciones de borde, caminos, props bajos, somb
 | Arquetipo | Diseño acordado | Señal visual y acción propuesta |
 | --- | --- | --- |
 | Soldado | Gominola | Cuerpo compacto traslúcido; compresión antes de salto/golpe, rebote al caminar |
-| Tirador | Mago de regaliz | Silueta alta y fina, vara retorcida; proyectil oscuro con núcleo claro |
-| Chamán | Bruja de chocolate | Sombrero/capa reconocibles; círculo de curación o invocación según estrategia existente |
+| Tirador | Mago donut | Donut viviente glaseado con agujero visible, sombrero y vara de conjuro; proyectil mágico a distancia |
+| Chamán | Chamán piruleta | Silueta de piruleta espiral viviente, sin sombrero ni túnica de mago; círculo de curación o invocación según estrategia existente |
 | Tanque | Unicornio malvado | Cuerno, crin y cuatro apoyos claros; embestida periódica, lenta y claramente anticipada |
 | Minijefe | Gólem de chocolate | Masa de bloques rotos, núcleo fundido; puñetazo, onda y recuperación |
-| Jefe final | Rey de las pesadillas dulces | Corona y silueta real amenazadora, materiales de azúcar oscuro; ataque de cetro, fractura y transición de fase |
+| Jefe final | Rey de las pesadillas dulces | Monstruo real de tarta de pisos con glaseado rosa, hombros de donut, cuernos de caramelo, cereza, corona y capa. Mantener patrones y fases; adaptar el barrido a un brazo de tarta o cetro conjurado sin alterar su geometría ni avisos |
+
+Revisión de dirección artística B02 (9 de diciembre de 2026): se aceptan el mago donut y el concepto de rey de tarta tras feedback explícito del usuario. La piruleta sustituye a la bruja para distinguir los roles. Los modelos base restantes se conservan. Véase [BESTIARY_B02](../art-reference/candy-092/BESTIARY_B02.md). No equivale a aprobación de animaciones ni de licencia de la referencia aportada.
 
 Para mantener dos minijefes sin introducir un séptimo arquetipo no aprobado, propuesta: dos encuentros del gólem con variantes de chocolate (fundido y caramelizado), no dos recolores sin diferencias de comportamiento. Reutilizar estrategia solo si tiene identidad y lectura distinta. El Rey debe poseer al menos tres ataques distinguibles y dos fases como candidato de diseño: barrido/impacto de cetro, fractura del suelo con refugios y proyectiles telegrafiados. No añadir invulnerabilidad arbitraria, ataques inevitables ni cambiar el alcance de jugadores para forzar dificultad. Validar ventanas de escape, trayectoria, muros y cámara con un jugador y con trío. Patrones, vida, daño y tiempos se calibrarán; no se fijan en esta especificación.
 

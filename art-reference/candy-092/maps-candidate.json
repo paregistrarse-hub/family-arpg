@@ -2154,9 +2154,9 @@
   ],
   "enemyRoles": {
     "basic": "gominola",
-    "shooter": "mago-regaliz",
-    "healer": "bruja-chocolate",
-    "caller": "bruja-chocolate",
+    "shooter": "mago-donut",
+    "healer": "chaman-piruleta",
+    "caller": "chaman-piruleta",
     "tank": "unicornio-malvado",
     "charger": "unicornio-malvado"
   },

@@ -76,7 +76,7 @@ test('candidato: XP obligatoria exacta con las reglas reales, sin cofres ni faun
 test('candidato conserva seis identidades y dos encuentros de minijefe',()=>{
   assert.equal(proposal.phases.length,5)
   assert.equal(new Set(proposal.phases.map((p:any)=>p.id)).size,5)
-  assert.equal(new Set(Object.values(proposal.enemyRoles)).size,4)
+  assert.deepEqual(proposal.enemyRoles,{basic:'gominola',shooter:'mago-donut',healer:'chaman-piruleta',caller:'chaman-piruleta',tank:'unicornio-malvado',charger:'unicornio-malvado'})
   assert.equal(proposal.bosses.filter((b:any)=>b.role==='minijefe').length,2)
   assert.equal(proposal.bosses.filter((b:any)=>b.role==='jefe').length,1)
   assert.equal(proposal.bosses.find((b:any)=>b.role==='jefe').identity,'Rey de las pesadillas dulces')
