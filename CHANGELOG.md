@@ -4,6 +4,7 @@
 
 - Menú principal: emblema WV, lema, icono de sonido, configuración de mandos y continuación directa tras confirmar equipo y mandos.
 - Alcance ampliado de habilidades a distancia tras playtest familiar, conservando el apuntado, daño, paredes y activación de jefes.
+- El Kraken y los jefes del Desierto responden a ataques lejanos con un área anunciada y esquivable, sin acortar el alcance del héroe. [Diseño y pruebas](docs/AUDIT_091_BOSS_COUNTER.md)
 
 - Barras superiores con vida real, jefes sellados hasta activar su combate y cuerpo sólido del Kraken. Se normalizaron las hojas del Tiburón y el Kraken.
 - Marcha sur articulada en las cuatro especies, libro animado en cuatro direcciones, disparos con adelanto limitado y efectos diferenciados de proyectil e impacto.

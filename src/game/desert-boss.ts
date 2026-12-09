@@ -6,16 +6,23 @@ import { distance, traceFraction } from '../domain/combat.ts'
 import { desertImage } from '../graphics/campaign-art.ts'
 import type { EnemyResources } from '../graphics/enemy-art.ts'
 import { canOccupy, clearPath, clipPath, ENEMY_LIFE, ENEMY_RADIUS, type CollisionMap, type Point } from './arena.ts'
+import { distantAttacker } from './boss-retaliation.ts'
 import { Enemy, nearest } from './enemy.ts'
 import type { Player } from './player.ts'
 import { floatDamage } from './skills.ts'
 import type { BossBehavior } from './water-boss.ts'
 
 type Strategy = keyof typeof DESERT.patterns
-type Pattern = typeof DESERT.patterns[Strategy][number]
+const remotePatterns = {
+  'desert-guardian': { id: 'sand-impact', warningMs: 1450, activeMs: 280, recoverMs: 1800, shape: 'circle', fx: 'scarab-impact' },
+  'desert-queen': { id: 'nest-collapse', warningMs: 1500, activeMs: 280, recoverMs: 1800, shape: 'circle', fx: 'ant-swarm' },
+  'desert-pharaoh': DESERT.patterns['desert-pharaoh'][1],
+} as const
+const LANE_REACH = 390
+type Pattern = typeof DESERT.patterns[Strategy][number] | typeof remotePatterns[Strategy]
 const labels = {
   'stone-spear': 'Lanza de piedra', 'sand-wall': 'Muro de arena', 'royal-jaws': 'Mandíbulas reales',
-  hatch: 'Eclosión', 'sun-rays': 'Rayos solares', curse: 'Maldición', storm: 'Tormenta solar',
+  hatch: 'Eclosión', 'sand-impact': 'Impacto de arena', 'nest-collapse': 'Derrumbe del hormiguero', 'sun-rays': 'Rayos solares', curse: 'Maldición', storm: 'Tormenta solar',
 } as const
 
 export class DesertBoss implements BossBehavior {
@@ -24,6 +31,7 @@ export class DesertBoss implements BossBehavior {
   private index = 0
   private target?: Point
   private pattern?: Pattern
+  private retaliating = false
   private hit = new Set<Player | Enemy>()
   private effect?: Phaser.GameObjects.Image
   private readonly cue: Phaser.GameObjects.Graphics
@@ -61,14 +69,16 @@ export class DesertBoss implements BossBehavior {
         if (shape === 'lane' || shape === 'cone') this.effect?.setRotation(direction)
         if (id === 'hatch') this.hatch(origin)
       } else {
-        const opponent = nearest(origin, players, true, this.map, 435)
+        const near = nearest(origin, players, true, this.map, this.kind === 'desert-guardian' ? LANE_REACH : 435)
+        const opponent = near ?? distantAttacker(this.actor, players, this.map, time)
         if (!opponent) return
+        this.retaliating = !near
         const list: readonly Pattern[] = DESERT.patterns[this.kind]
         const choices = this.phase === 1 ? list.filter(pattern => !('healthThreshold' in pattern)) : list
-        const pattern = this.pattern = choices[this.index++ % choices.length]!
+        const pattern = this.pattern = near ? choices[this.index++ % choices.length]! : remotePatterns[this.kind]
         const aim = opponent.position
         const angle = Math.atan2(aim.y - origin.y, aim.x - origin.x)
-        this.target = pattern.shape === 'lane' ? clipPath(origin, { x: origin.x + 390 * Math.cos(angle), y: origin.y + 390 * Math.sin(angle) }, 0, this.map) :
+        this.target = pattern.shape === 'lane' ? clipPath(origin, { x: origin.x + LANE_REACH * Math.cos(angle), y: origin.y + LANE_REACH * Math.sin(angle) }, 0, this.map) :
           pattern.shape === 'arc' || pattern.shape === 'summon' ? { ...origin } : { ...aim }
         this.stage = 'warning'
         this.until = time + pattern.warningMs
@@ -102,7 +112,7 @@ export class DesertBoss implements BossBehavior {
           distance(target, actor.position) <= width
       if (!inside) continue
       this.hit.add(actor)
-      const amount = this.damage * (this.phase === 2 ? 31 : 26)
+      const amount = this.damage * (this.phase === 2 ? 31 : 26) * (this.retaliating ? .75 : 1)
       const dealt = actor instanceof Enemy ? actor.hit(amount, time) : actor.hurt(amount, time)
       floatDamage(this.scene, actor.position, dealt, false, true)
     }

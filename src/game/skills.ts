@@ -386,7 +386,7 @@ export class Skills {
     const critical = this.forceCritical() || Math.random() < player.stats!.critical
     const ratio = enemy.life / enemy.maxLife
     const damage = outgoingDamage(cast.damage * factor, player.species, cast.kind, ratio, critical)
-    const dealt = enemy.hit(damage, time)
+    const dealt = enemy.hit(damage, time, player)
     this.onDamage?.(player, dealt)
     if (dealt > 0 && enemy.alive && !enemy.isBoss && cast.kind === 'basic' && cast.sun?.id === 'dune-grimoire') enemy.applySlow(.85, time + 1500, time)
     if (enemy.alive && skill.slow) enemy.applySlow(skill.slow.factor, time + skill.slow.duration, time)

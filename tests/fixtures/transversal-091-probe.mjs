@@ -260,3 +260,95 @@ export function exerciseDormantBossTarget() {
     return { targetedBefore, hitBefore, directHitBefore, targetedAfter, hitAfter: activeLife - actor.life }
   }, 'boss-target-probe')
 }
+
+export async function exerciseBossRetaliation() {
+  const cases = [
+    ['agua-fase-5', 'Golpe de tentáculo'],
+    ['desierto-fase-3', 'Impacto de arena'],
+    ['desierto-fase-4', 'Derrumbe del hormiguero'],
+    ['desierto-fase-5-heroic', 'Maldición'],
+  ]
+  const results = []
+  for (const [mapId, tell] of cases) for (const mode of ['stand', 'dodge', 'cover', 'team']) {
+    results.push(await probe((scene, tick) => {
+      const map = dungeonMap(mapId)
+      const pack = map.encounters.find(entry => entry.boss)
+      const zone = map.zones.findIndex(region => region.id === pack.zone)
+      const state = startDungeon(map, 1, 'boss-retaliation-probe')
+      state.checkpoint = zone
+      state.cleared = map.encounters.filter(entry => entry !== pack &&
+        map.zones.findIndex(region => region.id === entry.zone) <= zone).map(entry => entry.id)
+      const dungeon = new Dungeon(scene, map, state)
+      scene.physics.world.setBounds(0, 0, dungeon.collision.width, dungeon.collision.height)
+      const start = pack.position
+      const at = (axis, range) => ({ x: start.x + axis.x * range, y: start.y + axis.y * range })
+      const route = Array.from({ length: 72 }, (_, i) => {
+        const angle = i * Math.PI / 36
+        const axis = { x: Math.cos(angle), y: Math.sin(angle) }
+        const far = at(axis, 462)
+        const escape = [-1, 1].map(sign => ({ x: axis.y * sign, y: -axis.x * sign })).find(vector => {
+          const end = { x: far.x + 185 * vector.x, y: far.y + 185 * vector.y }
+          return canOccupy(end, 18, dungeon.collision) && clearPath(far, end, 16, dungeon.collision)
+        })
+        return { axis, far, escape }
+      }).find(({ far, escape }) => escape && canOccupy(far, 18, dungeon.collision) && clearPath(start, far, 16, dungeon.collision))
+      if (!route) throw new Error(mapId + ': no se encontró una ruta de retirada y esquiva')
+      const { axis, far, escape } = route
+      const player = new Player(scene, { ...far, life: 100, mana: 100, heading: 0 }, 0xaaffff, 1, {
+        ...hero('archer'), skills: { basic: 'spectral-arrow' }, progression: { level: 40, xp: 0, points: 78 },
+      })
+      dungeon.camera([player], 0, true)
+      dungeon.beforeCombat([player], [], tick())
+      const dormant = !dungeon.active.some(entry => entry.pack === pack) && !dungeon.enemies.some(enemy => enemy.isBoss)
+      const near = at(axis, 260)
+      player.body.reset(near.x, near.y)
+      dungeon.beforeCombat([player], [], tick(200))
+      const entry = dungeon.active.find(entry => entry.pack === pack)
+      if (!entry?.behavior) throw new Error(mapId + ': no se activó el jefe')
+      const actor = entry.enemies[0], behavior = entry.behavior
+      const delta = 1000 / 60
+      for (let frame = 0; frame < 100 && distance(player.position, start) < 460; frame++) {
+        player.move({ ...axis, basic: false, special: false, interact: false }, delta, tick())
+      }
+      player.body.stop()
+      let now = tick()
+      const distanceFromBoss = distance(player.position, actor.position)
+      behavior.update([player], [], now, delta)
+      const quietBefore = !behavior.tell
+      const before = actor.life
+      player.heading = Math.atan2(actor.position.y - player.position.y, actor.position.x - player.position.x)
+      const skills = new Skills(scene, () => undefined, () => {}, () => false, () => true, undefined, undefined, dungeon.collision)
+      skills.attack(player, [actor], 'basic', now)
+      for (let frame = 0; frame < 60 && actor.life === before; frame++) {
+        now = tick()
+        skills.update([actor], now, delta)
+      }
+      // In cover, a hit already landed but a wall now blocks sight. Keep the
+      // actual arena ray test; a temporary obstacle isolates this edge case.
+      if (mode === 'cover') {
+        const middle = at(axis, 340)
+        dungeon.collision.obstacles = [...dungeon.collision.obstacles, { x: middle.x - 18, y: middle.y - 18, width: 36, height: 36 }]
+      }
+      const party = [player]
+      if (mode === 'team') party.push(new Player(scene, {
+        ...near, life: 100, mana: 100, heading: 0,
+      }, 0xaaffff, 2, hero('warrior')))
+      behavior.update(party, [], now, delta)
+      const warning = behavior.tell
+      const life = player.life
+      let duringWarning = 0, firstExchange = 0
+      for (let frame = 0; frame < 300; frame++) {
+        now = tick()
+        if (mode === 'dodge' && distance(player.position, far) < 167) {
+          player.move({ ...escape, basic: false, special: false, interact: false }, delta, now)
+        } else player.body.stop()
+        behavior.update(party, [], now, delta)
+        if (frame < 55) duringWarning = life - player.life
+        if (frame < 120) firstExchange = life - player.life
+      }
+      return { mapId, mode, tell, warning, dormant, quietBefore, distanceFromBoss,
+        landed: before - actor.life, duringWarning, firstExchange, damage: life - player.life, later: behavior.tell }
+    }, mapId + mode))
+  }
+  return results
+}

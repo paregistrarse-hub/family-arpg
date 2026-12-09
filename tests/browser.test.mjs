@@ -2682,6 +2682,35 @@ test('un jefe precargado no se puede apuntar ni herir hasta activar el encuentro
   } finally { await page?.close(); await fixture.close() }
 })
 
+test('los cuatro jefes activos castigan al tirador inmóvil sin anular alcance, esquiva ni cobertura', async () => {
+  const { createServer } = await import('vite')
+  const fixture = await createServer({ server: { host: '127.0.0.1', port: 0 } })
+  let page
+  try {
+    await fixture.listen()
+    const blank = fixture.resolvedUrls.local[0] + 'boss-response-091.html'
+    page = await browser.newPage()
+    await page.route(blank, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
+    await page.goto(blank)
+    const cases = await page.evaluate(async () =>
+      (await import('/tests/fixtures/transversal-091-probe.mjs')).exerciseBossRetaliation())
+    assert.equal(cases.length, 16)
+    const closeWarnings = {
+      'agua-fase-5': 'Golpe de tentáculo', 'desierto-fase-3': 'Lanza de piedra',
+      'desierto-fase-4': 'Mandíbulas reales', 'desierto-fase-5-heroic': 'Rayos solares',
+    }
+    for (const trial of cases) {
+      const label = JSON.stringify(trial)
+      assert.ok(trial.dormant && trial.quietBefore && trial.distanceFromBoss > 455 && trial.landed > 0, label)
+      assert.equal(trial.warning, trial.mode === 'cover' ? undefined : trial.mode === 'team' ? closeWarnings[trial.mapId] : trial.tell, label)
+      assert.equal(trial.duringWarning, 0, label)
+      if (trial.mode === 'stand') assert.ok(trial.damage > 0, label)
+      else assert.equal(trial.mode === 'team' ? trial.firstExchange : trial.damage, 0, label)
+      if (trial.mode !== 'team') assert.equal(trial.later, undefined, label)
+    }
+  } finally { await page?.close(); await fixture.close() }
+})
+
 test('la fauna de Bosque y Agua se precarga fuera de cámara, patrulla y conserva sus bajas', async () => {
   const { createServer } = await import('vite')
   const fixture = await createServer({ server: { host: '127.0.0.1', port: 0 } })
