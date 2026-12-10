@@ -1,6 +1,7 @@
 import Phaser from 'phaser'
-import type { Point } from '../content/maps/types.ts'
-import type { PrehistoricBody } from '../content/prehistoric/bestiary.ts'
+import type { DungeonMap, Point } from '../content/maps/types.ts'
+import { isHerd } from '../domain/prehistoric-hazards.ts'
+import { isPrehistoricBoss, type PrehistoricBody } from '../content/prehistoric/bestiary.ts'
 import actors from '../../art-reference/prehistoria-093/L04/manifest.json'
 import vfx from '../../art-reference/prehistoria-093/L06/manifest.json'
 import { actorDepth } from './animation.ts'
@@ -19,12 +20,29 @@ function atlas(scene: Phaser.Scene, key: string, png: string, json: string) {
   const image = urls[png], data = urls[json]
   if (image && data && !scene.textures.exists(key)) scene.load.atlas(key, image, data)
 }
-export function preloadPrehistoricActors(scene: Phaser.Scene, bosses?: readonly string[]) {
-  for (const [id, source] of Object.entries(actors.enemies)) {
-    if (bosses && ['dimetrodon-alfa','anquilosaurio-igneo','rey-de-la-prehistoria'].includes(id) && !bosses.includes(id)) continue
-    atlas(scene, bodyKey(id as PrehistoricBody), bodyPath + source.image, bodyPath + source.data)
+export function prehistoricArenaArt(map: DungeonMap) {
+  const hazards = map.prehistoricHazards ?? []
+  const hasHerd = hazards.some(isHerd)
+  const hasLava = hazards.some(placement => placement.kind === 'lava-river')
+  const bosses = new Set(map.encounters.flatMap(encounter => encounter.boss ? [encounter.boss.appearance] : []))
+  const majorBoss = [...bosses].some(isPrehistoricBoss)
+  return {
+    actors: Object.keys(actors.enemies).filter(id =>
+      (id !== 'mini-gallimimus' || hasHerd) && (!isPrehistoricBoss(id) || bosses.has(id))) as PrehistoricBody[],
+    effects: vfx.atlases.filter(({ id }) =>
+      // Menu icons use equipment-32; nest badges use their dedicated challenge loader.
+      id !== 'icons/equipment-64' && id !== 'environment/nest-status' &&
+      (id !== 'environment/lava-flow' || hasLava) && (id !== 'vfx/combat-b' || majorBoss)),
   }
-  for (const source of vfx.atlases) atlas(scene, fxKey(source.id), fxPath + source.image, fxPath + source.data)
+}
+
+export function preloadPrehistoricActors(scene: Phaser.Scene, map: DungeonMap) {
+  const art = prehistoricArenaArt(map)
+  for (const id of art.actors) {
+    const source = actors.enemies[id]
+    atlas(scene, bodyKey(id), bodyPath + source.image, bodyPath + source.data)
+  }
+  for (const source of art.effects) atlas(scene, fxKey(source.id), fxPath + source.image, fxPath + source.data)
 }
 function texture(scene: Phaser.Scene, key: string, frame: string) {
   if (!scene.textures.exists(key)) return

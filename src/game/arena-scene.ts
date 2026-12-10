@@ -166,7 +166,7 @@ export class ArenaScene extends Phaser.Scene {
       preloadPrehistoricRewardFx(this)
     if(world==='prehistoric' && config) {
       preloadPrehistoricScenery(this,config.map)
-      preloadPrehistoricActors(this,config.map.encounters.flatMap(e=>e.boss?[e.boss.appearance]:[]))
+      preloadPrehistoricActors(this, config.map)
       if (config.map.prehistoricNests?.length) preloadPrehistoricNests(this)
       preloadPolishBolts(this,false)
     } else if(world==='candy' && config) {

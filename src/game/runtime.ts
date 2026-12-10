@@ -6,6 +6,7 @@ import { campaignIdentity, campaignStar } from '../content/worlds.ts'
 import { dungeonMap } from '../content/maps/index.ts'
 import { CHALLENGE_TIME, campaignUnlocked, challengeCharacter, challengeDungeon, challengeMapId, challengePassed, nextCampaignMap, type DungeonRoute } from '../domain/campaign.ts'
 import Phaser from 'phaser'
+import { ManagedPhaserGame } from './managed-phaser.ts'
 import { ENEMIES, ENEMY_ORDER } from '../content/combat.ts'
 import { cooperativeScale } from '../domain/combat.ts'
 import { HEIGHT, WIDTH } from './arena.ts'
@@ -364,7 +365,7 @@ export class ArenaRuntime {
         if (state.textContent !== description) state.textContent = description
       }
     })
-    this.game = new Phaser.Game({
+    this.game = new ManagedPhaserGame({
       type: Phaser.AUTO,
       parent: this.host,
       width: WIDTH,

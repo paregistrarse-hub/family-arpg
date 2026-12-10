@@ -3561,20 +3561,38 @@ test('Prehistoria: portal real, cinco escenarios cargan y el Valle permite explo
     await page.locator('#enter-village').click()
     const hub=page.locator('#village-screen')
     const portal=hub.locator('[data-portal=prehistoric]')
+    const cdp=await page.context().newCDPSession(page)
+    const visibilityListeners=async()=>{
+      const objectGroup='phaservisibility'
+      try {
+        const {result}=await cdp.send('Runtime.evaluate',{expression:'document',objectGroup})
+        const {listeners}=await cdp.send('DOMDebugger.getEventListeners',{objectId:result.objectId})
+        return listeners.filter(entry=>/visibilitychange$/.test(entry.type)).length
+      } finally { await cdp.send('Runtime.releaseObjectGroup',{objectGroup}) }
+    }
+    const baselineListeners=await visibilityListeners()
     const exit=async()=>{
       await page.keyboard.press('Escape')
       await page.locator('#pause-village').click()
       await page.locator('#confirm-village-return').click()
       await hub.waitFor()
       assert.equal(await page.locator('#game canvas').count(),0)
+      assert.equal(await visibilityListeners(),baselineListeners,'Phaser libera el listener al volver a la aldea')
     }
     await portal.click()
     assert.equal(await portal.getAttribute('data-state'),'open')
     for(const [index,phase] of PREHISTORIC_PHASES.entries()){
       await hub.locator('#forest-phase').selectOption(phase.id)
+      await page.evaluate(() => performance.clearResourceTimings())
       await hub.locator('#enter-dungeon').click()
       await page.getByText('Listos para explorar',{exact:true}).waitFor()
       assert.equal(await page.locator('#game canvas').count(),1)
+      const resources = await page.evaluate(() => performance.getEntriesByType('resource').map(e => new URL(e.name).pathname))
+      const loaded = name => resources.some(url => url.split('/').at(-1).match(new RegExp('^'+name+'(-[^.]+)?\\.png$')))
+      assert.equal(loaded('lava-flow'), index === 3, phase.id)
+      assert.equal(loaded('mini-gallimimus'), index === 0 || index === 4, phase.id)
+      assert.equal(loaded('combat-b'), [1,3,4].includes(index), phase.id)
+      assert.equal(loaded('equipment-64'), false, phase.id)
       const snapshot=(await saved(page)).dungeons.find(x=>x.dungeon.mapId===phase.id).dungeon
       assert.equal(snapshot.checkpoint,0)
       const output=process.env.WILDVERSE_VISUAL_OUT
