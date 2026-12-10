@@ -164,6 +164,7 @@ vite.config.ts.timestamp-*
 /backups/
 wildverse-partida*.json
 wildverse-copia*.json
+wildverse-anterior*.json
 .gitleaks-report*
 *.pem
 *.key

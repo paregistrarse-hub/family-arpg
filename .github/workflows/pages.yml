@@ -2,9 +2,9 @@ name: Prototipo y GitHub Pages
 
 on:
   pull_request:
-    branches: [main, development/v0.9.2]
+    branches: [main, 'development/**']
   push:
-    branches: [main, development/v0.9.2]
+    branches: [main, 'development/**']
   workflow_dispatch:
 
 permissions:
@@ -39,6 +39,10 @@ jobs:
       - run: npm run typecheck
       - run: npm run test:coverage
       - run: npm run build
+      - name: Validar el contenido publicable
+        run: |
+          node --test tests/pages-artifact.test.mjs
+          node scripts/validate-pages.mjs dist
       - run: node node_modules/playwright-core/cli.js install --with-deps chromium
       - run: npm run test:integration
         env:
@@ -51,13 +55,6 @@ jobs:
           name: wildverse-visual
           path: artifacts/wildverse-visual
           if-no-files-found: error
-      - name: Validar el contenido publicable
-        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-        run: |
-          test -f dist/index.html
-          # El empaquetador de Pages sigue enlaces: no permitir ninguno en dist.
-          links="$(find dist -type l -print -quit)"
-          test -z "$links"
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
         if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         with:
