@@ -1,5 +1,6 @@
 import { prehistoricAudioFile, prehistoricAmbiences, prehistoricTracks, type PrehistoricAmbience, type PrehistoricMusic, type PrehistoricSfx } from './prehistoric-audio.ts'
 import { candyCue, candyMusic, candySfx } from './candy-audio.ts'
+import { qa05LoadOverride, qa05MusicGain, qa05SoftVoice, qa05VoiceScale } from './qa05-mix.ts'
 import type { waterMusicIds, waterSoundIds } from '../content/water/assets.ts'
 
 /** Standalone Wildverse audio mixer. Connect to game events, never to raw held buttons. */
@@ -30,7 +31,7 @@ function readSettings(): AudioSettings {
     return result
   } catch { return { ...DEFAULTS } }
 }
-interface Voice { source: AudioBufferSourceNode; gain: GainNode; pan?: StereoPannerNode; priority: number }
+interface Voice { source: AudioBufferSourceNode; gain: GainNode; pan?: StereoPannerNode; priority: number; soft: boolean }
 export interface SoundOptions { group?: string; cooldownMs?: number; gain?: number; pan?: number; priority?: number; varyPitch?: boolean }
 export class WildverseAudio {
   private context?: AudioContext
@@ -130,9 +131,15 @@ export class WildverseAudio {
       try {
         const match = /^(music|sfx)\/(candy-[a-z0-9-]+)\.ogg$/.exec(path)
         const assets: Readonly<Record<string, string>> = match?.[1] === 'music' ? candyMusic : candySfx
-        const response = await fetch((match && assets[match[2]!]) || new URL(prehistoricAudioFile(path) ?? path, this.base))
-        if (!response.ok) return
-        const buffer = await ctx.decodeAudioData(await response.arrayBuffer())
+        let buffer = await qa05LoadOverride(path, async relative => {
+          const response = await fetch(new URL(relative, this.base))
+          return response.ok ? ctx.decodeAudioData(await response.arrayBuffer()) : undefined
+        })
+        if (!buffer) {
+          const response = await fetch((match && assets[match[2]!]) || new URL(prehistoricAudioFile(path) ?? path, this.base))
+          if (!response.ok) return
+          buffer = await ctx.decodeAudioData(await response.arrayBuffer())
+        }
         if (this.disposed) return
         if (path.startsWith('ambience/') && path !== `ambience/${this.desiredAmbience}.ogg`) return
         if (path.startsWith('music/') && path !== `music/${this.desired}.ogg`) return
@@ -168,7 +175,7 @@ export class WildverseAudio {
     source.buffer = buffer; source.loop = mix?.loop ?? true; source.loopStart = 0; source.loopEnd = buffer.duration
     source.connect(gain); gain.connect(this.musicBus)
     const now = ctx.currentTime
-    gain.gain.setValueAtTime(0, now); gain.gain.linearRampToValueAtTime(mix?.gain ?? 1, now + .65)
+    gain.gain.setValueAtTime(0, now); gain.gain.linearRampToValueAtTime(qa05MusicGain(name, mix?.gain ?? 1), now + .65)
     const previous = this.track
     this.track = { name, source, gain }
     source.onended = () => {
@@ -273,11 +280,14 @@ export class WildverseAudio {
     const source = ctx.createBufferSource(), gain = ctx.createGain()
     const pan = typeof options.pan === 'number' ? ctx.createStereoPanner() : undefined
     source.buffer = buffer; source.playbackRate.value = options.varyPitch ? .95 + (now % 101) / 1010 : 1
-    gain.gain.value = clamp(options.gain ?? .75)
+    const soft = qa05SoftVoice(id, priority)
+    let concurrentSoft = 0
+    if (soft) for (const voice of this.voices) if (voice.soft) concurrentSoft++
+    gain.gain.value = clamp(options.gain ?? .75) * (soft ? qa05VoiceScale(concurrentSoft) : 1)
     source.connect(gain)
     if (pan) { pan.pan.value = Math.max(-1,Math.min(1,options.pan!)); gain.connect(pan); pan.connect(this.sfxBus) }
     else gain.connect(this.sfxBus)
-    const voice = { source, gain, pan, priority }; this.voices.add(voice)
+    const voice = { source, gain, pan, priority, soft }; this.voices.add(voice)
     source.onended = () => { this.voices.delete(voice); source.disconnect(); gain.disconnect(); pan?.disconnect() }
     source.start()
   }
