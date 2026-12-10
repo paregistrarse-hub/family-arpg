@@ -9,6 +9,7 @@ import { prehistoricHazardSound } from '../audio/game-audio.ts'
 import { PrehistoricView, prehistoricLoop } from '../graphics/prehistoric-actors.ts'
 import { canOccupy, clearPath, PLAYER_RADIUS, type CollisionMap } from './arena.ts'
 import type { Player } from './player.ts'
+import { threatContour, threatContourLayer } from './prehistoric-threat-art.ts'
 
 export type { PrehistoricHazardPlacement } from '../domain/prehistoric-hazards.ts'
 type Loop = NonNullable<ReturnType<typeof prehistoricLoop>>
@@ -23,15 +24,15 @@ const status = (): Schedule => ({ previous: 'waiting', hit: new Set() })
 const point = (a: Point,b: Point,t: number): Point => ({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t})
 const distance = (a: Point,b: Point) => Math.hypot(a.x-b.x,a.y-b.y)
 const lavaColor = 0xff6838
-function drawDisk(g: Phaser.GameObjects.Graphics, at: Point, radius: number, color: number, active: boolean) {
+function drawDisk(g: Phaser.GameObjects.Graphics, outline: Phaser.GameObjects.Graphics, at: Point, radius: number, color: number, active: boolean) {
   g.fillStyle(color,active?.28:.12).fillCircle(at.x,at.y,radius)
-  g.lineStyle(5,0x211522,.88).strokeCircle(at.x,at.y,radius)
-  g.lineStyle(active?3:2,color,.94).strokeCircle(at.x,at.y,radius)
+  threatContour(outline, color, active, edges => edges.strokeCircle(at.x,at.y,radius))
 }
 
 /** The location data lives with the map; events are driven by arena simulation time, never by audio length or wall time. */
 export class PrehistoricHazards {
   private readonly graphics: Phaser.GameObjects.Graphics
+  private readonly outline: Phaser.GameObjects.Graphics
   private readonly run = new PrehistoricHazardRun()
   private readonly schedules = new Map<string,Schedule>()
   private readonly views = new Map<string,Loop>()
@@ -47,6 +48,7 @@ export class PrehistoricHazards {
   constructor(private readonly scene:Phaser.Scene, private readonly map:DungeonMap, private readonly collision:CollisionMap,
     private readonly tookHit:()=>void) {
     this.graphics = scene.add.graphics().setDepth(-.15)
+    this.outline = threatContourLayer(scene)
     for (const p of map.prehistoricHazards ?? []) {
       if (p.kind === 'lava-river') this.lava.push({placement:p,visible:lavaVisibleAreas(p.area,p.safe??[])})
       else {
@@ -64,6 +66,7 @@ export class PrehistoricHazards {
   update(players:readonly Player[],zone:string,time:number,bossWarning=false){
     if (this.released) return
     this.graphics.clear()
+    this.outline.clear()
     this.herdViewsUsed = 0
     for (const {image} of this.views.values()) image.setVisible(false)
     if (this.zone !== zone) {
@@ -147,7 +150,7 @@ export class PrehistoricHazards {
           continue
         }
         const radius = p.radius ?? cfg.radius
-        drawDisk(this.graphics,p.position,radius,cfg.color,cue==='active')
+        drawDisk(this.graphics,this.outline,p.position,radius,cfg.color,cue==='active')
         const clip = ({
           'mud-burst':'mud-burst', 'falling-rocks':'falling-rocks', 'magma-geyser':'magma-geyser',
           'lava-splash-edge':'lava-splash-edge','lava-cracks':'lava-cracks','amber-resin-pool':undefined,
@@ -212,7 +215,7 @@ export class PrehistoricHazards {
 
   private resin(p:PulsePlacement,players:readonly Player[],time:number,scale:number){
     const c=pulseSettings['amber-resin-pool'], radius=p.radius??c.radius
-    drawDisk(this.graphics,p.position,radius,c.color,false)
+    drawDisk(this.graphics,this.outline,p.position,radius,c.color,false)
     this.effect(p.id,'amber-resin-pool',p.position,radius*2,time,.54)
     let schedule=this.schedules.get(p.id)
     if(!schedule) this.schedules.set(p.id,schedule=status())
@@ -245,7 +248,7 @@ export class PrehistoricHazards {
   private lavaArt(id:string,visible:readonly Rectangle[],time:number){
     for(const [index,r] of visible.entries()){
       this.graphics.fillStyle(lavaColor,.34).fillRect(r.x,r.y,r.width,r.height)
-      this.graphics.lineStyle(2,0xffa363,.92).strokeRect(r.x,r.y,r.width,r.height)
+      threatContour(this.outline, 0xffa363, true, edges => edges.strokeRect(r.x,r.y,r.width,r.height))
       this.effect(`${id}:${index}`,'lava-river',{x:r.x+r.width/2,y:r.y+r.height/2},r.width,time,.7,r.height)
     }
   }
@@ -254,14 +257,15 @@ export class PrehistoricHazards {
     if(cue === 'warning'){
       const g=this.graphics; const {from,to,radius}=event
       g.lineStyle(radius*2,0x302019,.48).lineBetween(from.x,from.y,to.x,to.y)
-      g.lineStyle(2,0xffdf83,.84)
       const dx=to.x-from.x,dy=to.y-from.y,len=Math.max(1,Math.hypot(dx,dy))
       const ox=-dy/len*radius,oy=dx/len*radius
-      for(const sign of [-1,1])g.lineBetween(from.x+sign*ox,from.y+sign*oy,to.x+sign*ox,to.y+sign*oy)
-      for(let i=1;i<=9;i++){
-        const a=point(from,to,i/10),b=point(from,to,(i+.27)/10)
-        g.lineBetween(a.x+ox*.42,a.y+oy*.42,b.x,b.y).lineBetween(a.x-ox*.42,a.y-oy*.42,b.x,b.y)
-      }
+      threatContour(this.outline,0xffdf83,false,edges=>{
+        for(const sign of [-1,1])edges.lineBetween(from.x+sign*ox,from.y+sign*oy,to.x+sign*ox,to.y+sign*oy)
+        for(let i=1;i<=9;i++){
+          const a=point(from,to,i/10),b=point(from,to,(i+.27)/10)
+          edges.lineBetween(a.x+ox*.42,a.y+oy*.42,b.x,b.y).lineBetween(a.x-ox*.42,a.y-oy*.42,b.x,b.y)
+        }
+      })
       this.effect(event.id+':track','herd-track',point(from,to,.5),radius*2,time-event.startsAt,.55)
       return
     }
@@ -287,12 +291,12 @@ export class PrehistoricHazards {
     const {center,blastRadius,impactRadius,id,startsAt,warningMs,impactMs}=event
     const age=time-startsAt-warningMs
     if(cue==='warning'){
-      drawDisk(this.graphics,center,blastRadius,0xffa377,false)
+      drawDisk(this.graphics,this.outline,center,blastRadius,0xffa377,false)
       this.effect(id+':warning','meteor-warning',center,blastRadius*2,time-startsAt,.44)
-      this.graphics.lineStyle(2,0xffe6a8,.88).strokeCircle(center.x,center.y,impactRadius)
+      threatContour(this.outline,0xffe6a8,false, edges => edges.strokeCircle(center.x,center.y,impactRadius))
       if(age>=-290)this.effect(id+':fall','meteor-fall',{x:center.x-28*(-age/290),y:center.y-105*(-age/290)},blastRadius*1.35,age+290)
     }else if(cue==='impact'||cue==='blast'){
-      drawDisk(this.graphics,center,cue==='impact'?impactRadius:blastRadius,0xff9061,true)
+      drawDisk(this.graphics,this.outline,center,cue==='impact'?impactRadius:blastRadius,0xff9061,true)
       this.effect(id+':impact','meteor-impact',center,blastRadius*2,Math.max(0,age+(cue==='blast'?-impactMs:0)))
     }
   }
@@ -301,6 +305,7 @@ export class PrehistoricHazards {
     if(this.released)return
     this.released=true
     this.graphics.destroy()
+    this.outline.destroy()
     for(const view of this.views.values())view.image.destroy()
     for(const view of this.herds)view.destroy()
     this.herds.length=0

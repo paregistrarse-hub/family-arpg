@@ -6,12 +6,14 @@ import { prehistoricBurst, prehistoricLoop, type PrehistoricPose } from '../grap
 import { clearPath, clipPath, type CollisionMap, type Point } from './arena.ts'
 import { Enemy } from './enemy.ts'
 import type { Player } from './player.ts'
+import { threatContour, threatContourLayer } from './prehistoric-threat-art.ts'
 import { floatDamage } from './skills.ts'
 import type { BossBehavior } from './water-boss.ts'
 
 export class PrehistoricBoss implements BossBehavior {
   private readonly clock: PrehistoricBossClock
   private readonly graphic: Phaser.GameObjects.Graphics
+  private readonly outline: Phaser.GameObjects.Graphics
   private readonly hit = new Set<Player | Enemy>()
   private serial = -1
   private flight?: ReturnType<typeof prehistoricLoop>
@@ -26,16 +28,18 @@ export class PrehistoricBoss implements BossBehavior {
     private onPattern: (id: string) => void,recoveryScale = 1) {
     this.clock = new PrehistoricBossClock(id,recoveryScale)
     this.graphic = scene.add.graphics().setDepth(2.5)
+    this.outline = threatContourLayer(scene)
   }
   update(players: readonly Player[], allies: readonly Enemy[], time: number, _delta: number) {
     const g = this.graphic.clear(), p = this.actor.position
+    this.outline.clear()
     const active = this.actor.alive && this.actor.canBeTargeted
     const cue = this.clock.update(time, active, this.actor.life/this.actor.maxLife, p,
       active ? players.map(h => ({...h.position,alive:h.alive,visible:clearPath(p,h.position,0,this.map),
         attackedRecently:this.actor.wasHitBy(h,time,PREHISTORIC_THREAT_WINDOW)})) : [])
     if (cue.phase > this.phase && this.id === 'rey-de-la-prehistoria') {
       prehistoricBurst(this.scene,'rex-phase-two',p,210,850)
-      prehistoricSound('rex-phase-two', {priority:4,gain:.62})
+      prehistoricSound('rex-phase-two')
       this.emissionUntil = time+850
       if (cue.stage === 'rest') this.actor.prehistoricSwing(p,time,850,'phase-two')
     }
@@ -50,7 +54,7 @@ export class PrehistoricBoss implements BossBehavior {
     if (this.serial !== cue.serial) {
       this.serial = cue.serial
       this.hit.clear()
-      prehistoricPatternSound(pattern.id,'warning',{priority:4,gain:.58})
+      prehistoricPatternSound(pattern.id,'warning')
     }
     if (before !== stage && (time >= this.emissionUntil || stage !== 'recovery')) {
       const duration = stage === 'warning' ? pattern.warningMs : stage === 'active' ? pattern.activeMs : pattern.recoverMs
@@ -70,11 +74,10 @@ export class PrehistoricBoss implements BossBehavior {
       const edges = [{x:origin.x+x,y:origin.y+y},{x:area.x+x,y:area.y+y},
         {x:area.x-x,y:area.y-y},{x:origin.x-x,y:origin.y-y}]
       g.fillStyle(color,stage==='active'?.38:.17).fillPoints(edges,true)
-       .lineStyle(5,0x231720,.9).strokePoints(edges,true).lineStyle(2,color).strokePoints(edges,true)
+       threatContour(this.outline,color,stage==='active',g=>g.strokePoints(edges,true))
     } else {
       g.fillStyle(color,stage==='active'?.38:.17).fillCircle(area.x,area.y,pattern.radius)
-       .lineStyle(5,0x231720,.9).strokeCircle(area.x,area.y,pattern.radius)
-       .lineStyle(2,color).strokeCircle(area.x,area.y,pattern.radius)
+       threatContour(this.outline,color,stage==='active',g=>g.strokeCircle(area.x,area.y,pattern.radius))
     }
     if (stage === 'warning' && pattern.id === 'rex-meteor' && cue.elapsed >= pattern.warningMs - 410) {
       // The descending art does not cause damage. The existing active cue is
@@ -82,7 +85,7 @@ export class PrehistoricBoss implements BossBehavior {
       if (this.flightSerial !== cue.serial) {
         this.flightSerial = cue.serial
         this.flight = prehistoricLoop(this.scene,'meteor-fall',target,85)
-        prehistoricPatternSound(pattern.id,'fall',{priority:4,gain:.52})
+        prehistoricPatternSound(pattern.id,'fall')
       }
       const elapsed = cue.elapsed - (pattern.warningMs-410), remaining = 1 - elapsed/410
       this.flight?.setTime(elapsed)
@@ -91,7 +94,7 @@ export class PrehistoricBoss implements BossBehavior {
     if (stage !== 'active') return
     if (before !== 'active') {
       if (!cue.remote) this.onPattern(pattern.id)
-      prehistoricPatternSound(pattern.id,'active',{priority:4,gain:.61})
+      prehistoricPatternSound(pattern.id,'active')
       const effectAt = pattern.shape === 'lane' ? {x:(origin.x+area.x)/2,y:(origin.y+area.y)/2} : area
       prehistoricBurst(this.scene,pattern.vfx,effectAt,Math.min(190,pattern.radius*2),pattern.activeMs)
     }
@@ -106,5 +109,5 @@ export class PrehistoricBoss implements BossBehavior {
       floatDamage(this.scene,actor.position,dealt,false,true)
     }
   }
-  destroy() { this.graphic.destroy(); this.flight?.image.destroy(); this.hit.clear() }
+  destroy() { this.graphic.destroy(); this.outline.destroy(); this.flight?.image.destroy(); this.hit.clear() }
 }

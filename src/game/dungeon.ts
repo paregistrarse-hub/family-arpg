@@ -3,6 +3,7 @@ import { prehistoricImage, prehistoricLoop } from '../graphics/prehistoric-actor
 import { PrehistoricBoss } from './prehistoric-boss.ts'
 import { PrehistoricHazards } from './prehistoric-hazards.ts'
 import { PrehistoricNests } from './prehistoric-nests.ts'
+import { isHerd, placementOrigin } from '../domain/prehistoric-hazards.ts'
 import { TRIAD_ENCOUNTERS } from '../content/prehistoric/catalog.ts'
 import { prehistoricSound } from '../audio/game-audio.ts'
 import { candyBurst } from '../graphics/candy-vfx.ts'
@@ -113,6 +114,7 @@ export class Dungeon {
   private prehistoryPortalLoop?: ReturnType<typeof prehistoricLoop>
   private prehistoryPortalAt?: Point
   private prehistoryPortalOpened?: number
+  prehistoricBossDefeatedThisTick = false
   private readonly wildlife: Wildlife
   readonly dropPositions = new Map<string, Point>()
 
@@ -135,7 +137,7 @@ export class Dungeon {
     })
     if (map.bestiary === 'prehistoric') {
       this.prehistoricHazards = new PrehistoricHazards(scene,map,this.collision,()=>{})
-      if (map.prehistoricNests) this.prehistoricNests = new PrehistoricNests(scene,map.prehistoricNests)
+      if (map.prehistoricNests) this.prehistoricNests = new PrehistoricNests(scene,map.prehistoricNests,this.state.players.length)
       const exit = map.landmarks.find(mark=>mark.assetId?.endsWith('/bone-portal'))
       if (map.id !== 'prehistoria-reto-dominio' && exit) {
         this.prehistoryPortalAt = exit.position
@@ -234,7 +236,17 @@ export class Dungeon {
   get ordinaryEnemies(): Enemy[] {
     return this.active.flatMap(pack => pack.behavior ? pack.enemies.slice(1) : pack.enemies).concat(this.wildlife.enemies, this.bossAdds)
   }
-  get won(): boolean { return zoneCleared(this.map.zones.at(-1)!, this.state) }
+  private pendingHerd(zone: MapZone) {
+    if (!this.map.prehistoricTrial || this.map.id !== 'prehistoria-fase-1-heroic') return
+    return this.map.prehistoricHazards?.find(placement => isHerd(placement) && placement.zone === zone.id &&
+      !this.prehistoricHazards?.completedHerdIds.includes(placement.id))
+  }
+
+  private ready(zone: MapZone): boolean {
+    return zoneCleared(zone, this.state) && !this.pendingHerd(zone)
+  }
+
+  get won(): boolean { return this.ready(this.map.zones.at(-1)!) }
 
   private scale(zone: MapZone) {
     return adventureScale(zone.life, zone.damage, this.state.players.length)
@@ -470,6 +482,7 @@ export class Dungeon {
   }
 
   afterCombat(players: readonly Player[], allies: readonly Enemy[], time: number, delta: number): boolean {
+    this.prehistoricBossDefeatedThisTick = false
     this.candyHazards?.update(players,this.map.zones[this.objective]!.id,time)
     this.prehistoricHazards?.update(players,this.map.zones[this.objective]!.id,time,
       this.active.some(pack=>pack.behavior instanceof PrehistoricBoss && pack.behavior.warningActive))
@@ -505,13 +518,19 @@ export class Dungeon {
       }
     }
     const cleared = this.active.filter(pack => pack.enemies.every(enemy => !enemy.alive))
-    if (!cleared.length) return defeated || awakened
-    const previousObjective = this.objective
+    if (!cleared.length) {
+      // The final pack can be beaten before the mandatory warning ends.
+      // Keep that corridor and its event active until the herd leaves.
+      if (this.map.prehistoricTrial && this.map.id === 'prehistoria-fase-1-heroic') {
+        return this.advanceObjective(time) || defeated || awakened
+      }
+      return defeated || awakened
+    }
     for (const pack of cleared) {
       this.state.cleared.push(pack.pack.id)
       if (this.map.id === 'prehistoria-reto-dominio' && TRIAD_ENCOUNTERS.some(id=>id===pack.pack.id))
         (this.state.trialEncounterIds ??= []).push(pack.pack.id)
-      if (isPrehistoricBoss(pack.pack.boss?.appearance)) prehistoricSound('boss-defeat')
+      if (isPrehistoricBoss(pack.pack.boss?.appearance)) this.prehistoricBossDefeatedThisTick = true
       for (const enemy of pack.enemies) {
         if (enemy.deathFinished(time)) enemy.destroy()
         else {
@@ -523,8 +542,17 @@ export class Dungeon {
     }
     this.prehistoricNests?.update(players,this.state.cleared,time)
     this.active = this.active.filter(pack => !cleared.includes(pack))
-    this.objective = unlockedZone(this.map, this.state)
+    this.advanceObjective(time)
+    // Terminal combat is reset by the scene in the same tick; let it play that
+    // encounter's stinger afterwards rather than cancelling it during decode.
+    if (this.prehistoricBossDefeatedThisTick && !this.won) prehistoricSound('boss-defeat')
+    return true
+  }
 
+  private advanceObjective(time: number): boolean {
+    const previousObjective = this.objective
+    const next = this.map.zones.findIndex(zone => !this.ready(zone))
+    this.objective = next < 0 ? this.map.zones.length - 1 : next
     if (this.objective > previousObjective) {
       if (this.resources) {
         const loaded = upcomingBosses(this.map, previousObjective, this.state.cleared)
@@ -532,7 +560,7 @@ export class Dungeon {
       }
       this.notice = { message: 'Paso abierto · sigue el sendero al próximo punto de control', until: time + 5200 }
       for (const [index, gate] of this.gateViews) {
-        if (!zoneCleared(this.map.zones[index]!, this.state)) continue
+        if (!this.ready(this.map.zones[index]!)) continue
         this.walls.remove(gate.body, true, true)
         gate.art.destroy()
         const bounds = this.gates.get(index)
@@ -549,7 +577,7 @@ export class Dungeon {
       this.collision.obstacles = [...dungeonWalls(this.map), ...this.gates.values()]
       this.collision.revision!++
     }
-    return true
+    return this.objective > previousObjective
   }
 
   clearBossBody(from: Point, to: Point): boolean {
@@ -610,7 +638,9 @@ export class Dungeon {
     const origin = players.find(player => player.alive)?.position ?? players[0]!.position
     const positions = targets.flatMap(pack => (this.active.find(entry => entry.pack === pack) ?? this.residents.get(pack.id))?.enemies
       .filter(enemy => enemy.alive).map(enemy => enemy.position) ?? this.homes.get(pack.id)?.filter((_, index) => !(this.state.defeats?.[pack.id] && this.state.defeats[pack.id]! & (1 << index))) ?? [pack.position])
-    return positions.sort((a, b) => distance(a, origin) - distance(b, origin))[0] ?? this.prehistoricNests?.objective
+    const pendingHerd = this.pendingHerd(this.map.zones[this.objective]!)
+    return positions.sort((a, b) => distance(a, origin) - distance(b, origin))[0] ?? this.prehistoricNests?.objective ??
+      (pendingHerd && placementOrigin(pendingHerd))
   }
 
   view(players: readonly Player[], time: number, victory: boolean): DungeonView {
@@ -618,12 +648,19 @@ export class Dungeon {
     const necessary = zone.required
     const boss = this.active.find(({ pack, enemies }) => pack.boss && enemies[0]?.alive)
     const target = this.goal(players)
-    const hint = this.hint ?? (this.notice && this.notice.until > time ? this.notice.message : undefined)
+    const nextTriad = this.map.id === 'prehistoria-reto-dominio' && !boss && this.definitions.find(entry =>
+      entry.pack.boss && this.accessible(entry) && !this.state.cleared.includes(entry.pack.id) &&
+      !this.active.some(active => active.pack.id === entry.pack.id))
+    const blockedTriad = nextTriad && players.some(p => p.alive && distance(p.position, nextTriad.pack.position) < 95)
+    const herdPending = zoneCleared(zone, this.state) && this.pendingHerd(zone)
+    const trialHint = blockedTriad ? 'Dejad libre el centro para que aparezca el siguiente rival.' :
+      herdPending ? 'Estampida obligatoria · acercaos al corredor y dejad pasar a la manada desde un lateral.' : undefined
+    const hint = trialHint ?? this.hint ?? (this.notice && this.notice.until > time ? this.notice.message : undefined)
     const marking = target && this.discovered.has(tileIndex(this.map.geometry, target))
     this.entranceMarker.setVisible(!!marking)
     if (marking) this.entranceMarker.setPosition(target.x, target.y)
     return {
-      map: this.map, zone: this.objective, completed: this.map.zones.filter(zone => zoneCleared(zone, this.state)).length,
+      map: this.map, zone: this.objective, completed: this.map.zones.filter(zone => this.ready(zone)).length,
       cleared: necessary.filter(id => this.state.cleared.includes(id)).length, required: necessary.length,
       xp: dungeonXp(this.map, this.state), elapsed: this.state.elapsed, seen: this.discovered, chests: this.state.chests, goal: target, prompt: hint ?? this.water?.hint,
       lootPrompt: this.loot?.hint, pendingLoot: this.loot?.pending,

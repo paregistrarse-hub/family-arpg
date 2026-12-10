@@ -3753,3 +3753,57 @@ test('Prehistoria: combate real de nivel 32 a 40 en cinco fases sin cofres, equi
     assert.deepEqual(errors, [])
   } finally { await page?.close(); await fixture.close() }
 })
+
+test('Prehistoria: el límite de peligro queda por encima de un impacto aliado sin ocultar al jugador', async () => {
+  const { createServer } = await import('vite')
+  const fixture = await createServer({ server: { host: '127.0.0.1', port: 0 } })
+  let page
+  try {
+    await fixture.listen()
+    const blank = fixture.resolvedUrls.local[0] + 'prehistoric-visibility.html'
+    page = await browser.newPage()
+    await page.route(blank, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
+    await page.goto(blank)
+    const { visible, cleared } = await page.evaluate(async () =>
+      (await import('/tests/fixtures/prehistoric-visibility-probe.mjs')).inspectPrehistoricThreatContour())
+    assert.deepEqual(visible.danger,[255,211,133])
+    assert.ok(visible.casing[1] < visible.player[1] / 2 && visible.casing[2] < visible.player[2] / 2, JSON.stringify(visible))
+    assert.deepEqual(visible.player,[100,222,215])
+    assert.deepEqual(Object.values(cleared),Array.from({ length: 3 },()=>[100,222,215]))
+  } finally { await page?.close(); await fixture.close() }
+})
+
+test('Prehistoria: las tres maestrías se consiguen en combate completo normalizado', async () => {
+  const { createServer } = await import('vite')
+  const fixture = await createServer({ server: { host: '127.0.0.1', port: 0 } })
+  const page = await browser.newPage()
+  try {
+    await fixture.listen()
+    const blank = fixture.resolvedUrls.local[0] + 'prehistoric-mastery-probe.html'
+    await page.route(blank, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
+    await page.goto(blank)
+    const result = await page.evaluate(async () =>
+      (await import('/tests/fixtures/prehistoric-mastery-probe.mjs')).playPrehistoricMasteries())
+    assert.equal(result.length, 8)
+    for (const run of result) {
+      const report = JSON.stringify(run)
+      assert.equal(run.phase, 'victory', report)
+      assert.equal(run.pass, true, report)
+      assert.equal(run.xp, 0, report)
+      assert.ok(run.downs.every(downs => downs === 0), report)
+      if (run.star === 'prehistoria-habilidad') {
+        assert.equal(run.herd, 3, report)
+        assert.equal(run.hits, 0, report)
+      } else if (run.star === 'prehistoria-cooperacion') {
+        assert.equal(run.destroyed, 0, report)
+        assert.deepEqual(run.nests, ['nest-1', 'nest-2', 'nest-3'], report)
+        assert.equal(run.packIds.filter(id => id.startsWith('nest-')).length, 6, report)
+      } else {
+        assert.deepEqual(run.triad, ['trial-dimetrodon','trial-triceratops-elite','trial-ankylo'], report)
+      }
+    }
+  } finally {
+    await page.close()
+    await fixture.close()
+  }
+})

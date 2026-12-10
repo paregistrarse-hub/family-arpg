@@ -47,7 +47,7 @@ export const prehistoricSounds = {
   'prehistoria-rex-quake': { gain: 0.75, priority: 2 },
   'prehistoria-rex-phase-two': { gain: 0.75, priority: 5 },
   'prehistoria-herd-warning': { gain: 0.75, priority: 4 },
-  'prehistoria-herd-steps': { gain: 0.55, priority: 3 },
+  'prehistoria-herd-steps': { gain: 0.45, priority: 3 },
   'prehistoria-herd-impact': { gain: 0.75, priority: 2 },
   'prehistoria-meteor-warning': { gain: 0.75, priority: 4 },
   'prehistoria-meteor-fall': { gain: 0.55, priority: 1 },
@@ -125,4 +125,19 @@ export function prehistoricAudioFile(path: string): string | undefined {
   const [, kind, id] = match
   const catalog = kind === 'music' ? prehistoricTracks : kind === 'ambience' ? prehistoricAmbiences : prehistoricSounds
   if (Object.hasOwn(catalog, id!)) return `prehistoria/${kind}/${id!.slice('prehistoria-'.length)}.ogg`
+}
+
+/** Explicit layers: danger cues can replace impact voices, never the reverse. */
+export const PREHISTORIC_PATTERN_MIX = {
+  warning: { priority: 5, gain: .84 },
+  fall: { priority: 2, gain: .48 },
+  active: { priority: 3, gain: .39 },
+} as const
+
+export function prehistoricCueMix(id: PrehistoricSfx, options: { priority?: number; gain?: number } = {}) {
+  const cue = prehistoricSounds[id]
+  const warning = id.endsWith('-warning') || id === 'prehistoria-rex-roar' || id === 'prehistoria-rex-phase-two'
+  return warning
+    ? { gain: Math.max(cue.gain, options.gain ?? 0), priority: Math.max(cue.priority, options.priority ?? 0) }
+    : { gain: options.gain ?? cue.gain, priority: options.priority ?? cue.priority }
 }

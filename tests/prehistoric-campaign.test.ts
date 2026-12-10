@@ -93,3 +93,21 @@ test('snapshot v14 se migra; un triunfo Prehistoria persiste y no se acepta como
   assert.equal(withPrehistoricNests(swamp).encounters.filter(p=>p.id.includes('-wave-')).length,6)
   assert.equal(challengeDungeon(swamp,'prehistoria-cooperacion').victoryXp,0)
 })
+
+test('Prehistoria escala vida y daño en las cuatro dificultades sin cambiar el trazado', () => {
+  const tiers = ['adventurer','veteran','heroic','legendary'] as const
+  for (const phase of PREHISTORIC_PHASES) {
+    const variants = tiers.map(tier => PREHISTORIC_VARIANTS.find(map =>
+      map.id === (tier === 'adventurer' ? phase.id : phase.id + '-' + tier))!)
+    for (let i = 1; i < variants.length; i++) {
+      const current = variants[i]!, previous = variants[i - 1]!
+      assert.deepEqual(current.geometry, previous.geometry)
+      assert.deepEqual(current.encounters, previous.encounters)
+      assert.deepEqual(current.prehistoricHazards, previous.prehistoricHazards)
+      for (const [j, zone] of current.zones.entries()) {
+        assert.ok(zone.life > previous.zones[j]!.life, current.id)
+        assert.ok(zone.damage > previous.zones[j]!.damage, current.id)
+      }
+    }
+  }
+})

@@ -14,7 +14,7 @@ import { Navigation } from '../../src/game/navigation.ts'
 
 export async function exerciseDungeon(party = ['warrior', 'archer'], options = {}) {
   const selected = options.mapId ? dungeonMap(options.mapId) : FOREST_DUNGEON
-  const map = options.challenge ? challengeDungeon(selected) : selected
+  const map = options.challenge ? challengeDungeon(selected, options.star) : selected
   const roster = options.characters ?? party.map(role => ({
     id: role, name: role, role, species: 'panda', color: '#67edbc', skills: {}, attributes: {}, equipment: {},
     progression: { level: 1, xp: 0, points: 0 },
@@ -41,7 +41,7 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
   const scene = new ArenaScene({
     characters,
     dungeon: {
-      map, inhabited: !options.challenge || water || desert || options.candyMasteryProbe === true, state: startDungeon(map, characters.length, 'expedition-probe'), recovered: false,
+      map, inhabited: !options.challenge || water || desert || map.bestiary === 'prehistoric' || options.candyMasteryProbe === true, state: startDungeon(map, characters.length, 'expedition-probe'), recovered: false,
       save: async snapshot => {
         if (!parseDungeon(snapshot, characters.length)) invalid++
         saved = snapshot
@@ -197,6 +197,16 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
       maxLife: scene.players.map(player => player.maxLife), basic: 0, special: 0, combatMs: 0,
       enemies: 0, bosses: {}, activeHazardMs: {}, warningThenClear: {},
     }
+    const diagnostic = options.diagnostic ? [] : undefined
+    const nestLife = []
+    const nests = scene.dungeon.prehistoricNests
+    if (options.diagnostic && nests) {
+      const update = nests.update.bind(nests)
+      nests.update = (...args) => {
+        if (nests.active) nestLife[nests.index] = Math.min(nestLife[nests.index] ?? Infinity, nests.active.life)
+        return update(...args)
+      }
+    }
     const warnings = new Set()
     if (telemetry) {
       const attack = scene.skills.attack.bind(scene.skills)
@@ -209,6 +219,14 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
     for (let step = 0; step < (options.maxSteps ?? 30000) && !['victory', 'defeat'].includes(view.phase); step++) {
       const dungeon = scene.dungeon
       checkpoints.add(dungeon.state.checkpoint)
+      if (diagnostic && step % 300 === 0) diagnostic.push({
+        s: Math.round(scene.elapsed/1000),
+        players: scene.players.map(p=>[Math.round(p.life),Math.round(p.position.x),Math.round(p.position.y)]),
+        boss: dungeon.active.filter(p=>p.behavior).map(p=>[p.pack.id,Math.round(p.enemies[0].life)]),
+        active: dungeon.active.flatMap(p=>p.enemies.filter(e=>e.alive)).map(e=>[Math.round(e.life),Math.round(e.position.x),Math.round(e.position.y)]),
+        nest: dungeon.prehistoryNestTargets.map(n=>Math.round(n.life)),
+        goal: view.dungeon.goal,
+      })
       maxScroll = Math.max(maxScroll, scene.cameras.main.scrollX)
       const warrior = scene.players[0]
       if (telemetry) {
@@ -264,7 +282,7 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
       party: scene.players.map(player => ({ x: player.position.x, level: player.progression.level })),
       initialTerrain, finalTerrain, maxTerrain, rawArtMetadata: game.cache.json.getKeys(),
       initialBestiary, finalBestiary: bestiary(),
-      scenery, captures,
+      scenery, captures, diagnostic, nestLife,
       inputAtEnd: options.debug ? scene.options.commands() : undefined,
       actualPositions: options.debug ? scene.players.map(player => ({ ...player.position })) : undefined,
       terrainPainted: finalTerrain.every(key => {

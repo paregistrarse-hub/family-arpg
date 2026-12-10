@@ -455,7 +455,9 @@ export class ArenaScene extends Phaser.Scene {
       this.enemyAI?.clearProjectiles()
       if (this.phase === 'victory' || this.phase === 'defeat') {
         resetSounds()
-        sound(this.phase, { priority: 5, gain: .65 })
+        if (this.phase === 'victory' && dungeon?.prehistoricBossDefeatedThisTick)
+          prehistoricSound('boss-defeat', { priority: 5, gain: .65 })
+        else sound(this.phase, { priority: 5, gain: .65 })
       } else if (this.phase === 'checkpoint') sound('checkpoint', { priority: 3 })
       if (this.phase === 'victory') for (const player of this.players) {
         if (player.alive) player.signal({ kind: 'celebrate' })

@@ -2,7 +2,7 @@ export const PREHISTORIC_NEST_IDS = ['nest-1', 'nest-2', 'nest-3'] as const
 export const PREHISTORIC_TRIAD = ['trial-dimetrodon', 'trial-triceratops-elite', 'trial-ankylo'] as const
 export type PrehistoricTrialId = 'prehistoria-habilidad' | 'prehistoria-cooperacion' | 'prehistoria-dominio'
 export type NestId = typeof PREHISTORIC_NEST_IDS[number]
-export const NEST_LIFE = 120
+export const prehistoricNestLife = (party: number): number => party >= 3 ? 1200 : 900
 export const NEST_WAVE_DELAY = 2500
 
 interface PrehistoricTrialEvidence {

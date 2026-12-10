@@ -2,8 +2,8 @@ import { strict as assert } from 'node:assert'
 import { existsSync } from 'node:fs'
 import { test } from 'node:test'
 import {
-  PREHISTORIC_VICTORY_MUSIC, prehistoricAmbienceFor, prehistoricAmbiences, prehistoricAudioFile, prehistoricCue,
-  prehistoricCueFor, prehistoricMusic, prehistoricSounds, prehistoricTracks,
+  PREHISTORIC_PATTERN_MIX, PREHISTORIC_VICTORY_MUSIC, prehistoricAmbienceFor, prehistoricAmbiences, prehistoricAudioFile, prehistoricCue,
+  prehistoricCueFor, prehistoricCueMix, prehistoricMusic, prehistoricSounds, prehistoricTracks,
 } from '../src/audio/prehistoric-audio.ts'
 import routes from '../src/audio/prehistoric-routes.json' with { type: 'json' }
 import { WildverseAudio } from '../src/audio/wildverse-audio.ts'
@@ -34,6 +34,9 @@ test('L07: las veinte rutas usan música y ambiente propios; cada pista o cue ti
   assert.equal(prehistoricCueFor('hazards', 'gallimimus-herd-scripted', 'warning'), 'herd-warning')
   assert.equal(prehistoricCueFor('bossPatterns', 'rex-meteor', 'active'), 'meteor-impact')
   assert(prehistoricSounds['prehistoria-herd-warning'].priority > prehistoricSounds['prehistoria-herd-steps'].priority)
+  assert.deepEqual(prehistoricCueMix('prehistoria-dilo-warning', { gain: .42, priority: 2 }), { gain: .75, priority: 4 })
+  assert(PREHISTORIC_PATTERN_MIX.warning.priority > PREHISTORIC_PATTERN_MIX.active.priority)
+  assert(PREHISTORIC_PATTERN_MIX.warning.gain > PREHISTORIC_PATTERN_MIX.active.gain)
 })
 
 test('L07: demanda bajo la ruta de Pages, bucle de ambiente con limpieza y victoria de una sola reproducción', async t => {
@@ -97,6 +100,14 @@ test('L07: demanda bajo la ruta de Pages, bucle de ambiente con limpieza y victo
   assert.equal(audio.activeVoices, 1)
   audio.resetScene()
   assert.equal(audio.activeVoices, 0)
+  await Promise.all(Array.from({ length: 14 }, (_, index) =>
+    audio.play('prehistoria-rex-tail', { ...PREHISTORIC_PATTERN_MIX.active, group: 'impact-' + index })))
+  assert.equal(audio.activeVoices, 14)
+  await audio.play('prehistoria-rex-roar', prehistoricCueMix('prehistoria-rex-roar', PREHISTORIC_PATTERN_MIX.warning))
+  assert.equal(audio.activeVoices, 14)
+  assert.equal(started.at(-1)?.name, 'rex-roar.ogg', 'el aviso debe entrar con todas las voces ocupadas')
+  assert.equal(started.filter(n => n.name === 'rex-tail.ogg' && n.stopped() === 1).length, 1)
+  audio.resetScene()
   await audio.playMusic(PREHISTORIC_VICTORY_MUSIC)
   const victory = started.find(n => n.name === 'victoria-prehistoria.ogg')!
   assert.equal(victory.loop, false)

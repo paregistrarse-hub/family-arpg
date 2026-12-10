@@ -2,7 +2,7 @@ import { prehistoricSound } from '../audio/game-audio.ts'
 import type Phaser from 'phaser'
 import type { Point } from '../content/maps/types.ts'
 import { ENEMIES } from '../content/combat.ts'
-import { NEST_LIFE, NEST_WAVE_DELAY, PREHISTORIC_NEST_IDS, prehistoricNestWave, type NestId } from '../domain/prehistoric-masteries.ts'
+import { prehistoricNestLife, NEST_WAVE_DELAY, PREHISTORIC_NEST_IDS, prehistoricNestWave, type NestId } from '../domain/prehistoric-masteries.ts'
 import { ENEMY_LIFE } from './arena.ts'
 import { Enemy } from './enemy.ts'
 import type { Player } from './player.ts'
@@ -34,8 +34,10 @@ export class PrehistoricNests {
   private secondReady?: number
   private secondOpen = false
   private previousHealth?: number
+  private readonly maxLife: number
 
-  constructor(private readonly scene: Phaser.Scene, anchors: readonly Point[]) {
+  constructor(private readonly scene: Phaser.Scene, anchors: readonly Point[], party: number) {
+    this.maxLife = prehistoricNestLife(party)
     if (anchors.length !== PREHISTORIC_NEST_IDS.length) throw Error('Se requieren exactamente tres nidos.')
     this.nests = PREHISTORIC_NEST_IDS.map((id, i) => {
       const at = anchors[i]!
@@ -73,7 +75,7 @@ export class PrehistoricNests {
     if (!nest) return
     if (!this.active) {
       if (!players.some(p => p.alive && Math.hypot(nest.at.x - p.position.x, nest.at.y - p.position.y) <= 150)) return
-      this.active = new Enemy(this.scene, { x: nest.at.x, y: nest.at.y, life: ENEMY_LIFE, archetype: 'basic' }, NEST_LIFE / ENEMIES.basic.life)
+      this.active = new Enemy(this.scene, { x: nest.at.x, y: nest.at.y, life: ENEMY_LIFE, archetype: 'basic' }, this.maxLife / ENEMIES.basic.life)
       this.active.body.moves = false
       this.active.body.immovable = true
       nest.status = 'active'
@@ -104,7 +106,7 @@ export class PrehistoricNests {
     this.index++
   }
 
-  private paint(nest: Nest, life = NEST_LIFE, wave?: string): void {
+  private paint(nest: Nest, life = this.maxLife, wave?: string): void {
     const { view, label, status, id } = nest
     const color = status === 'lost' ? 0xf97373 : status === 'complete' ? 0xb9ed86 : status === 'active' ? 0xffc66b : 0x9ca3af
     view.clear().fillStyle(0x26160d, .7).fillEllipse(0, 3, 37, 22)
@@ -112,7 +114,7 @@ export class PrehistoricNests {
     if (status !== 'lost') view.fillStyle(0xffe6ae, .95).fillEllipse(-6, -2, 7, 11).fillEllipse(3, -4, 8, 12).fillEllipse(9, 1, 6, 9)
     if (status === 'active') {
       view.fillStyle(0x150b08, .95).fillRect(-20, -23, 40, 6)
-      view.fillStyle(color, 1).fillRect(-19, -22, Math.ceil(38 * life / NEST_LIFE), 4)
+      view.fillStyle(color, 1).fillRect(-19, -22, Math.ceil(38 * life / this.maxLife), 4)
     }
     nest.badge?.setFrame(status === 'lost' ? 'nest-destroyed' : status === 'pending' ? 'nest-inactive' : `nest-${status}`)
     const state = status === 'active' ? wave : status === 'complete' ? 'Protegido' : status === 'lost' ? 'Perdido' : 'Sin activar'

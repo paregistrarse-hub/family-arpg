@@ -3,6 +3,7 @@
 ## Sin publicar
 
 - Portada: el mismo logo en JPEG XL sin pérdida cuando el navegador lo admite; el WebP original se mantiene como respaldo.
+- Prehistoria (rama 0.9.3): maestrías de Estampida, Nidos y Tríada comprobadas en combate normalizado; avisos de peligro visibles sobre los efectos aliados y prioridad sonora reforzada. [Equilibrio y calidad audiovisual](docs/PREHISTORIA_093_CALIDAD.md).
 
 ## [0.9.2] — Mundo de dulces (en desarrollo)
 
