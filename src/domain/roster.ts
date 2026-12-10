@@ -1,3 +1,4 @@
+import { PREHISTORIC_PHASES, PREHISTORIC_STARS, isPrehistoricStar, prehistoricUnlocked, type PrehistoricStar } from '../content/prehistoric/catalog.ts'
 import { CANDY_PHASES, candyUnlocked, type CandyStar } from '../content/candy/catalog.ts'
 import { CANDY_STARS } from '../content/candy/rules.ts'
 import { FOREST_PHASES, FOREST_STARS } from '../content/forest-campaign.ts'
@@ -41,6 +42,7 @@ export interface Character {
   waterMastery?: true
   desertMastery?: true
   candyMastery?: true
+  prehistoriaMastery?: true
   legacyEquipment?: Partial<Record<Slot, string>>
 }
 
@@ -56,6 +58,8 @@ export interface PlayerProfile {
   desertStars?: DesertStar[]
   candyVictories?: string[]
   candyStars?: CandyStar[]
+  prehistoriaVictories?: string[]
+  prehistoriaStars?: PrehistoricStar[]
 }
 
 type Appearance = Pick<Character, 'name' | 'species' | 'role' | 'color'>
@@ -84,7 +88,7 @@ function dict<T extends string, V>(value: unknown, keys: readonly T[], check: (f
   return { ...value } as Partial<Record<T, V>>
 }
 
-function parseCharacter(value: unknown, legacy: boolean, inventory: boolean, economy: boolean, candy: boolean): Character | undefined {
+function parseCharacter(value: unknown, legacy: boolean, inventory: boolean, economy: boolean, candy: boolean, prehistoric: boolean): Character | undefined {
   if (!isRecord(value) || !validId(value.id)) return
   // Early v0.2 saves used these IDs. Normalize only when reading a saved character.
   const speciesId = value.species === 'wolf' ? 'tiger' : value.species === 'fox' ? 'monkey' : value.species
@@ -149,7 +153,7 @@ function parseCharacter(value: unknown, legacy: boolean, inventory: boolean, eco
     const items: Item[] = []
     const ids = new Set<string>()
     for (const raw of value.items) {
-      const item = parseSavedItem(economy || !isRecord(raw) ? raw : { ...raw, upgrade: undefined }, candy)
+      const item = parseSavedItem(economy || !isRecord(raw) ? raw : { ...raw, upgrade: undefined }, candy, prehistoric)
       if (!item || ids.has(item.id)) return
       ids.add(item.id)
       items.push(item)
@@ -163,7 +167,7 @@ function parseCharacter(value: unknown, legacy: boolean, inventory: boolean, eco
 
 const sealedProfiles = new WeakSet<PlayerProfile>()
 
-export function parseRoster(value: unknown, legacy = false, inventory = false, reuse = false, economy = false, campaign = false, water = false, desert = false, candy = false): PlayerProfile[] | undefined {
+export function parseRoster(value: unknown, legacy = false, inventory = false, reuse = false, economy = false, campaign = false, water = false, desert = false, candy = false, prehistoric = false): PlayerProfile[] | undefined {
   if (!Array.isArray(value)) return
   const profiles: PlayerProfile[] = []
   const ids = new Set<string>()
@@ -200,6 +204,15 @@ export function parseRoster(value: unknown, legacy = false, inventory = false, r
         !Array.from(candyStars).every(id => CANDY_STARS.some(star => star.id === id)) ||
         new Set(candyStars).size !== candyStars.length ||
         !CANDY_PHASES.every(phase => (candyVictories as string[] | undefined)?.includes(phase.id)))) return
+    const prehistoriaVictories = prehistoric ? profile.prehistoriaVictories : undefined
+    const prehistoriaStars = prehistoric ? profile.prehistoriaStars : undefined
+    const candyDone = Array.isArray(candyVictories) && CANDY_PHASES.every(p => candyVictories.includes(p.id))
+    if (!sealed && prehistoriaVictories !== undefined && (!Array.isArray(prehistoriaVictories) || prehistoriaVictories.length > 20 ||
+        new Set(prehistoriaVictories).size !== prehistoriaVictories.length || !Array.from(prehistoriaVictories).every(id =>
+          typeof id === 'string' && prehistoricUnlocked(id, prehistoriaVictories, candyDone)))) return
+    if (!sealed && prehistoriaStars !== undefined && (!Array.isArray(prehistoriaStars) || !Array.from(prehistoriaStars).every(isPrehistoricStar) ||
+        new Set(prehistoriaStars).size !== prehistoriaStars.length ||
+        !PREHISTORIC_PHASES.every(p => (prehistoriaVictories as string[] | undefined)?.includes(p.id)))) return
     const forestDone = FOREST_PHASES.every(phase => (victories as string[] | undefined)?.includes(phase.id))
     if (!sealed && waterVictories !== undefined && !validWaterVictories(waterVictories, forestDone)) return
     if (!sealed && waterStars !== undefined && (!Array.isArray(waterStars) || !Array.from(waterStars).every(isWaterStar) ||
@@ -207,7 +220,7 @@ export function parseRoster(value: unknown, legacy = false, inventory = false, r
         !WATER_PHASES.every(phase => (waterVictories as string[] | undefined)?.includes(phase.id)))) return
     const characters: Character[] = []
     for (const entry of profile.characters) {
-      const character: Character | undefined = sealed ? entry : parseCharacter(entry, legacy, inventory, economy, candy)
+      const character: Character | undefined = sealed ? entry : parseCharacter(entry, legacy, inventory, economy, candy, prehistoric)
       if (!character || characterIds.has(character.id)) return
       for (const item of character.items ?? []) {
         if (instanceIds.has(item.id)) return
@@ -218,6 +231,7 @@ export function parseRoster(value: unknown, legacy = false, inventory = false, r
       if (!sealed && Array.isArray(waterStars) && waterStars.length === WATER_STARS.length) character.waterMastery = true
       if (!sealed && Array.isArray(desertStars) && desertStars.length === 3) character.desertMastery = true
       if (!sealed && Array.isArray(candyStars) && candyStars.length === CANDY_STARS.length) character.candyMastery = true
+      if (!sealed && Array.isArray(prehistoriaStars) && prehistoriaStars.length === PREHISTORIC_STARS.length) character.prehistoriaMastery = true
       characters.push(character)
     }
     ids.add(profile.id)
@@ -229,7 +243,9 @@ export function parseRoster(value: unknown, legacy = false, inventory = false, r
       ...(Array.isArray(desertVictories) && desertVictories.length ? { desertVictories: [...desertVictories] } : {}),
       ...(Array.isArray(desertStars) && desertStars.length ? { desertStars: [...desertStars] } : {}),
       ...(Array.isArray(candyVictories) && candyVictories.length ? { candyVictories: [...candyVictories] } : {}),
-      ...(Array.isArray(candyStars) && candyStars.length ? { candyStars: [...candyStars] } : {}) }
+      ...(Array.isArray(candyStars) && candyStars.length ? { candyStars: [...candyStars] } : {}),
+      ...(Array.isArray(prehistoriaVictories) && prehistoriaVictories.length ? { prehistoriaVictories: [...prehistoriaVictories] } : {}),
+      ...(Array.isArray(prehistoriaStars) && prehistoriaStars.length ? { prehistoriaStars: [...prehistoriaStars] } : {}) }
     if (reuse && water && !sealed) sealedProfiles.add(seal(parsed))
     profiles.push(parsed)
   }
@@ -257,7 +273,7 @@ export function addCharacter(
   return profiles.map(other => other !== profile ? other : {
     ...profile,
     characters: [...profile.characters, {
-      ...character, id, progression: { level: PROGRESSION.firstLevel, xp: 0, points: 0 }, attributes: {}, skills: {}, equipment: {},
+      ...character, id, ...(profile.prehistoriaStars?.length === 3 ? { prehistoriaMastery: true as const } : {}), progression: { level: PROGRESSION.firstLevel, xp: 0, points: 0 }, attributes: {}, skills: {}, equipment: {},
     }],
   })
 }

@@ -1,0 +1,117 @@
+{
+  "phaseRoutes": {
+    "prehistoria-fase-1": {
+      "music": "valle-helechos",
+      "ambience": "amb-valle",
+      "bossMusic": null
+    },
+    "prehistoria-fase-2": {
+      "music": "pantano-ambar",
+      "ambience": "amb-pantano",
+      "bossMusic": "dimetrodon-alfa"
+    },
+    "prehistoria-fase-3": {
+      "music": "canon-meteoro",
+      "ambience": "amb-canon",
+      "bossMusic": null
+    },
+    "prehistoria-fase-4": {
+      "music": "rio-magmatico",
+      "ambience": "amb-caldera",
+      "bossMusic": "anquilosaurio-igneo"
+    },
+    "prehistoria-fase-5": {
+      "music": "trono-prehistoria",
+      "ambience": "amb-santuario",
+      "bossMusic": "rey-prehistoria"
+    }
+  },
+  "bossMusic": {
+    "dimetrodon-alfa": "dimetrodon-alfa",
+    "anquilosaurio-igneo": "anquilosaurio-igneo",
+    "rey-de-la-prehistoria": "rey-prehistoria"
+  },
+  "victoryMusic": "victoria-prehistoria",
+  "hazards": {
+    "gallimimus-herd": {
+      "warning": "herd-warning",
+      "active": "herd-steps",
+      "hit": "herd-impact"
+    },
+    "gallimimus-herd-scripted": {
+      "warning": "herd-warning",
+      "active": "herd-steps",
+      "hit": "herd-impact"
+    },
+    "amber-resin-pool": {
+      "contact": "amber-resin"
+    },
+    "mud-burst": {
+      "warning": "mud-burst-warning",
+      "active": "mud-burst-impact"
+    },
+    "meteor-shower": {
+      "warning": "meteor-warning",
+      "fall": "meteor-fall",
+      "active": "meteor-impact"
+    },
+    "falling-rocks": {
+      "warning": "falling-rocks-warning",
+      "active": "falling-rocks-impact"
+    },
+    "lava-river": {
+      "contact": "lava-contact"
+    },
+    "magma-geyser": {
+      "warning": "magma-geyser-warning",
+      "active": "magma-geyser-impact"
+    },
+    "lava-splash-edge": {
+      "warning": "magma-geyser-warning",
+      "active": "lava-splash"
+    },
+    "lava-cracks": {
+      "warning": "lava-cracks-warning",
+      "active": "lava-cracks-impact"
+    }
+  },
+  "bossPatterns": {
+    "dimetrodon-bite": {
+      "warning": "dimetrodon-roar-warning",
+      "active": "dimetrodon-bite"
+    },
+    "dimetrodon-roar": {
+      "warning": "dimetrodon-roar-warning",
+      "active": "dimetrodon-roar"
+    },
+    "ankylo-tail": {
+      "warning": "ankylo-warning",
+      "active": "ankylo-tail"
+    },
+    "ankylo-magma": {
+      "warning": "ankylo-warning",
+      "active": "ankylo-magma"
+    },
+    "rex-bite": {
+      "warning": "rex-roar",
+      "active": "rex-bite"
+    },
+    "rex-tail": {
+      "warning": "rex-roar",
+      "active": "rex-tail"
+    },
+    "rex-quake": {
+      "warning": "rex-roar",
+      "active": "rex-quake"
+    },
+    "rex-meteor": {
+      "warning": "meteor-warning",
+      "fall": "meteor-fall",
+      "active": "meteor-impact"
+    },
+    "prehistoria-retaliation": {
+      "warning": "meteor-warning",
+      "active": "meteor-impact"
+    }
+  }
+}

@@ -1,3 +1,4 @@
+import { PREHISTORIC_LEGENDARIES, PREHISTORIC_SET, prehistoricSetPiece, type PrehistoricLegendary } from '../content/prehistoric/rewards.ts'
 import { CANDY_LEGENDARIES, CANDY_SET } from '../content/candy/rules.ts'
 import { desertEquipment, type DesertLegendary } from '../content/desert/equipment.ts'
 import { WATER_ITEMS } from '../content/water/equipment.ts'
@@ -18,8 +19,8 @@ export interface Item {
   level: number
   affixes: Attributes
   favorite?: true
-  set?: 'guardian' | 'ancestral-reef' | 'eternal-dynasty' | typeof CANDY_SET.id
-  variant?: WaterLegendary['id'] | DesertLegendary['id'] | CandyLegendary['id']
+  set?: 'guardian' | 'ancestral-reef' | 'eternal-dynasty' | typeof CANDY_SET.id | typeof PREHISTORIC_SET.id
+  variant?: WaterLegendary['id'] | DesertLegendary['id'] | CandyLegendary['id'] | PrehistoricLegendary['id']
   upgrade?: number
 }
 
@@ -27,23 +28,24 @@ export function validItemId(value: unknown): value is string {
   return typeof value === 'string' && /^[a-z0-9_-]{1,240}$/i.test(value)
 }
 
-export const parseItem = (value: unknown) => parseSavedItem(value, true)
+export const parseItem = (value: unknown) => parseSavedItem(value, true, true)
 
-export function parseSavedItem(value: unknown, candy: boolean): Item | undefined {
+export function parseSavedItem(value: unknown, candy: boolean, prehistoric = false): Item | undefined {
   if (!isRecord(value) || !validItemId(value.id) || typeof value.kind !== 'string' || !Object.hasOwn(ITEMS, value.kind) ||
       !DROP_RARITIES.includes(value.rarity as Rarity) || typeof value.level !== 'number' ||
       !Number.isInteger(value.level) || value.level < 1 || value.level > PROGRESSION.maxLevel ||
       !isRecord(value.affixes) || value.favorite !== undefined && value.favorite !== true) return
   const kind = value.kind as ItemKind
   const rarity = value.rarity as Rarity
-  const variant = [...WATER_ITEMS.legendary, ...desertEquipment.legendaries, ...(candy ? CANDY_LEGENDARIES : [])].find(item => item.id === value.variant)
+  const variant = [...WATER_ITEMS.legendary, ...desertEquipment.legendaries, ...(candy ? CANDY_LEGENDARIES : []), ...(prehistoric ? PREHISTORIC_LEGENDARIES : [])].find(item => item.id === value.variant)
   if (rarity === 'legendary' && !isLegendaryKind(kind) ||
       value.variant !== undefined && (!variant || variant.kind !== kind || rarity !== 'legendary' || value.set !== undefined)) return
   const set = value.set
   if (set !== undefined && !(set === 'guardian' && GUARDIAN_SET.pieces.includes(kind) ||
       set === 'ancestral-reef' && (rarity === 'rare' || rarity === 'epic') && WATER_ITEMS.set.pieces.some(piece => piece.kind === kind) ||
       set === 'eternal-dynasty' && (rarity === 'rare' || rarity === 'epic') && desertEquipment.set.pieces.some(piece => piece === kind) ||
-      candy && set === CANDY_SET.id && (rarity === 'rare' || rarity === 'epic') && CANDY_SET.pieces.includes(kind))) return
+      candy && set === CANDY_SET.id && (rarity === 'rare' || rarity === 'epic') && CANDY_SET.pieces.includes(kind) ||
+      prehistoric && set === PREHISTORIC_SET.id && (rarity === 'rare' || rarity === 'epic') && PREHISTORIC_SET.pieces.some(piece => piece === kind))) return
   if (value.upgrade !== undefined && (typeof value.upgrade !== 'number' || !Number.isInteger(value.upgrade) ||
       value.upgrade < 1 || value.upgrade > VILLAGE_ALPHA.forge.maxUpgrade)) return
   const affixes: Attributes = {}
@@ -143,14 +145,16 @@ export function replaceCharacter(profiles: PlayerProfile[], character: Character
 export const waterLegendary = (item: Item | undefined) => WATER_ITEMS.legendary.find(variant => variant.id === item?.variant)
 export const desertLegendary = (item: Item | undefined) => desertEquipment.legendaries.find(variant => variant.id === item?.variant)
 export const candyLegendary = (item: Item | undefined) => CANDY_LEGENDARIES.find(variant => variant.id === item?.variant)
+export const prehistoricLegendary = (item: Item | undefined) => PREHISTORIC_LEGENDARIES.find(variant => variant.id === item?.variant)
 export const waterItemIcon = (item: Item) => waterLegendary(item)?.icon ?? desertLegendary(item)?.id ??
   (item.set === 'eternal-dynasty' ? `dynasty-${item.kind}` : undefined) ??
   (item.set === 'ancestral-reef' ? WATER_ITEMS.set.pieces.find(piece => piece.kind === item.kind)?.icon : undefined)
 
 export function itemName(item: Item): string {
-  const special = waterLegendary(item) ?? desertLegendary(item) ?? candyLegendary(item)
+  const special = waterLegendary(item) ?? desertLegendary(item) ?? candyLegendary(item) ?? prehistoricLegendary(item)
   if (special) return special.name
   if (item.rarity === 'legendary' && isLegendaryKind(item.kind)) return LEGENDARY[item.kind].name
+  if (item.set === PREHISTORIC_SET.id) return prehistoricSetPiece(item.kind)?.name ?? PREHISTORIC_SET.name
   return item.set ? `${ITEMS[item.kind].name} · ${item.set === 'guardian' ? GUARDIAN_SET.name : item.set === 'eternal-dynasty' ? desertEquipment.set.name : item.set === CANDY_SET.id ? CANDY_SET.name : WATER_ITEMS.set.name}` : ITEMS[item.kind].name
 }
 

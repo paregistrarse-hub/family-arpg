@@ -1,5 +1,7 @@
+import { PrehistoricLegendaryCombat, type PrehistoricCast } from '../domain/prehistoric-legendary.ts'
+import { prehistoricBurst } from '../graphics/prehistoric-actors.ts'
 import { CandyLegendaryCombat, candyPulseTargets, type CandyCast } from '../domain/candy-legendary.ts'
-import { sound } from '../audio/game-audio.ts'
+import { prehistoricSound, sound } from '../audio/game-audio.ts'
 import Phaser from 'phaser'
 import { LEGENDARY_RULES } from '../content/items.ts'
 import { COMBAT, type AttackKind, type Skill } from '../content/combat.ts'
@@ -21,7 +23,7 @@ const CANDY_LEGENDARY_VFX = {
   'nightmare-scepter': { id: 'nightmare-scepter-empower', size: 48 },
 } as const
 
-type Execution = Cast & CandyCast & { player: Player; skill: Skill; damage: number; legendary?: NonNullable<Player['stats']>['legendary']; tideLegendary?: NonNullable<Player['stats']>['tideLegendary']; sun?: NonNullable<Player['stats']>['sunLegendary']; candy?: NonNullable<Player['stats']>['candyLegendary']; procUsed?: boolean }
+type Execution = Cast & CandyCast & PrehistoricCast & { player: Player; skill: Skill; damage: number; legendary?: NonNullable<Player['stats']>['legendary']; tideLegendary?: NonNullable<Player['stats']>['tideLegendary']; sun?: NonNullable<Player['stats']>['sunLegendary']; candy?: NonNullable<Player['stats']>['candyLegendary']; procUsed?: boolean }
 interface Projectile {
   cast: Execution
   position: Point
@@ -68,6 +70,7 @@ export class Skills {
   private navigation: Navigation
   private solarReady = new Map<Player, number>()
   private candyCombat = new CandyLegendaryCombat<Player, Enemy>()
+  private prehistoricCombat = new PrehistoricLegendaryCombat<Player, Enemy>()
 
   constructor(private scene: Phaser.Scene, private spawn: (near: Point, ally: boolean, life?: number, color?: number) => Enemy | undefined,
     private report: (event: string) => void, private forceCritical: () => boolean,
@@ -82,6 +85,10 @@ export class Skills {
 
   get companions() { return this.allies.map(ally => ally.actor).filter(actor => actor.alive) }
 
+  syncEquipment(player: Player): void {
+    this.prehistoricCombat.sync(player, player.stats?.prehistoricLegendaryItem)
+  }
+
   attack(player: Player, enemies: readonly Enemy[], kind: AttackKind, time: number): boolean {
     const skill = player.stats?.[kind]
     if (!skill || !player.alive) return false
@@ -91,8 +98,9 @@ export class Skills {
     player.nextAttack = time + Math.round(skill.cooldown * (1 - player.stats!.haste))
     player.recoveryAt = time + COMBAT.recoveryDelay
     const buff = kind === 'basic' && player.buff && player.buff.until > time ? player.buff.damage : 1
-    const cast: Execution = { player, skill, kind, effective: false, legendary: player.stats!.legendary, tideLegendary: player.stats!.tideLegendary, sun: player.stats!.sunLegendary, candy: player.stats!.candyLegendary, damage: skill.damage * player.stats!.damage[kind] * buff }
     const origin = { ...player.position }
+    const cast: Execution = { prehistoricItem: player.stats?.prehistoricLegendaryItem, prehistoricVariant: player.stats?.prehistoricLegendary, prehistoricOrigin: origin, prehistoricRange: skill.range, player, skill, kind, effective: false, legendary: player.stats!.legendary, tideLegendary: player.stats!.tideLegendary, sun: player.stats!.sunLegendary, candy: player.stats!.candyLegendary, damage: skill.damage * player.stats!.damage[kind] * buff }
+    this.syncEquipment(player)
     const target = aim(origin, player.heading, skill.range, enemies, skill.halfAngle, this.map)
     let destination = target?.position
     if (target && skill.shape === 'bolt' && skill.speed) {
@@ -104,11 +112,6 @@ export class Skills {
     this.report(`${skill.name} · ${skill.cost ? `−${skill.cost} maná` : 'básico'}`)
 
     if (skill.shape === 'summon') {
-      this.allies = this.allies.filter(ally => {
-        if (ally.cast.player !== player) return true
-        ally.actor.destroy()
-        return false
-      })
       const base = skill.summon ?? COMBAT.ally
       const tide = cast.tideLegendary
       const summon = tide?.id === 'current-scepter'
@@ -116,12 +119,31 @@ export class Skills {
       const count = summon.count + Number(cast.legendary === 'scepter' && summon.count < LEGENDARY_RULES.summonCap)
       const damageMultiplier = cast.sun?.id === 'ra-scepter' ? 1.12 :
         cast.legendary === 'scepter' && summon.count >= LEGENDARY_RULES.summonCap ? LEGENDARY_RULES.summonCapDamage : 1
+      const removePrior = () => {
+        this.allies = this.allies.filter(ally => {
+          if (ally.cast.player !== player) return true
+          ally.actor.destroy()
+          return false
+        })
+      }
+      const atomic = cast.prehistoricVariant?.id === 'ancestral-brood-scepter'
+      if (!atomic) removePrior()
+      const spawned: Ally[] = []
       for (let index = 0; index < count; index++) {
         const offset = (index - (count - 1) / 2) * COMBAT.allySpacing
         const actor = this.spawn({ x: origin.x + offset, y: origin.y + COMBAT.allySpacing }, true, summon.life, skill.color)
         if (!actor) continue
         actor.expiresAt = time + summon.duration
-        this.allies.push({ actor, cast, readyAt: time, summon, damageMultiplier })
+        spawned.push({ actor, cast, readyAt: time, summon, damageMultiplier })
+      }
+      // Preserve the old group if this particular replacement cannot spawn
+      // atomically; do not arm an awakening for a partial or failed summon.
+      if (atomic && spawned.length !== count) {
+        for (const ally of spawned) ally.actor.destroy()
+      } else {
+        if (atomic) removePrior()
+        this.allies.push(...spawned)
+        this.prehistoricCombat.summon(player, cast.prehistoricItem, cast, time, spawned.length > 0)
       }
       if (this.allies.some(ally => ally.cast === cast)) {
         sound('summon', { group: `special:${player.number}`, cooldownMs: 250, priority: 2, gain: .53 })
@@ -297,7 +319,8 @@ export class Skills {
       projectile.hit.add(enemy)
       boltImpact(this.scene, { x: position.x + (end.x - position.x) * fraction, y: position.y + (end.y - position.y) * fraction },
         Math.atan2(direction.y, direction.x), cast.skill.color, projectile.style)
-      this.hit(cast, enemy, time, projectile.hit.size > baseAllowance ? .45 : 1, enemies)
+      this.hit(cast, enemy, time, projectile.hit.size > baseAllowance ? .45 : 1, enemies, false,
+        { x: position.x + (end.x - position.x) * fraction, y: position.y + (end.y - position.y) * fraction })
       this.waterProc(cast, enemy, enemies, time, projectile)
       if (cast.skill.radius) this.impact(cast, enemy.position, enemies, time, enemy)
       if (cast.kind === 'basic' && !cast.procUsed) {
@@ -392,7 +415,7 @@ export class Skills {
   }
 
   private hit(cast: Execution, enemy: Enemy, time: number, factor = 1,
-    enemies?: readonly Enemy[], companion = false): void {
+    enemies?: readonly Enemy[], companion = false, impactPoint = enemy.position): void {
     const { player, skill } = cast
     if (!enemy.canBeTargeted) return
     const critical = this.forceCritical() || Math.random() < player.stats!.critical
@@ -405,7 +428,16 @@ export class Skills {
       ? this.candyCombat.impact(player, cast, enemy, variant.id, companion ? 'companion' : cast.kind,
         time, damage, enemy.alive)
       : undefined
-    const dealt = enemy.hit(damage * (1 + (proc?.bonusFactor ?? 0)), time, player)
+    const fossil = cast.prehistoricVariant
+    const fossilBonus = enemies && fossil
+      ? this.prehistoricCombat.impact(player, player.stats?.prehistoricLegendaryItem, cast, enemy,
+        { kind: companion ? 'companion' : cast.kind, time, damage, alive: enemy.alive, visible: true, lifeRatio: ratio, at: impactPoint })
+      : 0
+    const dealt = enemy.hit(damage * (1 + (proc?.bonusFactor ?? 0) + fossilBonus), time, player)
+    if (fossil && fossilBonus > 0 && dealt > 0) {
+      prehistoricBurst(this.scene, fossil.vfx, enemy.position, 70, 420)
+      prehistoricSound(fossil.vfx, { group: `prehistoria-proc:${player.number}`, priority: 2, gain: .52 })
+    }
     this.onDamage?.(player, dealt)
     if (dealt > 0 && proc && variant && proc.bonusFactor > 0) {
       const fx = CANDY_LEGENDARY_VFX[variant.id]
@@ -433,7 +465,8 @@ export class Skills {
     const passive = player.species === 'tiger' && ratio < COMBAT.tigerThreshold ? ' · Instinto salvaje' :
       player.species === 'dragon' && cast.kind === 'special' ? ' · Furia ancestral' : ''
     const mana = player.mana > before ? ` · +${(player.mana - before).toFixed(1)} maná` : ''
-    const effect = dealt > 0 && variant && (proc?.bonusFactor ?? 0) > 0 ? ` · ${variant.name}` : ''
+    const effect = dealt > 0 && fossilBonus > 0 ? ` · ${fossil!.name}` :
+      dealt > 0 && variant && (proc?.bonusFactor ?? 0) > 0 ? ` · ${variant.name}` : ''
     this.report(`${skill.name}: ${dealt.toFixed(1)} daño${critical ? ' crítico' : ''}${passive}${mana}${bonus.mana > COMBAT.manaPerEffectiveCast ? ' · Astucia' : ''}${effect}`)
   }
 
