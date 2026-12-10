@@ -8,6 +8,7 @@ import type { Character } from '../domain/roster.ts'
 import { find } from './dom.ts'
 import { createDungeonHud } from './dungeon-hud.ts'
 import { createForestHud, forestMessage } from './forest-hud.ts'
+import { combatStatus } from './qa04-status.ts'
 
 const LABELS: Record<SaveStatus, string> = {
   laboratory: 'Práctica sin guardado',
@@ -25,6 +26,8 @@ export function createHud(characters: readonly (Character | undefined)[], challe
   const party = find('#party')
   const template = find<HTMLTemplateElement>('#player-card')
   party.replaceChildren()
+  party.dataset.qa04Count = String(characters.length)
+  party.style.setProperty('--qa04-count', String(Math.max(1, characters.length)))
   const cards = characters.map((character, index) => {
     const card = find<HTMLElement>('article', template.content).cloneNode(true) as HTMLElement
     const name = character?.name ?? `Jugador ${index + 1}`
@@ -43,6 +46,10 @@ export function createHud(characters: readonly (Character | undefined)[], challe
     xp.setAttribute('aria-label', `Experiencia de ${name}`)
     const skillStatus = find('.skill-status', card)
     skillStatus.hidden = !character
+    const quickStatus = document.createElement('p')
+    quickStatus.className = 'qa04-combat-status'
+    quickStatus.hidden = true
+    skillStatus.after(quickStatus)
     const meters = [...card.querySelectorAll<HTMLMeterElement>('.resource:not(.xp-resource) meter')].map((meter, meterIndex) => {
       const row = meter.parentElement!
       const label = find<HTMLLabelElement>('label', row)
@@ -53,7 +60,7 @@ export function createHud(characters: readonly (Character | undefined)[], challe
       return { meter, output: find('output', row) }
     })
     party.append(card)
-    return { meters, xp, xpLabel: find('output', xpRow), skillStatus, device: find('.device', card), controls: find('.player-controls', card) }
+    return { element: card, quickStatus, meters, xp, xpLabel: find('output', xpRow), skillStatus, device: find('.device', card), controls: find('.player-controls', card) }
   })
 
   const enemies = find('#enemies')
@@ -89,6 +96,12 @@ export function createHud(characters: readonly (Character | undefined)[], challe
         if (skills) {
           const revive = view.reviving[index] ?? 0
           const ready = view.special[index]
+          const quick = combatStatus(view.life[index] ?? 0, view.mana[index] ?? 0, skills.cost, !!ready, revive)
+          if (card.element.dataset.qa04State !== quick.state) card.element.dataset.qa04State = quick.state
+          // Keep the existing accessible resurrection indicator as the single
+          // visible announcement; the compact label is for other states.
+          card.quickStatus.hidden = revive > 0
+          setText(card.quickStatus, quick.label)
           const availability = ready ? 'Disponible' : !view.life[index] ? 'Caído' :
             (view.mana[index] ?? 0) < skills.cost ? 'Falta maná' : 'En recarga'
           const label = revive > 0 ? `Resurrección · ${Math.floor(revive * 100)} %` :
@@ -97,6 +110,7 @@ export function createHud(characters: readonly (Character | undefined)[], challe
           card.skillStatus.classList.toggle('ready', !!ready)
         }
         card.skillStatus.classList.toggle('essential-status', (view.life[index] ?? 0) <= 0 || (view.reviving[index] ?? 0) > 0)
+        if (!skills) { card.quickStatus.hidden = true; delete card.element.dataset.qa04State }
         const values = [Math.ceil(view.life[index] ?? 0), Math.floor(view.mana[index] ?? 0)]
         for (const [meterIndex, { meter, output }] of card.meters.entries()) {
           const value = values[meterIndex]!
@@ -152,6 +166,7 @@ export function createHud(characters: readonly (Character | undefined)[], challe
     showDevices(devices: readonly ('keyboard' | 'offline' | 'standard' | 'custom' | 'raw')[]) {
       for (const [index, mode] of devices.entries()) {
         const card = cards[index]!
+        if (card.element.dataset.qa04Device !== mode) card.element.dataset.qa04Device = mode
         setText(card.device, mode === 'keyboard' ? 'Teclado' : mode === 'offline' ? 'Mando desconectado' : 'Mando conectado')
         const description = {
           keyboard: 'WASD / ↑↓←→ · J básico · K especial · E interacción',

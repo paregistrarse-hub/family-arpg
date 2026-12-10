@@ -21,6 +21,7 @@ import { setupScreenKeyboard } from './ui/screen-keyboard.ts'
 import './style.css'
 import './ui/menu.css'
 import './ui/presentation.css'
+import './ui/qa04.css'
 
 const saves = await SaveSession.open()
 const controls = new Controls(saves.data.calibrations, calibrations => saves.update({ ...saves.data, calibrations }))
