@@ -112,8 +112,19 @@ const hazardsByStage: readonly NonNullable<DungeonMap['prehistoricHazards']>[] =
    { id:'cracks-throne',zone:zone(2),kind:'lava-cracks',position:at(23,8),radius:110,periodMs:9200 },
    { ...herd(2,19,9,true),kind:'gallimimus-herd-scripted',offsetMs:3800 }],
 ]
+// Only these zone clears and victories count toward the 32 → 40 reference.
+// Award increasingly more as later threats grow, with level 37/39 reached
+// during the approach to the Caldera/Throne bosses rather than on entry.
+const adventurerXp = [
+  { zones: [4300, 4700, 4800], victory: 3800 },
+  { zones: [4900, 5300, 5700], victory: 4300 },
+  { zones: [5500, 6100, 5900], victory: 4800 },
+  { zones: [6000, 6200, 7400], victory: 5300 },
+  { zones: [6500, 6700, 8100], victory: 5900 },
+] as const
 const bases = PREHISTORIC_PHASES.map((phase, i): DungeonMap => {
   const stage = stages[i]!
+  const xp = adventurerXp[i]!
   const [rooms, connectors] = [stage.bounds, stage.links]
   const ids = zoneIds.map(z => z + '-encuentro')
   const boss = bosses[i]
@@ -135,10 +146,10 @@ const bases = PREHISTORIC_PHASES.map((phase, i): DungeonMap => {
       stage.anchors[1]!,at(16,connectors[1][1]),stage.checkpoints[2]!,stage.anchors[2]!]],
     landmarks,encounters,
     zones:zoneIds.map((id,j)=>({id,name:stage.names[j]!,hint:stage.hint,checkpoint:stage.checkpoints[j]!,required:[ids[j]!],
-      life:10+.5*i+.16*j,damage:1.28+.07*i+.03*j,xp:2700+350*i+200*j})),
+      life:10+.5*i+.16*j,damage:1.28+.07*i+.03*j,xp:xp.zones[j]!})),
     chests:[{id:'prehistoria-cache-a',zone:zone(0),position:at(6,rooms[0][1]+3),name:'Alijo fósil',xp:900},
       {id:'prehistoria-cache-b',zone:zone(1),position:at(14,rooms[1][1]+5),name:'Cofre de ámbar',xp:1100}],
-    victoryXp:3800+i*500, prehistoricHazards:hazardsByStage[i]!,
+    victoryXp:xp.victory, prehistoricHazards:hazardsByStage[i]!,
   }
 })
 export const PREHISTORIC_VARIANTS: readonly DungeonMap[] = bases.flatMap(map => FOREST_DIFFICULTY_IDS.map(tier => {

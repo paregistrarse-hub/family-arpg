@@ -3594,3 +3594,162 @@ test('Prehistoria: portal real, cinco escenarios cargan y el Valle permite explo
     await exit()
   },undefined,false)
 })
+
+test('Prehistoria: migra v14, restaura su propio v15 y reanuda sin duplicar XP, oro ni botín', async () => {
+  const { PREHISTORIC_PHASES } = await import('../src/content/prehistoric/catalog.ts')
+  const { CANDY_PHASES } = await import('../src/content/candy/catalog.ts')
+  const { DESERT_PHASES } = await import('../src/content/desert/catalog.ts')
+  const { WATER_PHASES } = await import('../src/content/water/catalog.ts')
+  const { recordDungeon, SAVE_VERSION } = await import('../src/persistence/schema.ts')
+  const { generateItem } = await import('../src/domain/loot.ts')
+  const { goldReward } = await import('../src/domain/village-pricing.ts')
+  const portable = value => JSON.parse(JSON.stringify(value))
+  const index = phases => phases.map(phase => phase.id)
+  const map = dungeonMap(PREHISTORIC_PHASES[0].id)
+  const chest = map.chests[0]
+  await scenario(async page => {
+    const importCopy = async data => {
+      await page.locator('#open-saves').click()
+      await page.locator('#import-save').click()
+      const dialog = page.locator('#import-dialog')
+      await dialog.getByLabel('Archivo de partida').setInputFiles({
+        name: 'wildverse-partida.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)),
+      })
+      await dialog.getByRole('button', { name: 'Revisar copia' }).click()
+      await dialog.getByText('Copia válida', { exact: false }).waitFor()
+      await dialog.getByRole('button', { name: 'Restaurar esta copia' }).click()
+      await page.getByText('Copia restaurada.', { exact: true }).waitFor()
+    }
+    const before = {
+      format: 'wildverse.save', version: 14, arenas: [], calibrations: [[], []],
+      profiles: [{ id: 'migracion-antes', name: 'Familia jurásica', forestVictories: index(FOREST_PHASES),
+        waterVictories: index(WATER_PHASES), desertVictories: index(DESERT_PHASES), candyVictories: index(CANDY_PHASES),
+        characters: [{ id: 'migracion-heroe', name: 'Roca', role: 'warrior', species: 'panda', color: '#67edbc',
+          progression: { level: 32, xp: 170, points: 62 }, attributes: {}, skills: {}, gold: 190,
+          equipment: { weapon: 'espada-dulces' },
+          items: [{ ...generateItem('espada-dulces', 'sword', 'legendary', 32, () => .41), variant: 'sugarblade', upgrade: 2 }],
+        }],
+      }],
+    }
+    await importCopy(before)
+    const v15 = await saved(page)
+    assert.equal(v15.version, SAVE_VERSION)
+    assert.deepEqual(portable(v15.profiles), before.profiles, 'la copia v14 mantiene progreso, historias y arma de Dulces')
+    // Seed a legal mid-stage save rather than replay the already-cleared first
+    // encounter. Use the actual reward writer for the paid zone.
+    const heroId = v15.profiles[0].characters[0].id
+    const checkpoint = startDungeon(map, 1, 'prehistoric-resume')
+    checkpoint.checkpoint = 1
+    checkpoint.elapsed = 5000
+    checkpoint.cleared = [...map.zones[0].required]
+    checkpoint.defeats = Object.fromEntries(map.encounters.filter(pack => checkpoint.cleared.includes(pack.id))
+      .map(pack => [pack.id, 2 ** packArchetypes(pack, 1).length - 1]))
+    checkpoint.players = dungeonParty(chest.position, 1)
+    const seeded = recordDungeon(v15, map, [heroId], checkpoint)
+    // Keep the chest drop pending through the export; compare later to the
+    // exact persisted drop, not a guessed rarity.
+    await page.evaluate(() => localStorage.setItem('wildverse.loot.automatic.v1', 'false'))
+    await overwriteSave(page, seeded)
+    await page.reload()
+    const beforeChest = seeded.profiles[0].characters[0]
+    const openResume = async () => {
+      await page.locator('#resume-dungeon').click()
+      await page.locator('#enter-village').click()
+      assert.equal(await page.locator('#campaign-world').inputValue(), 'prehistoric')
+      assert.equal(await page.locator('#forest-phase').inputValue(), map.id)
+      await page.getByRole('button', { name: /Portal a Prehistoria · Continuar/ }).click()
+      await page.getByText('Listos para explorar', { exact: true }).waitFor()
+      assert.match(await page.locator('#forest-objective').textContent(), /Zona 2\/3/)
+    }
+    await openResume()
+    await page.keyboard.press('d', { delay: 75 })
+    await page.locator('#dungeon-prompt').getByText(/Alijo fósil · E o △ para abrir/).waitFor()
+    await page.keyboard.press('e', { delay: 120 })
+    await page.locator('#dungeon-gold').getByText(new RegExp(String(beforeChest.gold + goldReward('chest')) + ' oro')).waitFor({ state: 'attached' })
+    await page.keyboard.press('Escape')
+    await page.locator('#pause-village').click()
+    await page.locator('#confirm-village-return').click()
+    await page.locator('#village-screen').waitFor()
+    const afterChest = await saved(page)
+    const paid = afterChest.profiles[0].characters[0]
+    const paidRow = afterChest.dungeons.find(row => row.dungeon.mapId === map.id)
+    assert.equal(paidRow.dungeon.checkpoint, 1)
+    assert.deepEqual(paidRow.dungeon.chests, [chest.id])
+    assert.deepEqual(paid.progression, grantXp(beforeChest.progression, chest.xp))
+    assert.equal(paid.gold, beforeChest.gold + goldReward('chest'))
+    const chestLoot = paidRow.loot.find(drop => drop.item.id === `loot-${map.id}-${checkpoint.run}-chest-${chest.id}-${heroId}`)
+    assert.ok(chestLoot, 'el premio del alijo sigue pendiente y tiene un ID por evento')
+    await page.reload()
+    await page.locator('#open-saves').click()
+    const pendingDownload = page.waitForEvent('download')
+    await page.locator('#export-save').click()
+    const downloaded = await pendingDownload
+    const { readFile } = await import('node:fs/promises')
+    const exported = JSON.parse(await readFile(await downloaded.path(), 'utf8'))
+    assert.equal(exported.version, SAVE_VERSION)
+    assert.deepEqual(exported.profiles, portable(afterChest.profiles))
+    assert.deepEqual(exported.dungeons, portable(afterChest.dungeons))
+    // Restore into a deliberately empty save to prove this is a portable copy,
+    // not cached data left untouched in the same tab.
+    await overwriteSave(page, { ...v15, profiles: [] })
+    await page.reload()
+    await importCopy(exported)
+    const restored = await saved(page)
+    assert.deepEqual(portable(restored.profiles), exported.profiles)
+    assert.deepEqual(portable(restored.dungeons), exported.dungeons)
+    await page.reload()
+    await openResume()
+    await page.keyboard.press('d', { delay: 75 })
+    await page.locator('#dungeon-prompt').getByText(/para recoger/).waitFor()
+    await page.keyboard.press('e', { delay: 120 })
+    await page.locator('#dungeon-prompt').getByText(/Recogido:/).waitFor()
+    await page.keyboard.press('e', { delay: 120 })
+    await page.keyboard.press('Escape')
+    await page.locator('#pause-village').click()
+    await page.locator('#confirm-village-return').click()
+    await page.locator('#village-screen').waitFor()
+    const final = await saved(page)
+    const finalHero = final.profiles[0].characters[0]
+    const finalRow = final.dungeons.find(row => row.dungeon.mapId === map.id)
+    assert.equal(finalRow.dungeon.run, checkpoint.run)
+    assert.equal(finalRow.dungeon.checkpoint, 1)
+    assert.deepEqual(finalRow.dungeon.cleared, checkpoint.cleared)
+    assert.deepEqual(finalRow.dungeon.chests, [chest.id])
+    assert.equal(finalHero.gold, paid.gold)
+    assert.deepEqual(finalHero.progression, paid.progression)
+    assert.deepEqual(finalHero.equipment, paid.equipment)
+    assert.ok(finalHero.items.some(item => item.variant === 'sugarblade' && item.upgrade === 2))
+    assert.deepEqual(finalHero.items.filter(item => item.id === chestLoot.item.id), [chestLoot.item])
+    assert.ok(!finalRow.loot?.some(drop => drop.item.id === chestLoot.item.id))
+  }, undefined, false)
+})
+
+test('Prehistoria: combate real de nivel 32 a 40 en cinco fases sin cofres, equipo ni repetición', async () => {
+  const { createServer } = await import('vite')
+  const fixture = await createServer({ server: { host: '127.0.0.1', port: 0 } })
+  let page
+  try {
+    await fixture.listen()
+    const blank = fixture.resolvedUrls.local[0] + 'prehistoric-progression.html'
+    page = await browser.newPage()
+    const errors = []
+    page.on('pageerror', error => errors.push(error.message))
+    await page.route(blank, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
+    await page.goto(blank)
+    const result = await page.evaluate(async () =>
+      (await import('/tests/fixtures/prehistoric-progression-probe.mjs')).playPrehistoricProgression())
+    assert.equal(result.length, 5, JSON.stringify(result))
+    assert.deepEqual(result.map(row => row.enter), [32, 33, 35, 36, 38])
+    assert.deepEqual(result.map(row => row.exits[0].level), [33, 35, 36, 38, 40])
+    assert.equal(result.reduce((sum, row) => sum + row.xp, 0), 112200)
+    for (const row of result) {
+      assert.equal(row.outcome, 'victory', row.id)
+      assert.deepEqual(row.checkpoints, [0, 1, 2], row.id)
+      assert.deepEqual(row.chests, [], row.id)
+      assert.equal(row.invalid, 0, row.id)
+      assert.deepEqual(row.exits, row.live, row.id)
+    }
+    assert.ok(result[4].exits.every(p => p.level === 40 && p.xp === 0 && p.points === 16))
+    assert.deepEqual(errors, [])
+  } finally { await page?.close(); await fixture.close() }
+})
