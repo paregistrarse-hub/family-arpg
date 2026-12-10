@@ -23,6 +23,7 @@ import './village.css'
 
 const asset = (path: string) => new URL(import.meta.env.BASE_URL + path, document.baseURI).href
 const plazaAsset = (path: string) => asset('art/village-portals/' + path)
+const [portalCellWidth = 192, portalCellHeight = 192] = plaza.cell
 const previousWorldLabel = { forest: 'el Bosque', water: 'el Reino de las mareas', desert: 'el Desierto perdido', candy: 'el Mundo de dulces', prehistoric: 'Tierra prehistórica' } as const
 
 function button(label: string, clicked: (control: HTMLButtonElement) => void) {
@@ -234,6 +235,41 @@ export function setupVillage(saves: SaveSession, openInventory: (ids: string[], 
     control.style.top = `${100 * labelY / height}%`
     stations.append(control)
   }
+  const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
+  const activePortals = new Map<HTMLElement, { sprite: HTMLImageElement; context: CanvasRenderingContext2D }>()
+  let villageVisible = false
+  let portalTimer: number | undefined
+  let portalFrame = 0
+
+  function paintPortal(sprite: HTMLImageElement, context: CanvasRenderingContext2D): void {
+    // Crop in native pixels before CSS scales the canvas. Moving the full
+    // sheet at a fractional display scale makes even identical stone pixels shimmer.
+    context.clearRect(0, 0, portalCellWidth, portalCellHeight)
+    context.drawImage(sprite, portalFrame * portalCellWidth, 0, portalCellWidth, portalCellHeight,
+      0, 0, portalCellWidth, portalCellHeight)
+  }
+
+  function syncPortalMotion(): void {
+    if (portalTimer !== undefined) window.clearInterval(portalTimer)
+    portalTimer = undefined
+    if (!villageVisible || document.hidden) return
+    const paint = () => {
+      for (const { sprite, context } of activePortals.values()) paintPortal(sprite, context)
+    }
+    if (motion.matches) {
+      portalFrame = 0
+      paint()
+    } else {
+      portalTimer = window.setInterval(() => {
+        portalFrame = (portalFrame + 1) % plaza.frames
+        paint()
+      }, plaza.frameMs)
+    }
+  }
+
+  document.addEventListener('visibilitychange', syncPortalMotion)
+  motion.addEventListener('change', syncPortalMotion)
+
   function drawPortals(): void {
     for (const [index, { id, active, locked }] of plaza.worlds.entries()) {
       const { control, art, status } = portals[index]!
@@ -251,7 +287,27 @@ export function setupVillage(saves: SaveSession, openInventory: (ids: string[], 
       sprite.alt = ''
       sprite.decoding = 'async'
       sprite.src = plazaAsset(enabled ? active : locked)
+      activePortals.delete(art)
       art.replaceChildren(sprite)
+      if (!enabled) continue
+
+      const canvas = document.createElement('canvas')
+      canvas.width = portalCellWidth
+      canvas.height = portalCellHeight
+      canvas.setAttribute('aria-hidden', 'true')
+      const context = canvas.getContext('2d')
+      // The unanimated first cell is also the fallback while loading.
+      if (!context) continue
+      void sprite.decode().then(() => {
+        if (sprite.parentElement !== art) return
+        paintPortal(sprite, context)
+        activePortals.set(art, { sprite, context })
+        art.replaceChildren(canvas)
+      }).catch(() => {
+        if (sprite.parentElement !== art) return
+        sprite.src = plazaAsset(locked)
+        art.dataset.active = 'false'
+      })
     }
   }
   worlds.addEventListener('change', () => setWorld())
@@ -440,11 +496,18 @@ export function setupVillage(saves: SaveSession, openInventory: (ids: string[], 
   })
 
   return {
+    hide() {
+      if (!villageVisible) return
+      villageVisible = false
+      syncPortalMotion()
+    },
     show(characters: string[], preferred?: DungeonRoute) {
       ids = characters
       const world = preferred && campaignIdentity(preferred.mapId)?.world
       worlds.value = world ? villagePortalId(world) : 'forest'
       setWorld(preferred)
+      villageVisible = true
+      syncPortalMotion()
       drawParty()
       find('#village-status').textContent = ''
       if (portal.hidden) worlds.focus()

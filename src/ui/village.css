@@ -22,10 +22,8 @@
 [data-portal="water"] .portal-art[data-active="true"]::before {
   background: radial-gradient(ellipse at 50% 70%, #61ceff60, transparent 70%);
 }
-.portal-art img { display: block; width: 100%; height: 100%; max-width: none; }
-.portal-art[data-active="true"] img { width: 800%; animation: village-portal-frames 1s steps(8, end) infinite; }
-@keyframes village-portal-frames { to { transform: translateX(-100%); } }
-@media (prefers-reduced-motion: reduce) { .portal-art[data-active="true"] img { animation: none; } }
+.portal-art :is(img, canvas) { display: block; width: 100%; height: 100%; max-width: none; }
+.portal-art[data-active="true"] img { width: 800%; }
 .portal-plate {
   display: grid;
   justify-items: center;
@@ -41,6 +39,7 @@
 [data-portal][data-state="locked"] small { color: #ffddad; }
 [data-portal][data-state="completed"] small, [data-portal][data-state="mastered"] small { color: #ffd887; }
 [data-portal][aria-pressed="true"] .portal-plate { border-color: #aefbe1; background: #18433e; }
+#village-stations [data-portal]:hover .portal-plate { border-color: #aefbe1; }
 #village-stations [data-portal]:focus-visible { outline: 2px solid #fff3a7; outline-offset: 3px; }
 #enter-dungeon { width: 100%; margin-top: .65rem; }
 #village-party canvas { width: 52px; height: 52px; }

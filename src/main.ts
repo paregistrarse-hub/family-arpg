@@ -106,6 +106,7 @@ function show(screen: 'home' | 'profiles' | 'party' | 'village' | 'saves' | 'are
   if (screen !== 'arena') { resetSounds(); music('village') }
   document.body.classList.toggle('compact-play', screen === 'arena' && compactPlay)
   document.body.classList.toggle('internal-laboratory', screen === 'arena' && !compactPlay)
+  if (screen !== 'village') village.hide()
   for (const route of ['home', 'profiles', 'party', 'village', 'saves', 'arena']) find(`#${route}-screen`).hidden = screen !== route
   find('#menu-hints').hidden = screen === 'arena'
   announce('')

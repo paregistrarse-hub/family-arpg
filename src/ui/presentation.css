@@ -98,7 +98,7 @@ dialog:is(#inventory-dialog, #arena-menu, #village-shop, #character-progression)
   border-color: #ac9860;
 }
 #village-stations [data-station="forge"] { background: #342b2ced; border-color: #d3a279; }
-#village-stations button:hover:enabled { filter: brightness(1.32); }
+#village-stations [data-station]:hover:enabled { filter: brightness(1.32); }
 .village-ledger { display: grid; gap: .55rem; }
 .village-ledger > fieldset { min-width: 0; padding: 11px 12px 12px; border: 1px solid var(--frame-line); border-radius: 8px; background: #1a2e2f; }
 .village-ledger > fieldset legend { color: var(--frame-light); padding-inline: 5px; font-weight: 650; }
