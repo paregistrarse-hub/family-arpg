@@ -2,6 +2,7 @@ import Phaser from 'phaser'
 import type { Skill } from '../content/combat.ts'
 import type { Point } from '../game/arena.ts'
 import { frameStep } from './animation.ts'
+import { qa02Flight } from './qa02-art.ts'
 import { projectileEffects, type CharacterResources } from './resources.ts'
 
 export interface ProjectileArt {
@@ -70,6 +71,8 @@ export function boltImpact(scene: Phaser.Scene, point: Point, heading: number, c
 
 export function projectileArt(scene: Phaser.Scene, resources: CharacterResources | undefined,
   skill: Skill, origin: Point, heading: number, started: number, style: BoltStyle): ProjectileArt {
+  const specific = qa02Flight(scene, skill, origin, heading, started)
+  if (specific) return specific
   const polished = polishFlight(scene, origin, heading, style, started)
   if (polished) return polished
   const trail = boltTrail(scene, origin, heading, style, skill.color)

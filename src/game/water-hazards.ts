@@ -12,6 +12,7 @@ import { walkableTile } from '../domain/map-geometry.ts'
 import { waterImage } from '../graphics/water-art.ts'
 import { clearPath, type CollisionMap } from './arena.ts'
 import type { Player } from './player.ts'
+import { qa02ThreatLayer, qa02Threat } from '../graphics/qa02-art.ts'
 import { floatDamage } from './skills.ts'
 
 const LABELS = { current: 'Corriente', algae: 'Lecho de algas', geyser: 'Géiser de presión',
@@ -39,6 +40,7 @@ export class WaterHazards {
   private readonly outlines: Phaser.GameObjects.Graphics
   private readonly geometry: Phaser.GameObjects.Graphics
   private readonly mask: Phaser.Display.Masks.GeometryMask
+  private readonly qa02Outline: Phaser.GameObjects.Graphics
   private readonly views = new Map<string, { image?: Phaser.GameObjects.Image; state?: HazardState; frame?: string }>()
   private outlineSignature: string | undefined
   private readonly previous = new Map<number, Point>()
@@ -62,7 +64,8 @@ export class WaterHazards {
     }
     this.mask = this.geometry.createGeometryMask()
     this.outlines = scene.add.graphics().setDepth(-.2).setMask(this.mask)
-    scene.events.once('shutdown', () => { this.mask.destroy(); this.geometry.destroy() })
+    this.qa02Outline = qa02ThreatLayer(scene).setMask(this.mask)
+    scene.events.once('shutdown', () => { this.qa02Outline.destroy(); this.mask.destroy(); this.geometry.destroy() })
   }
 
   reset(player?: number): void {
@@ -171,6 +174,7 @@ export class WaterHazards {
     if (signature !== this.outlineSignature) {
       this.outlineSignature = signature
       this.outlines.clear()
+      this.qa02Outline.clear()
       for (const { hazard, state } of visibleOutlines) this.drawOutline(hazard, state)
     }
   }
@@ -181,6 +185,10 @@ export class WaterHazards {
     const cue = state === 'warning' ? 0xffd98c : hazard.damage ? 0xffa788 : 0x9fe5f4
     const g = this.outlines.lineStyle(state === 'warning' ? 3 : 2, cue, .82)
     if (hazard.desert) g.fillStyle(cue, state === 'warning' ? .13 : .09).fillRect(x - width / 2, y - height / 2, width, height)
+    if (hazard.damage > 0) qa02Threat(this.qa02Outline, cue, state === 'active', out => {
+      if (hazard.kind === 'whirlpool' || hazard.kind === 'jelly') out.strokeEllipse(x,y,width,height)
+      else out.strokeRect(x-width/2,y-height/2,width,height)
+    })
     if (hazard.kind === 'whirlpool' || hazard.kind === 'jelly') g.strokeEllipse(x, y, width, height)
     else g.strokeRoundedRect(x - width / 2, y - height / 2, width, height, 12)
     if (hazard.kind === 'current' || !hazard.desert && hazard.kind === 'geyser' && state === 'active') {

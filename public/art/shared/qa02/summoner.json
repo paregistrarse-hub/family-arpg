@@ -1,0 +1,494 @@
+{
+  "frames": {
+    "wandering-souls-flight/00": {
+      "frame": {
+        "x": 2,
+        "y": 2,
+        "w": 81,
+        "h": 43
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 81,
+        "h": 43
+      },
+      "sourceSize": {
+        "w": 81,
+        "h": 43
+      }
+    },
+    "wandering-souls-flight/01": {
+      "frame": {
+        "x": 87,
+        "y": 2,
+        "w": 81,
+        "h": 43
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 81,
+        "h": 43
+      },
+      "sourceSize": {
+        "w": 81,
+        "h": 43
+      }
+    },
+    "wandering-souls-flight/02": {
+      "frame": {
+        "x": 172,
+        "y": 2,
+        "w": 81,
+        "h": 43
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 81,
+        "h": 43
+      },
+      "sourceSize": {
+        "w": 81,
+        "h": 43
+      }
+    },
+    "wandering-souls-flight/03": {
+      "frame": {
+        "x": 257,
+        "y": 2,
+        "w": 81,
+        "h": 43
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 81,
+        "h": 43
+      },
+      "sourceSize": {
+        "w": 81,
+        "h": 43
+      }
+    },
+    "wandering-souls-flight/04": {
+      "frame": {
+        "x": 342,
+        "y": 2,
+        "w": 81,
+        "h": 43
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 81,
+        "h": 43
+      },
+      "sourceSize": {
+        "w": 81,
+        "h": 43
+      }
+    },
+    "wandering-souls-flight/05": {
+      "frame": {
+        "x": 427,
+        "y": 2,
+        "w": 81,
+        "h": 43
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 81,
+        "h": 43
+      },
+      "sourceSize": {
+        "w": 81,
+        "h": 43
+      }
+    },
+    "wandering-souls-flight/06": {
+      "frame": {
+        "x": 2,
+        "y": 49,
+        "w": 81,
+        "h": 43
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 81,
+        "h": 43
+      },
+      "sourceSize": {
+        "w": 81,
+        "h": 43
+      }
+    },
+    "wandering-souls-flight/07": {
+      "frame": {
+        "x": 87,
+        "y": 49,
+        "w": 81,
+        "h": 43
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 81,
+        "h": 43
+      },
+      "sourceSize": {
+        "w": 81,
+        "h": 43
+      }
+    },
+    "wandering-souls-hit/00": {
+      "frame": {
+        "x": 172,
+        "y": 49,
+        "w": 145,
+        "h": 149
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 145,
+        "h": 149
+      },
+      "sourceSize": {
+        "w": 145,
+        "h": 149
+      }
+    },
+    "wandering-souls-hit/01": {
+      "frame": {
+        "x": 321,
+        "y": 49,
+        "w": 145,
+        "h": 149
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 145,
+        "h": 149
+      },
+      "sourceSize": {
+        "w": 145,
+        "h": 149
+      }
+    },
+    "wandering-souls-hit/02": {
+      "frame": {
+        "x": 2,
+        "y": 202,
+        "w": 145,
+        "h": 149
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 145,
+        "h": 149
+      },
+      "sourceSize": {
+        "w": 145,
+        "h": 149
+      }
+    },
+    "wandering-souls-hit/03": {
+      "frame": {
+        "x": 151,
+        "y": 202,
+        "w": 145,
+        "h": 149
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 145,
+        "h": 149
+      },
+      "sourceSize": {
+        "w": 145,
+        "h": 149
+      }
+    },
+    "wandering-souls-hit/04": {
+      "frame": {
+        "x": 300,
+        "y": 202,
+        "w": 145,
+        "h": 149
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 145,
+        "h": 149
+      },
+      "sourceSize": {
+        "w": 145,
+        "h": 149
+      }
+    },
+    "wandering-souls-hit/05": {
+      "frame": {
+        "x": 2,
+        "y": 355,
+        "w": 145,
+        "h": 149
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 145,
+        "h": 149
+      },
+      "sourceSize": {
+        "w": 145,
+        "h": 149
+      }
+    },
+    "wandering-souls-hit/06": {
+      "frame": {
+        "x": 151,
+        "y": 355,
+        "w": 145,
+        "h": 149
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 145,
+        "h": 149
+      },
+      "sourceSize": {
+        "w": 145,
+        "h": 149
+      }
+    },
+    "wandering-souls-hit/07": {
+      "frame": {
+        "x": 300,
+        "y": 355,
+        "w": 145,
+        "h": 149
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 145,
+        "h": 149
+      },
+      "sourceSize": {
+        "w": 145,
+        "h": 149
+      }
+    },
+    "spirit-army-summon/00": {
+      "frame": {
+        "x": 2,
+        "y": 508,
+        "w": 151,
+        "h": 98
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 151,
+        "h": 98
+      },
+      "sourceSize": {
+        "w": 151,
+        "h": 98
+      }
+    },
+    "spirit-army-summon/01": {
+      "frame": {
+        "x": 157,
+        "y": 508,
+        "w": 151,
+        "h": 98
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 151,
+        "h": 98
+      },
+      "sourceSize": {
+        "w": 151,
+        "h": 98
+      }
+    },
+    "spirit-army-summon/02": {
+      "frame": {
+        "x": 312,
+        "y": 508,
+        "w": 151,
+        "h": 98
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 151,
+        "h": 98
+      },
+      "sourceSize": {
+        "w": 151,
+        "h": 98
+      }
+    },
+    "spirit-army-summon/03": {
+      "frame": {
+        "x": 2,
+        "y": 610,
+        "w": 151,
+        "h": 98
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 151,
+        "h": 98
+      },
+      "sourceSize": {
+        "w": 151,
+        "h": 98
+      }
+    },
+    "spirit-army-summon/04": {
+      "frame": {
+        "x": 157,
+        "y": 610,
+        "w": 151,
+        "h": 98
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 151,
+        "h": 98
+      },
+      "sourceSize": {
+        "w": 151,
+        "h": 98
+      }
+    },
+    "spirit-army-summon/05": {
+      "frame": {
+        "x": 312,
+        "y": 610,
+        "w": 151,
+        "h": 98
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 151,
+        "h": 98
+      },
+      "sourceSize": {
+        "w": 151,
+        "h": 98
+      }
+    },
+    "spirit-army-summon/06": {
+      "frame": {
+        "x": 2,
+        "y": 712,
+        "w": 151,
+        "h": 98
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 151,
+        "h": 98
+      },
+      "sourceSize": {
+        "w": 151,
+        "h": 98
+      }
+    },
+    "spirit-army-summon/07": {
+      "frame": {
+        "x": 157,
+        "y": 712,
+        "w": 151,
+        "h": 98
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 151,
+        "h": 98
+      },
+      "sourceSize": {
+        "w": 151,
+        "h": 98
+      }
+    }
+  },
+  "meta": {
+    "app": "Wildverse QA02",
+    "image": "summoner.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 512,
+      "h": 812
+    },
+    "scale": "1"
+  }
+}

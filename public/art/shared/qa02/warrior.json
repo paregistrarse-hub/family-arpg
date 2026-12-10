@@ -1,0 +1,334 @@
+{
+  "frames": {
+    "crushing-blow-fracture/00": {
+      "frame": {
+        "x": 2,
+        "y": 2,
+        "w": 85,
+        "h": 101
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 85,
+        "h": 101
+      },
+      "sourceSize": {
+        "w": 85,
+        "h": 101
+      }
+    },
+    "crushing-blow-fracture/01": {
+      "frame": {
+        "x": 91,
+        "y": 2,
+        "w": 85,
+        "h": 101
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 85,
+        "h": 101
+      },
+      "sourceSize": {
+        "w": 85,
+        "h": 101
+      }
+    },
+    "crushing-blow-fracture/02": {
+      "frame": {
+        "x": 180,
+        "y": 2,
+        "w": 85,
+        "h": 101
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 85,
+        "h": 101
+      },
+      "sourceSize": {
+        "w": 85,
+        "h": 101
+      }
+    },
+    "crushing-blow-fracture/03": {
+      "frame": {
+        "x": 269,
+        "y": 2,
+        "w": 85,
+        "h": 101
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 85,
+        "h": 101
+      },
+      "sourceSize": {
+        "w": 85,
+        "h": 101
+      }
+    },
+    "crushing-blow-fracture/04": {
+      "frame": {
+        "x": 358,
+        "y": 2,
+        "w": 85,
+        "h": 101
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 85,
+        "h": 101
+      },
+      "sourceSize": {
+        "w": 85,
+        "h": 101
+      }
+    },
+    "crushing-blow-fracture/05": {
+      "frame": {
+        "x": 2,
+        "y": 107,
+        "w": 85,
+        "h": 101
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 85,
+        "h": 101
+      },
+      "sourceSize": {
+        "w": 85,
+        "h": 101
+      }
+    },
+    "crushing-blow-fracture/06": {
+      "frame": {
+        "x": 91,
+        "y": 107,
+        "w": 85,
+        "h": 101
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 85,
+        "h": 101
+      },
+      "sourceSize": {
+        "w": 85,
+        "h": 101
+      }
+    },
+    "crushing-blow-fracture/07": {
+      "frame": {
+        "x": 180,
+        "y": 107,
+        "w": 85,
+        "h": 101
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 85,
+        "h": 101
+      },
+      "sourceSize": {
+        "w": 85,
+        "h": 101
+      }
+    },
+    "steel-fury-cast/00": {
+      "frame": {
+        "x": 269,
+        "y": 107,
+        "w": 159,
+        "h": 159
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 159,
+        "h": 159
+      },
+      "sourceSize": {
+        "w": 159,
+        "h": 159
+      }
+    },
+    "steel-fury-cast/01": {
+      "frame": {
+        "x": 2,
+        "y": 270,
+        "w": 159,
+        "h": 159
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 159,
+        "h": 159
+      },
+      "sourceSize": {
+        "w": 159,
+        "h": 159
+      }
+    },
+    "steel-fury-cast/02": {
+      "frame": {
+        "x": 165,
+        "y": 270,
+        "w": 159,
+        "h": 159
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 159,
+        "h": 159
+      },
+      "sourceSize": {
+        "w": 159,
+        "h": 159
+      }
+    },
+    "steel-fury-cast/03": {
+      "frame": {
+        "x": 328,
+        "y": 270,
+        "w": 159,
+        "h": 159
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 159,
+        "h": 159
+      },
+      "sourceSize": {
+        "w": 159,
+        "h": 159
+      }
+    },
+    "steel-fury-cast/04": {
+      "frame": {
+        "x": 2,
+        "y": 433,
+        "w": 159,
+        "h": 159
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 159,
+        "h": 159
+      },
+      "sourceSize": {
+        "w": 159,
+        "h": 159
+      }
+    },
+    "steel-fury-cast/05": {
+      "frame": {
+        "x": 165,
+        "y": 433,
+        "w": 159,
+        "h": 159
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 159,
+        "h": 159
+      },
+      "sourceSize": {
+        "w": 159,
+        "h": 159
+      }
+    },
+    "steel-fury-cast/06": {
+      "frame": {
+        "x": 328,
+        "y": 433,
+        "w": 159,
+        "h": 159
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 159,
+        "h": 159
+      },
+      "sourceSize": {
+        "w": 159,
+        "h": 159
+      }
+    },
+    "steel-fury-cast/07": {
+      "frame": {
+        "x": 2,
+        "y": 596,
+        "w": 159,
+        "h": 159
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 159,
+        "h": 159
+      },
+      "sourceSize": {
+        "w": 159,
+        "h": 159
+      }
+    }
+  },
+  "meta": {
+    "app": "Wildverse QA02",
+    "image": "warrior.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 512,
+      "h": 757
+    },
+    "scale": "1"
+  }
+}

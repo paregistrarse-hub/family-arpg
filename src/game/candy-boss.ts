@@ -1,3 +1,4 @@
+import { qa02ThreatLayer, qa02Threat, qa02Lane } from '../graphics/qa02-art.ts'
 import type Phaser from 'phaser'
 import { candyBurst, candyTelegraph } from '../graphics/candy-vfx.ts'
 import { sound } from '../audio/game-audio.ts'
@@ -17,6 +18,7 @@ const names:Record<string,string> = {
 export class CandyBoss implements BossBehavior {
   private clock:CandyBossClock
   private graphic:Phaser.GameObjects.Graphics
+  private qa02Outline:Phaser.GameObjects.Graphics
   private decal?:Phaser.GameObjects.Image
   private hit=new Set<Player|Enemy>()
   private serial=-1
@@ -28,9 +30,11 @@ export class CandyBoss implements BossBehavior {
     private map:CollisionMap,private onHit:()=>void,private onPattern:(id:string)=>void,recoveryScale=1) {
     this.clock=new CandyBossClock(id,recoveryScale)
     this.graphic=scene.add.graphics().setDepth(2.5)
+    this.qa02Outline=qa02ThreatLayer(scene)
   }
   update(players:readonly Player[],allies:readonly Enemy[],time:number,_delta:number) {
     this.graphic.clear()
+    this.qa02Outline.clear()
     this.decal?.setVisible(false)
     const origin=this.actor.position
     const cue=this.clock.update(time,this.actor.alive&&this.actor.canBeTargeted,this.actor.life/this.actor.maxLife,origin,
@@ -92,12 +96,14 @@ export class CandyBoss implements BossBehavior {
       g.lineStyle(p.radius*2,color,active?.39:.18).lineBetween(origin.x,origin.y,end.x,end.y)
       g.lineStyle(5,0x211522,.87).lineBetween(origin.x,origin.y,end.x,end.y)
         .lineStyle(2,0xffedc4,1).lineBetween(origin.x,origin.y,end.x,end.y)
+      qa02Threat(this.qa02Outline,color,active,out=>qa02Lane(out,origin,end,p.radius,false))
       return end
     }
     g.fillStyle(color,active?.38:.16).fillCircle(at.x,at.y,p.radius)
       .lineStyle(6,0x211522,.87).strokeCircle(at.x,at.y,p.radius)
       .lineStyle(3,color,1).strokeCircle(at.x,at.y,p.radius)
       .lineStyle(1,0xfff0d7,.78).strokeCircle(at.x,at.y,p.radius-7)
+    qa02Threat(this.qa02Outline,color,active,out=>out.strokeCircle(at.x,at.y,p.radius))
   }
-  destroy(){this.graphic.destroy();this.decal?.destroy();this.hit.clear()}
+  destroy(){this.qa02Outline.destroy();this.graphic.destroy();this.decal?.destroy();this.hit.clear()}
 }

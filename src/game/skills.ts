@@ -1,3 +1,4 @@
+import { allyColor, allySegments, qa02Mark, qa02Sweep, qa02AreaBurst, qa02FallbackImpact, qa02BoltHit, qa02Burst, qa02Meteor } from '../graphics/qa02-art.ts'
 import { PrehistoricLegendaryCombat, type PrehistoricCast } from '../domain/prehistoric-legendary.ts'
 import { prehistoricBurst } from '../graphics/prehistoric-actors.ts'
 import { CandyLegendaryCombat, candyPulseTargets, type CandyCast } from '../domain/candy-legendary.ts'
@@ -41,6 +42,7 @@ interface Area {
   angle: number
   remaining: number
   art?: Phaser.GameObjects.Graphics
+  meteor?: Phaser.GameObjects.Image
 }
 interface Ally {
   actor: Enemy
@@ -146,6 +148,7 @@ export class Skills {
         this.prehistoricCombat.summon(player, cast.prehistoricItem, cast, time, spawned.length > 0)
       }
       if (this.allies.some(ally => ally.cast === cast)) {
+        if (skill.id === 'spirit-army') qa02Burst(this.scene, 'spirit-army-summon', origin, .60, 300)
         sound('summon', { group: `special:${player.number}`, cooldownMs: 250, priority: 2, gain: .53 })
       }
       this.report(`Aliados activos: ${this.companions.length}`)
@@ -170,8 +173,7 @@ export class Skills {
       const center = target ? { ...target.position } : fallback
       const position = clipPath(origin, center, skill.shape === 'leap' ? PLAYER_RADIUS : 0, this.map)
       const art = this.scene.add.graphics().setDepth(2)
-      art.fillStyle(skill.color, 0.12).fillCircle(position.x, position.y, skill.radius!)
-      art.lineStyle(2, skill.color, 0.75).strokeCircle(position.x, position.y, skill.radius!)
+      qa02Mark(art, position, skill)
       this.areas.push({ cast, position, art, angle, at: time + skill.delay!, remaining: skill.repeats?.count ?? 1 })
     } else {
       if (skill.buff) player.buff = { ...skill.buff, until: time + skill.buff.duration }
@@ -186,7 +188,12 @@ export class Skills {
   update(enemies: readonly Enemy[], time: number, delta: number): void {
     this.projectiles = this.projectiles.filter(projectile => this.moveProjectile(projectile, enemies, time, delta))
     this.areas = this.areas.filter(area => {
-      if (time < area.at) return true
+      if (time < area.at) {
+        if (area.cast.skill.id === 'meteor-shower') area.meteor = qa02Meteor(this.scene, area.position, area.at-time, area.meteor)
+        return true
+      }
+      area.meteor?.destroy()
+      area.meteor = undefined
       const { cast } = area
       const shape = cast.skill.shape
       if (shape === 'arc') {
@@ -259,11 +266,13 @@ export class Skills {
         if (enemy.alive && Math.random() < LEGENDARY_RULES.cutChance) this.hit(cast, enemy, time, LEGENDARY_RULES.bonusDamage)
       }
     }
-    const effect = this.scene.add.graphics().setPosition(origin.x, origin.y).setDepth(5)
-    effect.lineStyle(4, skill.color, 0.9)
-    if (arc) effect.beginPath().arc(0, 0, skill.range, angle - halfAngle, angle + halfAngle).strokePath()
-    else effect.strokeCircle(0, 0, skill.range).strokeCircle(0, 0, skill.range - 11)
-    this.fade(effect, 245)
+    if (!qa02Sweep(this.scene, skill, origin, angle)) {
+      const effect = this.scene.add.graphics().setPosition(origin.x, origin.y).setDepth(4.85)
+      effect.lineStyle(3, allyColor(skill), .83)
+      if (arc) effect.beginPath().arc(0, 0, skill.range, angle - halfAngle, angle + halfAngle).strokePath()
+      else allySegments(effect, 0, 0, skill.range, allyColor(skill), 4, .75, 3)
+      this.fade(effect, 245)
+    }
   }
 
   private chain(cast: Execution, origin: Point, first: Enemy | undefined, enemies: readonly Enemy[], time: number): void {
@@ -317,8 +326,9 @@ export class Skills {
     for (const { enemy, fraction } of hits) {
       if (!enemy.alive || enemy === projectile.extraHit) continue
       projectile.hit.add(enemy)
-      boltImpact(this.scene, { x: position.x + (end.x - position.x) * fraction, y: position.y + (end.y - position.y) * fraction },
-        Math.atan2(direction.y, direction.x), cast.skill.color, projectile.style)
+      const impactAt = { x: position.x + (end.x - position.x) * fraction, y: position.y + (end.y - position.y) * fraction }
+      if (!qa02BoltHit(this.scene, cast.skill, impactAt)) boltImpact(this.scene, impactAt,
+        Math.atan2(direction.y, direction.x), allyColor(cast.skill), projectile.style)
       this.hit(cast, enemy, time, projectile.hit.size > baseAllowance ? .45 : 1, enemies, false,
         { x: position.x + (end.x - position.x) * fraction, y: position.y + (end.y - position.y) * fraction })
       this.waterProc(cast, enemy, enemies, time, projectile)
@@ -400,18 +410,11 @@ export class Skills {
       if (enemy !== skip && enemy.alive && distance(position, enemy.position) <= radius &&
           clearPath(position, enemy.position, 0, this.map)) this.hit(cast, enemy, time, 1, enemies)
     }
-    const art = this.scene.add.graphics().setPosition(position.x, position.y).setDepth(5)
-    art.fillStyle(cast.skill.color, 0.24).fillCircle(0, 0, radius)
-    art.lineStyle(3, cast.skill.color, 0.9).strokeCircle(0, 0, radius)
-    if (cast.skill.shape === 'rain') {
-      for (let index = 0; index < 8; index++) {
-        const angle = index * Math.PI / 4
-        const x = Math.cos(angle) * radius * 0.68
-        const y = Math.sin(angle) * radius * 0.68
-        art.lineBetween(x - 9, y - 18, x + 3, y + 4)
-      }
-    } else art.strokeCircle(0, 0, radius * 0.65).strokeCircle(0, 0, radius * 0.35)
-    this.fade(art, 355)
+    if (!qa02AreaBurst(this.scene, cast.skill, position)) {
+      const art = this.scene.add.graphics().setPosition(position.x, position.y).setDepth(4.85)
+      qa02FallbackImpact(art, cast.skill)
+      this.fade(art, 270)
+    }
   }
 
   private hit(cast: Execution, enemy: Enemy, time: number, factor = 1,

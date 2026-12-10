@@ -1,0 +1,654 @@
+{
+  "frames": {
+    "arcane-orb-flight/00": {
+      "frame": {
+        "x": 2,
+        "y": 2,
+        "w": 109,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 109,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 109,
+        "h": 64
+      }
+    },
+    "arcane-orb-flight/01": {
+      "frame": {
+        "x": 115,
+        "y": 2,
+        "w": 109,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 109,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 109,
+        "h": 64
+      }
+    },
+    "arcane-orb-flight/02": {
+      "frame": {
+        "x": 228,
+        "y": 2,
+        "w": 109,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 109,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 109,
+        "h": 64
+      }
+    },
+    "arcane-orb-flight/03": {
+      "frame": {
+        "x": 341,
+        "y": 2,
+        "w": 109,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 109,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 109,
+        "h": 64
+      }
+    },
+    "arcane-orb-flight/04": {
+      "frame": {
+        "x": 2,
+        "y": 70,
+        "w": 109,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 109,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 109,
+        "h": 64
+      }
+    },
+    "arcane-orb-flight/05": {
+      "frame": {
+        "x": 115,
+        "y": 70,
+        "w": 109,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 109,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 109,
+        "h": 64
+      }
+    },
+    "arcane-orb-flight/06": {
+      "frame": {
+        "x": 228,
+        "y": 70,
+        "w": 109,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 109,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 109,
+        "h": 64
+      }
+    },
+    "arcane-orb-flight/07": {
+      "frame": {
+        "x": 341,
+        "y": 70,
+        "w": 109,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 109,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 109,
+        "h": 64
+      }
+    },
+    "arcane-orb-impact/00": {
+      "frame": {
+        "x": 2,
+        "y": 138,
+        "w": 151,
+        "h": 149
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 151,
+        "h": 149
+      },
+      "sourceSize": {
+        "w": 151,
+        "h": 149
+      }
+    },
+    "arcane-orb-impact/01": {
+      "frame": {
+        "x": 157,
+        "y": 138,
+        "w": 151,
+        "h": 149
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 151,
+        "h": 149
+      },
+      "sourceSize": {
+        "w": 151,
+        "h": 149
+      }
+    },
+    "arcane-orb-impact/02": {
+      "frame": {
+        "x": 312,
+        "y": 138,
+        "w": 151,
+        "h": 149
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 151,
+        "h": 149
+      },
+      "sourceSize": {
+        "w": 151,
+        "h": 149
+      }
+    },
+    "arcane-orb-impact/03": {
+      "frame": {
+        "x": 2,
+        "y": 291,
+        "w": 151,
+        "h": 149
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 151,
+        "h": 149
+      },
+      "sourceSize": {
+        "w": 151,
+        "h": 149
+      }
+    },
+    "arcane-orb-impact/04": {
+      "frame": {
+        "x": 157,
+        "y": 291,
+        "w": 151,
+        "h": 149
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 151,
+        "h": 149
+      },
+      "sourceSize": {
+        "w": 151,
+        "h": 149
+      }
+    },
+    "arcane-orb-impact/05": {
+      "frame": {
+        "x": 312,
+        "y": 291,
+        "w": 151,
+        "h": 149
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 151,
+        "h": 149
+      },
+      "sourceSize": {
+        "w": 151,
+        "h": 149
+      }
+    },
+    "arcane-orb-impact/06": {
+      "frame": {
+        "x": 2,
+        "y": 444,
+        "w": 151,
+        "h": 149
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 151,
+        "h": 149
+      },
+      "sourceSize": {
+        "w": 151,
+        "h": 149
+      }
+    },
+    "arcane-orb-impact/07": {
+      "frame": {
+        "x": 157,
+        "y": 444,
+        "w": 151,
+        "h": 149
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 151,
+        "h": 149
+      },
+      "sourceSize": {
+        "w": 151,
+        "h": 149
+      }
+    },
+    "meteor-shower-fall/00": {
+      "frame": {
+        "x": 312,
+        "y": 444,
+        "w": 71,
+        "h": 83
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 71,
+        "h": 83
+      },
+      "sourceSize": {
+        "w": 71,
+        "h": 83
+      }
+    },
+    "meteor-shower-fall/01": {
+      "frame": {
+        "x": 387,
+        "y": 444,
+        "w": 71,
+        "h": 83
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 71,
+        "h": 83
+      },
+      "sourceSize": {
+        "w": 71,
+        "h": 83
+      }
+    },
+    "meteor-shower-fall/02": {
+      "frame": {
+        "x": 2,
+        "y": 597,
+        "w": 71,
+        "h": 83
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 71,
+        "h": 83
+      },
+      "sourceSize": {
+        "w": 71,
+        "h": 83
+      }
+    },
+    "meteor-shower-fall/03": {
+      "frame": {
+        "x": 77,
+        "y": 597,
+        "w": 71,
+        "h": 83
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 71,
+        "h": 83
+      },
+      "sourceSize": {
+        "w": 71,
+        "h": 83
+      }
+    },
+    "meteor-shower-fall/04": {
+      "frame": {
+        "x": 152,
+        "y": 597,
+        "w": 71,
+        "h": 83
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 71,
+        "h": 83
+      },
+      "sourceSize": {
+        "w": 71,
+        "h": 83
+      }
+    },
+    "meteor-shower-fall/05": {
+      "frame": {
+        "x": 227,
+        "y": 597,
+        "w": 71,
+        "h": 83
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 71,
+        "h": 83
+      },
+      "sourceSize": {
+        "w": 71,
+        "h": 83
+      }
+    },
+    "meteor-shower-fall/06": {
+      "frame": {
+        "x": 302,
+        "y": 597,
+        "w": 71,
+        "h": 83
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 71,
+        "h": 83
+      },
+      "sourceSize": {
+        "w": 71,
+        "h": 83
+      }
+    },
+    "meteor-shower-fall/07": {
+      "frame": {
+        "x": 377,
+        "y": 597,
+        "w": 71,
+        "h": 83
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 71,
+        "h": 83
+      },
+      "sourceSize": {
+        "w": 71,
+        "h": 83
+      }
+    },
+    "meteor-shower-impact/00": {
+      "frame": {
+        "x": 2,
+        "y": 684,
+        "w": 149,
+        "h": 149
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 149,
+        "h": 149
+      },
+      "sourceSize": {
+        "w": 149,
+        "h": 149
+      }
+    },
+    "meteor-shower-impact/01": {
+      "frame": {
+        "x": 155,
+        "y": 684,
+        "w": 149,
+        "h": 149
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 149,
+        "h": 149
+      },
+      "sourceSize": {
+        "w": 149,
+        "h": 149
+      }
+    },
+    "meteor-shower-impact/02": {
+      "frame": {
+        "x": 308,
+        "y": 684,
+        "w": 149,
+        "h": 149
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 149,
+        "h": 149
+      },
+      "sourceSize": {
+        "w": 149,
+        "h": 149
+      }
+    },
+    "meteor-shower-impact/03": {
+      "frame": {
+        "x": 2,
+        "y": 837,
+        "w": 149,
+        "h": 149
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 149,
+        "h": 149
+      },
+      "sourceSize": {
+        "w": 149,
+        "h": 149
+      }
+    },
+    "meteor-shower-impact/04": {
+      "frame": {
+        "x": 155,
+        "y": 837,
+        "w": 149,
+        "h": 149
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 149,
+        "h": 149
+      },
+      "sourceSize": {
+        "w": 149,
+        "h": 149
+      }
+    },
+    "meteor-shower-impact/05": {
+      "frame": {
+        "x": 308,
+        "y": 837,
+        "w": 149,
+        "h": 149
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 149,
+        "h": 149
+      },
+      "sourceSize": {
+        "w": 149,
+        "h": 149
+      }
+    },
+    "meteor-shower-impact/06": {
+      "frame": {
+        "x": 2,
+        "y": 990,
+        "w": 149,
+        "h": 149
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 149,
+        "h": 149
+      },
+      "sourceSize": {
+        "w": 149,
+        "h": 149
+      }
+    },
+    "meteor-shower-impact/07": {
+      "frame": {
+        "x": 155,
+        "y": 990,
+        "w": 149,
+        "h": 149
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 149,
+        "h": 149
+      },
+      "sourceSize": {
+        "w": 149,
+        "h": 149
+      }
+    }
+  },
+  "meta": {
+    "app": "Wildverse QA02",
+    "image": "mage.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 512,
+      "h": 1141
+    },
+    "scale": "1"
+  }
+}
