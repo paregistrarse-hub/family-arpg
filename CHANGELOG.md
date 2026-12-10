@@ -1,10 +1,15 @@
 # Changelog
 
-## Sin publicar
+## [0.9.3] — Tierra prehistórica
 
+- Cinco fases desde el Valle de los Helechos Gigantes hasta el Trono del Rey de la Prehistoria, con cuatro dificultades, fauna, estampidas y peligros ambientales.
+- Cuatro armas legendarias, conjunto Bastión primordial y tres maestrías. Las tres estrellas otorgan un +5 % de defensa relativa por perfil, sin aplicarlo en desafíos normalizados.
+- Progresión de nivel 32 a 40 y guardado v15 compatible con las partidas v14 y anteriores. Se mantienen los mundos, el equipo y las victorias previas.
+- Los avisos de peligro destacan sobre efectos aliados. La carga selecciona los atlas por mapa y las partidas liberan los manejadores de visibilidad al volver a la aldea.
 - Portada: el mismo logo en JPEG XL sin pérdida cuando el navegador lo admite; el WebP original se mantiene como respaldo.
+- [Integración](docs/PREHISTORIA_093_INTEGRACION.md) · [Progresión](docs/PREHISTORIA_093_PROGRESION.md) · [Equilibrio](docs/PREHISTORIA_093_CALIDAD.md) · [Rendimiento](docs/PREHISTORIA_093_RENDIMIENTO.md).
 
-## [0.9.2] — Mundo de dulces (en desarrollo)
+## [0.9.2] — Mundo de dulces
 
 - Cinco fases desde Praderas de azúcar hasta el Palacio de las pesadillas dulces, con cuatro dificultades, tres jefes, trampas, cofres, animaciones y audio propios.
 - Cuatro armas legendarias y conjunto Corte de azúcar. Tres maestrías normalizadas: sus tres estrellas otorgan +5 % de velocidad de movimiento por perfil durante la campaña.

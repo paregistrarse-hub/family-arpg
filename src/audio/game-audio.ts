@@ -1,3 +1,4 @@
+import { prehistoricAmbienceFor, prehistoricCue, prehistoricCueFor, prehistoricCueMix, PREHISTORIC_PATTERN_MIX, type PrehistoricSoundEvent } from './prehistoric-audio.ts'
 import type { ClassId } from '../content/characters.ts'
 import type { PlayerSignal } from '../domain/player-signal.ts'
 import { WildverseAudio, type Music, type Sfx, type SoundOptions } from './wildverse-audio.ts'
@@ -49,4 +50,25 @@ export function playerSound(event: PlayerSignal, number: number, role: ClassId, 
 export function impactSound(heavy: boolean): void {
   if (!mixer) return
   sound(heavy ? 'hit-heavy' : variant++ & 1 ? 'hit-1' : 'hit-2', { group: 'impact', cooldownMs: 85, gain: .38 })
+}
+
+/** Only authoritative presentation events should call these helpers. */
+export function prehistoricAmbience(mapId?: string): void {
+  void mixer?.playAmbience(prehistoricAmbienceFor(mapId))
+}
+
+export function prehistoricSound(cue: string, options?: SoundOptions): void {
+  const id = prehistoricCue(cue)
+  if (id) sound(id, { ...options, ...prehistoricCueMix(id, options) })
+}
+
+export function prehistoricHazardSound(kind: string, event: PrehistoricSoundEvent, options?: SoundOptions): void {
+  const cue = prehistoricCueFor('hazards', kind, event)
+  if (cue) prehistoricSound(cue, { ...(event === 'contact' ? { cooldownMs: 900 } : {}), ...options })
+}
+
+export function prehistoricPatternSound(pattern: string, event: PrehistoricSoundEvent, options?: SoundOptions): void {
+  const cue = prehistoricCueFor('bossPatterns', pattern, event)
+  const mix = event === 'warning' || event === 'fall' || event === 'active' ? PREHISTORIC_PATTERN_MIX[event] : undefined
+  if (cue) prehistoricSound(cue, { ...options, ...mix })
 }

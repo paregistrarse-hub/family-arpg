@@ -6,6 +6,7 @@ import { campaignIdentity, campaignStar } from '../content/worlds.ts'
 import { dungeonMap } from '../content/maps/index.ts'
 import { CHALLENGE_TIME, campaignUnlocked, challengeCharacter, challengeDungeon, challengeMapId, challengePassed, nextCampaignMap, type DungeonRoute } from '../domain/campaign.ts'
 import Phaser from 'phaser'
+import { ManagedPhaserGame } from './managed-phaser.ts'
 import { ENEMIES, ENEMY_ORDER } from '../content/combat.ts'
 import { cooperativeScale } from '../domain/combat.ts'
 import { HEIGHT, WIDTH } from './arena.ts'
@@ -197,7 +198,7 @@ export class ArenaRuntime {
     const dungeonMode = mode === 'dungeon'
     this.route = dungeonMode ? route ?? { mapId: FOREST_DUNGEON.id } : undefined
     const selected = this.route ? dungeonMap(this.route.mapId) ?? FOREST_DUNGEON : FOREST_DUNGEON
-    const map = star ? challengeDungeon(selected) : selected
+    const map = star ? challengeDungeon(selected,star) : selected
     const dungeonCheckpoint = dungeonMode && !star ? findDungeonCheckpoint(this.saves.data, map.id, ids) : undefined
     find('#forest-progress').hidden = true
     const challenge = find('#challenge-status')
@@ -364,7 +365,7 @@ export class ArenaRuntime {
         if (state.textContent !== description) state.textContent = description
       }
     })
-    this.game = new Phaser.Game({
+    this.game = new ManagedPhaserGame({
       type: Phaser.AUTO,
       parent: this.host,
       width: WIDTH,

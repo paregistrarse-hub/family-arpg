@@ -1,7 +1,9 @@
+import { prehistoricImage } from '../graphics/prehistoric-actors.ts'
+import { prehistoricItemFrame } from '../graphics/prehistoric-rewards.ts'
 import { candyBurst } from '../graphics/candy-vfx.ts'
 import { CANDY_ITEM_TEXTURE, candyItemFrame } from '../graphics/candy-icons.ts'
 import { waterImage } from '../graphics/water-art.ts'
-import { sound } from '../audio/game-audio.ts'
+import { prehistoricSound, sound } from '../audio/game-audio.ts'
 import type Phaser from 'phaser'
 import { DROP_RARITIES, ITEMS, RARITIES } from '../content/items.ts'
 import { COMBAT } from '../content/combat.ts'
@@ -11,7 +13,7 @@ import { ITEM_ATLAS, LootEffects } from '../graphics/loot-effects.ts'
 import type { Command } from '../input/controls.ts'
 import { clearPath, type CollisionMap } from './arena.ts'
 import { desertImage } from '../graphics/campaign-art.ts'
-import { candyLegendary, itemName, waterItemIcon } from '../domain/inventory.ts'
+import { candyLegendary, prehistoricLegendary, itemName, waterItemIcon } from '../domain/inventory.ts'
 import type { Player } from './player.ts'
 import { floatText } from './skills.ts'
 
@@ -102,7 +104,9 @@ export class DungeonLoot {
       this.effects.play('pickup', first.position, player.position)
       const legendary = drops.find(drop => drop.item.rarity === 'legendary')
       const candy = candyLegendary(legendary?.item)
-      sound(candy ? 'candy-recogida-legendaria' : 'pickup', { cooldownMs: 140, gain: .54, priority: 3 })
+      const fossil = prehistoricLegendary(legendary?.item)
+      if (fossil) prehistoricSound('legendary-pickup', { cooldownMs: 140, gain: .54, priority: 3 })
+      else sound(candy ? 'candy-recogida-legendaria' : 'pickup', { cooldownMs: 140, gain: .54, priority: 3 })
       if (candy) candyBurst(this.scene, 'legendary-pickup', player.position, 54, 400)
       const name = legendary ? `¡Legendario! ${itemName(legendary.item)}${drops.length > 1 ? ` (+${drops.length - 1})` : ''}` :
         drops.length === 1 ? itemName(first.item) : `${drops.length} piezas`
@@ -145,7 +149,10 @@ export class DungeonLoot {
       const candy = candyItemFrame(drop.item)
       const exclusive = waterItemIcon(drop.item)
       const waterArt = exclusive && (desertImage(this.scene, { x, y }, exclusive, 19) ?? waterImage(this.scene, { x, y }, exclusive, 19))
-      if (candy && this.scene.textures.exists(CANDY_ITEM_TEXTURE) && this.scene.textures.get(CANDY_ITEM_TEXTURE).has(candy))
+      const fossil = prehistoricItemFrame(drop.item)
+      const prehistoricArt = fossil && prehistoricImage(this.scene, 'icons/equipment-32', fossil, { x, y }, 19)
+      if (prehistoricArt) views.push(prehistoricArt.setDepth(1.21))
+      else if (candy && this.scene.textures.exists(CANDY_ITEM_TEXTURE) && this.scene.textures.get(CANDY_ITEM_TEXTURE).has(candy))
         views.push(this.scene.add.image(x, y, CANDY_ITEM_TEXTURE, candy).setDisplaySize(19, 19).setDepth(1.21))
       else if (waterArt) views.push(waterArt.setDepth(1.21))
       else if (this.scene.textures.exists(ITEM_ATLAS) && this.scene.textures.get(ITEM_ATLAS).has(String(ITEMS[drop.item.kind].frame)))

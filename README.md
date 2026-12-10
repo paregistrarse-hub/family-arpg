@@ -1,8 +1,8 @@
-# Wildverse · v0.9.2
+# Wildverse · v0.9.3
 
-ARPG familiar para 1–3 jugadores en pantalla compartida. Crea tus perfiles y personajes, elige quién juega con cada dispositivo y parte de la Aldea del Umbral hacia el Bosque encantado, el Reino de las mareas, el Desierto perdido y el Mundo de dulces. Wildverse usa Phaser 3, TypeScript y Vite. El sitio funciona en el navegador sin backend.
+ARPG familiar para 1–3 jugadores en pantalla compartida. Crea tus perfiles y personajes, elige quién juega con cada dispositivo y parte de la Aldea del Umbral hacia el Bosque encantado, el Reino de las mareas, el Desierto perdido, el Mundo de dulces y Tierra prehistórica. Wildverse usa Phaser 3, TypeScript y Vite. El sitio funciona en el navegador sin backend.
 
-[Jugar a la última versión publicada en GitHub Pages](https://paregistrarse-hub.github.io/family-arpg/). Esta rama contiene la v0.9.2 en desarrollo.
+[Jugar a la última versión publicada en GitHub Pages](https://paregistrarse-hub.github.io/family-arpg/).
 
 ## Ejecutar en local
 
@@ -46,7 +46,7 @@ Las marcas del Guardián anticipan el pisotón, el barrido de espinas y las raí
 
 El Reino de las mareas se abre cuando todos los perfiles del equipo han superado en Aventurero las cinco fases del Bosque. Explora **La costa de los ajolotes**, **El arrecife luminoso**, **El puerto naufragado**, **La fosa del tiburón** y **El templo del Kraken**. Lee los avisos del suelo, aprovecha las corrientes y busca los dos cofres de cada fase. Podéis salir a la aldea y continuar el recorrido con el mismo equipo.
 
-La plaza muestra seis destinos. Elige un portal, revisa la fase, dificultad y requisitos, y confirma con el botón del panel de campaña. Los cuatro primeros destinos son jugables; Prehistoria y Planeta se muestran como Próximamente. Cada mundo guarda sus victorias y estrellas por separado. Tras vencer al Kraken en Aventurero se habilitan tres retos acuáticos. Ganar sus tres estrellas otorga +5 % de velocidad de ataque a los personajes del perfil. [Reglas, validación y capturas](docs/PLAYABLE_090.md)
+La plaza muestra seis destinos. Elige un portal, revisa la fase, dificultad y requisitos, y confirma con el botón del panel de campaña. Los cinco primeros destinos son jugables; Planeta se muestra como Próximamente. Cada mundo guarda sus victorias y estrellas por separado. Tras vencer al Kraken en Aventurero se habilitan tres retos acuáticos. Ganar sus tres estrellas otorga +5 % de velocidad de ataque a los personajes del perfil. [Reglas, validación y capturas](docs/PLAYABLE_090.md)
 
 ### Desierto perdido
 
@@ -55,6 +55,12 @@ Accede cuando todos los perfiles participantes hayan completado las cinco fases 
 ### Mundo de dulces
 
 Se abre al completar el Desierto en Aventurero en todos los perfiles participantes. Recorre **Praderas de azúcar**, **Bosque de regaliz**, **Río de chocolate**, **Fortaleza de caramelo** y **Palacio de las pesadillas dulces** (niveles orientativos 25–32). Vencer al Rey en Aventurero abre tres maestrías con personajes normalizados. Sus tres estrellas otorgan +5 % de velocidad de movimiento a los personajes del perfil en la campaña, no en las pruebas normalizadas. [Reglas y guardado](docs/DULCES_092_PROGRESSION.md).
+
+### Tierra prehistórica
+
+Se abre cuando **todos los perfiles participantes** han completado las cinco fases de Dulces en Aventurero. Recorre el Valle de los Helechos Gigantes, el Pantano del Ámbar Vivo, el Cañón del Meteoro Caído, el Río Magmático de la Caldera y el Trono del Rey de la Prehistoria. El recorrido en Aventurero parte del nivel 32 y alcanza el 40 sin depender de cofres ni repeticiones.
+
+Estampida intacta, Defender los tres nidos y Tríada ancestral son retos con equipo normalizado. Sus tres estrellas otorgan **+5 % de defensa relativa** al perfil en campaña, con el tope de defensa habitual. El conjunto Bastión primordial y los cuatro legendarios se consiguen jugando. [Integración](docs/PREHISTORIA_093_INTEGRACION.md) · [Progresión y guardado](docs/PREHISTORIA_093_PROGRESION.md).
 
 Los mundos jugables incluyen patrullas de objetivo y enemigos individuales opcionales con bajas persistentes por expedición. Los jefes se instancian cuando se cumplen sus requisitos y la zona está abierta; su barra refleja la vida real. La fauna individual no bloquea la progresión.
 
@@ -97,7 +103,7 @@ El [paquete gráfico integrado](docs/ART_INTEGRATION_REPORT.md) incluye retratos
 
 Los perfiles, personajes, calibraciones y rondas se guardan automáticamente en IndexedDB. Cada equipo ordenado puede conservar partidas independientes de la arena, la aventura Alpha y la mazmorra por mapa. **Continuar partida** preselecciona el último equipo registrado. En el modo de diagnóstico, **Arena del prototipo v0.1** permite continuar una ronda v0.1 conservada en el navegador. Los datos originales de `localStorage` permanecen disponibles. Los personajes de copias tempranas de v0.2 se convierten de lobo a tigre y de zorro a mono, conservando el resto de sus datos.
 
-En **Copias de partidas**, puedes exportar JSON y revisar una copia antes de restaurarla. Restaurar una copia compatible reemplaza el guardado activo. La versión 0.9.2 usa el esquema v14 y migra los guardados v13 y anteriores; conserva el progreso anterior a Dulces. Las bajas de fauna opcional se guardan por expedición. Para volver a una revisión anterior, conserva la exportación que corresponde a esa revisión (v13 para v0.9.1, v12 para el pulido previo al Desierto y v11 para v0.9). Puedes descargar el estado anterior desde **Exportar copia anterior a la importación**. Las rondas de v0.2 mantienen las posiciones y proporciones de vida y maná al reanudarse en la arena actual. Una ronda JSON de v0.1 se restaura en la arena del prototipo. Conserva una exportación antes de borrar los datos del navegador o cambiar de origen.
+En **Copias de partidas**, puedes exportar JSON y revisar una copia antes de restaurarla. Restaurar una copia compatible reemplaza el guardado activo. La versión 0.9.3 usa el esquema v15 y migra los guardados v14 y anteriores; conserva el progreso de Dulces y los mundos previos. Las bajas de fauna opcional se guardan por expedición. Para volver a una revisión anterior, conserva la exportación que corresponde a esa revisión (v14 para v0.9.2, v13 para v0.9.1 y v11 para v0.9). Puedes descargar el estado anterior desde **Exportar copia anterior a la importación**. Las rondas de v0.2 mantienen las posiciones y proporciones de vida y maná al reanudarse en la arena actual. Una ronda JSON de v0.1 se restaura en la arena del prototipo. Conserva una exportación antes de borrar los datos del navegador o cambiar de origen.
 
 Para copias de más de 4 MiB, selecciona el archivo JSON en el importador. Si otra pestaña ha escrito desde que abriste la partida, el guardado local rechaza la revisión anterior. Exporta el progreso de esa pestaña antes de recargarla si quieres conservarlo.
 
