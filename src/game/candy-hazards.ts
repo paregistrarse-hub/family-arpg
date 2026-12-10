@@ -1,4 +1,5 @@
 import { candyLoop } from '../graphics/candy-vfx.ts'
+import { qa02ThreatLayer, qa02Threat } from '../graphics/qa02-art.ts'
 import type Phaser from 'phaser'
 import type { DungeonMap } from '../content/maps/types.ts'
 import { clearPath, type CollisionMap } from './arena.ts'
@@ -7,13 +8,16 @@ import type { Player } from './player.ts'
 
 export class CandyHazards {
   private readonly graphics:Phaser.GameObjects.Graphics
+  private readonly qa02Outline:Phaser.GameObjects.Graphics
   private readonly art=new Map<string,NonNullable<ReturnType<typeof candyLoop>>>()
   private readonly pulses=new Map<string,{cycle:number;hit:Set<Player>}>()
   constructor(scene:Phaser.Scene,private map:DungeonMap,private collision:CollisionMap,private tookHit:()=>void){
     this.graphics=scene.add.graphics().setDepth(-.15)
+    this.qa02Outline=qa02ThreatLayer(scene)
   }
   update(players:readonly Player[],zone:string,time:number){
     const g=this.graphics.clear()
+    this.qa02Outline.clear()
     for(const entry of this.art.values())entry.image.setVisible(false)
     for(const [i,h] of (this.map.hazards??[]).entries()){
       if(h.zone!==zone || !players.some(p=>p.alive&&Math.hypot(p.position.x-h.position.x,p.position.y-h.position.y)<475))continue
@@ -23,7 +27,7 @@ export class CandyHazards {
       const warning=age<h.warningMs
       const c=active?0xff755a:warning?0xffc189:0xd19eca
       g.fillStyle(c,active?.38:warning?.18:.08).fillCircle(h.position.x,h.position.y,h.radius)
-      if(warning||active)g.lineStyle(6,0x211522,.85).strokeCircle(h.position.x,h.position.y,h.radius)
+      if(warning||active)qa02Threat(this.qa02Outline,c,active,out=>out.strokeCircle(h.position.x,h.position.y,h.radius))
       g.lineStyle(warning||active?3:1,c,warning||active?.84:.28).strokeCircle(h.position.x,h.position.y,h.radius)
       if(active&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
         let view=this.art.get(h.id)
@@ -44,5 +48,5 @@ export class CandyHazards {
       }
     }
   }
-  destroy(){this.graphics.destroy();for(const view of this.art.values())view.image.destroy();this.art.clear();this.pulses.clear()}
+  destroy(){this.qa02Outline.destroy();this.graphics.destroy();for(const view of this.art.values())view.image.destroy();this.art.clear();this.pulses.clear()}
 }

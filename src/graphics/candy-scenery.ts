@@ -43,6 +43,9 @@ interface Layout {
   props: ScenicProp[]
 }
 
+const palaceQa03 = (map: DungeonMap) =>
+  map.id === 'dulces-fase-5' && map.regions[0]?.motif === 'nightmare-palace'
+
 function atlas(scene: Phaser.Scene, key: string, path: string): void {
   if (scene.textures.exists(key)) return
   const image = assets[base + path + '.png']
@@ -58,7 +61,13 @@ export function preloadCandyScenery(scene: Phaser.Scene, map: DungeonMap): void 
   const layout = assets[base + 'scenery/' + phase + '-layout.json']
   const key = layoutKey(phase)
   if (layout && !scene.cache.json.exists(key)) scene.load.json(key, layout)
-  atlas(scene, terrainKey(biome), 'terrain/' + biome)
+  const qa03 = palaceQa03(map)
+  const terrain = 'terrain/' + biome
+  const keyFloor = terrainKey(biome) + (qa03 ? '-qa03' : '')
+  if (qa03) {
+    const image = new URL('art/qa03/palace.png', document.baseURI).href, data = assets[base + terrain + '.json']
+    if (data && !scene.textures.exists(keyFloor)) scene.load.atlas(keyFloor, image, data)
+  } else atlas(scene, keyFloor, terrain)
   atlas(scene, DECOR, 'scenery/decor')
   atlas(scene, LANDMARKS, 'scenery/landmarks')
 }
@@ -107,7 +116,7 @@ export class CandyScenery {
 
   constructor(scene: Phaser.Scene, private readonly map: DungeonMap) {
     const biome = map.regions[0]?.motif
-    this.art = biome ? nearest(scene, terrainKey(biome)) : undefined
+    this.art = biome ? nearest(scene, terrainKey(biome) + (palaceQa03(map) ? '-qa03' : '')) : undefined
     const { columns, rows } = map.geometry
     this.frames = Array.from({ length: columns * rows })
     const layout = sceneryLayout(scene, map)

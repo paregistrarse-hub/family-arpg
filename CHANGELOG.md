@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.9.3.a] — Revisión de calidad
+
+- El marco de los portales permanece fijo en la aldea; el interior sigue animado.
+- Mejoras de terreno e iluminación en cinco fases seleccionadas, una por mundo.
+- Efectos de nivel 40 más distintivos y avisos de peligro más legibles en cooperativo.
+- Ajustes de HUD e inventario para pantallas de portátil y una mezcla de disparos menos estridente sin atenuar los avisos.
+- Se mantiene el esquema de guardado v15.
+
 ## [0.9.3] — Tierra prehistórica
 
 - Cinco fases desde el Valle de los Helechos Gigantes hasta el Trono del Rey de la Prehistoria, con cuatro dificultades, fauna, estampidas y peligros ambientales.

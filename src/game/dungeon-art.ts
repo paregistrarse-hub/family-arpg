@@ -1,8 +1,10 @@
 import { PrehistoricScenery } from '../graphics/prehistoric-scenery.ts'
 import { CandyScenery } from '../graphics/candy-scenery.ts'
-import { DESERT } from '../content/desert/catalog.ts'
+import { DESERT, DESERT_HAZARDS } from '../content/desert/catalog.ts'
 import { DETAIL_BIOMES, drawDetailChunk } from '../content/polish091/terrain.ts'
-import { campaignFrames } from '../graphics/campaign-art.ts'
+import { qa03Frames } from '../graphics/qa03-terrain.ts'
+import { actorDepth } from '../graphics/animation.ts'
+import { campaignFrames, desertImage } from '../graphics/campaign-art.ts'
 import { drawWaterChunk } from '../content/water/terrain.ts'
 import { waterFrames, waterImage } from '../graphics/water-art.ts'
 import { forestAtlas } from '../graphics/enrichment.ts'
@@ -27,7 +29,7 @@ function drawChunk(scene: Phaser.Scene, map: DungeonMap, startX: number, startY:
   { key: string; image: Phaser.GameObjects.Image } | undefined {
   const { columns, rows, tileSize } = map.geometry
   const motif = map.regions[0]?.motif ?? 'glade'
-  const frames = campaignFrames(scene, map.bestiary ?? 'forest')
+  const frames = qa03Frames(scene,map,campaignFrames(scene, map.bestiary ?? 'forest'))
   const desert = DESERT.terrain[motif as keyof typeof DESERT.terrain]
   const art = map.bestiary === 'desert' ? desert && { ...desert, shade: map.regions[0]!.palette.shade } : DETAIL_BIOMES[motif as keyof typeof DETAIL_BIOMES]
   const detailed = art && frames(art.floor)
@@ -50,7 +52,10 @@ function drawChunk(scene: Phaser.Scene, map: DungeonMap, startX: number, startY:
         const local = map.regions.find(region => inTiles(column, row, region.bounds))?.motif
         return local && DETAIL_BIOMES[local as keyof typeof DETAIL_BIOMES] || art
       }
-      drawDetailChunk(ctx, map.geometry, biome, frames, startX, startY, width / side, height / side, side, map.paths)
+      drawDetailChunk(ctx, map.geometry, biome, frames, startX, startY, width / side, height / side, side, map.paths, 0, map.id === 'desierto-fase-1' ? map.landmarks.map(landmark=>landmark.position) : undefined,
+        map.id === 'bosque-fase-4' ? {kind:'silk', hazards:[]} :
+        map.id === 'agua-fase-4' ? {kind:'abyss', hazards:[]} :
+        map.id === 'desierto-fase-2' ? {kind:'oasis', hazards:DESERT_HAZARDS['desierto-fase-2'].map(h=>h.bounds), sand:DESERT_HAZARDS['desierto-fase-2'].find(h=>h.kind==='quicksand')?.bounds} : undefined)
     }
     else if (candy) candy.paint(ctx, startX, startY, width, height, side)
     else if (map.bestiary === 'water') drawWaterChunk(ctx, map.geometry, map.regions[0]!.motif ?? 'reef',
@@ -219,6 +224,7 @@ export class DungeonTerrain {
   private readonly columns: number
   private readonly rows: number
   private readonly size: number
+  private readonly oasisMarker?: Phaser.GameObjects.Image
   private readonly candy?: CandyScenery
   private readonly prehistoric?:PrehistoricScenery
 
@@ -235,6 +241,13 @@ export class DungeonTerrain {
         const { x, y } = map.zones[1]!.checkpoint
         waterImage(scene, { x: x + 110, y: y - 70 }, 'temple-gate', 122)?.setOrigin(.5, .82).setDepth(-2)
       }
+    } else if (map.id === 'desierto-fase-2') {
+      const anchor = map.landmarks[0]?.position
+      if (anchor) {
+        this.oasisMarker = desertImage(scene, anchor, 'obelisk-blue', 54)
+          ?.setOrigin(.5,.95).setDepth(actorDepth(anchor.y)-.0003).setAlpha(.85)
+        if(this.oasisMarker) scene.add.ellipse(anchor.x,anchor.y+2,35,10,0x231e14,.23).setDepth(-2.2)
+      }
     } else if (map.bestiary === 'prehistoric') {
       this.prehistoric = new PrehistoricScenery(scene,map)
     } else if (map.bestiary === 'candy') {
@@ -248,6 +261,13 @@ export class DungeonTerrain {
   }
 
   update(camera: Phaser.Cameras.Scene2D.Camera, players: readonly Point[] = []): void {
+    const marker = this.oasisMarker
+    if (marker) {
+      const covered = players.some(p => p.y < marker.y && p.y > marker.y - marker.displayHeight &&
+        Math.abs(p.x-marker.x) < marker.displayWidth/2+11)
+      const alpha = covered ? .22 : .85
+      if(marker.alpha!==alpha) marker.setAlpha(alpha)
+    }
     this.candy?.update(camera, this.scene.time.now, players)
     this.prehistoric?.update(camera,this.scene.time.now,players)
     const halfWidth = camera.width / (2 * camera.zoom)

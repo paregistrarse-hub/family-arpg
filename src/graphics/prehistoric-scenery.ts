@@ -1,8 +1,11 @@
 import Phaser from 'phaser'
 import type { DungeonMap, Point } from '../content/maps/types.ts'
 import { walkableTile } from '../domain/map-geometry.ts'
+import { qa03Texture } from './qa03-terrain.ts'
 import { actorDepth } from './animation.ts'
 
+const basalt = 'meteor-canyon/terrain/basalt-slabs'
+const basaltVariants = [basalt, ...['01','02','03'].map(n=>basalt+'-qa03-'+n)]
 const categories = ['terrain', 'edges', 'walls', 'props', 'landmarks'] as const
 type Category = typeof categories[number]
 const assets = import.meta.glob<string>('/art-reference/prehistoria-093/L05B/prehistoria-fase-*/*.{png,json}', {
@@ -93,6 +96,8 @@ export class PrehistoricScenery {
         for (const name of texture.getFrameNames()) this.byFrame.set(name, texture.get(name))
       }
     }
+    const supplemental = qa03Texture(scene,map)
+    if(supplemental) for(const name of supplemental.getFrameNames()) this.byFrame.set(name,supplemental.get(name))
     for (let row = 0; row < rows; row++) for (let col = 0; col < columns; col++) {
       const o = row * columns + col
       this.open[o] = Number(walkableTile(map.geometry, col, row))
@@ -212,14 +217,17 @@ export class PrehistoricScenery {
         const id = choice(group, seed >>> 3)
         const common = open ? layout.materials.path[0] ?? layout.materials.ground[0] :
           (useLiquid ? layout.materials.water : layout.materials.secondary)?.[0]
-        const baseFrame = common && this.byFrame.get(common)
+        const variationId = common === basalt && this.map.id === 'prehistoria-fase-3'
+          ? basaltVariants[(seed >>> 12) & 3] : common
+        const baseId = variationId && this.byFrame.has(variationId) ? variationId : common
+        const baseFrame = baseId && this.byFrame.get(baseId)
         // Mirror the same base at shared edges rather than juxtaposing unrelated crops.
         const flipX = col % 2 === 1, flipY = row % 2 === 1
         ctx.save()
         ctx.translate(x + (flipX ? side : 0),y + (flipY ? side : 0))
         ctx.scale(flipX ? -1 : 1,flipY ? -1 : 1)
         if (baseFrame) draw(ctx,baseFrame,0,0,side,side)
-        const detail = id && id !== common && this.byFrame.get(id)
+        const detail = id && id !== common && id !== baseId && this.byFrame.get(id)
         if (detail) {
           const variation = this.variation(detail,side)
           if (variation) {

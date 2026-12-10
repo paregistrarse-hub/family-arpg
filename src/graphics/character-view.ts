@@ -213,7 +213,10 @@ export class CharacterView {
     const color = actor.flash ? 0xf8fafc : this.color
     g.fillStyle(0x040a0f, 0.75).fillEllipse(1, 11, 38, 17)
     g.lineStyle(1, color, 0.34).strokeCircle(0, 0, 22)
-    if (actor.buffed) g.lineStyle(2, 0xffb073, 0.8).strokeCircle(0, 0, 26)
+    if (actor.buffed) {
+      g.lineStyle(2, 0x9bd5f7, .8)
+      for (let i=0;i<3;i++) g.beginPath().arc(0,0,26,i*Math.PI*2/3+.15,(i+.65)*Math.PI*2/3).strokePath()
+    }
     g.fillStyle(0x12252b).fillCircle(0, 0, 16)
     g.lineStyle(2, color, 0.93).strokeCircle(0, 0, 16)
     if (!this.outfit) g.fillStyle(color).fillCircle(0, 0, 9)

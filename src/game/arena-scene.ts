@@ -13,6 +13,8 @@ import { candyMusic } from '../content/candy/catalog.ts'
 import { candyProfile } from '../content/candy/bestiary.ts'
 import { DESERT_BODIES, sandLarva } from '../content/desert/bestiary.ts'
 import { desertMusic } from '../content/desert/rules.ts'
+import { preloadQa02 } from '../graphics/qa02-art.ts'
+import { preloadQa03Terrain } from '../graphics/qa03-terrain.ts'
 import { preloadCampaignArt, preloadPolishBolts } from '../graphics/campaign-art.ts'
 import { WATER_BODIES, jellyling } from '../content/water/bestiary.ts'
 import { audioMapping } from '../content/water/assets.ts'
@@ -159,7 +161,10 @@ export class ArenaScene extends Phaser.Scene {
       this.options.laboratory?.preview, this.options.laboratory?.graphics)
     if (this.forest) loadForest(this, this.forest.encounter)
     const config = this.options.dungeon
+    if (this.modern && !preview && this.options.laboratory?.graphics !== 'provisional')
+      preloadQa02(this, this.sessionCharacters.flatMap(c => c && c.progression.level >= 39 ? [c.role] : []))
     preloadEnrichment(this, !!config && config.map.bestiary !== 'water', this.sessionCharacters.some(character => character?.role === 'summoner'))
+    if (config) preloadQa03Terrain(this, config.map)
     if (config?.loot) preloadLoot(this)
     const world = config?.map.bestiary
     if (world !== 'prehistoric' && this.sessionCharacters.some(c=>c && deriveStats(c).prehistoricLegendary))

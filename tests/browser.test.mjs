@@ -2524,6 +2524,7 @@ test('la plaza presenta seis portales espaciales y confirma rutas solo con una s
         }
         if (output) {
           await mkdir(output, { recursive: true })
+          await page.waitForFunction(() => Array.from(document.querySelectorAll('.portal-art[data-active="true"]')).every(art => art.querySelector('canvas')))
           await page.locator('.portal-art img').evaluateAll(async images => Promise.all(images.map(image => image.decode())))
           await page.screenshot({ path: join(output, `portales-${stage}-${width}.png`) })
         }
@@ -2579,26 +2580,54 @@ test('la plaza presenta seis portales espaciales y confirma rutas solo con una s
     assert.equal(requested.has('water-active.png'), true)
     assert.ok(['desert', 'sweets', 'prehistoric', 'planet'].every(id => !requested.has(id + '-active.png')))
 
-    const sprite = water.locator('.portal-art img')
-    const positions = await sprite.evaluate(async image => {
-      await image.decode()
-      const [animation] = image.getAnimations()
-      animation.pause()
-      const transforms = []
-      for (const time of [0, 500, 900]) {
-        animation.currentTime = time
-        const matrix = new DOMMatrix(getComputedStyle(image).transform)
-        transforms.push(Math.round(1000 * matrix.e / image.clientWidth) / 1000)
+    const sprite = water.locator('.portal-art canvas')
+    await sprite.waitFor()
+    const read = canvas => Array.from(canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data)
+    const first = await sprite.evaluate(read)
+    const next = await page.waitForFunction(snapshot => {
+      const canvas = document.querySelector('[data-portal=water] canvas')
+      const context = canvas.getContext('2d')
+      return context.getImageData(88, 98, 1, 1).data[2] !== snapshot
+        && Array.from(context.getImageData(0, 0, canvas.width, canvas.height).data)
+    }, first[(98 * 192 + 88) * 4 + 2])
+    const second = await next.jsonValue()
+    await next.dispose()
+    const changed = []
+    for (let i = 0; i < first.length; i += 4) {
+      if (first[i] !== second[i] || first[i + 1] !== second[i + 1] || first[i + 2] !== second[i + 2] || first[i + 3] !== second[i + 3]) {
+        const cell = i / 4
+        changed.push([cell % 192, Math.floor(cell / 192)])
       }
-      return { cells: image.naturalWidth / image.naturalHeight, transforms }
-    })
-    assert.deepEqual(positions, { cells: 8, transforms: [0, -.5, -.875] })
-    if (output) for (let frame = 0; frame < 8; frame++) {
-      await sprite.evaluate((image, frame) => { image.getAnimations()[0].currentTime = frame * 125 + 60 }, frame)
-      await water.locator('.portal-art').screenshot({ path: join(output, `portales-celda-${frame}.png`) })
     }
+    assert.ok(changed.length > 500, 'El remolino sigue animado')
+    assert.ok(changed.every(([x, y]) => x >= 56 && x < 136 && y >= 53 && y < 146), 'Solo cambia el interior del portal')
+    for (const [width, height] of [[1366, 768], [1920, 1080]]) {
+      await page.setViewportSize({ width, height })
+      await page.mouse.move(1, 1)
+      const position = await sprite.boundingBox()
+      await water.hover()
+      assert.deepEqual(await sprite.boundingBox(), position)
+      assert.equal(await water.evaluate(button => getComputedStyle(button).filter), 'none')
+    }
+    if (output) await water.locator('.portal-art').screenshot({ path: join(output, 'portales-agua-fija.png') })
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    assert.equal(await sprite.evaluate(image => getComputedStyle(image).animationName), 'none')
+    const checkReduced = await sprite.evaluate(async canvas => {
+      const image = new Image()
+      image.src = new URL('art/village-portals/water-active.png', document.baseURI).href
+      await image.decode()
+      const expected = document.createElement('canvas')
+      expected.width = expected.height = 192
+      const context = expected.getContext('2d')
+      context.drawImage(image, 0, 0, 192, 192, 0, 0, 192, 192)
+      const frame = () => canvas.getContext('2d').getImageData(0, 0, 192, 192).data
+      const reference = context.getImageData(0, 0, 192, 192).data
+      const equals = () => frame().every((value, i) => value === reference[i])
+      await new Promise(resolve => setTimeout(resolve, 270))
+      const held = equals()
+      await new Promise(resolve => setTimeout(resolve, 270))
+      return held && equals()
+    })
+    assert.equal(checkReduced, true, 'Movimiento reducido conserva el primer fotograma')
 
     data.profiles[0].waterVictories = WATER_PHASES.map(phase => phase.id)
     await overwriteSave(page, data)
@@ -2653,9 +2682,11 @@ test('Dulces: un trío recorre las cinco fases, obtiene los cofres y libera el t
     const blank = fixture.resolvedUrls.local[0] + 'candy-route.html'
     page = await browser.newPage({ viewport: { width: 1366, height: 768 } })
     const errors = []
+    const palaceRequests = []
     page.on('pageerror', error => errors.push(error.message))
     page.on('response', response => {
       if (response.status() >= 400) errors.push(`${response.status()} ${response.url()}`)
+      if (new URL(response.url()).pathname.endsWith('/art/qa03/palace.png')) palaceRequests.push(response.status())
     })
     await page.route(blank, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
     await page.goto(blank)
@@ -2679,7 +2710,9 @@ test('Dulces: un trío recorre las cinco fases, obtiene los cofres y libera el t
       assert.deepEqual(result.snapshot.chests, ['cofre-1', 'cofre-2'], id)
       assert.equal(result.invalid, 0, id)
       assert.equal(result.terrainPainted, true, id)
-      assert.deepEqual(result.scenery.terrain, ['candy-scenery-floor-' + biome], id)
+      const revisedPalace = id === 'dulces-fase-5'
+      assert.deepEqual(result.scenery.terrain, ['candy-scenery-floor-' + biome + (revisedPalace ? '-qa03' : '')], id)
+      assert.deepEqual(palaceRequests, revisedPalace ? [200] : [], id)
       assert.deepEqual(result.scenery.layouts, ['candy-scenery-layout-' + id], id)
       assert.equal(result.scenery.decor.length, [11, 10, 11, 9, 11][phase], id)
       assert.deepEqual(result.scenery.decor.filter(name => name.startsWith(biome + '-landmark-')).sort(),

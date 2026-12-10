@@ -1,4 +1,5 @@
 import { sound } from '../audio/game-audio.ts'
+import { qa02ThreatLayer, qa02Threat, qa02Lane } from '../graphics/qa02-art.ts'
 import type Phaser from 'phaser'
 import { GUARDIAN } from '../content/forest.ts'
 import { distance } from '../domain/combat.ts'
@@ -12,6 +13,7 @@ import { floatDamage } from './skills.ts'
 
 export class Guardian {
   private warning: Phaser.GameObjects.Graphics
+  private readonly qa02Outline: Phaser.GameObjects.Graphics
   private navigation: Navigation
   private ready = 900
   private cycle = 0
@@ -21,6 +23,7 @@ export class Guardian {
     private map = ARENA_COLLISION, private recoveryScale = 1, private effects?: EnemyEffects) {
     this.navigation = new Navigation(map)
     this.warning = scene.add.graphics().setDepth(2)
+    this.qa02Outline = qa02ThreatLayer(scene)
   }
 
   get phase() { return guardianPhase(this.actor.life, this.actor.maxLife) }
@@ -29,10 +32,12 @@ export class Guardian {
   clear(): void {
     this.intent = undefined
     this.warning.clear()
+    this.qa02Outline.clear()
   }
 
   destroy(): void {
     this.warning.destroy()
+    this.qa02Outline.destroy()
   }
 
   update(players: readonly Player[], allies: readonly Enemy[], time: number, delta: number): void {
@@ -94,16 +99,19 @@ export class Guardian {
   private draw({ kind, origin, marks, radius }: GuardianAttack, remaining: number): void {
     const color = { pulse: 0xffaa52, beam: 0xff7370, roots: 0xff88dd }[kind]
     const g = this.warning.clear()
+    this.qa02Outline.clear()
     const alpha = 0.17 + (1 - remaining) * 0.23
     if (kind === 'beam') {
       const end = marks[0]!
       g.lineStyle(radius * 2, color, alpha).lineBetween(origin.x, origin.y, end.x, end.y)
       g.lineStyle(3, color, 0.97).lineBetween(origin.x, origin.y, end.x, end.y)
       g.strokeCircle(end.x, end.y, radius)
+      qa02Threat(this.qa02Outline, color, false, out => qa02Lane(out, origin, end, radius))
     } else {
       for (const mark of marks) {
         g.fillStyle(color, alpha).fillCircle(mark.x, mark.y, radius)
         g.lineStyle(2, color, 0.98).strokeCircle(mark.x, mark.y, radius)
+        qa02Threat(this.qa02Outline, color, false, out => out.strokeCircle(mark.x, mark.y, radius))
         g.lineStyle(2, color, 0.85).strokeCircle(mark.x, mark.y, radius * Math.max(0.12, remaining))
         if (kind === 'roots') g.lineBetween(mark.x - 12, mark.y, mark.x + 12, mark.y)
           .lineBetween(mark.x, mark.y - 12, mark.x, mark.y + 12)

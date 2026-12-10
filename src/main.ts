@@ -21,6 +21,7 @@ import { setupScreenKeyboard } from './ui/screen-keyboard.ts'
 import './style.css'
 import './ui/menu.css'
 import './ui/presentation.css'
+import './ui/qa04.css'
 
 const saves = await SaveSession.open()
 const controls = new Controls(saves.data.calibrations, calibrations => saves.update({ ...saves.data, calibrations }))
@@ -106,6 +107,7 @@ function show(screen: 'home' | 'profiles' | 'party' | 'village' | 'saves' | 'are
   if (screen !== 'arena') { resetSounds(); music('village') }
   document.body.classList.toggle('compact-play', screen === 'arena' && compactPlay)
   document.body.classList.toggle('internal-laboratory', screen === 'arena' && !compactPlay)
+  if (screen !== 'village') village.hide()
   for (const route of ['home', 'profiles', 'party', 'village', 'saves', 'arena']) find(`#${route}-screen`).hidden = screen !== route
   find('#menu-hints').hidden = screen === 'arena'
   announce('')
