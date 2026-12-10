@@ -1,3 +1,4 @@
+import { qa02ThreatLayer, qa02Threat, qa02Lane } from '../graphics/qa02-art.ts'
 import type Phaser from 'phaser'
 import { sound } from '../audio/game-audio.ts'
 import { DESERT } from '../content/desert/catalog.ts'
@@ -35,6 +36,7 @@ export class DesertBoss implements BossBehavior {
   private hit = new Set<Player | Enemy>()
   private effect?: Phaser.GameObjects.Image
   private readonly cue: Phaser.GameObjects.Graphics
+  private readonly qa02Outline: Phaser.GameObjects.Graphics
   readonly adds: Enemy[] = []
   phase = 1
   tell: string | undefined
@@ -42,11 +44,13 @@ export class DesertBoss implements BossBehavior {
   constructor(private scene: Phaser.Scene, private actor: Enemy, private kind: Strategy, private damage: number,
     private map: CollisionMap, private solo: number, private walls: Phaser.Physics.Arcade.StaticGroup, private resources?: EnemyResources) {
     this.cue = scene.add.graphics().setDepth(2.5)
+    this.qa02Outline = qa02ThreatLayer(scene)
   }
 
   update(players: readonly Player[], allies: readonly Enemy[], time: number): void {
     this.phase = this.actor.life <= this.actor.maxLife * .45 ? 2 : 1
     this.cue.clear()
+    this.qa02Outline.clear()
     if (!this.actor.alive) { this.effect?.setVisible(false); return }
     const origin = this.actor.position
     if (time >= this.until) {
@@ -103,6 +107,11 @@ export class DesertBoss implements BossBehavior {
       this.cue.beginPath().moveTo(origin.x, origin.y).arc(origin.x, origin.y, width, direction - aperture, direction + aperture)
         .closePath().fillStyle(active ? 0xf57b4e : 0xfbd36e, .18).fillPath().strokePath()
     } else this.cue.strokeCircle(target.x, target.y, width)
+    if (shape !== 'summon') qa02Threat(this.qa02Outline, active ? 0xff8167 : 0xffdb87, active, out => {
+      if (shape === 'lane') qa02Lane(out, origin, target, width)
+      else if (aperture) out.beginPath().moveTo(origin.x, origin.y).arc(origin.x, origin.y, width, direction-aperture, direction+aperture).closePath().strokePath()
+      else out.strokeCircle(target.x,target.y,width)
+    })
     if (!active || shape === 'summon') return
     for (const actor of [...players, ...allies]) {
       if (!actor.alive || this.hit.has(actor) || !clearPath(origin, actor.position, 0, this.map)) continue
@@ -137,6 +146,7 @@ export class DesertBoss implements BossBehavior {
 
   destroy(): void {
     this.cue.destroy()
+    this.qa02Outline.destroy()
     this.effect?.destroy()
     for (const enemy of this.adds) enemy.destroy()
     this.adds.length = 0

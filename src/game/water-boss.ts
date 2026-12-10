@@ -1,3 +1,4 @@
+import { qa02ThreatLayer, qa02Threat, qa02Lane } from '../graphics/qa02-art.ts'
 import type Phaser from 'phaser'
 import { sound } from '../audio/game-audio.ts'
 import { audioMapping, bossEffects } from '../content/water/assets.ts'
@@ -37,6 +38,7 @@ export class WaterBoss implements BossBehavior {
   private readonly clock: WaterBossClock
   private readonly navigation: Navigation
   private readonly warning: Phaser.GameObjects.Graphics
+  private readonly qa02Outline: Phaser.GameObjects.Graphics
   private strike?: Strike
   private effect?: Phaser.GameObjects.Image
   private active = false
@@ -48,10 +50,12 @@ export class WaterBoss implements BossBehavior {
     this.clock = new WaterBossClock(kind, soloRecovery)
     this.navigation = new Navigation(map)
     this.warning = scene.add.graphics().setDepth(2.5)
+    this.qa02Outline = qa02ThreatLayer(scene)
   }
 
   update(players: readonly Player[], allies: readonly Enemy[], time: number, delta: number): void {
     this.warning.clear()
+    this.qa02Outline.clear()
     this.active = false
     if (!this.actor.alive || !players.length) {
       this.tell = undefined
@@ -149,6 +153,7 @@ export class WaterBoss implements BossBehavior {
     if ('width' in pattern) {
       g.lineStyle(pattern.width, color, active ? .38 : .20).lineBetween(origin.x, origin.y, end.x, end.y)
         .lineStyle(2, 0xffead1, .95).lineBetween(origin.x, origin.y, end.x, end.y)
+      qa02Threat(this.qa02Outline, color, active, out => qa02Lane(out, origin, end, pattern.width/2))
       return
     }
     const width = 2 * pattern.radius
@@ -156,10 +161,12 @@ export class WaterBoss implements BossBehavior {
     g.fillStyle(color, active ? .42 : .18).fillEllipse(target.x, target.y, width, height)
       .lineStyle(3, color, 1).strokeEllipse(target.x, target.y, width, height)
       .lineStyle(1, 0xffead1, .78).strokeEllipse(target.x, target.y, width - 10, height - 10)
+    qa02Threat(this.qa02Outline, color, active, out => out.strokeEllipse(target.x, target.y, width, height))
   }
 
   destroy(): void {
     this.warning.destroy()
+    this.qa02Outline.destroy()
     this.effect?.destroy()
   }
 }

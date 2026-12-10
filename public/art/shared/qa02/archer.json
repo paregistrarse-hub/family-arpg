@@ -1,0 +1,494 @@
+{
+  "frames": {
+    "spectral-arrow-flight/00": {
+      "frame": {
+        "x": 2,
+        "y": 2,
+        "w": 73,
+        "h": 23
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 73,
+        "h": 23
+      },
+      "sourceSize": {
+        "w": 73,
+        "h": 23
+      }
+    },
+    "spectral-arrow-flight/01": {
+      "frame": {
+        "x": 79,
+        "y": 2,
+        "w": 73,
+        "h": 23
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 73,
+        "h": 23
+      },
+      "sourceSize": {
+        "w": 73,
+        "h": 23
+      }
+    },
+    "spectral-arrow-flight/02": {
+      "frame": {
+        "x": 156,
+        "y": 2,
+        "w": 73,
+        "h": 23
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 73,
+        "h": 23
+      },
+      "sourceSize": {
+        "w": 73,
+        "h": 23
+      }
+    },
+    "spectral-arrow-flight/03": {
+      "frame": {
+        "x": 233,
+        "y": 2,
+        "w": 73,
+        "h": 23
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 73,
+        "h": 23
+      },
+      "sourceSize": {
+        "w": 73,
+        "h": 23
+      }
+    },
+    "spectral-arrow-flight/04": {
+      "frame": {
+        "x": 310,
+        "y": 2,
+        "w": 73,
+        "h": 23
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 73,
+        "h": 23
+      },
+      "sourceSize": {
+        "w": 73,
+        "h": 23
+      }
+    },
+    "spectral-arrow-flight/05": {
+      "frame": {
+        "x": 387,
+        "y": 2,
+        "w": 73,
+        "h": 23
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 73,
+        "h": 23
+      },
+      "sourceSize": {
+        "w": 73,
+        "h": 23
+      }
+    },
+    "spectral-arrow-flight/06": {
+      "frame": {
+        "x": 2,
+        "y": 29,
+        "w": 73,
+        "h": 23
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 73,
+        "h": 23
+      },
+      "sourceSize": {
+        "w": 73,
+        "h": 23
+      }
+    },
+    "spectral-arrow-flight/07": {
+      "frame": {
+        "x": 79,
+        "y": 29,
+        "w": 73,
+        "h": 23
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 73,
+        "h": 23
+      },
+      "sourceSize": {
+        "w": 73,
+        "h": 23
+      }
+    },
+    "spectral-arrow-hit/00": {
+      "frame": {
+        "x": 156,
+        "y": 29,
+        "w": 127,
+        "h": 125
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 127,
+        "h": 125
+      },
+      "sourceSize": {
+        "w": 127,
+        "h": 125
+      }
+    },
+    "spectral-arrow-hit/01": {
+      "frame": {
+        "x": 287,
+        "y": 29,
+        "w": 127,
+        "h": 125
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 127,
+        "h": 125
+      },
+      "sourceSize": {
+        "w": 127,
+        "h": 125
+      }
+    },
+    "spectral-arrow-hit/02": {
+      "frame": {
+        "x": 2,
+        "y": 158,
+        "w": 127,
+        "h": 125
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 127,
+        "h": 125
+      },
+      "sourceSize": {
+        "w": 127,
+        "h": 125
+      }
+    },
+    "spectral-arrow-hit/03": {
+      "frame": {
+        "x": 133,
+        "y": 158,
+        "w": 127,
+        "h": 125
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 127,
+        "h": 125
+      },
+      "sourceSize": {
+        "w": 127,
+        "h": 125
+      }
+    },
+    "spectral-arrow-hit/04": {
+      "frame": {
+        "x": 264,
+        "y": 158,
+        "w": 127,
+        "h": 125
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 127,
+        "h": 125
+      },
+      "sourceSize": {
+        "w": 127,
+        "h": 125
+      }
+    },
+    "spectral-arrow-hit/05": {
+      "frame": {
+        "x": 2,
+        "y": 287,
+        "w": 127,
+        "h": 125
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 127,
+        "h": 125
+      },
+      "sourceSize": {
+        "w": 127,
+        "h": 125
+      }
+    },
+    "spectral-arrow-hit/06": {
+      "frame": {
+        "x": 133,
+        "y": 287,
+        "w": 127,
+        "h": 125
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 127,
+        "h": 125
+      },
+      "sourceSize": {
+        "w": 127,
+        "h": 125
+      }
+    },
+    "spectral-arrow-hit/07": {
+      "frame": {
+        "x": 264,
+        "y": 287,
+        "w": 127,
+        "h": 125
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 127,
+        "h": 125
+      },
+      "sourceSize": {
+        "w": 127,
+        "h": 125
+      }
+    },
+    "arrow-storm-volley/00": {
+      "frame": {
+        "x": 2,
+        "y": 416,
+        "w": 147,
+        "h": 154
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 147,
+        "h": 154
+      },
+      "sourceSize": {
+        "w": 147,
+        "h": 154
+      }
+    },
+    "arrow-storm-volley/01": {
+      "frame": {
+        "x": 153,
+        "y": 416,
+        "w": 147,
+        "h": 154
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 147,
+        "h": 154
+      },
+      "sourceSize": {
+        "w": 147,
+        "h": 154
+      }
+    },
+    "arrow-storm-volley/02": {
+      "frame": {
+        "x": 304,
+        "y": 416,
+        "w": 147,
+        "h": 154
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 147,
+        "h": 154
+      },
+      "sourceSize": {
+        "w": 147,
+        "h": 154
+      }
+    },
+    "arrow-storm-volley/03": {
+      "frame": {
+        "x": 2,
+        "y": 574,
+        "w": 147,
+        "h": 154
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 147,
+        "h": 154
+      },
+      "sourceSize": {
+        "w": 147,
+        "h": 154
+      }
+    },
+    "arrow-storm-volley/04": {
+      "frame": {
+        "x": 153,
+        "y": 574,
+        "w": 147,
+        "h": 154
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 147,
+        "h": 154
+      },
+      "sourceSize": {
+        "w": 147,
+        "h": 154
+      }
+    },
+    "arrow-storm-volley/05": {
+      "frame": {
+        "x": 304,
+        "y": 574,
+        "w": 147,
+        "h": 154
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 147,
+        "h": 154
+      },
+      "sourceSize": {
+        "w": 147,
+        "h": 154
+      }
+    },
+    "arrow-storm-volley/06": {
+      "frame": {
+        "x": 2,
+        "y": 732,
+        "w": 147,
+        "h": 154
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 147,
+        "h": 154
+      },
+      "sourceSize": {
+        "w": 147,
+        "h": 154
+      }
+    },
+    "arrow-storm-volley/07": {
+      "frame": {
+        "x": 153,
+        "y": 732,
+        "w": 147,
+        "h": 154
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 147,
+        "h": 154
+      },
+      "sourceSize": {
+        "w": 147,
+        "h": 154
+      }
+    }
+  },
+  "meta": {
+    "app": "Wildverse QA02",
+    "image": "archer.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 512,
+      "h": 888
+    },
+    "scale": "1"
+  }
+}
