@@ -4,6 +4,13 @@
 
 - Portada: el mismo logo en JPEG XL sin pérdida cuando el navegador lo admite; el WebP original se mantiene como respaldo.
 
+## [0.9.2] — Mundo de dulces (en desarrollo)
+
+- Cinco fases desde Praderas de azúcar hasta el Palacio de las pesadillas dulces, con cuatro dificultades, tres jefes, trampas, cofres, animaciones y audio propios.
+- Cuatro armas legendarias y conjunto Corte de azúcar. Tres maestrías normalizadas: sus tres estrellas otorgan +5 % de velocidad de movimiento por perfil durante la campaña.
+- Guardado v14 con importación de partidas v13 y anteriores; progreso, estrellas y checkpoints de Dulces independientes de otros mundos.
+- [Integración](docs/DULCES_092_INTEGRATION.md) · [Progresión](docs/DULCES_092_PROGRESSION.md).
+
 ## [0.9.1] — Desierto perdido y pulido transversal
 
 - Menú principal: emblema WV, lema, icono de sonido, configuración de mandos y continuación directa tras confirmar equipo y mandos.

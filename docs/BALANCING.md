@@ -37,7 +37,7 @@ Los cinco premios de victoria de Aventurero dan 740, 990, 1 240, 1 490 y 1 740 X
 - Reparto de multiplicadores de vida y cantidad de enemigos para no multiplicar excesivamente el esfuerzo del grupo.
 - Escalado de botín por dificultad: ponderar rarezas y normalizar, no multiplicar probabilidades de forma que sumen más de 100%.
 - Límites de crítico, defensa, velocidad, maná y bonificaciones acumuladas; costes de mejoras +1 a +5 y economía de 30 objetos.
-- Estrellas: condiciones claras, difíciles, no trivializables por sobre-nivel; recompensa de dulces pendiente; acceso final a 18 estrellas.
+- Estrellas: condiciones claras, difíciles, no trivializables por sobre-nivel; en Dulces, tres estrellas otorgan +5 % de velocidad de movimiento por perfil, acumulable con Corte de azúcar y excluido de las maestrías normalizadas; objetivo global: acceso final a 18 estrellas.
 - Sincronización de nivel: conservar progresión y evitar exploits sin penalizar jugar juntos.
 
 Registrar resultados de pruebas de 1, 2 y 3 jugadores, duración de fases, derrotas, satisfacción, uso de especiales, evolución de XP y calidad de botín. Modificar de forma controlada y documentar cambios.
