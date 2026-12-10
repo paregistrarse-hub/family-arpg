@@ -16,6 +16,13 @@ const base='/art-reference/candy-092/candidates-'
 const loaded=new WeakSet<Phaser.Textures.Texture>()
 const states = manifest.enemies
 type AnimatedBody = CandyBody | 'golem-caramelizado'
+const caramelizedSource = j01.contents.variants['golem-caramelizado']
+// J01's variant manifest retained the I01 source names. The variant atlas
+// renamed the body, but not the pose, frame number, timing or pivot.
+const caramelizedFrames = new Map(Object.entries(caramelizedSource.clips)
+  .map(([pose, clip]) => [pose, clip.frames.map(frame =>
+    frame.replace(/^golem-chocolate\//, 'golem-caramelizado/'))]))
+
 const attacksByBody = new Map<AnimatedBody,{key:string;resource:string;frames:number;pivot:readonly number[];cell:number;frameMs:readonly number[]}>()
 for (const clip of j01.contents.attacks) {
   attacksByBody.set(clip.id as AnimatedBody,{...clip,key:'candy-attack-'+clip.id,resource:'J01/'+clip.image.slice(0,-4)})
@@ -62,7 +69,7 @@ export class CandyView {
   private image?: Phaser.GameObjects.Image
   constructor(private scene:Phaser.Scene,private id:AnimatedBody,private boss:boolean){}
   draw(at:Point,pose:Pose,elapsed:number,facing:number,duration?:number,phase?:CandyPoseSlice):boolean {
-    const source=this.id==='golem-caramelizado'?j01.contents.variants['golem-caramelizado']:states[this.id]
+    const source=this.id==='golem-caramelizado'?caramelizedSource:states[this.id]
     let key='candy-body-'+this.id, pivot:readonly number[]=source.pivot, cell=source.cell, frame='', frameMs:readonly number[]
     const attack=pose==='attack'?attacksByBody.get(this.id):undefined
     if(attack && this.scene.textures.exists(attack.key)){
@@ -78,7 +85,8 @@ export class CandyView {
       const state=pose==='attack'?'idle':pose
       const clip=source.clips[state]
       const timeline=this.timeline(key+'-'+state,clip.frameMs)
-      frame=clip.frames[candidateFrame(timeline,elapsed,clip.loop)]??''
+      const frames=this.id==='golem-caramelizado'?caramelizedFrames.get(state):clip.frames
+      frame=frames?.[candidateFrame(timeline,elapsed,clip.loop)]??''
     }
     let body=tex(this.scene,key)
     if(!body?.has(frame)){

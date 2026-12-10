@@ -244,7 +244,7 @@ export class Dungeon {
       }
       if (isCandyBoss(boss.appearance)) entry.behavior = new CandyBoss(this.scene,actor,boss.appearance,scale,this.collision,
         ()=>{this.state.bossHits=(this.state.bossHits??0)+1},
-        id=>{const seen=this.state.bossPatterns??=[]; if(!seen.includes(id))seen.push(id)})
+        id=>{const seen=this.state.bossPatterns??=[]; if(!seen.includes(id))seen.push(id)},solo?boss.soloRecovery??1:1)
       if (boss.strategy === 'guardian') entry.behavior = new Guardian(this.scene, actor, scale, this.collision,
         solo ? boss.soloRecovery : undefined, this.effects)
       if (boss.appearance === 'kraken' || boss.appearance === 'crab-captain' || boss.appearance === 'shark') {

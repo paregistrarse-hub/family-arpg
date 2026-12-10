@@ -35,3 +35,20 @@ export const candySfx = {
   'candy-unicornio-embestida': new URL('../../art-reference/candy-092/candidates-D01/assets/audio/sfx/unicornio-embestida.ogg', import.meta.url).href,
   'candy-unicornio-impacto': new URL('../../art-reference/candy-092/candidates-D01/assets/audio/sfx/unicornio-impacto.ogg', import.meta.url).href,
 } as const
+
+// Narrow, Candy-only mix. Integrated soundtrack varies by <0.4 LU; keep it
+// unchanged. Prioritise gameplay warnings over louder, cosmetic cast/impact FX.
+const candyCueMix = {
+  'candy-rey-aviso': { gain: .74, priority: 5 },
+  'candy-unicornio-aviso': { gain: .68, priority: 4 },
+  'candy-jarabe-aviso': { gain: .62, priority: 4 },
+  'candy-chocolate-peligro': { gain: .59, priority: 4 },
+  'candy-rey-fase-dos': { gain: .63, priority: 5 },
+  'candy-rey-cetro': { gain: .44, priority: 3 },
+  'candy-bruja-conjuro': { gain: .34, priority: 2 },
+  'candy-unicornio-embestida': { gain: .4, priority: 3 },
+} satisfies Partial<Record<keyof typeof candySfx, {gain:number;priority:number}>>
+
+export function candyCue(id: string): Readonly<{gain:number;priority:number}> | undefined {
+  return Object.hasOwn(candyCueMix,id) ? candyCueMix[id as keyof typeof candyCueMix] : undefined
+}

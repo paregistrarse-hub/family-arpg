@@ -160,6 +160,25 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
     if (!view) throw new Error('La mazmorra no terminó de cargar')
     game.loop.sleep()
 
+    const captures = options.capture ? {} : undefined
+    const capture = (name, boss) => {
+      if (!captures || Object.hasOwn(captures, name)) return
+      const camera = scene.cameras.main
+      const scroll = [camera.scrollX, camera.scrollY]
+      // Boss activation can occur off-screen. Inspect at the authored spawn
+      // before shortening the fight and restore the shared camera immediately.
+      if (boss) {
+        camera.centerOn(boss.position.x, boss.position.y)
+        boss.render(scene.elapsed, 0, true)
+      }
+      game.renderer.preRender()
+      game.scene.render(game.renderer)
+      game.renderer.postRender()
+      captures[name] = game.canvas.toDataURL('image/png').split(',')[1]
+      if (boss) camera.setScroll(...scroll)
+    }
+    capture('exploracion')
+
     const sleeping = [...scene.dungeon.residents.values()].flatMap(pack => pack.enemies).filter(enemy => enemy.alive)
     if (sleeping.some(enemy => enemy.body.enable || enemy.collider)) throw new Error('Un residente en reposo ejecuta física')
     const initialResidents = sleeping.length
@@ -219,6 +238,7 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
         activated.add(pack.id)
         if (telemetry) telemetry.enemies += enemies.length
         if (pack.boss) highestBossLife = Math.max(highestBossLife, enemies[0].maxLife)
+        capture(pack.boss ? 'jefe' : 'combate', pack.boss ? enemies[0] : undefined)
         if (options.normal) continue
         // Keep real activation and damage. Shorten fights so the test focuses on the physical route.
         for (const enemy of enemies) {
@@ -242,7 +262,7 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
       party: scene.players.map(player => ({ x: player.position.x, level: player.progression.level })),
       initialTerrain, finalTerrain, maxTerrain, rawArtMetadata: game.cache.json.getKeys(),
       initialBestiary, finalBestiary: bestiary(),
-      scenery,
+      scenery, captures,
       inputAtEnd: options.debug ? scene.options.commands() : undefined,
       actualPositions: options.debug ? scene.players.map(player => ({ ...player.position })) : undefined,
       terrainPainted: finalTerrain.every(key => {

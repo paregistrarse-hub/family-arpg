@@ -100,7 +100,7 @@ export function deriveStats(character: Character, modifiers: Attributes = {}) {
     life: Math.min(caps.life, Math.round((base.life + guardian.life + reef.life + (sugarCourt >= sugarLife.pieces ? sugarLife.life : 0) + earned('vitality') * c.vitality) * mastery)),
     mana: Math.min(caps.mana, Math.round(base.mana + earned('energy') * c.energy)),
     defense: Math.min(caps.defense, base.defense + guardian.defense + reef.defense + (sugarCourt >= sugarDefense.pieces ? sugarDefense.defense : 0) + (dynasty >= 2 ? bonuses[2].defense / 100 : 0) + earned('defense') * c.defense),
-    speed: base.speed * (sugarCourt >= sugarSpeed.pieces ? sugarSpeed.moveMultiplier : 1),
+    speed: base.speed * (sugarCourt >= sugarSpeed.pieces ? sugarSpeed.moveMultiplier : 1) * (character.candyMastery ? 1.05 : 1),
     critical: Math.min(caps.critical, base.critical + earned('luck') * c.luck),
     basic: activeSkill(character, 'basic'),
     special: activeSkill(character, 'special'),

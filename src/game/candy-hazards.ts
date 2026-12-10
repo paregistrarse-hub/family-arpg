@@ -23,7 +23,8 @@ export class CandyHazards {
       const warning=age<h.warningMs
       const c=active?0xff755a:warning?0xffc189:0xd19eca
       g.fillStyle(c,active?.38:warning?.18:.08).fillCircle(h.position.x,h.position.y,h.radius)
-        .lineStyle(warning||active?3:1,c,warning||active?.84:.28).strokeCircle(h.position.x,h.position.y,h.radius)
+      if(warning||active)g.lineStyle(6,0x211522,.85).strokeCircle(h.position.x,h.position.y,h.radius)
+      g.lineStyle(warning||active?3:1,c,warning||active?.84:.28).strokeCircle(h.position.x,h.position.y,h.radius)
       if(active&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
         let view=this.art.get(h.id)
         if(!view){view=candyLoop(this.graphics.scene,h.kind,h.position,h.radius*2);if(view)this.art.set(h.id,view)}
@@ -31,7 +32,7 @@ export class CandyHazards {
       }
       let pulse=this.pulses.get(h.id)
       if(pulse?.cycle!==cycle){pulse={cycle,hit:new Set()};this.pulses.set(h.id,pulse)
-        if(warning)sound('candy-jarabe-aviso',{priority:2,gain:.34,cooldownMs:420})}
+        if(warning)sound(h.kind==='hot-chocolate'?'candy-chocolate-peligro':'candy-jarabe-aviso',{priority:2,gain:.34,cooldownMs:420})}
       if(!active)continue
       for(const player of players){
         if(!player.alive||pulse.hit.has(player)||
@@ -39,7 +40,7 @@ export class CandyHazards {
           !clearPath(h.position,player.position,0,this.collision))continue
         pulse.hit.add(player)
         const scale=this.map.zones.find(z=>z.id===zone)?.damage??1
-        if(player.hurt(10*scale,time)>0){this.tookHit();sound('candy-jarabe-impacto',{priority:3,gain:.48,cooldownMs:180})}
+        if(player.hurt(10*scale,time)>0){this.tookHit();sound(h.kind.endsWith('fracture')?'candy-caramelo-fractura':'candy-jarabe-impacto',{priority:3,gain:.48,cooldownMs:180})}
       }
     }
   }

@@ -30,7 +30,7 @@ export const WORLDS = {
   candy: {
     name: 'Mundo de dulces', portal: 'Portal a Dulces', phases: CANDY_PHASES, stars: CANDY_CAMPAIGN_STARS,
     identity: candyIdentity, victories: 'candyVictories', earned: 'candyStars', mastery: 'candyMastery',
-    bonus: '',
+    bonus: '+5 % velocidad de movimiento',
   },
 } as const
 

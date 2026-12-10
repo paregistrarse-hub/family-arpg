@@ -75,3 +75,22 @@ test('maestrías exigen victoria y métricas explícitas; dominio no acepta patr
   assert(!candyChallengePassed('dulces-dominio',{...c,bossHits:undefined},[]))
   assert(!candyChallengePassed('dulces-dominio',{...c,stats:[{downs:1}]},[]))
 })
+test('el gólem caramelizado usa la técnica normal que alcance y conserva su anillo cuerpo a cuerpo',()=>{
+  const b=new CandyBossClock('chocolate-golem-caramel'), medium={...hero,x:173,lastHitAt:undefined}
+  let c=b.update(0,true,1,origin,[medium])
+  assert.equal(c.pattern?.id,'crystal-impact')
+  assert.equal(c.remote,false)
+  b.update(1450,true,1,origin,[medium]);b.update(1730,true,1,origin,[medium])
+  c=b.update(3480,true,1,origin,[{...medium,x:80}])
+  assert.equal(c.pattern?.id,'caramel-break')
+})
+test('la recuperación solo alarga la pausa y conserva tiempos de aviso e impacto',()=>{
+  const b=new CandyBossClock('chocolate-golem-molten',1.45),close={...hero,x:205}
+  const cue=b.update(0,true,1,origin,[close])
+  assert.equal(cue.pattern?.warningMs,1400)
+  assert.equal(cue.pattern?.activeMs,280)
+  assert.equal(b.update(1400,true,1,origin,[close]).stage,'active')
+  assert.equal(b.update(1680,true,1,origin,[close]).stage,'recovery')
+  assert.equal(b.update(3999,true,1,origin,[close]).stage,'recovery')
+  assert.equal(b.update(4000,true,1,origin,[close]).stage,'warning')
+})

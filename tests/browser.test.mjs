@@ -3,7 +3,7 @@ import { strict as assert } from 'node:assert'
 import { after, before, test } from 'node:test'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
-import { mkdir } from 'node:fs/promises'
+import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { FOREST_PHASES } from '../src/content/forest-campaign.ts'
 import { dungeonMap } from '../src/content/maps/index.ts'
@@ -2644,6 +2644,8 @@ test('la plaza presenta seis portales espaciales y confirma rutas solo con una s
 test('Dulces: un trío recorre las cinco fases, obtiene los cofres y libera el terreno', async () => {
   const { createServer } = await import('vite')
   const { CANDY_PHASES } = await import('../src/content/candy/catalog.ts')
+  const output = process.env.WILDVERSE_CANDY_EVIDENCE
+  if (output) await mkdir(output, { recursive: true })
   const fixture = await createServer({ server: { host: '127.0.0.1', port: 0 } })
   let page
   try {
@@ -2660,14 +2662,17 @@ test('Dulces: un trío recorre las cinco fases, obtiene los cofres y libera el t
     for (const [phase, { id, biome }] of CANDY_PHASES.entries()) {
       // The shared probe shortens fights to 1 HP. This suite verifies routes,
       // collisions, interactions and built snapshots, not balancing.
-      const result = await page.evaluate(async mapId => {
+      const result = await page.evaluate(async ({ mapId, capture }) => {
         const { exerciseDungeon } = await import('/tests/fixtures/dungeon-probe.mjs')
         const roles = ['warrior', 'archer', 'summoner']
         const characters = roles.map(role => ({ id: role, name: role, role, species: 'panda', color: '#67edbc',
           skills: {}, attributes: { vitality: 16, defense: 10, strength: 10, power: 10 }, equipment: {},
           progression: { level: 24, xp: 0, points: 0 } }))
-        return exerciseDungeon(roles, { mapId, characters, chests: true })
-      }, id)
+        return exerciseDungeon(roles, { mapId, characters, chests: true, capture })
+      }, { mapId: id, capture: !!output })
+      if (output) for (const [name, png] of Object.entries(result.captures)) {
+        await writeFile(join(output, `${phase + 1}-${biome}-${name}.png`), Buffer.from(png, 'base64'))
+      }
       assert.equal(result.phase, 'victory', id)
       assert.deepEqual(result.checkpoints, [0, 1, 2], id)
       assert.equal(result.packs.length, 9, id)
@@ -2684,6 +2689,35 @@ test('Dulces: un trío recorre las cinco fases, obtiene los cofres y libera el t
       assert.deepEqual(result.terrainAfterShutdown, [], id)
     }
     assert.deepEqual(errors, [])
+  } finally { await page?.close(); await fixture.close() }
+})
+
+test('Dulces: Phaser dibuja los 24 fotogramas del Gólem caramelizado sin respaldo estático', async () => {
+  const { createServer } = await import('vite')
+  const fixture = await createServer({ server: { host: '127.0.0.1', port: 0 } })
+  let page
+  try {
+    await fixture.listen()
+    const blank = fixture.resolvedUrls.local[0] + 'candy-caramel-visual.html'
+    page = await browser.newPage()
+    await page.route(blank, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
+    await page.goto(blank)
+    const { frames, keys } = await page.evaluate(async () => {
+      const { inspectCaramelGolem } = await import('/tests/fixtures/candy-golem-visual.mjs')
+      return inspectCaramelGolem()
+    })
+    assert.equal(frames.length, 24)
+    assert.equal(keys.length, 24)
+    assert.deepEqual(frames.map(frame => frame.name).sort(), keys.sort())
+    const distinct = new Set(frames.map(frame => frame.digest))
+    assert.ok(distinct.size > 6, 'la secuencia renderizada no debe repetir una única imagen')
+    for (const frame of frames) {
+      assert.equal(frame.drawn, true)
+      assert.equal(frame.texture, 'candy-body-golem-caramelizado')
+      assert.equal(frame.name, `golem-caramelizado/${frame.pose}/0${frame.i}`)
+      assert.deepEqual(frame.origin, [.5, 150 / 192])
+      assert.ok(frame.opaque > 100, 'el fotograma debe producir píxeles visibles: ' + frame.name)
+    }
   } finally { await page?.close(); await fixture.close() }
 })
 

@@ -66,6 +66,7 @@ test('Corte de azúcar: activa solo umbrales de 2/3/5 piezas equipadas', () => {
     assert.equal(current.life-plain.life,count>=2?8:0)
     assert.ok(Math.abs(current.defense-plain.defense-(count>=3?.025:0))<1e-8)
     assert.equal(current.speed,baseline.speed*(count>=5?1.04:1))
+    assert.equal(deriveStats({ ...hero, items, equipment, candyMastery: true }).speed, current.speed * 1.05)
   }
 })
 
@@ -102,7 +103,8 @@ test('Dulces: tres maestrías aisladas, validación de contadores y entrega idem
   const normalized=challengeCharacter({...hero,candyMastery:true},CANDY_CAMPAIGN_STARS[0]!.id)
   assert.equal(normalized.progression.level,32)
   assert.equal(normalized.candyMastery,undefined)
-  for(const star of CANDY_CAMPAIGN_STARS) {
+  assert.equal(deriveStats(normalized).speed,deriveStats(hero).speed)
+  for(const [index, star] of CANDY_CAMPAIGN_STARS.entries()) {
     assert.equal(challengeUnlocked(save.profiles,party,star.id),true)
     assert.equal(challengeUnlocked(save.profiles,[hero.id],star.id),star.minimum===1)
     const map=dungeonMap(star.mapId)!
@@ -127,6 +129,12 @@ test('Dulces: tres maestrías aisladas, validación de contadores y entrega idem
     const awarded=recordMastery(save,party,star.id,map,snapshot)!
     assert.ok(awarded.profiles.every(p=>p.candyStars?.includes(star.id)))
     assert.equal(recordMastery(awarded,party,star.id,map,snapshot),awarded)
+    for (const profile of awarded.profiles) {
+      const stats = deriveStats(profile.characters[0]!)
+      const withoutCandy = deriveStats({ ...profile.characters[0]!, candyMastery: undefined })
+      assert.equal(stats.speed, withoutCandy.speed * (index === 2 ? 1.05 : 1))
+      assert.deepEqual({ ...stats, speed: withoutCandy.speed },withoutCandy)
+    }
     save=awarded as typeof save
   }
   assert.ok(save.profiles.every(p=>p.candyStars?.length===3 && p.characters[0]!.candyMastery))

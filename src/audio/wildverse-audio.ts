@@ -1,4 +1,4 @@
-import { candyMusic, candySfx } from './candy-audio.ts'
+import { candyCue, candyMusic, candySfx } from './candy-audio.ts'
 import type { waterMusicIds, waterSoundIds } from '../content/water/assets.ts'
 
 /** Standalone Wildverse audio mixer. Connect to game events, never to raw held buttons. */
@@ -202,6 +202,8 @@ export class WildverseAudio {
   private get effectsAudible(): boolean { return !this.settings.muted && this.settings.sfx > 0 && this.settings.master > 0 }
   /** Returns silently if audio is not enabled. No stale SFX are queued across scene changes. */
   async play(id: Sfx, options: SoundOptions = {}): Promise<void> {
+    const balance=candyCue(id)
+    if(balance)options={...options,...balance}
     const ctx = this.context
     if (!ctx || !this.running || !this.sfxBus || !this.effectsAudible || this.disposed) return
     const group = options.group ?? id, now = performance.now(), interval = options.cooldownMs ?? 90

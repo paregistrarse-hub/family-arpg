@@ -140,7 +140,8 @@ export function setupVillage(saves: SaveSession, openInventory: (ids: string[], 
     const hint = available ? completed ? 'Completada' : 'Disponible' : star ?
       (star === 'equipo-unido' || star === 'agua-equipo' || star === 'desierto-equipo' || star === 'dulces-equipo' ? 'Requiere 2–3 participantes y completar Aventurero en cada perfil' : 'Completa Aventurero en cada perfil') :
       'Bloqueada · Completa las fases anteriores en todos los perfiles'
-    routeStatus.textContent = `${summary} · ${hint}`
+    const masteryReward = star && world === 'candy' ? ' · Recompensa con 3 estrellas: ' + WORLDS.candy.bonus : ''
+    routeStatus.textContent = `${summary} · ${hint}${masteryReward}`
     for (const control of cards.querySelectorAll<HTMLButtonElement>('button')) {
       const phase = control.dataset.phase!
       const id = campaignMapId(phase, difficulties.value as Difficulty)

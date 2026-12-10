@@ -25,8 +25,8 @@ export class CandyBoss implements BossBehavior {
   phase=1
   tell:string|undefined
   constructor(private scene:Phaser.Scene,private actor:Enemy,private id:CandyBossId,private scale:number,
-    private map:CollisionMap,private onHit:()=>void,private onPattern:(id:string)=>void) {
-    this.clock=new CandyBossClock(id)
+    private map:CollisionMap,private onHit:()=>void,private onPattern:(id:string)=>void,recoveryScale=1) {
+    this.clock=new CandyBossClock(id,recoveryScale)
     this.graphic=scene.add.graphics().setDepth(2.5)
   }
   update(players:readonly Player[],allies:readonly Enemy[],time:number,_delta:number) {
@@ -58,7 +58,7 @@ export class CandyBoss implements BossBehavior {
     if(cue.stage!=='active')return
     if(previous!=='active'){
       if(!cue.remote&&this.id==='nightmare-king')this.onPattern(cue.pattern.id)
-      sound(this.id==='nightmare-king'?'candy-rey-cetro':'candy-golem-onda',{priority:4,gain:.6})
+      sound(this.id==='nightmare-king'?'candy-rey-cetro':cue.pattern.id==='caramel-break'||cue.pattern.id==='crystal-impact'?'candy-golem-fractura':'candy-golem-onda',{priority:4,gain:.6})
       // Visuals are keyed to the real impact, not to an atlas timer.
       const at=end?{x:(origin.x+end.x)/2,y:(origin.y+end.y)/2}:cue.target
       candyBurst(this.scene,cue.pattern.id,at,Math.min(180,cue.pattern.radius*2),cue.pattern.activeMs)
@@ -90,10 +90,12 @@ export class CandyBoss implements BossBehavior {
       if(!d)return
       const end=clipPath(origin,{x:origin.x+(at.x-origin.x)*p.reach/d,y:origin.y+(at.y-origin.y)*p.reach/d},0,this.map)
       g.lineStyle(p.radius*2,color,active?.39:.18).lineBetween(origin.x,origin.y,end.x,end.y)
-      g.lineStyle(2,color,.95).lineBetween(origin.x,origin.y,end.x,end.y)
+      g.lineStyle(5,0x211522,.87).lineBetween(origin.x,origin.y,end.x,end.y)
+        .lineStyle(2,0xffedc4,1).lineBetween(origin.x,origin.y,end.x,end.y)
       return end
     }
     g.fillStyle(color,active?.38:.16).fillCircle(at.x,at.y,p.radius)
+      .lineStyle(6,0x211522,.87).strokeCircle(at.x,at.y,p.radius)
       .lineStyle(3,color,1).strokeCircle(at.x,at.y,p.radius)
       .lineStyle(1,0xfff0d7,.78).strokeCircle(at.x,at.y,p.radius-7)
   }
