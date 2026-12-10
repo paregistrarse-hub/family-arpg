@@ -50,7 +50,7 @@ function drawChunk(scene: Phaser.Scene, map: DungeonMap, startX: number, startY:
         const local = map.regions.find(region => inTiles(column, row, region.bounds))?.motif
         return local && DETAIL_BIOMES[local as keyof typeof DETAIL_BIOMES] || art
       }
-      drawDetailChunk(ctx, map.geometry, biome, frames, startX, startY, width / side, height / side, side, map.paths)
+      drawDetailChunk(ctx, map.geometry, biome, frames, startX, startY, width / side, height / side, side, map.paths, 0, map.id === 'desierto-fase-1' ? map.landmarks.map(landmark=>landmark.position) : undefined)
     }
     else if (candy) candy.paint(ctx, startX, startY, width, height, side)
     else if (map.bestiary === 'water') drawWaterChunk(ctx, map.geometry, map.regions[0]!.motif ?? 'reef',
