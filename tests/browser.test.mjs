@@ -2682,9 +2682,11 @@ test('Dulces: un trío recorre las cinco fases, obtiene los cofres y libera el t
     const blank = fixture.resolvedUrls.local[0] + 'candy-route.html'
     page = await browser.newPage({ viewport: { width: 1366, height: 768 } })
     const errors = []
+    const palaceRequests = []
     page.on('pageerror', error => errors.push(error.message))
     page.on('response', response => {
       if (response.status() >= 400) errors.push(`${response.status()} ${response.url()}`)
+      if (new URL(response.url()).pathname.endsWith('/art/qa03/palace.png')) palaceRequests.push(response.status())
     })
     await page.route(blank, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
     await page.goto(blank)
@@ -2708,7 +2710,9 @@ test('Dulces: un trío recorre las cinco fases, obtiene los cofres y libera el t
       assert.deepEqual(result.snapshot.chests, ['cofre-1', 'cofre-2'], id)
       assert.equal(result.invalid, 0, id)
       assert.equal(result.terrainPainted, true, id)
-      assert.deepEqual(result.scenery.terrain, ['candy-scenery-floor-' + biome], id)
+      const revisedPalace = id === 'dulces-fase-5'
+      assert.deepEqual(result.scenery.terrain, ['candy-scenery-floor-' + biome + (revisedPalace ? '-qa03' : '')], id)
+      assert.deepEqual(palaceRequests, revisedPalace ? [200] : [], id)
       assert.deepEqual(result.scenery.layouts, ['candy-scenery-layout-' + id], id)
       assert.equal(result.scenery.decor.length, [11, 10, 11, 9, 11][phase], id)
       assert.deepEqual(result.scenery.decor.filter(name => name.startsWith(biome + '-landmark-')).sort(),
