@@ -63,7 +63,7 @@ Seis mundos oficiales; rangos orientativos, 5 fases por mundo, 6–8 tipos de en
 | Bosque encantado | 1–8 | Plantas e insectos gigantes | Guardián del bosque |
 | Mundo de agua | 9–16 | Ajolotes obligatorios, criaturas acuáticas, piratas | Kraken maldito |
 | Desierto perdido | 17–24 | Hormigas obligatorias, escorpiones, momias | Faraón eterno |
-| Mundo de dulces | 25–32 | Unicornios malvados obligatorios, golosinas vivientes | Pendiente |
+| Mundo de dulces | 25–32 | Unicornios malvados obligatorios, golosinas vivientes | Rey de las pesadillas dulces |
 | Tierra prehistórica | 33–40 | Dinosaurios, volcanes | Rey de la prehistoria |
 | Planeta desconocido | 41–50 | Robots, extraterrestres | Emperador mecánico |
 
@@ -77,11 +77,11 @@ Tres misiones especiales realmente exigentes por mundo, una estrella por desafí
 | Bosque | Jefe sin daño | Defender árbol intacto | Tiempo récord | +5% vida |
 | Agua | Esquivar trampas | Defender barco 10 oleadas | Dos capitanes simultáneos | +5% velocidad ataque |
 | Desierto | Templo sin curarse | Desafíos coordinados | Jefe sin especiales | +5% regeneración maná |
-| Dulces | Pendiente | Pendiente | Pendiente | Pendiente |
+| Dulces | Río sin impactos de peligros ni caídas | Fortaleza con 2–3 participantes, ambos cofres y sin caídas | Rey sin impactos del jefe ni caídas, tras sus tres patrones normales | +5 % velocidad de movimiento por perfil (solo fuera de retos normalizados) |
 | Prehistoria | Estampida sin daño | Defender 3 nidos | 3 minijefes consecutivos | +5% defensa |
 | Planeta | Circuito láser | Defender 3 generadores | Jefe dificultad máxima | +5% daño especial |
 
-Adaptar desafíos cooperativos a número de jugadores o indicar explícitamente requisitos de grupo; reglas concretas pendientes.
+Adaptar desafíos cooperativos al número de jugadores o indicar explícitamente requisitos de grupo. Las reglas implementadas para Dulces están en [Progresión 0.9.2](DULCES_092_PROGRESSION.md).
 
 ## 9. Enemigos y jefes
 Arquetipos reutilizables: cuerpo a cuerpo, tirador, tanque, veloz, embestidor, sanador, invocador y explosivo. Categorías: normal, élite (modificador aleatorio), minijefe, jefe final, jefe secreto. Ataques peligrosos anticipados visualmente, patrones aprendibles, fases de jefe según vida, vulnerabilidades temporales y prioridades tácticas; dificultad por mecánicas antes que inflar estadísticas.

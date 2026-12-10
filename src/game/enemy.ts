@@ -50,6 +50,7 @@ export class Enemy {
   readonly maxLife: number
   readonly archetype?: EnemyId
   private flashUntil = 0
+  private candyHurtAt?: number
   private hitsBy?: WeakMap<Player, number>
   private drawnLife = -1
   private drawnColor?: number
@@ -158,6 +159,7 @@ export class Enemy {
     if (source && this.isBoss && dealt > 0) (this.hitsBy ??= new WeakMap()).set(source, time)
     if (!this.ally && dealt > 0) impactSound(dealt >= 28)
     this.flashUntil = time + 130
+    if (this.candy && dealt > 0) this.candyHurtAt = time
     if (!this.alive) {
       this.diedAt ??= time
       this.body.stop()
@@ -260,7 +262,9 @@ export class Enemy {
       if(!attacking&&Math.abs(this.body.velocity.x)>5)this.facing=Math.sign(this.body.velocity.x)
       const moving=this.body.velocity.lengthSq()>25
       if(attacking)return this.candy.draw(this.position,'attack',time-swing.start,this.facing,swing.duration,swing.phase)
-      if(time<this.flashUntil+270)return this.candy.draw(this.position,'hurt',time-this.flashUntil+130,this.facing)
+      // Keep the 400 ms presentation window, starting only on actual damage.
+      const hurtAge = time - (this.candyHurtAt ?? -Infinity)
+      if(hurtAge>=0&&hurtAge<400)return this.candy.draw(this.position,'hurt',hurtAge,this.facing)
       return this.candy.draw(this.position,moving?'move':'idle',time,this.facing)
     }
     if (!this.art) return false

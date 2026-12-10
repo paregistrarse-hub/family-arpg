@@ -41,7 +41,7 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
   const scene = new ArenaScene({
     characters,
     dungeon: {
-      map, inhabited: !options.challenge || water || desert, state: startDungeon(map, characters.length, 'expedition-probe'), recovered: false,
+      map, inhabited: !options.challenge || water || desert || options.candyMasteryProbe === true, state: startDungeon(map, characters.length, 'expedition-probe'), recovered: false,
       save: async snapshot => {
         if (!parseDungeon(snapshot, characters.length)) invalid++
         saved = snapshot
@@ -50,6 +50,8 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
     },
     commands: () => scene.players.map((player, index) => {
       if (!paths || !focus) return idle
+      const custom = options.driver?.(scene, player, focus, idle)
+      if (custom) return custom
       const origin = player.position
       const collision = scene.dungeon.collision
       // The ranged characters follow the warrior through corners to stay within the shared camera.
@@ -150,7 +152,7 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
   const random = Math.random
   try {
     if (options.normal) {
-      let seed = 169
+      let seed = options.seed ?? 169
       Math.random = () => {
         seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
         return seed / 2 ** 32
@@ -204,7 +206,7 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
         return executed
       }
     }
-    for (let step = 0; step < 30000 && !['victory', 'defeat'].includes(view.phase); step++) {
+    for (let step = 0; step < (options.maxSteps ?? 30000) && !['victory', 'defeat'].includes(view.phase); step++) {
       const dungeon = scene.dungeon
       checkpoints.add(dungeon.state.checkpoint)
       maxScroll = Math.max(maxScroll, scene.cameras.main.scrollX)

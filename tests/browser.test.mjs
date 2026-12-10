@@ -2721,6 +2721,32 @@ test('Dulces: Phaser dibuja los 24 fotogramas del Gólem caramelizado sin respal
   } finally { await page?.close(); await fixture.close() }
 })
 
+test('Dulces: un enemigo nuevo no muestra daño hasta que recibe un golpe real', async () => {
+  const { createServer } = await import('vite')
+  const fixture = await createServer({ server: { host: '127.0.0.1', port: 0 } })
+  let page
+  try {
+    await fixture.listen()
+    const blank = fixture.resolvedUrls.local[0] + 'candy-enemy-hurt.html'
+    page = await browser.newPage()
+    await page.route(blank, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
+    await page.goto(blank)
+    const result = await page.evaluate(async () => {
+      const { inspectCandyHurt } = await import('/tests/fixtures/candy-golem-visual.mjs')
+      return inspectCandyHurt()
+    })
+    assert.deepEqual(result, {
+      freshBasic: ['idle', 'idle', 'idle', 'idle', 'idle'],
+      freshBoss: ['idle', 'idle', 'idle', 'idle', 'idle'],
+      movingBasic: ['move', 'move'],
+      hitAtZero: 1, realHurt: ['hurt', 'hurt', 'hurt', 'idle'],
+      zeroHit: 0, zeroHitPose: ['idle', 'idle'],
+      preventedHit: 0, preventedPose: ['idle'],
+      bossHit: 1, bossHurt: ['hurt', 'hurt', 'idle'],
+    })
+  } finally { await page?.close(); await fixture.close() }
+})
+
 test('Dulces se desbloquea para todos los perfiles y abre Praderas en la campaña real', async () => {
   const { WATER_PHASES } = await import('../src/content/water/catalog.ts')
   const { DESERT_PHASES } = await import('../src/content/desert/catalog.ts')

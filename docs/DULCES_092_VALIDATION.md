@@ -20,7 +20,7 @@ Ubicación `art-reference/candy-092/handoff.json` (también se admite el diseño
 
 El workflow ejecuta `scripts/compare-092.mjs` en la base fija y candidato, alternando orden sin cargas concurrentes, tres pasadas de cada uno, Chromium idéntico, Canvas, trío, 12 y 60 enemigos, 3 s calentamiento y 15 s muestra, recursos finales, sin audio. El banco original mantiene actores vivos para medir presión y no mide dificultad. Registra medianas FPS, p50/p95/p99, lógica, render, tiempo de carga, heap y memoria RGBA estimada; guarda muestras originales. P95 >+10 %, FPS <-10 % o crecimiento relevante de heap tras destruir generan revisión. No son pruebas de GPU real. No se convierte una alerta en un aprobado artístico.
 
-## Matriz de aceptación (pendiente hasta que exista contenido ejecutable)
+## Matriz de aceptación antes de publicar
 
 | Área | Evidencia requerida | Criterio |
 | --- | --- | --- |
@@ -33,6 +33,13 @@ El workflow ejecuta `scripts/compare-092.mjs` en la base fija y candidato, alter
 | Rendimiento | Informe de arena común, benchmark de las cinco fases y jefes, tres repeticiones; misma carga y renderer | Revisar p95/p99, FPS, recursos residentes y audio; objetivo p95 cercano a 16,8 ms sin deterioro sostenido >10%; reportar carga real |
 | Memoria | 20 ciclos con calentamiento, GC, mismas zonas y medición tras salir; registrar GPU y audio por separado cuando disponible | No tendencia persistente sin explicación; revisar timers, listeners, texturas, voces |
 | Hardware | Equipo Windows familiar, 2 mandos físicos + teclado, WebGL/GPU, altavoces | Pendiente hasta prueba humana; no sustituir por simulación |
+
+## Comprobaciones de cierre en desarrollo
+
+- **Maestría del Rey**: en Chromium, un arquero normalizado (nivel 32 y sin equipo) completó las nueve patrullas y venció al Rey (14 720 PV) en Heroico: cero impactos del jefe, cero caídas y sus tres patrones normales. La estrella se acreditó y conservó al exportar/importar el guardado; con tres estrellas, la velocidad de referencia pasó de 230 a 241,5. El controlador de prueba solo genera movimiento y ataques y usa semilla fija; no cambia vida, enemigos ni reglas. Se reproduce con `node scripts/validate-candy-mastery.mjs` en la rama y se ejecuta en el control de calidad de desarrollo.
+- [20 ciclos de memoria](DULCES_092_MEMORY.md) en la misma página. Sin texturas de terreno ni canvas retenidos al salir. Se verificó una retención pequeña en Phaser al crear y destruir partidas; su corrección experimental no forma parte de este lanzamiento.
+- **Prueba física pendiente:** en Windows y con vuestra pantalla/altavoces habituales, usar una copia del guardado y empezar **Fortaleza de caramelo** con dos mandos USB en pantalla completa. Confirmar que cada mando mueve al héroe asignado, que al pausar y volver se conservan ambos, y que el aviso del gólem se distingue del suelo y se oye sobre la música y los golpes. No hace falta completar la campaña para esta prueba.
+- Las pruebas de Chromium con mandos simulados, Canvas y WebGL por software no sustituyen ese pase físico ni prueban la GPU o los altavoces familiares.
 
 Para la campaña, ampliar el arnés existente `scripts/audit-benchmark.mjs` y `tests/fixtures/dungeon-probe.mjs` cuando se registren los IDs nuevos. El arnés de mundo actual fija héroes nivel 8 y un caso inicial de mapa; antes de medir Dulces, permitir nivel/build adecuado y preparar puntos de control/jefes de modo reproducible. Comparar mapas equivalentes y anotar diferencias de densidad. No usar la carga genérica de arena como sustituto. Conservar las pruebas de las tres campañas anteriores.
 

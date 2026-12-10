@@ -53,6 +53,12 @@ jobs:
         run: |
           mkdir -p ../quality-report/pilot
           CANDY_SCREENSHOT_DIR=../quality-report/pilot node lab/dulces/smoke.mjs
+      - name: Maestría del Rey en Chromium
+        working-directory: candidate
+        shell: bash
+        run: |
+          mkdir -p ../quality-report
+          node scripts/validate-candy-mastery.mjs | tee ../quality-report/candy-mastery.json
       - name: Comparación secuencial de arena
         run: node candidate/scripts/compare-092.mjs baseline candidate quality-report
       - name: Resumen de resultados
