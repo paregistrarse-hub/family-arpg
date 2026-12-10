@@ -1,0 +1,28 @@
+{
+  "frames": {
+    "meteor-canyon/terrain/basalt-slabs-qa03-01": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 128
+      }
+    },
+    "meteor-canyon/terrain/basalt-slabs-qa03-02": {
+      "frame": {
+        "x": 128,
+        "y": 0,
+        "w": 128,
+        "h": 128
+      }
+    },
+    "meteor-canyon/terrain/basalt-slabs-qa03-03": {
+      "frame": {
+        "x": 256,
+        "y": 0,
+        "w": 128,
+        "h": 128
+      }
+    }
+  }
+}

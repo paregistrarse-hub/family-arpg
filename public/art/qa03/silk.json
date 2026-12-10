@@ -1,0 +1,20 @@
+{
+  "frames": {
+    "qa03/forest-silk/path/0": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 256
+      }
+    },
+    "qa03/forest-silk/path/1": {
+      "frame": {
+        "x": 256,
+        "y": 0,
+        "w": 256,
+        "h": 256
+      }
+    }
+  }
+}
