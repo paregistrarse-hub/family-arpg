@@ -2,6 +2,8 @@
  * Geometry and collision remain authoritative. Art lookup resolves Phaser atlas frames.
  * Prefer side=120–144 (adaptive memory budget), no bilinear scaling of pixel-art props.
  */
+import { paintDunesPilot } from './dunes-pilot.ts'
+
 export interface DetailFrame { image: CanvasImageSource; x:number; y:number; width:number; height:number }
 export type DetailLookup = (id:string)=>DetailFrame|undefined
 export type TileRect = readonly [number,number,number,number]
@@ -22,7 +24,7 @@ export const DETAIL_BIOMES:Readonly<Record<string,DetailBiome>>={
  'abyss':{floor:'water-abyss',margin:['water-bones','water-coral-purple','water-arch','water-crystal'],obstacles:['water-rocks','water-bones','water-statue'],scatter:['water-crystal','water-kelp','water-coral-purple'],shade:'#19253b'},
  'temple':{floor:'water-temple',margin:['water-statue','water-column','water-lantern','water-arch'],obstacles:['water-statue','water-column','water-crystal'],scatter:['water-rocks','water-crystal','water-shell'],shade:'#282940'},
 }
-export function drawDetailChunk(ctx:CanvasRenderingContext2D,g:DetailGeometry,biome:(column:number,row:number)=>DetailBiome,frames:DetailLookup,startX:number,startY:number,cols:number,rows:number,side:number,paths: readonly (readonly { x: number; y: number }[])[],salt=0):void{
+export function drawDetailChunk(ctx:CanvasRenderingContext2D,g:DetailGeometry,biome:(column:number,row:number)=>DetailBiome,frames:DetailLookup,startX:number,startY:number,cols:number,rows:number,side:number,paths: readonly (readonly { x: number; y: number }[])[],salt=0, dunesPilot?: readonly { x: number; y: number }[]):void{
  ctx.save();ctx.imageSmoothingEnabled=false;ctx.translate(-startX*side,-startY*side);
  const materials=new Map<string, DetailFrame | undefined>();
  for(let y=startY;y<startY+rows;y++)for(let x=startX;x<startX+cols;x++){
@@ -31,8 +33,9 @@ export function drawDetailChunk(ctx:CanvasRenderingContext2D,g:DetailGeometry,bi
   const floor=materials.get(art.floor);
   const px=x*side,py=y*side,open=detailOpen(g,x,y);ctx.fillStyle=art.shade;ctx.fillRect(px,py,side,side);
   if(floor)ctx.drawImage(floor.image,floor.x,floor.y,floor.width,floor.height,px,py,side,side);
-  if(!open){ctx.globalAlpha=.50;ctx.fillStyle=art.shade;ctx.fillRect(px,py,side,side);ctx.globalAlpha=1}
+  if(!open&&!(art.floor.startsWith('forest-')&&g.obstacles.some(r=>inside(x,y,r))&&g.walkable.some(r=>inside(x,y,r)))){ctx.globalAlpha=.50;ctx.fillStyle=art.shade;ctx.fillRect(px,py,side,side);ctx.globalAlpha=1}
  }
+ if(dunesPilot)paintDunesPilot(ctx,g,frames,startX,startY,cols,rows,side,paths,dunesPilot);
  const scale = side / g.tileSize;
  const guides = new Path2D();
  for (const route of paths) for (const [index, point] of route.entries()) {
