@@ -109,7 +109,7 @@ export class WaterHazards {
       if (!warning.has(hazard.id) || !clearPath(at, hazard.bounds, 0, this.collision)) continue
       const amount = takeHazardDamage(this.damage, String(player.number), hazard, elapsed)
       if (amount) {
-        const dealt = player.hurt(amount, elapsed)
+        const dealt = player.hurt(amount, elapsed, 'environment')
         if (dealt > 0) this.onTrapHit?.()
         floatDamage(this.scene, at, dealt, false, true)
       }

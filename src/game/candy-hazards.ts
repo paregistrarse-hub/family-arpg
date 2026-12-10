@@ -40,7 +40,7 @@ export class CandyHazards {
           !clearPath(h.position,player.position,0,this.collision))continue
         pulse.hit.add(player)
         const scale=this.map.zones.find(z=>z.id===zone)?.damage??1
-        if(player.hurt(10*scale,time)>0){this.tookHit();sound(h.kind.endsWith('fracture')?'candy-caramelo-fractura':'candy-jarabe-impacto',{priority:3,gain:.48,cooldownMs:180})}
+        if(player.hurt(10*scale,time,'environment')>0){this.tookHit();sound(h.kind.endsWith('fracture')?'candy-caramelo-fractura':'candy-jarabe-impacto',{priority:3,gain:.48,cooldownMs:180})}
       }
     }
   }

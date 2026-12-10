@@ -197,7 +197,7 @@ export class ArenaRuntime {
     const dungeonMode = mode === 'dungeon'
     this.route = dungeonMode ? route ?? { mapId: FOREST_DUNGEON.id } : undefined
     const selected = this.route ? dungeonMap(this.route.mapId) ?? FOREST_DUNGEON : FOREST_DUNGEON
-    const map = star ? challengeDungeon(selected) : selected
+    const map = star ? challengeDungeon(selected,star) : selected
     const dungeonCheckpoint = dungeonMode && !star ? findDungeonCheckpoint(this.saves.data, map.id, ids) : undefined
     find('#forest-progress').hidden = true
     const challenge = find('#challenge-status')

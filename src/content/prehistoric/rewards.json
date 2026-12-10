@@ -1,0 +1,195 @@
+{
+  "version": 1,
+  "world": "prehistoria",
+  "revision": "L03",
+  "status": "design-complete-runtime-and-art-pending",
+  "baseCommit": "0124a744f48efb0f131864af73f0763eb31a24c4",
+  "sourceHashes": {
+    "bestiary.json": "3ee988ffb00031135b2b57f171c29d1d1698c9cdea358f8b4d5dcd85e8d4dc76",
+    "boss-rules.json": "4cf358e1a9a093d71390c2062fe8639f69a751a60c29b970157b2ee1478ba239",
+    "maps-candidate.json": "d01a6a7563c06361d269268f88a8665cf0f5c007b99d036b67d27e9900110a92",
+    "handoff.json": "6124c6637cbc7cee84df273e83fae16b426e136feba724d84b6973a6d93f420e"
+  },
+  "legendaries": [
+    {
+      "id": "obsidian-jaw",
+      "kind": "sword",
+      "role": "warrior",
+      "name": "Mandíbula de obsidiana",
+      "icon": "legend-obsidian-jaw",
+      "effect": "predator-execute",
+      "trigger": "basic",
+      "bonusFactor": 0.45,
+      "cooldownMs": 1800,
+      "lifeRatioMax": 0.35,
+      "vfx": "obsidian-execute",
+      "description": "El primer impacto efectivo de un ataque básico contra un enemigo con un 35 % de vida o menos inflige un 45 % de daño adicional (recarga: 1,8 s).",
+      "art": "Hoja curva de obsidiana con dentado fósil marfil, empuñadura de hueso y una grieta naranja en el filo. Silueta de espada, no hacha."
+    },
+    {
+      "id": "titan-sinew-bow",
+      "kind": "bow",
+      "role": "archer",
+      "name": "Arco del tendón titánico",
+      "icon": "legend-titan-sinew-bow",
+      "effect": "long-shot",
+      "trigger": "basic",
+      "bonusFactor": 0.3,
+      "cooldownMs": 2000,
+      "minRangeFraction": 0.65,
+      "vfx": "titan-long-shot",
+      "description": "El primer impacto efectivo de una flecha básica a partir del 65 % de su alcance inflige un 30 % de daño adicional (recarga: 2 s).",
+      "art": "Arco de costillas arqueadas, cuerda de tendón, ámbar y plumas verdes; extremos de hueso y empuñadura oscura."
+    },
+    {
+      "id": "cataclysm-chronicle",
+      "kind": "spellbook",
+      "role": "mage",
+      "name": "Crónica del cataclismo",
+      "icon": "legend-cataclysm-chronicle",
+      "effect": "elemental-resonance",
+      "trigger": "special",
+      "prime": "basic",
+      "bonusFactor": 0.3,
+      "cooldownMs": 2200,
+      "windowMs": 2800,
+      "vfx": "cataclysm-resonance",
+      "description": "Un impacto básico marca al objetivo durante 2,8 s. El primer impacto efectivo de un especial que alcance al mismo objetivo consume la marca e inflige un 30 % de daño adicional (recarga: 2,2 s).",
+      "art": "Libro abierto de placas fósiles y cuero oscuro, runa circular meteórica de ámbar y brasa; conserva silueta de grimorio."
+    },
+    {
+      "id": "ancestral-brood-scepter",
+      "kind": "scepter",
+      "role": "summoner",
+      "name": "Cetro de la progenie ancestral",
+      "icon": "legend-ancestral-brood-scepter",
+      "effect": "brood-awakening",
+      "trigger": "companion",
+      "prime": "summon-accepted",
+      "bonusFactor": 0.5,
+      "cooldownMs": 3000,
+      "windowMs": 5000,
+      "vfx": "brood-awakening",
+      "description": "Al invocar aliados, el primer golpe efectivo de esa nueva invocación en los siguientes 5 s inflige un 50 % de daño adicional (recarga por invocador: 3 s).",
+      "art": "Cetro de fémur oscuro, nido de garras en la punta que sostiene un huevo de ámbar con brillo interior; silueta larga."
+    }
+  ],
+  "set": {
+    "id": "primeval-ward",
+    "name": "Bastión primordial",
+    "pieces": [
+      {
+        "kind": "helmet",
+        "name": "Yelmo de placas fósiles",
+        "icon": "primeval-ward-helmet",
+        "art": "Casco de hueso con cresta corta y ribete de obsidiana"
+      },
+      {
+        "kind": "armor",
+        "name": "Coraza del saurio",
+        "icon": "primeval-ward-armor",
+        "art": "Coraza de escamas superpuestas y placas fósiles"
+      },
+      {
+        "kind": "gloves",
+        "name": "Guanteletes de garra",
+        "icon": "primeval-ward-gloves",
+        "art": "Guantes con tres placas de garra y cuero oscuro"
+      },
+      {
+        "kind": "boots",
+        "name": "Botas de basalto",
+        "icon": "primeval-ward-boots",
+        "art": "Botas con suela de basalto y refuerzo de hueso"
+      },
+      {
+        "kind": "belt",
+        "name": "Cinturón de ámbar",
+        "icon": "primeval-ward-belt",
+        "art": "Cinturón de cuero con hebilla de ámbar y diente fósil"
+      }
+    ],
+    "bonuses": [
+      {
+        "pieces": 2,
+        "life": 12
+      },
+      {
+        "pieces": 3,
+        "defense": 0.03
+      },
+      {
+        "pieces": 5,
+        "environmentDamageMultiplier": 0.85
+      }
+    ],
+    "description": "2 piezas: +12 vida máxima. 3 piezas: +3 puntos porcentuales de mitigación. 5 piezas: −15 % de daño ambiental recibido. Bonificaciones acumulativas; no afectan a ataques de jefes o enemigos.",
+    "palette": "Marfil fósil, basalto oscuro, cuero oliva y ámbar dorado; no repetir la estética de caramelo."
+  },
+  "loot": {
+    "policy": "reuse-existing-loot-rarity-and-affix-rules",
+    "difficultyWeights": {
+      "adventurer": 1,
+      "veteran": 1.5,
+      "heroic": 2.25,
+      "legendary": 3
+    },
+    "bossLegendaryWeight": 5,
+    "bossSetChance": 0.26,
+    "chestSetChance": 0.18,
+    "setRarities": [
+      "rare",
+      "epic"
+    ],
+    "setSources": [
+      "boss",
+      "chest"
+    ],
+    "exclusiveWorld": "prehistoria",
+    "legendaryPerClass": true,
+    "individual": true,
+    "tradeableAccordingToExistingRules": true,
+    "deterministicByExistingEventId": true,
+    "challengeDrops": false,
+    "phaseBands": [
+      {
+        "phaseId": "prehistoria-fase-1",
+        "recommended": 33,
+        "lootMin": 33,
+        "lootMax": 34
+      },
+      {
+        "phaseId": "prehistoria-fase-2",
+        "recommended": 34,
+        "lootMin": 34,
+        "lootMax": 35
+      },
+      {
+        "phaseId": "prehistoria-fase-3",
+        "recommended": 35,
+        "lootMin": 35,
+        "lootMax": 37
+      },
+      {
+        "phaseId": "prehistoria-fase-4",
+        "recommended": 37,
+        "lootMin": 37,
+        "lootMax": 38
+      },
+      {
+        "phaseId": "prehistoria-fase-5",
+        "recommended": 39,
+        "lootMin": 39,
+        "lootMax": 40
+      }
+    ],
+    "notes": "Rangos orientativos: conservar regla del nivel máximo del personaje y validar entrada desde nivel 32. No imponer nivel mínimo artificial ni garantía de legendario. No cambiar tablas previas ni afijos ni economía."
+  },
+  "xpReference": {
+    "startLevel": 32,
+    "endLevel": 40,
+    "mandatoryXp": 112200,
+    "task": 9,
+    "notes": "Referencia matemática de la curva existente, sin cofres ni fauna; asignación por zonas y victoria en tarea 9."
+  }
+}

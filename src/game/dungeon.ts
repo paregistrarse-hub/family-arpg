@@ -1,3 +1,10 @@
+import { prehistoricProfile, isPrehistoricBoss, type PrehistoricBossId } from '../content/prehistoric/bestiary.ts'
+import { prehistoricImage, prehistoricLoop } from '../graphics/prehistoric-actors.ts'
+import { PrehistoricBoss } from './prehistoric-boss.ts'
+import { PrehistoricHazards } from './prehistoric-hazards.ts'
+import { PrehistoricNests } from './prehistoric-nests.ts'
+import { TRIAD_ENCOUNTERS } from '../content/prehistoric/catalog.ts'
+import { prehistoricSound } from '../audio/game-audio.ts'
 import { candyBurst } from '../graphics/candy-vfx.ts'
 import { candyProfile, isCandyBoss } from '../content/candy/bestiary.ts'
 import { candyImage } from '../graphics/candy-art.ts'
@@ -49,9 +56,9 @@ interface ActivePack extends EncounterDefinition {
   behavior?: BossBehavior
 }
 
-export function upcomingBosses(map: DungeonMap, objective: number, cleared: readonly string[]): Exclude<BossAppearance, import('../content/candy/rules.ts').CandyBossId>[] {
+export function upcomingBosses(map: DungeonMap, objective: number, cleared: readonly string[]): Exclude<BossAppearance, import('../content/candy/rules.ts').CandyBossId | PrehistoricBossId | 'triceratops-elite'>[] {
   return map.encounters.flatMap(({ id, boss, zone }) =>
-    boss && !isCandyBoss(boss.appearance) && !cleared.includes(id) && map.zones.findIndex(candidate => candidate.id === zone) <= objective + 1 ? [boss.appearance] : [])
+    boss && !isCandyBoss(boss.appearance) && !isPrehistoricBoss(boss.appearance) && boss.appearance !== 'triceratops-elite' && !cleared.includes(id) && map.zones.findIndex(candidate => candidate.id === zone) <= objective + 1 ? [boss.appearance] : [])
 }
 
 export interface DungeonView {
@@ -100,6 +107,12 @@ export class Dungeon {
   private readonly loot?: DungeonLoot
   readonly water?: WaterHazards
   private readonly candyHazards?: CandyHazards
+  readonly prehistoricHazards?: PrehistoricHazards
+  private readonly prehistoricNests?: PrehistoricNests
+  private prehistoryPortal?: Phaser.GameObjects.Image
+  private prehistoryPortalLoop?: ReturnType<typeof prehistoricLoop>
+  private prehistoryPortalAt?: Point
+  private prehistoryPortalOpened?: number
   private readonly wildlife: Wildlife
   readonly dropPositions = new Map<string, Point>()
 
@@ -120,6 +133,19 @@ export class Dungeon {
     if (map.bestiary === 'candy') this.candyHazards = new CandyHazards(scene,map,this.collision,()=>{
       this.state.trapHits=(this.state.trapHits??0)+1
     })
+    if (map.bestiary === 'prehistoric') {
+      this.prehistoricHazards = new PrehistoricHazards(scene,map,this.collision,()=>{})
+      if (map.prehistoricNests) this.prehistoricNests = new PrehistoricNests(scene,map.prehistoricNests)
+      const exit = map.landmarks.find(mark=>mark.assetId?.endsWith('/bone-portal'))
+      if (map.id !== 'prehistoria-reto-dominio' && exit) {
+        this.prehistoryPortalAt = exit.position
+        this.prehistoryPortal = prehistoricImage(scene,'environment/portal','prehistoria-portal/inactive',exit.position,158)?.setOrigin(.5,.9).setDepth(-.4)
+      } else {
+        const {x,y}=map.zones[0]!.checkpoint
+        this.prehistoryPortalLoop = prehistoricLoop(scene,'prehistoria-portal-active',{x:x-108,y:y+14},128)
+        this.prehistoryPortalLoop?.image.setOrigin(.5,.9).setDepth(-.4)
+      }
+    }
     this.definitions = map.encounters.map(pack => {
       const zoneIndex = map.zones.findIndex(zone => zone.id === pack.zone)
       const zone = map.zones[zoneIndex]!
@@ -163,12 +189,31 @@ export class Dungeon {
   }
 
   private accessible(entry: EncounterDefinition): boolean {
-    return entry.zoneIndex <= this.objective &&
+    return entry.zoneIndex <= this.objective && (this.prehistoricNests?.allows(entry.pack.id) ?? true) &&
       !(entry.pack.requires?.some(id => !this.state.cleared.includes(id)))
   }
 
   private get bossAdds(): Enemy[] {
     return this.active.flatMap(pack => pack.behavior instanceof DesertBoss ? pack.behavior.adds.filter(enemy => enemy.alive) : [])
+  }
+  get prehistoryNestTargets(): readonly Enemy[] { return this.prehistoricNests?.targets ?? [] }
+  get activePrehistoricBoss(): string | undefined {
+    return this.active.find(pack=>pack.behavior instanceof PrehistoricBoss && pack.enemies[0]?.alive)?.pack.boss?.appearance
+  }
+  disposePrehistory(): void {
+    this.prehistoricHazards?.destroy()
+    this.prehistoricNests?.destroy()
+    for (const pack of this.active) if (pack.behavior instanceof PrehistoricBoss) pack.behavior.destroy()
+  }
+  updatePrehistoryPortal(time:number) {
+    if (this.prehistoryPortalAt && this.won && this.prehistoryPortalOpened===undefined) {
+      this.prehistoryPortalOpened = time
+      this.prehistoryPortal?.destroy()
+      this.prehistoryPortalLoop = prehistoricLoop(this.scene,'prehistoria-portal-active',this.prehistoryPortalAt,158)
+      this.prehistoryPortalLoop?.image.setOrigin(.5,.9).setDepth(-.4)
+      prehistoricSound('portal-open')
+    }
+    this.prehistoryPortalLoop?.setTime(time-(this.prehistoryPortalOpened??0))
   }
   get desertBossActive(): boolean {
     return this.active.some(pack => pack.behavior instanceof DesertBoss && pack.enemies[0]?.alive)
@@ -201,18 +246,20 @@ export class Dungeon {
     const current = packArchetypes(pack, this.state.players.length)
     const legacy = states.some((state, index) => state.archetype !== current[index])
     const identity = campaignIdentity(this.map.id)
-    const bossDifficulty = identity ? DIFFICULTIES[identity.difficulty].life : 1
+    const bossDifficulty = identity ? DIFFICULTIES[identity.difficulty].life : this.map.id === 'prehistoria-reto-dominio' ? DIFFICULTIES.heroic.life : 1
     const enemies = states.map((state, index) => {
       const boss = index === 0 ? pack.boss : undefined
-      const bossScale = this.map.bestiary === 'water' || this.map.bestiary === 'desert' || this.map.bestiary === 'candy' ? adventureScale(1, zone.damage, this.state.players.length).bossLife : scale.bossLife
-      const lifeScale = boss ? boss.life * bossScale * bossDifficulty / ENEMIES[boss.archetype].life : scale.life
+      const bossScale = this.map.bestiary === 'water' || this.map.bestiary === 'desert' || (this.map.bestiary === 'candy' || this.map.bestiary === 'prehistoric') ? adventureScale(1, zone.damage, this.state.players.length).bossLife : scale.bossLife
+      const lifeScale = boss?.appearance === 'triceratops-elite' ? scale.life :
+        boss ? boss.life * bossScale * bossDifficulty / ENEMIES[boss.archetype].life : scale.life
       const tint = boss?.appearance === 'spider' ? 0xd887be : boss ? 0x88ba87 : undefined
       const profile = state.archetype && (this.map.bestiary === 'water' ? waterEnemyProfile(state.archetype, boss?.appearance) :
         this.map.bestiary === 'desert' ? desertEnemyProfile(state.archetype, boss?.appearance) :
+        this.map.bestiary === 'prehistoric' ? prehistoricProfile(state.archetype,boss?.appearance) :
         this.map.bestiary === 'candy' ? candyProfile(state.archetype,boss?.appearance) :
         this.map.bestiary === 'forest' ? forestProfile(state.archetype,
           boss?.appearance === 'guardian' || boss?.appearance === 'spider' ? boss.appearance : undefined, legacy) : undefined) || undefined
-      const position = (boss?.appearance === 'kraken' || isDesertBoss(boss?.appearance) || isCandyBoss(boss?.appearance)) ? { ...state, ...pack.position } : state
+      const position = (boss?.appearance === 'kraken' || isDesertBoss(boss?.appearance) || isCandyBoss(boss?.appearance) || isPrehistoricBoss(boss?.appearance)) ? { ...state, ...pack.position } : state
       const enemy = new Enemy(this.scene, position, lifeScale, false, tint, boss?.appearance, this.collision, profile, this.resources)
       if (dormant) enemy.body.enable = false
       this.scales.set(enemy, scale.damage)
@@ -245,6 +292,8 @@ export class Dungeon {
       if (isCandyBoss(boss.appearance)) entry.behavior = new CandyBoss(this.scene,actor,boss.appearance,scale,this.collision,
         ()=>{this.state.bossHits=(this.state.bossHits??0)+1},
         id=>{const seen=this.state.bossPatterns??=[]; if(!seen.includes(id))seen.push(id)},solo?boss.soloRecovery??1:1)
+      if (isPrehistoricBoss(boss.appearance)) entry.behavior = new PrehistoricBoss(this.scene,actor,boss.appearance,
+        scale,this.collision,()=>{},()=>{},solo?boss.soloRecovery??1:1)
       if (boss.strategy === 'guardian') entry.behavior = new Guardian(this.scene, actor, scale, this.collision,
         solo ? boss.soloRecovery : undefined, this.effects)
       if (boss.appearance === 'kraken' || boss.appearance === 'crab-captain' || boss.appearance === 'shark') {
@@ -286,12 +335,15 @@ export class Dungeon {
     this.hint = undefined
     this.chestNearby.clear()
 
+    this.prehistoricNests?.update(players,this.state.cleared,time)
+    this.updatePrehistoryPortal(time)
     const nextCheckpoint = this.state.checkpoint + 1
     const checkpoint = this.map.zones[nextCheckpoint]
     if (checkpoint && nextCheckpoint <= this.objective &&
         living.some(player => this.reachable(player.position, checkpoint.checkpoint, DUNGEON.checkpointRange))) {
       this.state.checkpoint = nextCheckpoint
-      sound(this.map.bestiary === 'candy' ? 'candy-checkpoint-dulces' : this.map.bestiary === 'desert' ? 'desert-checkpoint' : this.water ? audioMapping.checkpoint : 'checkpoint', { priority: 3, gain: .6 })
+      if (this.map.bestiary === 'prehistoric') prehistoricSound('checkpoint',{priority:3,gain:.6})
+      else sound(this.map.bestiary === 'candy' ? 'candy-checkpoint-dulces' : this.map.bestiary === 'desert' ? 'desert-checkpoint' : this.water ? audioMapping.checkpoint : 'checkpoint', { priority: 3, gain: .6 })
       const shrine = this.shrines[nextCheckpoint]
       if (this.map.bestiary==='candy' && shrine?.type==='Image') {
         (shrine as Phaser.GameObjects.Image).setFrame('checkpoint-active')
@@ -326,7 +378,8 @@ export class Dungeon {
         if (!command?.interact || command.x || command.y || players.some(other => !other.alive &&
             this.reachable(player.position, other.position, COMBAT.reviveRange))) continue
         this.state.chests.push(chest.id)
-        sound(this.map.bestiary === 'candy' ? 'candy-cofre-confiteria' : this.map.bestiary === 'desert' ? 'desert-chest' : this.water ? audioMapping.chest : 'chest', { priority: 3, gain: .6 })
+        if (this.map.bestiary === 'prehistoric') prehistoricSound('chest-open',{priority:3,gain:.6})
+        else sound(this.map.bestiary === 'candy' ? 'candy-cofre-confiteria' : this.map.bestiary === 'desert' ? 'desert-chest' : this.water ? audioMapping.chest : 'chest', { priority: 3, gain: .6 })
         const art = this.chestViews.get(chest.id)
         if (art?.type==='Image' && this.map.bestiary==='candy') {
           (art as Phaser.GameObjects.Image).setFrame('chest-open')
@@ -336,7 +389,7 @@ export class Dungeon {
         else if (art?.type === 'Image' && this.water) openWaterChest(this.scene, art as Phaser.GameObjects.Image)
         else if (art) openChestArt(this.scene, art)
         if(this.map.bestiary!=='candy')this.loot?.effects.play('chest-open', chest.position)
-        this.notice = { message: `${chest.name} · +${chest.xp} XP para cada jugador`, until: time + 4200 }
+        this.notice = { message: `${chest.name}${chest.xp ? ' · +' + chest.xp + ' XP para cada jugador' : ''}`, until: time + 4200 }
         this.hint = undefined
         changed = true
         break
@@ -377,7 +430,7 @@ export class Dungeon {
       const { pack } = entry
       if (entry.zoneIndex > this.objective + 1 || this.state.cleared.includes(pack.id) || this.residents.has(pack.id) ||
           this.active.some(active => active.pack.id === pack.id)) continue
-      if (pack.boss && (!this.accessible(entry) || (isDesertBoss(pack.boss.appearance) || isCandyBoss(pack.boss.appearance)) && players.some(p => distance(p.position, pack.position) < 95) || !players.some(player =>
+      if (pack.boss && (!this.accessible(entry) || (isDesertBoss(pack.boss.appearance) || isCandyBoss(pack.boss.appearance) || isPrehistoricBoss(pack.boss.appearance)) && players.some(p => distance(p.position, pack.position) < 95) || !players.some(player =>
         this.reachable(player.position, pack.position, DUNGEON.activationRange)))) continue
       const mask = this.state.defeats?.[pack.id] ?? 0
       const homes = this.homes.get(pack.id)!
@@ -396,8 +449,8 @@ export class Dungeon {
     let nearest: EncounterDefinition | undefined
     let best = Infinity
     for (const definition of this.definitions) {
-      const { pack, optional, zoneIndex } = definition
-      if (zoneIndex > this.objective || optional && optionalActive || this.state.cleared.includes(pack.id) ||
+      const { pack, optional } = definition
+      if (!this.accessible(definition) || optional && optionalActive || this.state.cleared.includes(pack.id) ||
           this.active.some(active => active.pack.id === pack.id) ||
           pack.requires?.some(id => !this.state.cleared.includes(id))) continue
       let closest = Infinity
@@ -418,6 +471,8 @@ export class Dungeon {
 
   afterCombat(players: readonly Player[], allies: readonly Enemy[], time: number, delta: number): boolean {
     this.candyHazards?.update(players,this.map.zones[this.objective]!.id,time)
+    this.prehistoricHazards?.update(players,this.map.zones[this.objective]!.id,time,
+      this.active.some(pack=>pack.behavior instanceof PrehistoricBoss && pack.behavior.warningActive))
     const wildlifeFallen = this.wildlife.collectDefeats()
     for (const enemy of wildlifeFallen) {
       enemy.releaseCollider()
@@ -454,6 +509,9 @@ export class Dungeon {
     const previousObjective = this.objective
     for (const pack of cleared) {
       this.state.cleared.push(pack.pack.id)
+      if (this.map.id === 'prehistoria-reto-dominio' && TRIAD_ENCOUNTERS.some(id=>id===pack.pack.id))
+        (this.state.trialEncounterIds ??= []).push(pack.pack.id)
+      if (isPrehistoricBoss(pack.pack.boss?.appearance)) prehistoricSound('boss-defeat')
       for (const enemy of pack.enemies) {
         if (enemy.deathFinished(time)) enemy.destroy()
         else {
@@ -463,6 +521,7 @@ export class Dungeon {
       }
       pack.behavior?.destroy()
     }
+    this.prehistoricNests?.update(players,this.state.cleared,time)
     this.active = this.active.filter(pack => !cleared.includes(pack))
     this.objective = unlockedZone(this.map, this.state)
 
@@ -535,7 +594,7 @@ export class Dungeon {
     camera.setZoom(Phaser.Math.Linear(camera.zoom, zoom, blend))
     camera.centerOn(Phaser.Math.Linear(camera.scrollX + WIDTH / 2, center.x, blend),
       Phaser.Math.Linear(camera.scrollY + HEIGHT / 2, center.y, blend))
-    this.terrain.update(camera,this.map.bestiary==='candy'?players.map(p=>p.position):undefined)
+    this.terrain.update(camera,(this.map.bestiary==='candy'||this.map.bestiary==='prehistoric')?players.map(p=>p.position):undefined)
     if (snap) {
       this.populate(active, -1, true)
       this.wildlife.update(active, this.objective, 0, true)
@@ -546,7 +605,7 @@ export class Dungeon {
     if (this.won) return
     if (this.objective > this.state.checkpoint) return this.map.zones[this.state.checkpoint + 1]!.checkpoint
     const targets = this.definitions.filter(({ pack, zoneIndex, optional }) => zoneIndex === this.objective &&
-      !optional && !this.state.cleared.includes(pack.id) && (!pack.requires || pack.requires.every(id => this.state.cleared.includes(id))))
+      !optional && (this.prehistoricNests?.allows(pack.id) ?? true) && !this.state.cleared.includes(pack.id) && (!pack.requires || pack.requires.every(id => this.state.cleared.includes(id))))
       .map(({ pack }) => pack)
     const origin = players.find(player => player.alive)?.position ?? players[0]!.position
     const positions = targets.flatMap(pack => (this.active.find(entry => entry.pack === pack) ?? this.residents.get(pack.id))?.enemies
@@ -576,7 +635,8 @@ export class Dungeon {
 
   snapshot(players: readonly Player[]): DungeonSave {
     return structuredClone({
-      ...this.state, seen: [...this.discovered], players: players.map(player => player.snapshot()),
+      ...this.state, ...(this.prehistoricHazards && this.map.prehistoricTrial && this.map.id === 'prehistoria-fase-1-heroic' ? this.prehistoricHazards.statistics : {}),
+      ...this.prehistoricNests?.statistics, seen: [...this.discovered], players: players.map(player => player.snapshot()),
       active: this.active.map(({ pack, enemies }) => ({ id: pack.id, enemies: enemies.map(enemy => enemy.snapshot()) })),
     })
   }

@@ -100,9 +100,10 @@ export class Player {
     this.mana = Math.min(this.maxMana, this.mana + mana)
   }
 
-  hurt(damage: number, time: number): number {
+  hurt(damage: number, time: number, source: 'combat' | 'environment' = 'combat'): number {
     if (!this.alive || time < this.safeUntil) return 0
-    const amount = Math.min(this.life, incomingDamage(damage, (this.stats?.defense ?? 0) + (this.buff && this.buff.until > time ? this.buff.defense : 0), this.species))
+    const incoming = source === 'environment' ? damage * (this.stats?.primeval.environmentDamage ?? 1) : damage
+    const amount = Math.min(this.life, incomingDamage(incoming, (this.stats?.defense ?? 0) + (this.buff && this.buff.until > time ? this.buff.defense : 0), this.species))
     this.life = Math.max(0, this.life - amount)
     this.safeUntil = time + (this.stats ? COMBAT.hurtCooldown : LEGACY_HURT_COOLDOWN)
     this.hurtAt = time

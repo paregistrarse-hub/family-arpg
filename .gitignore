@@ -169,3 +169,15 @@ wildverse-copia*.json
 *.key
 *.p12
 *.pfx
+
+# Runtime copies generated from checked-in Prehistory packages (do not duplicate ZIP bytes).
+/art-reference/prehistoria-093/L04/*.json
+/art-reference/prehistoria-093/L04/*.png
+/art-reference/prehistoria-093/L04/design-overrides/
+/art-reference/prehistoria-093/L05B/prehistoria-fase-*/
+/art-reference/prehistoria-093/L06/*.json
+/art-reference/prehistoria-093/L06/environment/
+/art-reference/prehistoria-093/L06/icons/
+/art-reference/prehistoria-093/L06/vfx/
+/public/assets/wildverse/prehistoric-nests/
+/public/audio/wildverse/prehistoria/

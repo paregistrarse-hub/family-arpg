@@ -1,3 +1,4 @@
+import { PREHISTORIC_PHASES, PREHISTORIC_STARS, prehistoricIdentity, type PrehistoricStar } from './prehistoric/catalog.ts'
 import { CANDY_PHASES, CANDY_CAMPAIGN_STARS, candyIdentity, type CandyStar } from './candy/catalog.ts'
 import { FOREST_DIFFICULTIES, FOREST_PHASES, FOREST_STARS, forestMapIdentity } from './forest-campaign.ts'
 import type { WorldId } from './maps/types.ts'
@@ -7,7 +8,7 @@ import { WATER_PHASES } from './water/catalog.ts'
 import { WATER_STARS, waterIdentity, type WaterStar } from './water/rules.ts'
 
 export type ForestStar = typeof FOREST_STARS[number]['id']
-export type CampaignStar = ForestStar | WaterStar | DesertStar | CandyStar
+export type CampaignStar = ForestStar | WaterStar | DesertStar | CandyStar | PrehistoricStar
 export type Difficulty = keyof typeof FOREST_DIFFICULTIES
 export const DIFFICULTIES = FOREST_DIFFICULTIES
 
@@ -32,6 +33,11 @@ export const WORLDS = {
     identity: candyIdentity, victories: 'candyVictories', earned: 'candyStars', mastery: 'candyMastery',
     bonus: '+5 % velocidad de movimiento',
   },
+  prehistoric: {
+    name: 'Tierra prehistórica', portal: 'Portal a Prehistoria', phases: PREHISTORIC_PHASES, stars: PREHISTORIC_STARS,
+    identity: prehistoricIdentity, victories: 'prehistoriaVictories', earned: 'prehistoriaStars', mastery: 'prehistoriaMastery',
+    bonus: '+5 % de defensa relativa',
+  },
 } as const
 
 export function campaignIdentity(mapId: string): { world: WorldId; phase: string; difficulty: Difficulty } | undefined {
@@ -46,7 +52,7 @@ export function campaignMapId(phase: string, difficulty: Difficulty): string {
 }
 
 export function campaignStar(id: string) {
-  return [...FOREST_STARS, ...WATER_STARS, ...DESERT_STARS, ...CANDY_CAMPAIGN_STARS].find(star => star.id === id)
+  return [...FOREST_STARS, ...WATER_STARS, ...DESERT_STARS, ...CANDY_CAMPAIGN_STARS, ...PREHISTORIC_STARS].find(star => star.id === id)
 }
 
 export function isWaterStar(id: unknown): id is WaterStar {

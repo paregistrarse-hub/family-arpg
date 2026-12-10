@@ -1,3 +1,5 @@
+import { PREHISTORIC_PHASES, prehistoricIdentity } from '../content/prehistoric/catalog.ts'
+import { PREHISTORIC_LEGENDARIES, PREHISTORIC_SET } from '../content/prehistoric/rewards.ts'
 import { CANDY_LEGENDARIES, CANDY_SET } from '../content/candy/rules.ts'
 import { CANDY_PHASES, candyIdentity } from '../content/candy/catalog.ts'
 import { DESERT_PHASES, DESERT_DIFFICULTIES } from '../content/desert/catalog.ts'
@@ -32,7 +34,9 @@ export function randomFor(key: string) {
 /** Only high rarity weights increase with difficulty, in all worlds. */
 export function lootRarityWeight(mapId: string, rarity: Rarity, base: number): number {
   if (!['rare', 'epic', 'legendary'].includes(rarity)) return base
+  const prehistoric = prehistoricIdentity(mapId)
   const candy = candyIdentity(mapId)
+  if (prehistoric) return base * FOREST_DIFFICULTIES[prehistoric.difficulty].rareWeight
   if (candy) return base * FOREST_DIFFICULTIES[candy.difficulty].rareWeight
   const desert = desertIdentity(mapId)
   if (desert) return base * DESERT_DIFFICULTIES[desert.difficulty].rareWeight
@@ -41,14 +45,16 @@ export function lootRarityWeight(mapId: string, rarity: Rarity, base: number): n
 
 const MINIBOSSES: readonly BossAppearance[] = ['spider', 'crab-captain', 'shark', 'temple-guardian', 'ant-queen', 'chocolate-golem-molten', 'chocolate-golem-caramel']
 export function enemyRewardSource(boss?: BossAppearance): GoldReward {
-  return !boss ? 'normal' : MINIBOSSES.includes(boss) ? 'miniboss' : 'boss'
+  return !boss || boss === 'triceratops-elite' ? 'normal' : MINIBOSSES.includes(boss) || boss === 'dimetrodon-alfa' || boss === 'anquilosaurio-igneo' ? 'miniboss' : 'boss'
 }
 
 export function rollLoot(id: string, character: Character, chance: number, zone: number, source?: 'boss' | 'chest', mapId = ''): Item | undefined {
+  if (mapId === 'prehistoria-reto-dominio') return
   const random = randomFor(id)
   if (random() >= chance) return
   const water = !!waterIdentity(mapId)
   const desert = desertIdentity(mapId)
+  const prehistoric = prehistoricIdentity(mapId)
   const candy = candyIdentity(mapId)
   const weights = DROP_RARITIES.map(rarity => lootRarityWeight(mapId, rarity,
     rarity === 'legendary' && source === 'boss' ? LOOT.bossLegendaryWeight : RARITIES[rarity].weight))
@@ -60,14 +66,14 @@ export function rollLoot(id: string, character: Character, chance: number, zone:
   })
   const kindRoll = random()
   const setChance = source === 'boss' ? LOOT.bossSetChance : source === 'chest' ? LOOT.chestSetChance : 0
-  const set = rarity !== 'legendary' && (!water && !desert && !candy || rarity === 'rare' || rarity === 'epic') && setChance > 0 && random() < setChance
-  const pool = set ? candy ? CANDY_SET.pieces : desert ? desertEquipment.set.pieces : water ? WATER_ITEMS.set.pieces.map(piece => piece.kind) : GUARDIAN_SET.pieces : available
+  const set = rarity !== 'legendary' && (!water && !desert && !candy && !prehistoric || rarity === 'rare' || rarity === 'epic') && setChance > 0 && random() < setChance
+  const pool = set ? prehistoric ? PREHISTORIC_SET.pieces : candy ? CANDY_SET.pieces : desert ? desertEquipment.set.pieces : water ? WATER_ITEMS.set.pieces.map(piece => piece.kind) : GUARDIAN_SET.pieces : available
   const kind = pool[Math.floor(kindRoll * pool.length)]!
-  const phase = candy ? CANDY_PHASES.find(p => p.id === candy.phase) : desert && DESERT_PHASES.find(p => p.id === desert.phase)
+  const phase = prehistoric ? PREHISTORIC_PHASES.find(p => p.id === prehistoric.phase) : candy ? CANDY_PHASES.find(p => p.id === candy.phase) : desert && DESERT_PHASES.find(p => p.id === desert.phase)
   const level = phase ? Math.min(character.progression.level, phase.lootMax, phase.lootMin + zone) : waterLootLevel(mapId, zone, character.progression.level) ?? forestLootLevel(mapId, zone, character.progression.level)
-  const variant = rarity === 'legendary' && (candy ? CANDY_LEGENDARIES : desert ? desertEquipment.legendaries : water ? WATER_ITEMS.legendary : []).find(item => item.kind === kind)
+  const variant = rarity === 'legendary' && (prehistoric ? PREHISTORIC_LEGENDARIES : candy ? CANDY_LEGENDARIES : desert ? desertEquipment.legendaries : water ? WATER_ITEMS.legendary : []).find(item => item.kind === kind)
   return { ...generateItem(id, kind, rarity, level, random),
-    ...(set ? { set: candy ? CANDY_SET.id : desert ? 'eternal-dynasty' : water ? 'ancestral-reef' : 'guardian' } : {}), ...(variant ? { variant: variant.id } : {}) }
+    ...(set ? { set: prehistoric ? PREHISTORIC_SET.id : candy ? CANDY_SET.id : desert ? 'eternal-dynasty' : water ? 'ancestral-reef' : 'guardian' } : {}), ...(variant ? { variant: variant.id } : {}) }
 }
 
 export function generateItem(id: string, kind: ItemKind, rarity: Rarity, level: number, random: () => number): Item {
@@ -88,9 +94,10 @@ export function defeatedMask(save: DungeonSave, pack: string): number {
 
 export function adventureRewards(map: DungeonMap, characters: readonly Character[], next: DungeonSave,
   previous: DungeonSave | undefined, unclaimed: readonly LootDrop[], positions?: ReadonlyMap<string, Point>) {
+  if (map.id === 'prehistoria-reto-dominio') return { loot: [], gold: 0, victory: false }
   const prior = previous?.run === next.run ? previous : undefined
   const drops = prior ? [...unclaimed] : unclaimed.map(drop => ({ ...drop, position: map.zones[0]!.checkpoint }))
-  const prefix = (forestMapIdentity(map.id) || waterIdentity(map.id) || desertIdentity(map.id) || candyIdentity(map.id)) ? `loot-${map.id}-` : 'loot-'
+  const prefix = (forestMapIdentity(map.id) || waterIdentity(map.id) || desertIdentity(map.id) || candyIdentity(map.id) || prehistoricIdentity(map.id)) ? `loot-${map.id}-` : 'loot-'
   const place = (event: string, position: Point | undefined, chance: number, zone: number, source?: 'boss' | 'chest') => {
     for (const [index, character] of characters.entries()) {
       const id = `${prefix}${next.run}-${event}-${character.id}`
@@ -108,9 +115,10 @@ export function adventureRewards(map: DungeonMap, characters: readonly Character
     const mask = (next.defeats?.[pack.id] ?? 0) & ~(prior ? defeatedMask(prior, pack.id) : 0)
     for (const [index] of packArchetypes(pack, characters.length).entries()) {
       if (!(mask & 1 << index)) continue
-      gold += goldReward(enemyRewardSource(index === 0 ? pack.boss?.appearance : undefined))
+      const boss = index === 0 && pack.boss?.appearance !== 'triceratops-elite' ? pack.boss : undefined
+      gold += goldReward(enemyRewardSource(boss?.appearance))
       const event = `enemy-${pack.id}-${index}`
-      place(event, positions?.get(event) ?? pack.position, first ? 1 : pack.boss && index === 0 ? LOOT.bossChance : LOOT.killChance, zone, pack.boss && index === 0 ? 'boss' : undefined)
+      place(event, positions?.get(event) ?? pack.position, first ? 1 : boss ? LOOT.bossChance : LOOT.killChance, zone, boss ? 'boss' : undefined)
       first = false
     }
   }

@@ -1,12 +1,13 @@
+import { prehistoricAudioFile, prehistoricAmbiences, prehistoricTracks, type PrehistoricAmbience, type PrehistoricMusic, type PrehistoricSfx } from './prehistoric-audio.ts'
 import { candyCue, candyMusic, candySfx } from './candy-audio.ts'
 import type { waterMusicIds, waterSoundIds } from '../content/water/assets.ts'
 
 /** Standalone Wildverse audio mixer. Connect to game events, never to raw held buttons. */
 export type DesertMusic = `desert-${'dunes' | 'oasis' | 'necropolis' | 'hive' | 'temple' | 'boss'}`
 export type DesertSfx = `desert-${'ant' | 'checkpoint' | 'chest' | 'dart' | 'guardian-strike' | 'guardian-warning' | 'mummy-heal' | 'mummy-summon' | 'pharaoh-storm' | 'pharaoh-warning' | 'poison-hit' | 'poison-shot' | 'portal' | 'queen-swarm' | 'queen-warning' | 'quicksand' | 'sandstorm-warning' | 'sandstorm' | 'scarab-charge' | 'spikes-warning' | 'spikes' | 'sun-strike'}`
-export type Music = keyof typeof candyMusic | DesertMusic | 'village' | 'forest' | 'boss' | typeof waterMusicIds[number]
+export type Music = PrehistoricMusic | keyof typeof candyMusic | DesertMusic | 'village' | 'forest' | 'boss' | typeof waterMusicIds[number]
 export type AudioBus = 'master' | 'music' | 'sfx'
-export type Sfx = keyof typeof candySfx | DesertSfx | 'sword-1' | 'sword-2' | 'sword-special' | 'arrow-1' | 'arrow-2' | 'arrow-special' |
+export type Sfx = PrehistoricSfx | keyof typeof candySfx | DesertSfx | 'sword-1' | 'sword-2' | 'sword-special' | 'arrow-1' | 'arrow-2' | 'arrow-special' |
   'magic-1' | 'magic-2' | 'magic-special' | 'spirit-1' | 'spirit-2' | 'summon' |
   'hit-1' | 'hit-2' | 'hit-heavy' | 'hurt' | 'down' | 'revive' | 'wolf-attack' | 'plant-shot' |
   'shaman-heal' | 'ent-charge' | 'boss-warning' | 'boss-impact' | 'pickup' | 'rare-drop' | 'legendary-drop' |
@@ -39,6 +40,10 @@ export class WildverseAudio {
   private track?: { name: Music; source: AudioBufferSourceNode; gain: GainNode }
   private fading?: AudioBufferSourceNode
   private desired?: Music
+  private completedMusic?: Music
+  private desiredAmbience?: PrehistoricAmbience
+  private ambience?: { name: PrehistoricAmbience; source: AudioBufferSourceNode; gain: GainNode }
+  private ambienceGeneration = 0
   private musicGeneration = 0
   private sceneGeneration = 0
   private loading = new Map<string, Promise<AudioBuffer | undefined>>()
@@ -73,6 +78,7 @@ export class WildverseAudio {
       if (this.context.state !== 'running') await this.context.resume()
       if (this.context.state !== 'running') return false
       this.warmCommon()
+      this.resumeAmbience()
       if (this.desired && this.track?.name !== this.desired) void this.playMusic(this.desired)
       return true
     } catch { return false } // Audio failures must never block the game.
@@ -90,13 +96,17 @@ export class WildverseAudio {
     if (hadEffects && !this.effectsAudible) {
       this.sceneGeneration++
       this.stopVoices()
-    }
+      this.stopAmbience()
+    } else if (!hadEffects && this.effectsAudible) this.resumeAmbience()
     if (this.settings.muted && !wasMuted) {
       const desired = this.desired
+      const completed = this.completedMusic
       this.stopMusic()
       this.desired = desired
+      this.completedMusic = completed
     } else if (wasMuted && !this.settings.muted) {
       this.warmCommon()
+      this.resumeAmbience()
       if (this.desired) void this.playMusic(this.desired)
     }
   }
@@ -120,10 +130,11 @@ export class WildverseAudio {
       try {
         const match = /^(music|sfx)\/(candy-[a-z0-9-]+)\.ogg$/.exec(path)
         const assets: Readonly<Record<string, string>> = match?.[1] === 'music' ? candyMusic : candySfx
-        const response = await fetch((match && assets[match[2]!]) || new URL(path, this.base))
+        const response = await fetch((match && assets[match[2]!]) || new URL(prehistoricAudioFile(path) ?? path, this.base))
         if (!response.ok) return
         const buffer = await ctx.decodeAudioData(await response.arrayBuffer())
         if (this.disposed) return
+        if (path.startsWith('ambience/') && path !== `ambience/${this.desiredAmbience}.ogg`) return
         if (path.startsWith('music/') && path !== `music/${this.desired}.ogg`) return
         if (path.startsWith('music/')) for (const key of this.buffers.keys()) if (key.startsWith('music/') && key !== path) this.buffers.delete(key)
         if (this.buffers.size >= CACHE_LIMIT) this.buffers.delete(this.buffers.keys().next().value!)
@@ -144,22 +155,29 @@ export class WildverseAudio {
     })()
   }
   async playMusic(name: Music): Promise<void> {
+    if (this.desired !== name) this.completedMusic = undefined
     this.desired = name
     const ctx = this.context
     if (!ctx || !this.running || this.disposed || !this.musicBus || this.settings.muted) return
     const revision = ++this.musicGeneration
-    if (this.track?.name === name) return
+    if (this.track?.name === name || this.completedMusic === name) return
     const buffer = await this.getBuffer(`music/${name}.ogg`)
     if (!buffer || this.disposed || revision !== this.musicGeneration || !this.running) return
     const source = ctx.createBufferSource(), gain = ctx.createGain()
-    source.buffer = buffer; source.loop = true; source.loopStart = 0; source.loopEnd = buffer.duration
+    const mix = (prehistoricTracks as Readonly<Partial<Record<Music, { loop: boolean; gain: number }>>>)[name]
+    source.buffer = buffer; source.loop = mix?.loop ?? true; source.loopStart = 0; source.loopEnd = buffer.duration
     source.connect(gain); gain.connect(this.musicBus)
     const now = ctx.currentTime
-    gain.gain.setValueAtTime(0, now); gain.gain.linearRampToValueAtTime(1, now + .65)
+    gain.gain.setValueAtTime(0, now); gain.gain.linearRampToValueAtTime(mix?.gain ?? 1, now + .65)
     const previous = this.track
     this.track = { name, source, gain }
     source.onended = () => {
       if (this.fading === source) this.fading = undefined
+      if (this.track?.source === source) {
+        this.track = undefined
+        this.buffers.delete(`music/${name}.ogg`)
+        if (!source.loop) this.completedMusic = name
+      }
       source.disconnect()
       gain.disconnect()
     }
@@ -173,7 +191,8 @@ export class WildverseAudio {
     }
   }
   stopMusic(): void {
-    this.desired = undefined; this.musicGeneration++
+    if (this.desired && Object.hasOwn(prehistoricTracks, this.desired)) this.buffers.delete(`music/${this.desired}.ogg`)
+    this.desired = undefined; this.completedMusic = undefined; this.musicGeneration++
     const track = this.track, ctx = this.context
     this.track = undefined
     if (!track || !ctx) return
@@ -183,10 +202,42 @@ export class WildverseAudio {
     track.gain.gain.cancelScheduledValues(now); track.gain.gain.setTargetAtTime(0, now, .06)
     try { track.source.stop(now + .3) } catch { /* already stopped */ }
   }
+  /** The current phase owns one ambience loop, separate from music and one-shots. */
+  async playAmbience(name?: PrehistoricAmbience): Promise<void> {
+    if (this.desiredAmbience !== name) {
+      this.stopAmbience()
+      this.desiredAmbience = name
+    }
+    const ctx = this.context
+    if (!name || !ctx || !this.sfxBus || !this.running || !this.effectsAudible || this.paused ||
+        this.disposed || this.ambience?.name === name) return
+    const generation = ++this.ambienceGeneration
+    const buffer = await this.getBuffer(`ambience/${name}.ogg`)
+    if (!buffer || generation !== this.ambienceGeneration || !this.running || !this.effectsAudible ||
+        this.paused || this.disposed) return
+    const source = ctx.createBufferSource(), gain = ctx.createGain()
+    source.buffer = buffer; source.loop = true
+    source.connect(gain); gain.connect(this.sfxBus)
+    gain.gain.setValueAtTime(0, ctx.currentTime)
+    gain.gain.linearRampToValueAtTime(prehistoricAmbiences[name].gain, ctx.currentTime + .45)
+    this.ambience = { name, source, gain }
+    source.onended = () => { source.disconnect(); gain.disconnect() }
+    source.start()
+  }
+  private resumeAmbience(): void { if (this.desiredAmbience) void this.playAmbience(this.desiredAmbience) }
+  private stopAmbience(): void {
+    this.ambienceGeneration++
+    if (this.desiredAmbience) this.buffers.delete(`ambience/${this.desiredAmbience}.ogg`)
+    const old = this.ambience
+    this.ambience = undefined
+    try { old?.source.stop() } catch { /* already stopped */ }
+    if (old) { old.source.disconnect(); old.gain.disconnect() }
+  }
   setPaused(paused: boolean): void {
     if (this.paused === paused) return
     this.paused = paused
-    if (paused) { this.sceneGeneration++; this.stopVoices() }
+    if (paused) { this.sceneGeneration++; this.stopVoices(); this.stopAmbience() }
+    else this.resumeAmbience()
     this.applyMix()
   }
   async setHidden(hidden: boolean): Promise<void> {
@@ -195,7 +246,7 @@ export class WildverseAudio {
     if (!this.context || this.disposed) return
     try {
       if (hidden) { this.sceneGeneration++; this.stopVoices(); await this.context.suspend() }
-      else { await this.context.resume(); if (this.desired && this.track?.name !== this.desired) await this.playMusic(this.desired) }
+      else { await this.context.resume(); this.resumeAmbience(); if (this.desired && this.track?.name !== this.desired) await this.playMusic(this.desired) }
     } catch { /* browser may require a new gesture */ }
   }
   private stopVoices(): void { for (const v of this.voices) { try { v.source.stop() } catch {} }; this.voices.clear() }
@@ -231,6 +282,6 @@ export class WildverseAudio {
     source.start()
   }
   /** Stop existing and in-flight sounds when switching scenes, without resetting preferences. */
-  resetScene(): void { this.sceneGeneration++; this.stopVoices(); this.cooldown.clear() }
-  dispose(): void { this.disposed = true; this.stopMusic(); this.stopVoices(); this.buffers.clear(); this.loading.clear(); void this.context?.close().catch(() => {}) }
+  resetScene(): void { this.sceneGeneration++; this.stopVoices(); this.stopAmbience(); this.desiredAmbience = undefined; this.cooldown.clear() }
+  dispose(): void { this.disposed = true; this.stopMusic(); this.resetScene(); this.buffers.clear(); this.loading.clear(); void this.context?.close().catch(() => {}) }
 }

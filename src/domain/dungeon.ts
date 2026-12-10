@@ -22,6 +22,11 @@ export interface DungeonProgress {
   bossSpecials?: number
   bossHits?: number
   bossPatterns?: string[]
+  herdEventsCompleted?: number
+  herdHits?: number
+  completedNestIds?: string[]
+  nestsDestroyed?: number
+  trialEncounterIds?: string[]
 }
 
 export interface SavedPack {

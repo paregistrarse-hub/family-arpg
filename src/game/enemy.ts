@@ -1,3 +1,5 @@
+import { isPrehistoricBody, isPrehistoricBoss, PREHISTORIC_ELITE } from '../content/prehistoric/bestiary.ts'
+import { PrehistoricView, type PrehistoricPose, type PrehistoricPoseSlice } from '../graphics/prehistoric-actors.ts'
 import { CANDY_BODIES, isCandyBoss, type CandyBody } from '../content/candy/bestiary.ts'
 import { CandyView, type CandyPoseSlice } from '../graphics/candy-art.ts'
 import { isDesertBoss } from '../content/desert/bestiary.ts'
@@ -58,12 +60,13 @@ export class Enemy {
   private drawnArt = false
   private hidden = false
   private art?: EnemyView
+  private prehistoric?: PrehistoricView
   private candy?: CandyView
   private rabbit?: RabbitView
   private pose?: ForestPose
   private poseTime = 0
   private diedAt?: number
-  private swing?: { start: number; duration: number; phase?: CandyPoseSlice }
+  private swing?: { start: number; duration: number; phase?: CandyPoseSlice; prehistoric?: PrehistoricPose; prehistoricSlice?: PrehistoricPoseSlice }
   private facing = 1
   expiresAt = Infinity
   private slows: { until: number; factor: number }[] = []
@@ -92,13 +95,16 @@ export class Enemy {
     scene.physics.add.existing(this.sprite)
     this.body = this.sprite.body as Phaser.Physics.Arcade.Body
     this.body.setCircle(this.hitRadius).setCollideWorldBounds()
-    if (boss === 'kraken' || isDesertBoss(boss) || isCandyBoss(boss)) {
+    if (boss === 'kraken' || isDesertBoss(boss) || isCandyBoss(boss) || isPrehistoricBoss(boss)) {
       this.body.immovable = true
       this.body.moves = false
     }
     this.visual = scene.add.graphics().setDepth(3)
     if (ally) this.rabbit = new RabbitView(scene)
-    if (profile && CANDY_BODIES.includes(profile.visual as CandyBody)) {
+    if (isPrehistoricBody(profile?.visual)) {
+      this.prehistoric = new PrehistoricView(scene,profile.visual,boss===PREHISTORIC_ELITE?1.12:1)
+      this.visual.setDepth(3.1)
+    } else if (profile && CANDY_BODIES.includes(profile.visual as CandyBody)) {
       this.candy = new CandyView(scene,boss==='chocolate-golem-caramel'?'golem-caramelizado':profile.visual as CandyBody,!!boss)
       this.visual.setDepth(3.1)
     } else if (profile && resources) {
@@ -117,11 +123,11 @@ export class Enemy {
   get canBeTargeted(): boolean { return !this.isBoss || this.body.enable }
   get alive(): boolean { return this.life > 0 }
   get position(): Point { return this.body.center }
-  get hitRadius(): number { return this.boss === 'kraken' ? 62 : (isDesertBoss(this.boss) || isCandyBoss(this.boss)) ? 43 : ENEMY_RADIUS }
+  get hitRadius(): number { return this.boss === 'kraken' ? 62 : (isDesertBoss(this.boss) || isCandyBoss(this.boss) || isPrehistoricBoss(this.boss)) ? 43 : ENEMY_RADIUS }
   get extraReach(): number { return this.hitRadius - ENEMY_RADIUS }
 
   blockPlayers(players: readonly { sprite: Phaser.GameObjects.GameObject }[]): void {
-    if ((this.boss === 'kraken' || isDesertBoss(this.boss) || isCandyBoss(this.boss)) && this.alive && !this.playerCollider) {
+    if ((this.boss === 'kraken' || isDesertBoss(this.boss) || isCandyBoss(this.boss) || isPrehistoricBoss(this.boss)) && this.alive && !this.playerCollider) {
       this.playerCollider = this.scene.physics.add.collider(this.sprite, players.map(player => player.sprite))
     }
   }
@@ -159,7 +165,7 @@ export class Enemy {
     if (source && this.isBoss && dealt > 0) (this.hitsBy ??= new WeakMap()).set(source, time)
     if (!this.ally && dealt > 0) impactSound(dealt >= 28)
     this.flashUntil = time + 130
-    if (this.candy && dealt > 0) this.candyHurtAt = time
+    if ((this.candy || this.prehistoric) && dealt > 0) this.candyHurtAt = time
     if (!this.alive) {
       this.diedAt ??= time
       this.body.stop()
@@ -179,9 +185,14 @@ export class Enemy {
     if(this.swing)this.swing.phase=phase
   }
 
+  prehistoricSwing(target:Point,time:number,duration:number,pose:PrehistoricPose,slice?:PrehistoricPoseSlice):void {
+    this.anticipate(target,time,duration)
+    if(this.swing){ this.swing.prehistoric = pose; this.swing.prehistoricSlice = slice }
+  }
+
   render(time: number, delta = 0, visible = true): void {
     if (!visible) {
-      if (!this.hidden) { this.visual.setVisible(false); this.art?.hide(); this.candy?.hide(); this.rabbit?.hide(); this.hidden = true }
+      if (!this.hidden) { this.visual.setVisible(false); this.art?.hide(); this.candy?.hide(); this.prehistoric?.hide(); this.rabbit?.hide(); this.hidden = true }
       return
     }
     if (this.hidden) { this.visual.setVisible(true); this.hidden = false }
@@ -198,7 +209,7 @@ export class Enemy {
       this.rabbit.draw(x, y, time, this.body.velocity.lengthSq(), this.facing, time < this.flashUntil, attack)
     }
     const drawnArt = this.drawArt(time, delta)
-    if ((this.art || this.candy) && !this.alive && this.deathFinished(time)) this.visual.setVisible(false)
+    if ((this.art || this.candy || this.prehistoric) && !this.alive && this.deathFinished(time)) this.visual.setVisible(false)
     if (this.drawnLife === this.life && this.drawnColor === color && this.drawnSlowed === slowed && this.drawnArt === drawnArt) return
     this.drawnLife = this.life
     this.drawnColor = color
@@ -206,7 +217,7 @@ export class Enemy {
     this.drawnArt = drawnArt
     const g = this.visual.clear()
     if (color === undefined) {
-      if (!drawnArt && (!(this.art || this.candy) || !this.deathFinished(time))) g.lineStyle(1, 0xa6575b, 0.42).strokePoints(fallenOutline, true)
+      if (!drawnArt && (!(this.art || this.candy || this.prehistoric) || !this.deathFinished(time))) g.lineStyle(1, 0xa6575b, 0.42).strokePoints(fallenOutline, true)
       return
     }
 
@@ -223,7 +234,8 @@ export class Enemy {
       g.fillStyle(0x080f12, 0.33).fillEllipse(0, 9, this.boss === 'kraken' ? 154 : this.boss ? 43 : this.profile?.visual === 'ent' ? 34 : 24,
         this.boss === 'kraken' ? 38 : 9)
       if (slowed) g.lineStyle(1, 0xa2e9ff, 0.9).strokeCircle(0, 0, 19)
-      if (this.life < this.maxLife && !this.boss) {
+      if (this.boss === PREHISTORIC_ELITE) g.lineStyle(2, 0xffcb70, .83).strokeEllipse(0, 3, 43, 20)
+      if (this.life < this.maxLife && (!this.boss || this.boss === PREHISTORIC_ELITE)) {
         g.fillStyle(0x192125).fillRect(-12, -60, 24, 3)
         g.fillStyle(color).fillRect(-12, -60, 24 * this.life / this.maxLife, 3)
       }
@@ -252,6 +264,20 @@ export class Enemy {
   }
 
   private drawArt(time: number, delta: number): boolean {
+    if (this.prehistoric) {
+      if (!this.alive) {
+        this.diedAt ??= time
+        if (this.deathFinished(time)) { this.prehistoric.hide(); return false }
+        return this.prehistoric.draw(this.position,'death',time-this.diedAt,this.facing)
+      }
+      const swing = this.swing
+      if (swing && time >= swing.start && time < swing.start+swing.duration)
+        return this.prehistoric.draw(this.position,swing.prehistoric ?? 'attack',time-swing.start,this.facing,swing.duration,swing.prehistoricSlice)
+      if (Math.abs(this.body.velocity.x)>5) this.facing = Math.sign(this.body.velocity.x)
+      const hurtAge = time-(this.candyHurtAt ?? -Infinity)
+      if (hurtAge>=0 && hurtAge<400) return this.prehistoric.draw(this.position,'hurt',hurtAge,this.facing)
+      return this.prehistoric.draw(this.position,this.body.velocity.lengthSq()>25?'move':'idle',time,this.facing)
+    }
     if (this.candy) {
       if (!this.alive) {
         this.diedAt ??= time
@@ -288,7 +314,7 @@ export class Enemy {
   }
 
   deathFinished(time: number): boolean {
-    return !(this.art || this.candy) || this.diedAt !== undefined && time - this.diedAt >= DEATH_HOLD
+    return !(this.art || this.candy || this.prehistoric) || this.diedAt !== undefined && time - this.diedAt >= DEATH_HOLD
   }
 
   releaseCollider(): void {
@@ -304,6 +330,7 @@ export class Enemy {
     this.visual.destroy()
     this.art?.destroy()
     this.candy?.destroy()
+    this.prehistoric?.destroy()
     this.rabbit?.destroy()
   }
 }
