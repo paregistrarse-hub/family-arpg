@@ -1,0 +1,36 @@
+{
+  "revision": "H01",
+  "world": "dulces",
+  "status": "partial-candidates-not-integrated",
+  "clips": [
+    {
+      "id": "gominola",
+      "pose": "death",
+      "orientation": "front-oblique-candidate",
+      "frames": 6,
+      "cell": 128,
+      "pivot": [
+        64,
+        100
+      ],
+      "frameMs": [
+        90,
+        110,
+        120,
+        130,
+        140,
+        200
+      ],
+      "loop": false,
+      "holdLast": true,
+      "image": "clips/gominola-death-candidate.png",
+      "data": "clips/gominola-death-candidate.json",
+      "sha256": "aea02c8fd16b9195659da0b6287deb6bfc16fca738b7164a7f2283486a8db9df",
+      "dataSha256": "8de75d5fa32d0b92f850634d82ee49ea140db8d3ceb75d3a6d1e8ae2a1e8f479",
+      "sourceSha256": "7e88cc80c2ebc8cc5b6187b4ee67fb1475f56e624b1324cefea72d42652bf2a1",
+      "baseSha256": "56ba7aba60a5d97328862f0c732c21d589ec7961cddf8860d73b37f4b354061b",
+      "status": "visual-review-required",
+      "notes": "Generated poses; eyes and shading differ from B02. Not a replacement. No gameplay timing inferred."
+    }
+  ]
+}

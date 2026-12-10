@@ -1,3 +1,4 @@
+import { CANDY_PHASES, CANDY_CAMPAIGN_STARS, candyIdentity, type CandyStar } from './candy/catalog.ts'
 import { FOREST_DIFFICULTIES, FOREST_PHASES, FOREST_STARS, forestMapIdentity } from './forest-campaign.ts'
 import type { WorldId } from './maps/types.ts'
 import { DESERT_PHASES } from './desert/catalog.ts'
@@ -6,7 +7,7 @@ import { WATER_PHASES } from './water/catalog.ts'
 import { WATER_STARS, waterIdentity, type WaterStar } from './water/rules.ts'
 
 export type ForestStar = typeof FOREST_STARS[number]['id']
-export type CampaignStar = ForestStar | WaterStar | DesertStar
+export type CampaignStar = ForestStar | WaterStar | DesertStar | CandyStar
 export type Difficulty = keyof typeof FOREST_DIFFICULTIES
 export const DIFFICULTIES = FOREST_DIFFICULTIES
 
@@ -26,6 +27,11 @@ export const WORLDS = {
     identity: desertIdentity, victories: 'desertVictories', earned: 'desertStars', mastery: 'desertMastery',
     bonus: '+5 % regeneración de maná',
   },
+  candy: {
+    name: 'Mundo de dulces', portal: 'Portal a Dulces', phases: CANDY_PHASES, stars: CANDY_CAMPAIGN_STARS,
+    identity: candyIdentity, victories: 'candyVictories', earned: 'candyStars', mastery: 'candyMastery',
+    bonus: '+5 % velocidad de movimiento',
+  },
 } as const
 
 export function campaignIdentity(mapId: string): { world: WorldId; phase: string; difficulty: Difficulty } | undefined {
@@ -40,7 +46,7 @@ export function campaignMapId(phase: string, difficulty: Difficulty): string {
 }
 
 export function campaignStar(id: string) {
-  return [...FOREST_STARS, ...WATER_STARS, ...DESERT_STARS].find(star => star.id === id)
+  return [...FOREST_STARS, ...WATER_STARS, ...DESERT_STARS, ...CANDY_CAMPAIGN_STARS].find(star => star.id === id)
 }
 
 export function isWaterStar(id: unknown): id is WaterStar {

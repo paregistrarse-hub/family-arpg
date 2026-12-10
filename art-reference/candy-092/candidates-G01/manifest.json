@@ -1,0 +1,264 @@
+{
+  "revision": "G01",
+  "world": "dulces",
+  "status": "partial-candidates-not-integrated",
+  "provenance": "Generated with ChatGPT; B02 king design created by user with ChatGPT. B02 source assets unchanged.",
+  "clips": [
+    {
+      "image": "clips/gominola-attack-candidate.png",
+      "data": "clips/gominola-attack-candidate.json",
+      "sha256": "96d0f325b0691fd1d2659377c5b6b8178c24c7c1f97e7570e4fc5b7000587ddc",
+      "dataSha256": "d53271899634c65a1e433c2affbdfaa51212e576b4a4087405d36ccbed0abc90",
+      "width": 384,
+      "height": 256,
+      "bytes": 69339,
+      "id": "gominola",
+      "pose": "attack",
+      "orientation": "east-oblique-candidate",
+      "cell": 128,
+      "pivot": [
+        64,
+        100
+      ],
+      "frames": 6,
+      "frameMs": [
+        100,
+        130,
+        100,
+        100,
+        140,
+        130
+      ],
+      "loop": false,
+      "source": "red_gummy_bear_punch_animation.png",
+      "sourceSha256": "d170e8600039fbcfa1cca18854a38b5451c00fdb0d795a3b1e9ed65f3f16aa57",
+      "status": "visual-review-required",
+      "embeddedEffects": false,
+      "alphaThreshold": 180,
+      "scaleFromSource": 0.26785714285714285
+    },
+    {
+      "image": "clips/mago-donut-cast-candidate.png",
+      "data": "clips/mago-donut-cast-candidate.json",
+      "sha256": "7be313c32b659fc2b2a699f08810cccafe7dd9a36e5b97fb229905f108695d37",
+      "dataSha256": "509439f3761cfd508e8e6ac1a38a28f137f5af902098ddc670c94a59b5435a5f",
+      "width": 576,
+      "height": 384,
+      "bytes": 98515,
+      "id": "mago-donut",
+      "pose": "cast",
+      "orientation": "front-oblique-candidate",
+      "cell": 192,
+      "pivot": [
+        96,
+        150
+      ],
+      "frames": 6,
+      "frameMs": [
+        110,
+        130,
+        160,
+        100,
+        120,
+        130
+      ],
+      "loop": false,
+      "source": "donut_wizard_ranged_spell_spritesheet.png",
+      "sourceSha256": "3e35737a40261213d4c121a567ae20c293d98067b82bd2c902151939a313ba97",
+      "status": "visual-review-required",
+      "embeddedEffects": true,
+      "alphaThreshold": 180,
+      "scaleFromSource": 0.2795031055900621
+    },
+    {
+      "image": "clips/chaman-piruleta-cast-candidate.png",
+      "data": "clips/chaman-piruleta-cast-candidate.json",
+      "sha256": "17e04fcdfe1d59d438637786a9c9a9a3fa970166dc5ca6bb32830fa96d5609b4",
+      "dataSha256": "14b5e204765cab0fa1e4ba74f418e3542c10cc43fdf6382abcf90ef110dd4ac1",
+      "width": 576,
+      "height": 384,
+      "bytes": 67353,
+      "id": "chaman-piruleta",
+      "pose": "cast",
+      "orientation": "front-oblique-candidate",
+      "cell": 192,
+      "pivot": [
+        96,
+        150
+      ],
+      "frames": 6,
+      "frameMs": [
+        110,
+        140,
+        160,
+        140,
+        130,
+        130
+      ],
+      "loop": false,
+      "source": "chamán_piruleta_animación_de_curación.png",
+      "sourceSha256": "8d6bfe1dca8c95b517e6eba963ca2c7197155ad6cbb5eb577b278ec5e8270daf",
+      "status": "visual-review-required",
+      "embeddedEffects": true,
+      "alphaThreshold": 180,
+      "scaleFromSource": 0.2459016393442623
+    },
+    {
+      "image": "clips/rey-pesadillas-dulces-sweep-candidate.png",
+      "data": "clips/rey-pesadillas-dulces-sweep-candidate.json",
+      "sha256": "5d67f5c0e8d68142e744976f27e4e8cca836cfb689684f7ac3600337c1374c6d",
+      "dataSha256": "4a9cc71c1c036e5d87406d9ebb6dee0726f77dc514baf23687de04d52f341f05",
+      "width": 960,
+      "height": 640,
+      "bytes": 365518,
+      "id": "rey-pesadillas-dulces",
+      "pose": "sweep",
+      "orientation": "front-oblique-candidate",
+      "cell": 320,
+      "pivot": [
+        160,
+        255
+      ],
+      "frames": 6,
+      "frameMs": [
+        150,
+        210,
+        200,
+        120,
+        160,
+        180
+      ],
+      "loop": false,
+      "source": "nightmare_king_dark_candy_attack_spritesheet.png",
+      "sourceSha256": "bd464a3cfd824fea3c39b791b85b1f5f5807a5dd277958ac134f982c8e517b00",
+      "status": "visual-review-required",
+      "embeddedEffects": true,
+      "alphaThreshold": 180,
+      "scaleFromSource": 0.3821656050955414
+    },
+    {
+      "image": "clips/golem-chocolate-slam-candidate.png",
+      "data": "clips/golem-chocolate-slam-candidate.json",
+      "sha256": "3f2a63960c78dbde6807afb49b4e4db6af84d8c4bbcdd6e4669abb99b2e1d740",
+      "dataSha256": "ee8c4c556f637658e5d09b5befec4bcdf1b9b8ca0a9dd8b7a24f0a0fc25e36ce",
+      "width": 768,
+      "height": 512,
+      "bytes": 203244,
+      "id": "golem-chocolate",
+      "pose": "slam",
+      "orientation": "front-oblique-candidate",
+      "cell": 256,
+      "pivot": [
+        128,
+        200
+      ],
+      "frames": 6,
+      "frameMs": [
+        150,
+        200,
+        220,
+        100,
+        170,
+        170
+      ],
+      "loop": false,
+      "source": "golem-slam-clean-source.png",
+      "sourceSha256": "8ba1f3b1963e093c030a57dc9f5c2c0be095fd6895e74833f1e46161b7f43f32",
+      "status": "visual-review-required",
+      "embeddedEffects": false,
+      "alphaThreshold": 180,
+      "scaleFromSource": 0.35356200527704484
+    }
+  ],
+  "interactives": {
+    "image": "interactives/interactives.png",
+    "data": "interactives/interactives.json",
+    "sha256": "da491436ae1666d3416906be769e51fda9ead7acb3c7d38e16402f7e409f8726",
+    "dataSha256": "2108eb75823496880915ffd3790d8bcb40154cabefc7d8d4364e87f369e7df3b",
+    "width": 768,
+    "height": 512,
+    "bytes": 316223,
+    "cell": 256,
+    "pivot": [
+      128,
+      224
+    ],
+    "source": "sweet_fantasy_candy_sprite_collection.png",
+    "sourceSha256": "cf4de17be55c3a9671c3b7630f8baf0e73e66f0c592e7b23c25981745b2e23e5",
+    "status": "candidate",
+    "frames": [
+      {
+        "id": "chest-closed",
+        "index": 0,
+        "scaleFromSource": 0.38,
+        "alphaBox": [
+          74,
+          116,
+          201,
+          224
+        ]
+      },
+      {
+        "id": "chest-open",
+        "index": 1,
+        "scaleFromSource": 0.38,
+        "alphaBox": [
+          70,
+          89,
+          202,
+          224
+        ]
+      },
+      {
+        "id": "checkpoint-inactive",
+        "index": 2,
+        "scaleFromSource": 0.43,
+        "alphaBox": [
+          55,
+          56,
+          203,
+          224
+        ]
+      },
+      {
+        "id": "checkpoint-active",
+        "index": 3,
+        "scaleFromSource": 0.43,
+        "alphaBox": [
+          53,
+          47,
+          203,
+          224
+        ]
+      },
+      {
+        "id": "caramel-gate-closed",
+        "index": 4,
+        "scaleFromSource": 0.45,
+        "alphaBox": [
+          32,
+          36,
+          224,
+          224
+        ]
+      },
+      {
+        "id": "candy-portal",
+        "index": 5,
+        "scaleFromSource": 0.43,
+        "alphaBox": [
+          29,
+          42,
+          227,
+          224
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    "Five attack candidates, no complete enemy set.",
+    "Mage, shaman and king have embedded magical effects: not suitable as independent gameplay projectiles or exact hitboxes.",
+    "Orientation and visual continuity require runtime review; variable frame timings require adapter.",
+    "Closed gate only; open state and inactive portal missing. No production manifest or published files."
+  ]
+}

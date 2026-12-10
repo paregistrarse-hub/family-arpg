@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="es">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dulces · Prueba de Praderas</title>
+<style>
+  body{margin:0 auto;padding:16px;max-width:1120px;background:#1f1629;color:#fcf0fd;font:16px system-ui}
+  h1{font-size:clamp(1.3rem,3vw,2rem);margin:.2em 0}
+  .controls{display:flex;flex-wrap:wrap;gap:.55rem;align-items:center;margin:.8rem 0}
+  button,label{font:inherit;padding:.45em;color:inherit;background:#40304f;border:1px solid #bf9dd1;border-radius:4px}
+  button:focus-visible,input:focus-visible{outline:2px solid #ffe9aa;outline-offset:3px}
+  #arena{width:min(100%,max(280px,(100dvh - 245px) * 1.92));margin-inline:auto;aspect-ratio:48/25;background:#381f44} canvas{display:block}
+</style></head>
+<body>
+<h1>Praderas de azúcar · Piloto audiovisual</h1>
+<p>Flechas: muévete. Espacio: inicia una embestida. Sal del carril antes del impacto. Esta prueba no abre ni guarda partidas.</p>
+<div class="controls">
+<button id="charge" disabled>Probar embestida</button>
+<button id="audio" aria-pressed="false" disabled>Activar audio</button>
+<label><input id="candidate" type="checkbox" disabled> Comparar animación E01 (no aprobada)</label>
+<label><input id="team" type="checkbox" disabled> Mostrar dos compañeros de referencia</label>
+</div>
+<div id="arena" aria-label="Zona de prueba de Praderas"></div>
+<p id="status" role="status">Cargando candidatos…</p>
+<script type="module" src="./pilot.js"></script>
+</body></html>

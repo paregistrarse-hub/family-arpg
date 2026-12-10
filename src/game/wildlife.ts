@@ -1,3 +1,4 @@
+import { candyProfile } from '../content/candy/bestiary.ts'
 import { desertEnemyProfile } from '../content/desert/bestiary.ts'
 import type Phaser from 'phaser'
 import { forestProfile } from '../content/forest-enemies.ts'
@@ -53,7 +54,7 @@ export class Wildlife {
         visible--
       }
       if (!resident.actor && visible < WILDLIFE.alive && within(home, 300) && (snap || !within(home, 34))) {
-        const profile = this.map.bestiary === 'water' ? waterEnemyProfile(archetype) : this.map.bestiary === 'desert' ? desertEnemyProfile(archetype) : forestProfile(archetype)
+        const profile = this.map.bestiary === 'candy' ? candyProfile(archetype) : this.map.bestiary === 'water' ? waterEnemyProfile(archetype) : this.map.bestiary === 'desert' ? desertEnemyProfile(archetype) : forestProfile(archetype)
         const scale = this.map.zones[resident.zone]!.life * .74
         const actor = new Enemy(this.scene, { ...home, archetype, life: ENEMY_LIFE }, scale, false,
           undefined, undefined, this.world, profile, this.resources)

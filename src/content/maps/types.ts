@@ -1,11 +1,14 @@
+import type { CandyBossId } from '../candy/rules.ts'
 import type { EnemyId } from '../combat.ts'
 
 
-export type WorldId = 'forest' | 'water' | 'desert'
+export type WorldId = 'forest' | 'water' | 'desert' | 'candy'
+export type CandyBiome = 'sugar-meadow' | 'licorice-wood' | 'chocolate-river' | 'caramel-fortress' | 'nightmare-palace'
+export type CandyHazardKind = 'syrup' | 'licorice-snare' | 'hot-chocolate' | 'caramel-fracture' | 'nightmare-fracture'
 export type DesertBiome = 'dunes' | 'oasis' | 'necropolis' | 'hive' | 'temple'
 export type ForestMotif = 'glade' | 'trail' | 'hollow' | 'silk' | 'runes'
 export type WaterBiome = 'reef' | 'kelp' | 'ruins' | 'abyss' | 'temple'
-export type BossAppearance = 'spider' | 'guardian' | 'crab-captain' | 'shark' | 'kraken' | 'temple-guardian' | 'ant-queen' | 'eternal-pharaoh'
+export type BossAppearance = 'spider' | 'guardian' | 'crab-captain' | 'shark' | 'kraken' | 'temple-guardian' | 'ant-queen' | 'eternal-pharaoh' | CandyBossId
 export interface Point { x: number; y: number }
 export interface Rectangle extends Point { width: number; height: number }
 export type TileRect = readonly [column: number, row: number, columns: number, rows: number]
@@ -29,7 +32,7 @@ export interface MapPalette {
 }
 
 export interface MapRegion {
-  motif?: ForestMotif | WaterBiome | DesertBiome
+  motif?: ForestMotif | WaterBiome | DesertBiome | CandyBiome
   bounds: TileRect
   palette: MapPalette
 }
@@ -38,12 +41,13 @@ export interface MapLandmark {
   position: Point
   kind: 'web' | 'runes' | 'crystals'
   color: number
+  assetId?: string
 }
 
 export interface MapBoss {
   name: string
   appearance: BossAppearance
-  strategy?: 'guardian' | 'kraken' | 'desert-guardian' | 'desert-queen' | 'desert-pharaoh' | 'temple-guardian' | 'ant-queen' | 'eternal-pharaoh'
+  strategy?: 'guardian' | 'kraken' | 'desert-guardian' | 'desert-queen' | 'desert-pharaoh' | 'temple-guardian' | 'ant-queen' | 'eternal-pharaoh' | CandyBossId
   archetype: EnemyId
   life: number
   soloRecovery?: number
@@ -78,6 +82,17 @@ export interface MapChest {
   xp: number
 }
 
+export interface MapHazard {
+  id: string
+  kind: CandyHazardKind
+  zone: string
+  position: Point
+  radius: number
+  warningMs: number
+  activeMs: number
+  periodMs: number
+}
+
 export interface DungeonMap {
   id: string
   bestiary?: WorldId
@@ -90,5 +105,6 @@ export interface DungeonMap {
   encounters: readonly MapEncounter[]
   chests: readonly MapChest[]
   victoryXp: number
+  hazards?: readonly MapHazard[]
   wildlife?: false
 }

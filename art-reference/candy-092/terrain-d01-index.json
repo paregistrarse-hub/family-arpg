@@ -1,0 +1,114 @@
+{
+  "revision": "D01",
+  "world": "dulces",
+  "status": "external-package-partial",
+  "package": {
+    "name": "Wildverse-v0.9.2-candidatos-D01.zip",
+    "bytes": 5784036,
+    "sha256": "0128c10109f94bb7cb43ac1c62dd65be66838b2e55dd1bb7844b9b43c86574e1",
+    "candidateIndexSha256": "e46406b372e3d1e07ced6ac47f000e4582d869795dc1a1fecaafd3b72d8592b7",
+    "assets": 45,
+    "assetsBytes": 4099816
+  },
+  "revisions": [
+    "A02",
+    "B02",
+    "C01",
+    "D01"
+  ],
+  "tiles": [
+    {
+      "id": "sugar-meadow-floor",
+      "phase": 1,
+      "path": "assets/terrain/sugar-meadow-floor.png",
+      "width": 128,
+      "height": 128,
+      "bytes": 40629,
+      "sha256": "acb73d24708627dad8bdd8fadbbbf5b774cbad6174d41a9387068dd1349e0527",
+      "seamBeforeMAE": [
+        29.47,
+        28.23
+      ],
+      "seamAfterMAE": [
+        23.27,
+        21.42
+      ]
+    },
+    {
+      "id": "licorice-wood-floor",
+      "phase": 2,
+      "path": "assets/terrain/licorice-wood-floor.png",
+      "width": 128,
+      "height": 128,
+      "bytes": 39738,
+      "sha256": "f815e8d1a81934bb9d9a5b9416a325f2a0278ba8f298018b422af8e463219b00",
+      "seamBeforeMAE": [
+        27.04,
+        26.21
+      ],
+      "seamAfterMAE": [
+        10.14,
+        15.17
+      ]
+    },
+    {
+      "id": "chocolate-river-floor",
+      "phase": 3,
+      "path": "assets/terrain/chocolate-river-floor.png",
+      "width": 128,
+      "height": 128,
+      "bytes": 39936,
+      "sha256": "fc168c84022ded7ef3686bff5f1811a8e1621bd6d07d8af4244c71f5c33f48cb",
+      "seamBeforeMAE": [
+        17.08,
+        22.5
+      ],
+      "seamAfterMAE": [
+        10.64,
+        16.35
+      ]
+    },
+    {
+      "id": "caramel-fortress-floor",
+      "phase": 4,
+      "path": "assets/terrain/caramel-fortress-floor.png",
+      "width": 128,
+      "height": 128,
+      "bytes": 36040,
+      "sha256": "be1f7c5f7bdcb8b01bd42589df223065591ee70beceb43d20eadf1d06b1df508",
+      "seamBeforeMAE": [
+        27.57,
+        23.21
+      ],
+      "seamAfterMAE": [
+        7.03,
+        9.03
+      ]
+    },
+    {
+      "id": "nightmare-palace-floor",
+      "phase": 5,
+      "path": "assets/terrain/nightmare-palace-floor.png",
+      "width": 128,
+      "height": 128,
+      "bytes": 39352,
+      "sha256": "2b69b8264692aaf226fe82bd8ec50695d8ec9988a263350fab2bc367dda7c7d1",
+      "seamBeforeMAE": [
+        30.49,
+        39.93
+      ],
+      "seamAfterMAE": [
+        12.82,
+        23.37
+      ]
+    }
+  ],
+  "pending": [
+    "Terrain transitions and props for five environments",
+    "Remaining animation clips and orientations",
+    "Caramel golem variant",
+    "VFX and interactives",
+    "Binary upload",
+    "Runtime integration, audiovisual and performance acceptance"
+  ]
+}

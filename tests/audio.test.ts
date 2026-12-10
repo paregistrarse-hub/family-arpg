@@ -1,5 +1,6 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
+import { candyCue } from '../src/audio/candy-audio.ts'
 import { WildverseAudio } from '../src/audio/wildverse-audio.ts'
 
 test('al volver a la pestaña se reanuda la pista solicitada aunque siga activa la anterior', async t => {
@@ -54,4 +55,15 @@ test('al volver a la pestaña se reanuda la pista solicitada aunque siga activa 
   await audio.setHidden(true)
   await audio.setHidden(false)
   assert.deepEqual(started, ['forest.ogg', 'boss.ogg'], 'no reinicia una pista correcta')
+})
+
+test('los avisos jugables de Dulces dominan la mezcla sin cambiar los efectos anteriores', () => {
+  for (const id of ['rey-aviso', 'unicornio-aviso', 'jarabe-aviso', 'chocolate-peligro']) {
+    const cue=candyCue('candy-'+id)!
+    assert(cue.priority>=4)
+    assert(cue.gain>candyCue('candy-rey-cetro')!.gain)
+    assert(cue.gain>candyCue('candy-bruja-conjuro')!.gain)
+  }
+  assert.equal(candyCue('boss-warning'),undefined)
+  assert.equal(candyCue('toString'),undefined)
 })

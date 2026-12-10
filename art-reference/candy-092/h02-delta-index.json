@@ -1,0 +1,50 @@
+{
+  "revision": "H02",
+  "world": "dulces",
+  "status": "external-partial-candidate",
+  "package": {
+    "name": "Wildverse-v0.9.2-delta-H02.zip",
+    "bytes": 15113,
+    "sha256": "4e6013badb752a74c34d7c5f0ad638493fbbb75daa86ce203907c8a8d7e82fcf"
+  },
+  "destination": "art-reference/candy-092/candidates-H02/",
+  "files": [
+    {
+      "path": "effects.png",
+      "bytes": 13197,
+      "sha256": "b63752553879c19de1ca0c872000d5ecf96bf10f7ff4ec7b4012ac5c407fa339"
+    },
+    {
+      "path": "effects.json",
+      "bytes": 1483,
+      "sha256": "b0a6b8ddeb493ef3213759daba0be933179374180d99114b935caf8bf5432326"
+    },
+    {
+      "path": "manifest.json",
+      "bytes": 2496,
+      "sha256": "67d94262b530d52a8703ffd5bb2b0979019621abd4d537ec9a2c1bcc5c6809be"
+    },
+    {
+      "path": "README.md",
+      "bytes": 408,
+      "sha256": "bc40580d500138494fbf78b4ac660dba7a2a2bcb2d83bd53a02a6d0f639e27c5"
+    },
+    {
+      "path": "SHA256SUMS",
+      "bytes": 313,
+      "sha256": "6c7def5ee8e7ec2ea2c264922c6bacec94c909fa691d230a908d482a4e28d912"
+    }
+  ],
+  "effects": [
+    "donut-projectile",
+    "lollipop-sigil",
+    "lollipop-spark",
+    "royal-arc"
+  ],
+  "atlas": {
+    "width": 320,
+    "height": 128,
+    "rgbaBytes": 163840
+  },
+  "notes": "Four isolated static effect sprites from existing G01 sources; not four authored animation clips. No collision/logic changes."
+}

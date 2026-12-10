@@ -1,3 +1,4 @@
+import { isCandyStar } from '../content/candy/catalog.ts'
 import { isDesertStar } from '../content/desert/rules.ts'
 import { campaignIdentity, isWaterStar, WORLDS, type CampaignStar } from '../content/worlds.ts'
 import { campaignUnlocked, challengePassed, challengeUnlocked, participantProfiles } from '../domain/campaign.ts'
@@ -7,7 +8,7 @@ import { dungeonXp, parseDungeon, type DungeonSave } from '../domain/dungeon.ts'
 import { PROGRESSION } from '../content/progression.ts'
 import { forestXp, parseForest, type ForestState } from '../domain/forest.ts'
 import { deriveStats, shareXp } from '../domain/progression.ts'
-import { addToBackpack, characterById, parseItem, replaceCharacter } from '../domain/inventory.ts'
+import { addToBackpack, characterById, parseSavedItem, replaceCharacter } from '../domain/inventory.ts'
 import { adventureRewards, type LootDrop } from '../domain/loot.ts'
 import { availableStockIds, creditAdventure, stockId } from '../domain/village.ts'
 import { partyKey } from '../domain/party.ts'
@@ -19,7 +20,7 @@ import { isRecord, readLocal } from '../storage.ts'
 import { seal } from './immutable.ts'
 
 export const FORMAT = 'wildverse.save'
-export const SAVE_VERSION = 13
+export const SAVE_VERSION = 14
 export const LEGACY_CONTROLS_KEY = 'family-arpg.controls.v1'
 export const MAX_PASTE_BYTES = 4 * 1024 * 1024
 export const MAX_IMPORT_BYTES = 64 * 1024 * 1024
@@ -93,7 +94,7 @@ export function legacySave(): GameSave {
 }
 
 function supportedVersion(version: unknown): boolean {
-  return version === SAVE_VERSION || version === 12 || version === 11 || version === 10 || version === 9 || version === 8 || version === 7 || version === 6 || version === 5 || version === 4 || version === 3 || version === 2
+  return version === SAVE_VERSION || version === 13 || version === 12 || version === 11 || version === 10 || version === 9 || version === 8 || version === 7 || version === 6 || version === 5 || version === 4 || version === 3 || version === 2
 }
 
 const sealedArenas = new WeakSet<Checkpoint>()
@@ -101,11 +102,13 @@ const sealedDungeons = new WeakSet<DungeonCheckpoint>()
 
 export function parseSave(value: unknown, reuse = false): GameSave | undefined {
   if (!isRecord(value) || value.format !== FORMAT || !supportedVersion(value.version) || !Array.isArray(value.arenas)) return
-  const water = value.version === SAVE_VERSION || value.version === 12 || value.version === 11
+  const candy = value.version === SAVE_VERSION
+  const desert = candy || value.version === 13
+  const water = desert || value.version === 12 || value.version === 11
   const campaign = water || value.version === 10 || value.version === 9
   const economy = campaign || value.version === 8
   const inventory = economy || value.version === 7
-  const profiles = parseRoster(value.profiles, value.version === 2 || value.version === 3, inventory, reuse, economy, campaign, water, value.version === SAVE_VERSION)
+  const profiles = parseRoster(value.profiles, value.version === 2 || value.version === 3, inventory, reuse, economy, campaign, water, desert, candy)
   const calibrations = parseCalibrations(value.calibrations)
   const legacyRound = value.legacyRound === undefined ? undefined : parseRound(value.legacyRound)
   if (!profiles || !calibrations || (value.legacyRound !== undefined && legacyRound?.version !== 1)) return
@@ -149,11 +152,12 @@ export function parseSave(value: unknown, reuse = false): GameSave | undefined {
       const cached = reuse && inventory && sealedDungeons.has(entry as unknown as DungeonCheckpoint)
         ? entry as unknown as DungeonCheckpoint : undefined
       const dungeon = cached?.dungeon ?? parseDungeon(entry.dungeon, entry.characters.length)
-      if (!dungeon || (dungeonMap(dungeon.mapId)?.bestiary === 'water' &&
-          (!water || !campaignUnlocked(profiles, entry.characters, dungeon.mapId))) ||
-          (dungeonMap(dungeon.mapId)?.bestiary === 'desert' &&
-          (value.version !== SAVE_VERSION || !campaignUnlocked(profiles, entry.characters, dungeon.mapId)))) return
-      if (value.version !== SAVE_VERSION && value.version !== 12 && dungeon.wildDefeats?.length) return
+      if (!dungeon) return
+      const world = dungeonMap(dungeon.mapId)?.bestiary
+      if ((world === 'water' || world === 'desert' || world === 'candy') &&
+          (!(world === 'water' ? water : world === 'desert' ? desert : candy) ||
+           !campaignUnlocked(profiles, entry.characters, dungeon.mapId))) return
+      if (!desert && value.version !== 12 && dungeon.wildDefeats?.length) return
       const key = dungeonKey(dungeon.mapId, entry.characters)
       if (keys.has(key)) return
       keys.add(key)
@@ -171,7 +175,7 @@ export function parseSave(value: unknown, reuse = false): GameSave | undefined {
         const { geometry } = dungeonMap(dungeon.mapId)!
         for (const raw of entry.loot) {
           if (!isRecord(raw) || typeof raw.owner !== 'string' || !entry.characters.includes(raw.owner) || !isRecord(raw.position)) return
-          const item = parseItem(economy || !isRecord(raw.item) ? raw.item : { ...raw.item, upgrade: undefined })
+          const item = parseSavedItem(economy || !isRecord(raw.item) ? raw.item : { ...raw.item, upgrade: undefined }, candy)
           const { x, y } = raw.position
           if (!item || item.favorite || itemIds.has(item.id) || typeof x !== 'number' || typeof y !== 'number' ||
               !(x >= 0 && x < geometry.columns * geometry.tileSize && y >= 0 && y < geometry.rows * geometry.tileSize)) return
@@ -327,7 +331,7 @@ export function recordEquipment(data: GameSave, before: Character, after: Charac
 
 export function recordMastery(data: GameSave, ids: string[], star: CampaignStar, map: DungeonMap, snapshot: DungeonSave): GameSave | undefined {
   if (ids.length !== snapshot.stats.length || !challengeUnlocked(data.profiles, ids, star) || !challengePassed(star, map, snapshot)) return
-  const { earned, mastery, stars } = WORLDS[isDesertStar(star) ? 'desert' : isWaterStar(star) ? 'water' : 'forest']
+  const { earned, mastery, stars } = WORLDS[isCandyStar(star) ? 'candy' : isDesertStar(star) ? 'desert' : isWaterStar(star) ? 'water' : 'forest']
   const owners = participantProfiles(data.profiles, ids).filter(profile =>
     !(profile[earned] as readonly CampaignStar[] | undefined)?.includes(star))
   let next = data

@@ -1,3 +1,9 @@
+import { preloadCandyScenery } from '../graphics/candy-scenery.ts'
+import { preloadCandyVfx } from '../graphics/candy-vfx.ts'
+import { preloadCandyIcons } from '../graphics/candy-icons.ts'
+import { preloadCandy } from '../graphics/candy-art.ts'
+import { candyMusic } from '../content/candy/catalog.ts'
+import { candyProfile } from '../content/candy/bestiary.ts'
 import { DESERT_BODIES, sandLarva } from '../content/desert/bestiary.ts'
 import { desertMusic } from '../content/desert/rules.ts'
 import { preloadCampaignArt, preloadPolishBolts } from '../graphics/campaign-art.ts'
@@ -149,7 +155,13 @@ export class ArenaScene extends Phaser.Scene {
     preloadEnrichment(this, !!config && config.map.bestiary !== 'water', this.sessionCharacters.some(character => character?.role === 'summoner'))
     if (config?.loot) preloadLoot(this)
     const world = config?.map.bestiary
-    if (world && config) {
+    if(world==='candy' && config) {
+      preloadCandy(this,config.map)
+      preloadCandyIcons(this)
+      preloadCandyVfx(this)
+      preloadCandyScenery(this,config.map)
+      preloadPolishBolts(this,false)
+    } else if (world && config) {
       this.enemyResources ??= new EnemyResources(this, world)
       if (world === 'water') preloadWater(this)
       preloadCampaignArt(this, world)
@@ -168,7 +180,7 @@ export class ArenaScene extends Phaser.Scene {
     if (this.options.dungeon) sound(this.options.dungeon.map.bestiary === 'desert' ? 'desert-portal' : this.options.dungeon.map.bestiary === 'water' ? audioMapping.portal : 'portal', { priority: 3, gain: .5 })
     const forest = this.forest
     const config = this.options.dungeon
-    const enemyArt = config?.map.bestiary ? this.enemyResources : undefined
+    const enemyArt = config?.map.bestiary && config.map.bestiary!=='candy' ? this.enemyResources : undefined
     this.enemyEffects = enemyArt && config?.map.bestiary === 'forest' ? new EnemyEffects(this, enemyArt) : undefined
     const dungeon = config && new Dungeon(this, config.map, this.nextDungeon ?? config.state, enemyArt, this.enemyEffects, config.loot, config.inhabited)
     this.dungeon = dungeon
@@ -554,7 +566,7 @@ export class ArenaScene extends Phaser.Scene {
     if (!this.options.laboratory) {
       const terminal = this.phase === 'victory' || this.phase === 'defeat' || this.phase === 'checkpoint'
       const boss = !!dungeon?.boss || !!this.boss?.alive
-      music(terminal ? undefined : (desertMusic(this.dungeon?.map.id ?? '', boss) ?? waterMusic(this.dungeon?.map.id ?? '', boss)) ?? (boss ? 'boss' : 'forest'))
+      music(terminal ? this.phase==='victory' && this.dungeon?.map.bestiary==='candy' ? 'candy-victoria-dulces' : undefined : (candyMusic(this.dungeon?.map.id ?? '',boss) ?? desertMusic(this.dungeon?.map.id ?? '', boss) ?? waterMusic(this.dungeon?.map.id ?? '', boss)) ?? (boss ? 'boss' : 'forest'))
     }
     this.show({
       phase: this.phase,
@@ -648,7 +660,7 @@ export class ArenaScene extends Phaser.Scene {
       cooperativeScale(this.players.length).life)
     const actor = new Enemy(this, { ...point, life: ENEMY_LIFE, archetype: 'basic' },
       ally ? life / ENEMIES.basic.life : lifeScale, ally, color, undefined, map,
-      ally ? undefined : this.dungeon?.map.bestiary === 'desert' ? sandLarva : this.dungeon?.water ? jellyling :
+      ally ? undefined : this.dungeon?.map.bestiary==='candy' ? candyProfile('basic') : this.dungeon?.map.bestiary === 'desert' ? sandLarva : this.dungeon?.water ? jellyling :
         this.dungeon?.map.bestiary === 'forest' ? FOREST_BESTIARY.basic : undefined, this.enemyResources)
     actor.collider = this.physics.add.collider(actor.sprite, this.walls!)
     return actor

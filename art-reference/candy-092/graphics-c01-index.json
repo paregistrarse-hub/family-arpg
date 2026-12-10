@@ -1,0 +1,120 @@
+{
+  "revision": "C01",
+  "world": "dulces",
+  "status": "external-package-pending-upload",
+  "package": {
+    "name": "Wildverse-v0.9.2-graficos-C01.zip",
+    "bytes": 3028501,
+    "sha256": "075d2b268cf36bcd7d75d585e7ac9f95c62eda0cecda466c33fcb55b02e73c7f",
+    "manifestSha256": "b473f083b535717f291b6aca399c789b4a55bd06f06235dd3312682d5ff82a45"
+  },
+  "icons": [
+    {
+      "id": "legend-sugarblade",
+      "path": "icons64/legend-sugarblade.png",
+      "sha256": "83f5904c7dbb1490db146a81140a2bf2dab0fcdbe31c15ae50320951f35fef5a",
+      "width": 64,
+      "height": 64,
+      "alternate": "icons32/legend-sugarblade.png"
+    },
+    {
+      "id": "legend-royal-licorice-bow",
+      "path": "icons64/legend-royal-licorice-bow.png",
+      "sha256": "d7cfb6559089688e7ec81d389d4fac533c9ead87e1cc1b83723f72363603b977",
+      "width": 64,
+      "height": 64,
+      "alternate": "icons32/legend-royal-licorice-bow.png"
+    },
+    {
+      "id": "legend-abyssal-cocoa-grimoire",
+      "path": "icons64/legend-abyssal-cocoa-grimoire.png",
+      "sha256": "e31320d29cedbad3ba892d6ab6dbaa2cf1921ae290449d17d7080a7a19e2afb4",
+      "width": 64,
+      "height": 64,
+      "alternate": "icons32/legend-abyssal-cocoa-grimoire.png"
+    },
+    {
+      "id": "legend-nightmare-scepter",
+      "path": "icons64/legend-nightmare-scepter.png",
+      "sha256": "068fcb7ec9d82feba4c82e84187e6e954c44b9e956101504f7d04ed41bae7459",
+      "width": 64,
+      "height": 64,
+      "alternate": "icons32/legend-nightmare-scepter.png"
+    },
+    {
+      "id": "sugar-court-helmet",
+      "path": "icons64/sugar-court-helmet.png",
+      "sha256": "ff0a2cda7f4134ac1ea746f833ac3f9b7d81f821d79fe2598528833d1ce44184",
+      "width": 64,
+      "height": 64,
+      "alternate": "icons32/sugar-court-helmet.png"
+    },
+    {
+      "id": "sugar-court-armor",
+      "path": "icons64/sugar-court-armor.png",
+      "sha256": "5362c582bc70a1dcbad1f1144b48ffc439f1ccdbe13c4c3afce3d97cb997cdd6",
+      "width": 64,
+      "height": 64,
+      "alternate": "icons32/sugar-court-armor.png"
+    },
+    {
+      "id": "sugar-court-gloves",
+      "path": "icons64/sugar-court-gloves.png",
+      "sha256": "01365af9d8c25102477e2df38f1ffdb8892b4b2d5f03b0a6a7d10488056ec23b",
+      "width": 64,
+      "height": 64,
+      "alternate": "icons32/sugar-court-gloves.png"
+    },
+    {
+      "id": "sugar-court-boots",
+      "path": "icons64/sugar-court-boots.png",
+      "sha256": "a6fea0ad451001550a995279bf337a3062ac6a2a7d0325a0716f4df3212be57e",
+      "width": 64,
+      "height": 64,
+      "alternate": "icons32/sugar-court-boots.png"
+    },
+    {
+      "id": "sugar-court-belt",
+      "path": "icons64/sugar-court-belt.png",
+      "sha256": "0ca40609b369f4dd74eda038df28d8531991ff1c37b453b5525d3197192c11c2",
+      "width": 64,
+      "height": 64,
+      "alternate": "icons32/sugar-court-belt.png"
+    }
+  ],
+  "atlases": [
+    {
+      "path": "equipment-64.png",
+      "width": 256,
+      "height": 192,
+      "sha256": "d3693180164b4246336bad98ae907954bce7ea05ce7041404b77a0cf5ae03d25",
+      "bytes": 46173
+    },
+    {
+      "path": "equipment-32.png",
+      "width": 128,
+      "height": 96,
+      "sha256": "4df6139c710592e0fb7b8ae63f656001d92b3deb7c16d89c186ca9f766050f8a",
+      "bytes": 12788
+    },
+    {
+      "path": "king-idle-south.png",
+      "width": 768,
+      "height": 512,
+      "sha256": "baa9fc537b2f2d9bd6700c5a635f97283a2387fc745d2bd864b9475057f30390",
+      "bytes": 308051
+    }
+  ],
+  "kingIdle": {
+    "id": "rey-pesadillas-dulces",
+    "orientation": "south-candidate",
+    "frames": 6,
+    "pivot": [
+      128,
+      200
+    ],
+    "durationMs": 110,
+    "loop": true
+  },
+  "provenance": "Equipo y animación derivados de generación ChatGPT; diseño de rey creado por el usuario mediante ChatGPT. B02 estático no modificado."
+}

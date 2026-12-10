@@ -41,7 +41,7 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
   const scene = new ArenaScene({
     characters,
     dungeon: {
-      map, inhabited: !options.challenge || water || desert, state: startDungeon(map, characters.length, 'expedition-probe'), recovered: false,
+      map, inhabited: !options.challenge || water || desert || options.candyMasteryProbe === true, state: startDungeon(map, characters.length, 'expedition-probe'), recovered: false,
       save: async snapshot => {
         if (!parseDungeon(snapshot, characters.length)) invalid++
         saved = snapshot
@@ -50,6 +50,8 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
     },
     commands: () => scene.players.map((player, index) => {
       if (!paths || !focus) return idle
+      const custom = options.driver?.(scene, player, focus, idle)
+      if (custom) return custom
       const origin = player.position
       const collision = scene.dungeon.collision
       // The ranged characters follow the warrior through corners to stay within the shared camera.
@@ -150,7 +152,7 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
   const random = Math.random
   try {
     if (options.normal) {
-      let seed = 169
+      let seed = options.seed ?? 169
       Math.random = () => {
         seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
         return seed / 2 ** 32
@@ -160,11 +162,36 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
     if (!view) throw new Error('La mazmorra no terminó de cargar')
     game.loop.sleep()
 
+    const captures = options.capture ? {} : undefined
+    const capture = (name, boss) => {
+      if (!captures || Object.hasOwn(captures, name)) return
+      const camera = scene.cameras.main
+      const scroll = [camera.scrollX, camera.scrollY]
+      // Boss activation can occur off-screen. Inspect at the authored spawn
+      // before shortening the fight and restore the shared camera immediately.
+      if (boss) {
+        camera.centerOn(boss.position.x, boss.position.y)
+        boss.render(scene.elapsed, 0, true)
+      }
+      game.renderer.preRender()
+      game.scene.render(game.renderer)
+      game.renderer.postRender()
+      captures[name] = game.canvas.toDataURL('image/png').split(',')[1]
+      if (boss) camera.setScroll(...scroll)
+    }
+    capture('exploracion')
+
     const sleeping = [...scene.dungeon.residents.values()].flatMap(pack => pack.enemies).filter(enemy => enemy.alive)
     if (sleeping.some(enemy => enemy.body.enable || enemy.collider)) throw new Error('Un residente en reposo ejecuta física')
     const initialResidents = sleeping.length
     const initialTerrain = terrain()
     const initialBestiary = bestiary()
+    const scenery = map.bestiary === 'candy' ? {
+      terrain: game.textures.getTextureKeys().filter(key => key.startsWith('candy-scenery-floor-')),
+      layouts: game.cache.json.getKeys().filter(key => key.startsWith('candy-scenery-layout-')),
+      decor: scene.children.list.filter(node => /^candy-scenery:/.test(node.name) && node.depth > 3.19).map(node => node.name.slice(14)),
+      ambient: scene.children.list.filter(node => /^candy-scenery:/.test(node.name) && node.depth === -1.9).map(node => node.name.slice(14)),
+    } : undefined
     paths = characters.map(() => new Navigation(scene.dungeon.collision))
     const telemetry = options.metrics && {
       maxLife: scene.players.map(player => player.maxLife), basic: 0, special: 0, combatMs: 0,
@@ -179,7 +206,7 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
         return executed
       }
     }
-    for (let step = 0; step < 30000 && !['victory', 'defeat'].includes(view.phase); step++) {
+    for (let step = 0; step < (options.maxSteps ?? 30000) && !['victory', 'defeat'].includes(view.phase); step++) {
       const dungeon = scene.dungeon
       checkpoints.add(dungeon.state.checkpoint)
       maxScroll = Math.max(maxScroll, scene.cameras.main.scrollX)
@@ -213,6 +240,7 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
         activated.add(pack.id)
         if (telemetry) telemetry.enemies += enemies.length
         if (pack.boss) highestBossLife = Math.max(highestBossLife, enemies[0].maxLife)
+        capture(pack.boss ? 'jefe' : 'combate', pack.boss ? enemies[0] : undefined)
         if (options.normal) continue
         // Keep real activation and damage. Shorten fights so the test focuses on the physical route.
         for (const enemy of enemies) {
@@ -236,6 +264,7 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
       party: scene.players.map(player => ({ x: player.position.x, level: player.progression.level })),
       initialTerrain, finalTerrain, maxTerrain, rawArtMetadata: game.cache.json.getKeys(),
       initialBestiary, finalBestiary: bestiary(),
+      scenery, captures,
       inputAtEnd: options.debug ? scene.options.commands() : undefined,
       actualPositions: options.debug ? scene.players.map(player => ({ ...player.position })) : undefined,
       terrainPainted: finalTerrain.every(key => {

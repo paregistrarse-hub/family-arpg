@@ -1,3 +1,5 @@
+import { CANDY_BODIES, isCandyBoss, type CandyBody } from '../content/candy/bestiary.ts'
+import { CandyView, type CandyPoseSlice } from '../graphics/candy-art.ts'
 import { isDesertBoss } from '../content/desert/bestiary.ts'
 import { impactSound } from '../audio/game-audio.ts'
 import { actorDepth } from '../graphics/animation.ts'
@@ -48,6 +50,7 @@ export class Enemy {
   readonly maxLife: number
   readonly archetype?: EnemyId
   private flashUntil = 0
+  private candyHurtAt?: number
   private hitsBy?: WeakMap<Player, number>
   private drawnLife = -1
   private drawnColor?: number
@@ -55,11 +58,12 @@ export class Enemy {
   private drawnArt = false
   private hidden = false
   private art?: EnemyView
+  private candy?: CandyView
   private rabbit?: RabbitView
   private pose?: ForestPose
   private poseTime = 0
   private diedAt?: number
-  private swing?: { start: number; duration: number }
+  private swing?: { start: number; duration: number; phase?: CandyPoseSlice }
   private facing = 1
   expiresAt = Infinity
   private slows: { until: number; factor: number }[] = []
@@ -88,13 +92,16 @@ export class Enemy {
     scene.physics.add.existing(this.sprite)
     this.body = this.sprite.body as Phaser.Physics.Arcade.Body
     this.body.setCircle(this.hitRadius).setCollideWorldBounds()
-    if (boss === 'kraken' || isDesertBoss(boss)) {
+    if (boss === 'kraken' || isDesertBoss(boss) || isCandyBoss(boss)) {
       this.body.immovable = true
       this.body.moves = false
     }
     this.visual = scene.add.graphics().setDepth(3)
     if (ally) this.rabbit = new RabbitView(scene)
-    if (profile && resources) {
+    if (profile && CANDY_BODIES.includes(profile.visual as CandyBody)) {
+      this.candy = new CandyView(scene,boss==='chocolate-golem-caramel'?'golem-caramelizado':profile.visual as CandyBody,!!boss)
+      this.visual.setDepth(3.1)
+    } else if (profile && resources) {
       this.art = new EnemyView(scene, resources, profile.visual)
       this.visual.setDepth(3.1)
     }
@@ -110,11 +117,11 @@ export class Enemy {
   get canBeTargeted(): boolean { return !this.isBoss || this.body.enable }
   get alive(): boolean { return this.life > 0 }
   get position(): Point { return this.body.center }
-  get hitRadius(): number { return this.boss === 'kraken' ? 62 : isDesertBoss(this.boss) ? 43 : ENEMY_RADIUS }
+  get hitRadius(): number { return this.boss === 'kraken' ? 62 : (isDesertBoss(this.boss) || isCandyBoss(this.boss)) ? 43 : ENEMY_RADIUS }
   get extraReach(): number { return this.hitRadius - ENEMY_RADIUS }
 
   blockPlayers(players: readonly { sprite: Phaser.GameObjects.GameObject }[]): void {
-    if ((this.boss === 'kraken' || isDesertBoss(this.boss)) && this.alive && !this.playerCollider) {
+    if ((this.boss === 'kraken' || isDesertBoss(this.boss) || isCandyBoss(this.boss)) && this.alive && !this.playerCollider) {
       this.playerCollider = this.scene.physics.add.collider(this.sprite, players.map(player => player.sprite))
     }
   }
@@ -152,6 +159,7 @@ export class Enemy {
     if (source && this.isBoss && dealt > 0) (this.hitsBy ??= new WeakMap()).set(source, time)
     if (!this.ally && dealt > 0) impactSound(dealt >= 28)
     this.flashUntil = time + 130
+    if (this.candy && dealt > 0) this.candyHurtAt = time
     if (!this.alive) {
       this.diedAt ??= time
       this.body.stop()
@@ -166,9 +174,14 @@ export class Enemy {
     if (swingDuration) this.swing = { start: time, duration: swingDuration }
   }
 
+  candySwing(target:Point,time:number,duration:number,phase:CandyPoseSlice):void {
+    this.anticipate(target,time,duration)
+    if(this.swing)this.swing.phase=phase
+  }
+
   render(time: number, delta = 0, visible = true): void {
     if (!visible) {
-      if (!this.hidden) { this.visual.setVisible(false); this.art?.hide(); this.rabbit?.hide(); this.hidden = true }
+      if (!this.hidden) { this.visual.setVisible(false); this.art?.hide(); this.candy?.hide(); this.rabbit?.hide(); this.hidden = true }
       return
     }
     if (this.hidden) { this.visual.setVisible(true); this.hidden = false }
@@ -185,7 +198,7 @@ export class Enemy {
       this.rabbit.draw(x, y, time, this.body.velocity.lengthSq(), this.facing, time < this.flashUntil, attack)
     }
     const drawnArt = this.drawArt(time, delta)
-    if (this.art && !this.alive && this.deathFinished(time)) this.visual.setVisible(false)
+    if ((this.art || this.candy) && !this.alive && this.deathFinished(time)) this.visual.setVisible(false)
     if (this.drawnLife === this.life && this.drawnColor === color && this.drawnSlowed === slowed && this.drawnArt === drawnArt) return
     this.drawnLife = this.life
     this.drawnColor = color
@@ -193,7 +206,7 @@ export class Enemy {
     this.drawnArt = drawnArt
     const g = this.visual.clear()
     if (color === undefined) {
-      if (!drawnArt && (!this.art || !this.deathFinished(time))) g.lineStyle(1, 0xa6575b, 0.42).strokePoints(fallenOutline, true)
+      if (!drawnArt && (!(this.art || this.candy) || !this.deathFinished(time))) g.lineStyle(1, 0xa6575b, 0.42).strokePoints(fallenOutline, true)
       return
     }
 
@@ -239,6 +252,21 @@ export class Enemy {
   }
 
   private drawArt(time: number, delta: number): boolean {
+    if (this.candy) {
+      if (!this.alive) {
+        this.diedAt ??= time
+        if (this.deathFinished(time)) { this.candy.hide(); return false }
+        return this.candy.draw(this.position,'death',time-this.diedAt,this.facing)
+      }
+      const swing=this.swing, attacking=swing&&time<swing.start+swing.duration
+      if(!attacking&&Math.abs(this.body.velocity.x)>5)this.facing=Math.sign(this.body.velocity.x)
+      const moving=this.body.velocity.lengthSq()>25
+      if(attacking)return this.candy.draw(this.position,'attack',time-swing.start,this.facing,swing.duration,swing.phase)
+      // Keep the 400 ms presentation window, starting only on actual damage.
+      const hurtAge = time - (this.candyHurtAt ?? -Infinity)
+      if(hurtAge>=0&&hurtAge<400)return this.candy.draw(this.position,'hurt',hurtAge,this.facing)
+      return this.candy.draw(this.position,moving?'move':'idle',time,this.facing)
+    }
     if (!this.art) return false
     if (!this.alive) {
       this.diedAt ??= time
@@ -260,7 +288,7 @@ export class Enemy {
   }
 
   deathFinished(time: number): boolean {
-    return !this.art || this.diedAt !== undefined && time - this.diedAt >= DEATH_HOLD
+    return !(this.art || this.candy) || this.diedAt !== undefined && time - this.diedAt >= DEATH_HOLD
   }
 
   releaseCollider(): void {
@@ -275,6 +303,7 @@ export class Enemy {
     this.sprite.destroy()
     this.visual.destroy()
     this.art?.destroy()
+    this.candy?.destroy()
     this.rabbit?.destroy()
   }
 }

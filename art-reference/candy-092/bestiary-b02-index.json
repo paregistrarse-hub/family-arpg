@@ -1,0 +1,108 @@
+{
+  "version": 1,
+  "world": "dulces",
+  "revision": "B02",
+  "status": "external-package-pending-upload",
+  "package": {
+    "name": "Wildverse-v0.9.2-bestiario-B02.zip",
+    "bytes": 6762954,
+    "sha256": "d785acd9e2927cc11ca6e7e387b0e1221b89becc4a0245b49089840d6c536c06"
+  },
+  "atlas": {
+    "path": "bestiario-candidato.png",
+    "width": 1024,
+    "height": 256,
+    "sha256": "4a02821c9248795314477c3240d6599446f55498077d427b77e5c37a5260c8bb"
+  },
+  "sprites": [
+    {
+      "id": "gominola",
+      "role": "soldado",
+      "path": "sprites/gominola-idle-east.png",
+      "width": 128,
+      "height": 128,
+      "pivot": [
+        64,
+        100
+      ],
+      "bytes": 12432,
+      "sha256": "56ba7aba60a5d97328862f0c732c21d589ec7961cddf8860d73b37f4b354061b",
+      "frames": 1
+    },
+    {
+      "id": "mago-donut",
+      "role": "tirador",
+      "path": "sprites/mago-donut-idle-candidate.png",
+      "width": 128,
+      "height": 128,
+      "pivot": [
+        64,
+        100
+      ],
+      "bytes": 17238,
+      "sha256": "f5ea5430b489bdd61107b40d3e97a45bce958080f483cf50c35a3fa0e927c1a5",
+      "frames": 1
+    },
+    {
+      "id": "chaman-piruleta",
+      "role": "chaman",
+      "path": "sprites/chaman-piruleta-idle-candidate.png",
+      "width": 128,
+      "height": 128,
+      "pivot": [
+        64,
+        100
+      ],
+      "bytes": 11878,
+      "sha256": "6107ab601c2c148b7686288ab0d954241886a40d28e55518b61d75aafe275529",
+      "frames": 1
+    },
+    {
+      "id": "unicornio-malvado",
+      "role": "tanque",
+      "path": "sprites/unicornio-malvado-idle-east.png",
+      "width": 192,
+      "height": 192,
+      "pivot": [
+        96,
+        150
+      ],
+      "bytes": 29704,
+      "sha256": "13d09820aa24a252cb26ec40dbf4f93bfa3eb0215d4ab6150d9221f692fa4712",
+      "frames": 1
+    },
+    {
+      "id": "golem-chocolate",
+      "role": "minijefe",
+      "path": "sprites/golem-chocolate-idle-east.png",
+      "width": 192,
+      "height": 192,
+      "pivot": [
+        96,
+        150
+      ],
+      "bytes": 38079,
+      "sha256": "e43458c81c5095c9dba23c1fdd335835e12a638a8ff26946c1255dcd83f89e5b",
+      "frames": 1
+    },
+    {
+      "id": "rey-pesadillas-dulces",
+      "role": "jefe",
+      "path": "sprites/rey-pesadillas-dulces-idle-candidate.png",
+      "width": 256,
+      "height": 256,
+      "pivot": [
+        128,
+        200
+      ],
+      "bytes": 65207,
+      "sha256": "3ee107bfa42f420831deff1dfa60e2776421cc3af6c97d1aed22e9240e21bd8e",
+      "frames": 1
+    }
+  ],
+  "licensePending": [],
+  "note": "No contiene binarios ni constituye handoff de producción. No cargar en Phaser.",
+  "provenance": {
+    "rey-pesadillas-dulces": "Imagen creada por el usuario en otro hilo de ChatGPT, según confirmación expresa; sin verificación jurídica independiente."
+  }
+}

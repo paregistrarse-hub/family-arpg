@@ -1,0 +1,2158 @@
+{
+  "version": 1,
+  "world": "dulces",
+  "revision": "I01",
+  "status": "integration-ready-assets-visual-review-pending",
+  "contract": "Phaser JSON hash atlas; four independent state clips, existing attack clips unchanged. Not the legacy enemy-manifest v1.",
+  "destination": "art-reference/candy-092/candidates-I01/",
+  "provenance": "Generated with ChatGPT from established B02 character designs; king design supplied by user and generated in ChatGPT.",
+  "notes": [
+    "The source sheets contain four rows in order idle, move, hurt, death. Actual pose direction is east-oblique or frontal-oblique; do not claim new rear-facing art.",
+    "Use existing combat state timing; hurt is presentation only, death holds its last frame. Do not change B02 static models or G01/E01 attacks.",
+    "Art consistency and in-engine playback still need acceptance."
+  ],
+  "enemies": {
+    "gominola": {
+      "image": "gominola.png",
+      "data": "gominola.json",
+      "width": 768,
+      "height": 512,
+      "cell": 128,
+      "pivot": [
+        64,
+        100
+      ],
+      "orientation": "east-oblique",
+      "sourceSha256": "91f825f802dc414b451f337faffefe268c781ae66501ad256a46f6967fe05fab",
+      "referenceB02Sha256": "56ba7aba60a5d97328862f0c732c21d589ec7961cddf8860d73b37f4b354061b",
+      "imageSha256": "706d4689af5785c3292fb33004fb9cc820c19a6ced193da7d18069b112b79bb9",
+      "dataSha256": "1035b0105eb8b3d441729704d72477d71f1c9ed358245dd8e1fa7361de514b49",
+      "clips": {
+        "idle": {
+          "frames": [
+            "gominola/idle/00",
+            "gominola/idle/01",
+            "gominola/idle/02",
+            "gominola/idle/03",
+            "gominola/idle/04",
+            "gominola/idle/05"
+          ],
+          "frameMs": [
+            140,
+            140,
+            140,
+            140,
+            140,
+            140
+          ],
+          "loop": true,
+          "holdLast": false,
+          "pivot": [
+            64,
+            100
+          ]
+        },
+        "move": {
+          "frames": [
+            "gominola/move/00",
+            "gominola/move/01",
+            "gominola/move/02",
+            "gominola/move/03",
+            "gominola/move/04",
+            "gominola/move/05"
+          ],
+          "frameMs": [
+            110,
+            110,
+            110,
+            110,
+            110,
+            110
+          ],
+          "loop": true,
+          "holdLast": false,
+          "pivot": [
+            64,
+            100
+          ]
+        },
+        "hurt": {
+          "frames": [
+            "gominola/hurt/00",
+            "gominola/hurt/01",
+            "gominola/hurt/02",
+            "gominola/hurt/03",
+            "gominola/hurt/04",
+            "gominola/hurt/05"
+          ],
+          "frameMs": [
+            65,
+            65,
+            90,
+            90,
+            90,
+            100
+          ],
+          "loop": false,
+          "holdLast": false,
+          "pivot": [
+            64,
+            100
+          ]
+        },
+        "death": {
+          "frames": [
+            "gominola/death/00",
+            "gominola/death/01",
+            "gominola/death/02",
+            "gominola/death/03",
+            "gominola/death/04",
+            "gominola/death/05"
+          ],
+          "frameMs": [
+            100,
+            100,
+            120,
+            140,
+            170,
+            220
+          ],
+          "loop": false,
+          "holdLast": true,
+          "pivot": [
+            64,
+            100
+          ]
+        }
+      },
+      "frameChecks": [
+        {
+          "key": "gominola/idle/00",
+          "alphaBounds": [
+            30,
+            12,
+            99,
+            100
+          ],
+          "rgbaSha256": "c73737c15d9b3a926143d4b5f35215300f2ebacdbe34f992f2a6f52fe40bed6e"
+        },
+        {
+          "key": "gominola/idle/01",
+          "alphaBounds": [
+            31,
+            10,
+            98,
+            100
+          ],
+          "rgbaSha256": "72834dc709a03f046ccc95963440a224bf81521535bd6a1faffd952239f272e5"
+        },
+        {
+          "key": "gominola/idle/02",
+          "alphaBounds": [
+            32,
+            13,
+            96,
+            100
+          ],
+          "rgbaSha256": "ac0293f2a96cd5b45973da0b60d4eeaf58eefb89fe4402c92433163d34cc82d7"
+        },
+        {
+          "key": "gominola/idle/03",
+          "alphaBounds": [
+            30,
+            12,
+            98,
+            100
+          ],
+          "rgbaSha256": "813e8282c5cd7084f1323a761905e03d8c48ff5a61396c9581a60cf8cbcac1d6"
+        },
+        {
+          "key": "gominola/idle/04",
+          "alphaBounds": [
+            30,
+            13,
+            98,
+            100
+          ],
+          "rgbaSha256": "d77276d1506546b9e73c3a5d5c6e4526d01c2d1741aba73f48f86decdb0ec3e4"
+        },
+        {
+          "key": "gominola/idle/05",
+          "alphaBounds": [
+            30,
+            14,
+            98,
+            100
+          ],
+          "rgbaSha256": "82911c39dc6cff2ec24296800059edd2c24047c5707db5ae28be496fc7be3eb1"
+        },
+        {
+          "key": "gominola/move/00",
+          "alphaBounds": [
+            30,
+            13,
+            99,
+            100
+          ],
+          "rgbaSha256": "bc7a1de96c6b81317c88889b951f6a3f8f80a2a125afccab1d0d5fe51f0e8903"
+        },
+        {
+          "key": "gominola/move/01",
+          "alphaBounds": [
+            30,
+            14,
+            99,
+            100
+          ],
+          "rgbaSha256": "e2c8bdc793b08501674e1fa7bbcc023fb4c43993fff74f098a877ce537a07c9d"
+        },
+        {
+          "key": "gominola/move/02",
+          "alphaBounds": [
+            28,
+            9,
+            101,
+            100
+          ],
+          "rgbaSha256": "283851b892be97a7035025c4b3aecce69d35d0392c24e818f15386a53f9402b4"
+        },
+        {
+          "key": "gominola/move/03",
+          "alphaBounds": [
+            28,
+            12,
+            101,
+            100
+          ],
+          "rgbaSha256": "8057c4b5e945cb3b66015289e28014d9e576a2b0022eebe0cae15538d78906b2"
+        },
+        {
+          "key": "gominola/move/04",
+          "alphaBounds": [
+            30,
+            15,
+            99,
+            100
+          ],
+          "rgbaSha256": "8e0240dc86d3d2d1b19c6cbdc2086eaf0699ac6960c8b8fe1948db4d52499101"
+        },
+        {
+          "key": "gominola/move/05",
+          "alphaBounds": [
+            31,
+            15,
+            98,
+            100
+          ],
+          "rgbaSha256": "f4bcdce8d37b8b1fd48e1e636d1017759e0398958212bf65121dd1f2ac8bfa35"
+        },
+        {
+          "key": "gominola/hurt/00",
+          "alphaBounds": [
+            30,
+            14,
+            99,
+            100
+          ],
+          "rgbaSha256": "80b14a23e6329233890fb41d8495142f6975b42caf5c8bb54ed45f9aec2c60a1"
+        },
+        {
+          "key": "gominola/hurt/01",
+          "alphaBounds": [
+            30,
+            14,
+            98,
+            100
+          ],
+          "rgbaSha256": "b1063a3f85a6949356ef4240f89cac69158c6a243f89541babf93609aeb25408"
+        },
+        {
+          "key": "gominola/hurt/02",
+          "alphaBounds": [
+            26,
+            7,
+            102,
+            100
+          ],
+          "rgbaSha256": "359a6d194728b3e3911b7ac0a2660f514aa2417e53f2f3dcedec4032633a6516"
+        },
+        {
+          "key": "gominola/hurt/03",
+          "alphaBounds": [
+            29,
+            9,
+            100,
+            100
+          ],
+          "rgbaSha256": "8aa6f6d59d62507f8bc39558c9c2e94f4b30b60177799fac870bffd8f16fe56f"
+        },
+        {
+          "key": "gominola/hurt/04",
+          "alphaBounds": [
+            30,
+            13,
+            99,
+            100
+          ],
+          "rgbaSha256": "a4b6b950e237e5f05965d94c9d24fbe49d49b9156364711a6ddcbeabe91f57fd"
+        },
+        {
+          "key": "gominola/hurt/05",
+          "alphaBounds": [
+            30,
+            14,
+            98,
+            100
+          ],
+          "rgbaSha256": "b51aeb4dbebb70d74e516093d17e18f3603c2dedae8e95f140c5d01644977106"
+        },
+        {
+          "key": "gominola/death/00",
+          "alphaBounds": [
+            30,
+            13,
+            99,
+            100
+          ],
+          "rgbaSha256": "69753b75208381c6e52b7be9d80370b147e5dd8cfffd412988917195f3f518d1"
+        },
+        {
+          "key": "gominola/death/01",
+          "alphaBounds": [
+            26,
+            12,
+            103,
+            100
+          ],
+          "rgbaSha256": "c309c987f446b029283c73192b50998114999bd0d6b5c510304391df297c1d25"
+        },
+        {
+          "key": "gominola/death/02",
+          "alphaBounds": [
+            21,
+            14,
+            108,
+            100
+          ],
+          "rgbaSha256": "38985aa4e4defa6ff740a87c428846e9a23f89ee246de955f30240caef7bfe28"
+        },
+        {
+          "key": "gominola/death/03",
+          "alphaBounds": [
+            20,
+            27,
+            109,
+            100
+          ],
+          "rgbaSha256": "47e451160f0e5dac00f25611fa6c6e2b203f9126a29193454ee51e60c846ca83"
+        },
+        {
+          "key": "gominola/death/04",
+          "alphaBounds": [
+            18,
+            36,
+            111,
+            100
+          ],
+          "rgbaSha256": "d2d0bb8c6ced76892d1a299ea745ab0bed43c749e0d42faa825623bb03604c48"
+        },
+        {
+          "key": "gominola/death/05",
+          "alphaBounds": [
+            15,
+            49,
+            114,
+            100
+          ],
+          "rgbaSha256": "26d89c89d012b9dff0f1916c6976f76aaceb6a0202ab87d3be94dac8c3a49de0"
+        }
+      ]
+    },
+    "mago-donut": {
+      "image": "mago-donut.png",
+      "data": "mago-donut.json",
+      "width": 768,
+      "height": 512,
+      "cell": 128,
+      "pivot": [
+        64,
+        100
+      ],
+      "orientation": "front-oblique",
+      "sourceSha256": "c856f67bbbb3a580f407b7a7e0150537e946616b32783000a7550a69f2688c00",
+      "referenceB02Sha256": "f5ea5430b489bdd61107b40d3e97a45bce958080f483cf50c35a3fa0e927c1a5",
+      "imageSha256": "673b8ef4961cd0fc5ffc099bf1b3aa3c8616a89f9492e73106b774846663f078",
+      "dataSha256": "977638dcec8572f5c224864ec502a36cda3100cd748653458a16d1d88b4bc4aa",
+      "clips": {
+        "idle": {
+          "frames": [
+            "mago-donut/idle/00",
+            "mago-donut/idle/01",
+            "mago-donut/idle/02",
+            "mago-donut/idle/03",
+            "mago-donut/idle/04",
+            "mago-donut/idle/05"
+          ],
+          "frameMs": [
+            140,
+            140,
+            140,
+            140,
+            140,
+            140
+          ],
+          "loop": true,
+          "holdLast": false,
+          "pivot": [
+            64,
+            100
+          ]
+        },
+        "move": {
+          "frames": [
+            "mago-donut/move/00",
+            "mago-donut/move/01",
+            "mago-donut/move/02",
+            "mago-donut/move/03",
+            "mago-donut/move/04",
+            "mago-donut/move/05"
+          ],
+          "frameMs": [
+            110,
+            110,
+            110,
+            110,
+            110,
+            110
+          ],
+          "loop": true,
+          "holdLast": false,
+          "pivot": [
+            64,
+            100
+          ]
+        },
+        "hurt": {
+          "frames": [
+            "mago-donut/hurt/00",
+            "mago-donut/hurt/01",
+            "mago-donut/hurt/02",
+            "mago-donut/hurt/03",
+            "mago-donut/hurt/04",
+            "mago-donut/hurt/05"
+          ],
+          "frameMs": [
+            65,
+            65,
+            90,
+            90,
+            90,
+            100
+          ],
+          "loop": false,
+          "holdLast": false,
+          "pivot": [
+            64,
+            100
+          ]
+        },
+        "death": {
+          "frames": [
+            "mago-donut/death/00",
+            "mago-donut/death/01",
+            "mago-donut/death/02",
+            "mago-donut/death/03",
+            "mago-donut/death/04",
+            "mago-donut/death/05"
+          ],
+          "frameMs": [
+            100,
+            100,
+            120,
+            140,
+            170,
+            220
+          ],
+          "loop": false,
+          "holdLast": true,
+          "pivot": [
+            64,
+            100
+          ]
+        }
+      },
+      "frameChecks": [
+        {
+          "key": "mago-donut/idle/00",
+          "alphaBounds": [
+            15,
+            10,
+            113,
+            100
+          ],
+          "rgbaSha256": "0ac997eee00a1e77cf659374bc5d10d375a77bdf9795b19d772ea3ab8bda5868"
+        },
+        {
+          "key": "mago-donut/idle/01",
+          "alphaBounds": [
+            16,
+            8,
+            112,
+            100
+          ],
+          "rgbaSha256": "42a95d0fc305e5bf19a06ae357cae4efe4dd17b10027b1acf6d4e6afda6dcc92"
+        },
+        {
+          "key": "mago-donut/idle/02",
+          "alphaBounds": [
+            17,
+            9,
+            112,
+            100
+          ],
+          "rgbaSha256": "9e50dbd82955995e33d7d4418c5df802f493ef40f89dd09f26ba1fad3f269c75"
+        },
+        {
+          "key": "mago-donut/idle/03",
+          "alphaBounds": [
+            17,
+            7,
+            111,
+            100
+          ],
+          "rgbaSha256": "e310fd90836f94dcce8b2af9c03ba915c852486192a444ee9b2b02757623ad66"
+        },
+        {
+          "key": "mago-donut/idle/04",
+          "alphaBounds": [
+            16,
+            12,
+            113,
+            100
+          ],
+          "rgbaSha256": "7b9b3a79544f10db48cc4f34a203743361fff4b7003fb340e32bd0507498369e"
+        },
+        {
+          "key": "mago-donut/idle/05",
+          "alphaBounds": [
+            15,
+            14,
+            113,
+            100
+          ],
+          "rgbaSha256": "0f35a318105a9104d69ecc568d07e6c74b26e247a6856506aaf35ab7083b7d56"
+        },
+        {
+          "key": "mago-donut/move/00",
+          "alphaBounds": [
+            16,
+            10,
+            113,
+            100
+          ],
+          "rgbaSha256": "825922a387161194bb9cb256b2f33a1a405dc03ada577224e3135955c42efad2"
+        },
+        {
+          "key": "mago-donut/move/01",
+          "alphaBounds": [
+            14,
+            9,
+            114,
+            100
+          ],
+          "rgbaSha256": "ca788cf87b7efa2e84a4ba54726aad385aba472bf86ff57b7d91f7cabe5ad7d8"
+        },
+        {
+          "key": "mago-donut/move/02",
+          "alphaBounds": [
+            14,
+            10,
+            115,
+            100
+          ],
+          "rgbaSha256": "8ec936012a61894a166528d8c6852fe1764c941860e9cd4a9397b8fb813ad7af"
+        },
+        {
+          "key": "mago-donut/move/03",
+          "alphaBounds": [
+            14,
+            15,
+            115,
+            100
+          ],
+          "rgbaSha256": "f21901c566a46664e40816ef5bc7a652504586f917e912430c45a9f8751d6bd7"
+        },
+        {
+          "key": "mago-donut/move/04",
+          "alphaBounds": [
+            15,
+            16,
+            113,
+            100
+          ],
+          "rgbaSha256": "d3327bbb6f9a2e3b7e7a084300e49bf83ee38fb95110fc7450ebf16436144509"
+        },
+        {
+          "key": "mago-donut/move/05",
+          "alphaBounds": [
+            14,
+            14,
+            114,
+            100
+          ],
+          "rgbaSha256": "e990c1dbeef740d41c984384783af6a4fae9eb59167d47157bf2ed6c12dc1260"
+        },
+        {
+          "key": "mago-donut/hurt/00",
+          "alphaBounds": [
+            15,
+            14,
+            113,
+            100
+          ],
+          "rgbaSha256": "34045cee308b60e44fe1dc216269999ef4df65c9e89a354ff23d693b2f419e70"
+        },
+        {
+          "key": "mago-donut/hurt/01",
+          "alphaBounds": [
+            18,
+            11,
+            111,
+            100
+          ],
+          "rgbaSha256": "a192d03ee5e8bf0150dcad07bbab31ce6de853dc84b6d70ee46c30a6e515e110"
+        },
+        {
+          "key": "mago-donut/hurt/02",
+          "alphaBounds": [
+            15,
+            12,
+            114,
+            100
+          ],
+          "rgbaSha256": "23ffbb3070ad829e4c6b37f00b975b8c70f1565a1dcd234e8090d68a947aa3fa"
+        },
+        {
+          "key": "mago-donut/hurt/03",
+          "alphaBounds": [
+            15,
+            10,
+            113,
+            100
+          ],
+          "rgbaSha256": "33d82a1f82c84ed4e238f8b3a2723310542432c16fbbe09ca9234a7b0d73f9fb"
+        },
+        {
+          "key": "mago-donut/hurt/04",
+          "alphaBounds": [
+            15,
+            14,
+            113,
+            100
+          ],
+          "rgbaSha256": "d7dcc3c8b132124cb3b5a1c54c5d6245c6fb4494086ce0125831437017d9b69d"
+        },
+        {
+          "key": "mago-donut/hurt/05",
+          "alphaBounds": [
+            15,
+            15,
+            113,
+            100
+          ],
+          "rgbaSha256": "857053fd5ac3ab78f03e38fc817a1333cda0c654fcc472b72be3e2520354d738"
+        },
+        {
+          "key": "mago-donut/death/00",
+          "alphaBounds": [
+            15,
+            16,
+            114,
+            100
+          ],
+          "rgbaSha256": "58d28287b647a8d98ef2ab45ed2e8d39cd30906dac1a0e258ebf6ff07ee3e306"
+        },
+        {
+          "key": "mago-donut/death/01",
+          "alphaBounds": [
+            9,
+            10,
+            120,
+            100
+          ],
+          "rgbaSha256": "9b6d005140e982533178915f8292744be5b7accbf8ff13037ea65807fd0f9cc8"
+        },
+        {
+          "key": "mago-donut/death/02",
+          "alphaBounds": [
+            14,
+            15,
+            115,
+            100
+          ],
+          "rgbaSha256": "5b590617529d3620cd8acb8814e7e5c6f59a209e8a2385f487cc5f9457d6f1d2"
+        },
+        {
+          "key": "mago-donut/death/03",
+          "alphaBounds": [
+            14,
+            27,
+            114,
+            100
+          ],
+          "rgbaSha256": "e614a7825ad66ae7ecfd2fbb97006ee0cea9c2694c21d3ff9d162be01caf6376"
+        },
+        {
+          "key": "mago-donut/death/04",
+          "alphaBounds": [
+            16,
+            37,
+            112,
+            100
+          ],
+          "rgbaSha256": "d65edfbd70b9ed84cfa9fb29d5cd563e59840c5d69ab9d1a59f898fa12cabc5d"
+        },
+        {
+          "key": "mago-donut/death/05",
+          "alphaBounds": [
+            14,
+            45,
+            115,
+            100
+          ],
+          "rgbaSha256": "bf6547d3bdd8042b3c18f25d62b9ddf145353a71d88ba28ee998cc9fea3f72a4"
+        }
+      ]
+    },
+    "chaman-piruleta": {
+      "image": "chaman-piruleta.png",
+      "data": "chaman-piruleta.json",
+      "width": 768,
+      "height": 512,
+      "cell": 128,
+      "pivot": [
+        64,
+        100
+      ],
+      "orientation": "front-oblique",
+      "sourceSha256": "48463c39e2543c5694af89aeb22793da1c6d9bc0c6bbac11a6e62d2c0d74cb01",
+      "referenceB02Sha256": "6107ab601c2c148b7686288ab0d954241886a40d28e55518b61d75aafe275529",
+      "imageSha256": "c6c54ba27f5f3a14747da8461e1f89ecb33c546ed690f4f6bdba9234540266d7",
+      "dataSha256": "666c1449f6698048763d2bc4cb7a6c7f1380b6d04d0a3b120cf3fef228a8cd3a",
+      "clips": {
+        "idle": {
+          "frames": [
+            "chaman-piruleta/idle/00",
+            "chaman-piruleta/idle/01",
+            "chaman-piruleta/idle/02",
+            "chaman-piruleta/idle/03",
+            "chaman-piruleta/idle/04",
+            "chaman-piruleta/idle/05"
+          ],
+          "frameMs": [
+            140,
+            140,
+            140,
+            140,
+            140,
+            140
+          ],
+          "loop": true,
+          "holdLast": false,
+          "pivot": [
+            64,
+            100
+          ]
+        },
+        "move": {
+          "frames": [
+            "chaman-piruleta/move/00",
+            "chaman-piruleta/move/01",
+            "chaman-piruleta/move/02",
+            "chaman-piruleta/move/03",
+            "chaman-piruleta/move/04",
+            "chaman-piruleta/move/05"
+          ],
+          "frameMs": [
+            110,
+            110,
+            110,
+            110,
+            110,
+            110
+          ],
+          "loop": true,
+          "holdLast": false,
+          "pivot": [
+            64,
+            100
+          ]
+        },
+        "hurt": {
+          "frames": [
+            "chaman-piruleta/hurt/00",
+            "chaman-piruleta/hurt/01",
+            "chaman-piruleta/hurt/02",
+            "chaman-piruleta/hurt/03",
+            "chaman-piruleta/hurt/04",
+            "chaman-piruleta/hurt/05"
+          ],
+          "frameMs": [
+            65,
+            65,
+            90,
+            90,
+            90,
+            100
+          ],
+          "loop": false,
+          "holdLast": false,
+          "pivot": [
+            64,
+            100
+          ]
+        },
+        "death": {
+          "frames": [
+            "chaman-piruleta/death/00",
+            "chaman-piruleta/death/01",
+            "chaman-piruleta/death/02",
+            "chaman-piruleta/death/03",
+            "chaman-piruleta/death/04",
+            "chaman-piruleta/death/05"
+          ],
+          "frameMs": [
+            100,
+            100,
+            120,
+            140,
+            170,
+            220
+          ],
+          "loop": false,
+          "holdLast": true,
+          "pivot": [
+            64,
+            100
+          ]
+        }
+      },
+      "frameChecks": [
+        {
+          "key": "chaman-piruleta/idle/00",
+          "alphaBounds": [
+            27,
+            12,
+            102,
+            100
+          ],
+          "rgbaSha256": "3efb1cd9539fa779e1bd41e316c2e9787f9bab2c304a11224b13923024281b75"
+        },
+        {
+          "key": "chaman-piruleta/idle/01",
+          "alphaBounds": [
+            27,
+            12,
+            102,
+            100
+          ],
+          "rgbaSha256": "917227d698d172a95be1cff8c6ce54ff0e793c075f0b0cb4dcc20cee1ec8ddbd"
+        },
+        {
+          "key": "chaman-piruleta/idle/02",
+          "alphaBounds": [
+            26,
+            16,
+            102,
+            100
+          ],
+          "rgbaSha256": "28ff163146c8b7075a648f483aabe5abd567b2876cfadb7ad645e0dc267952d5"
+        },
+        {
+          "key": "chaman-piruleta/idle/03",
+          "alphaBounds": [
+            27,
+            14,
+            101,
+            100
+          ],
+          "rgbaSha256": "a8a7235cda9ab8d4cc804272c8c6c99b9436fa353f06a2e710d439eaa7d7782a"
+        },
+        {
+          "key": "chaman-piruleta/idle/04",
+          "alphaBounds": [
+            26,
+            15,
+            102,
+            100
+          ],
+          "rgbaSha256": "47e5982111674c643d7d33dd1ceebd9c19d06d10635fb3dc11b4110cd39a3b75"
+        },
+        {
+          "key": "chaman-piruleta/idle/05",
+          "alphaBounds": [
+            27,
+            13,
+            102,
+            100
+          ],
+          "rgbaSha256": "57565f8b222035b0e8d96845142ef2949c41249c5b0bb0ace366bdd7350ffea0"
+        },
+        {
+          "key": "chaman-piruleta/move/00",
+          "alphaBounds": [
+            25,
+            16,
+            103,
+            100
+          ],
+          "rgbaSha256": "46b3fd856c7d0cfab2f0d077e55c2d876288e9f2ed12002356e46d2711eb3c5a"
+        },
+        {
+          "key": "chaman-piruleta/move/01",
+          "alphaBounds": [
+            25,
+            13,
+            104,
+            100
+          ],
+          "rgbaSha256": "2399fcbe54b62e3df878ff57d1d55d64efbaacb0e29ae09194cbf7d9049b19a7"
+        },
+        {
+          "key": "chaman-piruleta/move/02",
+          "alphaBounds": [
+            25,
+            15,
+            103,
+            100
+          ],
+          "rgbaSha256": "d7c5dfb5d7eff703a6b1ecdd879fdaba7e7245c2f49c71ec239f51968a706832"
+        },
+        {
+          "key": "chaman-piruleta/move/03",
+          "alphaBounds": [
+            25,
+            15,
+            103,
+            100
+          ],
+          "rgbaSha256": "8d6e458510bac6861a4f464f8454e5f9127706d9563710665029ec82bc3da377"
+        },
+        {
+          "key": "chaman-piruleta/move/04",
+          "alphaBounds": [
+            25,
+            18,
+            103,
+            100
+          ],
+          "rgbaSha256": "f8005595d2c4b2a528e5f8e54564fe3a87a476e07536142bcb60cb858b2a524f"
+        },
+        {
+          "key": "chaman-piruleta/move/05",
+          "alphaBounds": [
+            25,
+            18,
+            103,
+            100
+          ],
+          "rgbaSha256": "2c1660f1e4f430ccfc9d959eec0c4f7d753675984ecbe5abb9671f78948a49f4"
+        },
+        {
+          "key": "chaman-piruleta/hurt/00",
+          "alphaBounds": [
+            26,
+            15,
+            103,
+            100
+          ],
+          "rgbaSha256": "d591fcb174b2779a34df4015e6ee2ffad0dcae73305e6ab815972f5045ce8d85"
+        },
+        {
+          "key": "chaman-piruleta/hurt/01",
+          "alphaBounds": [
+            26,
+            10,
+            103,
+            100
+          ],
+          "rgbaSha256": "a1895722ac1fe15f02bc3238e7a1fae4021b299993630c0a9a45464fdc3e5223"
+        },
+        {
+          "key": "chaman-piruleta/hurt/02",
+          "alphaBounds": [
+            23,
+            19,
+            106,
+            100
+          ],
+          "rgbaSha256": "b01bb3b94aabb7f8ea6b483ee477c34dad09918f35f9f6f7a8fc1e0e883b19c8"
+        },
+        {
+          "key": "chaman-piruleta/hurt/03",
+          "alphaBounds": [
+            25,
+            16,
+            103,
+            100
+          ],
+          "rgbaSha256": "f1ea3ca704a853c8e6520c7adc829b53255613e357c472129fee830f3fc6a3aa"
+        },
+        {
+          "key": "chaman-piruleta/hurt/04",
+          "alphaBounds": [
+            25,
+            17,
+            103,
+            100
+          ],
+          "rgbaSha256": "f3e225d69a798e19c482b20b8cfe35e75b2f53b869c1bbdd65e7dddbd668646d"
+        },
+        {
+          "key": "chaman-piruleta/hurt/05",
+          "alphaBounds": [
+            26,
+            16,
+            103,
+            100
+          ],
+          "rgbaSha256": "ae601f5a1f275d44135d3fbb011e6917c581a354faf1ca85e77632b28bfa3a98"
+        },
+        {
+          "key": "chaman-piruleta/death/00",
+          "alphaBounds": [
+            23,
+            17,
+            105,
+            100
+          ],
+          "rgbaSha256": "3ef1547df872e09cc78c7e0cf9a2af2e9b58769d6ef2fd982b72217372ffb157"
+        },
+        {
+          "key": "chaman-piruleta/death/01",
+          "alphaBounds": [
+            24,
+            24,
+            104,
+            100
+          ],
+          "rgbaSha256": "b3a135534ed41a4f0df58c30444287427646ae408b984bb3b41cd1cfcaf4bcc8"
+        },
+        {
+          "key": "chaman-piruleta/death/02",
+          "alphaBounds": [
+            22,
+            37,
+            106,
+            100
+          ],
+          "rgbaSha256": "a5cc55007518837af31a59c4a5cadc4756cad005998dac811ff99db45478d6dc"
+        },
+        {
+          "key": "chaman-piruleta/death/03",
+          "alphaBounds": [
+            18,
+            46,
+            111,
+            100
+          ],
+          "rgbaSha256": "333567f1517faeb5f2ab4e96e4ba7773f9dde80c76435ae20cbcb6b00e02db7f"
+        },
+        {
+          "key": "chaman-piruleta/death/04",
+          "alphaBounds": [
+            16,
+            53,
+            112,
+            100
+          ],
+          "rgbaSha256": "e86748312a1cec75a4877cd778e7b06d1a67219e2ff4d08f305ed40a793b6b08"
+        },
+        {
+          "key": "chaman-piruleta/death/05",
+          "alphaBounds": [
+            15,
+            60,
+            114,
+            100
+          ],
+          "rgbaSha256": "5e5d7aa7089a61c498e9e1f6ce6075e699cec7d1da8ff4cc02dbb82f189ffcb4"
+        }
+      ]
+    },
+    "unicornio-malvado": {
+      "image": "unicornio-malvado.png",
+      "data": "unicornio-malvado.json",
+      "width": 1152,
+      "height": 768,
+      "cell": 192,
+      "pivot": [
+        96,
+        150
+      ],
+      "orientation": "east-oblique",
+      "sourceSha256": "90a953d29c918ce9d1c63b1c8e6e12cd7e9d10b2c9ef3b7ae586744956b32f2d",
+      "referenceB02Sha256": "13d09820aa24a252cb26ec40dbf4f93bfa3eb0215d4ab6150d9221f692fa4712",
+      "imageSha256": "02796613c02ae902a5dc796a33c215c6bf644326e1a9a790a86d77838b3357df",
+      "dataSha256": "2ea84bb483aa36a38be63f2d77c892f79e93ad3217c9ec9799121b1f8d2d4c5b",
+      "clips": {
+        "idle": {
+          "frames": [
+            "unicornio-malvado/idle/00",
+            "unicornio-malvado/idle/01",
+            "unicornio-malvado/idle/02",
+            "unicornio-malvado/idle/03",
+            "unicornio-malvado/idle/04",
+            "unicornio-malvado/idle/05"
+          ],
+          "frameMs": [
+            140,
+            140,
+            140,
+            140,
+            140,
+            140
+          ],
+          "loop": true,
+          "holdLast": false,
+          "pivot": [
+            96,
+            150
+          ]
+        },
+        "move": {
+          "frames": [
+            "unicornio-malvado/move/00",
+            "unicornio-malvado/move/01",
+            "unicornio-malvado/move/02",
+            "unicornio-malvado/move/03",
+            "unicornio-malvado/move/04",
+            "unicornio-malvado/move/05"
+          ],
+          "frameMs": [
+            110,
+            110,
+            110,
+            110,
+            110,
+            110
+          ],
+          "loop": true,
+          "holdLast": false,
+          "pivot": [
+            96,
+            150
+          ]
+        },
+        "hurt": {
+          "frames": [
+            "unicornio-malvado/hurt/00",
+            "unicornio-malvado/hurt/01",
+            "unicornio-malvado/hurt/02",
+            "unicornio-malvado/hurt/03",
+            "unicornio-malvado/hurt/04",
+            "unicornio-malvado/hurt/05"
+          ],
+          "frameMs": [
+            65,
+            65,
+            90,
+            90,
+            90,
+            100
+          ],
+          "loop": false,
+          "holdLast": false,
+          "pivot": [
+            96,
+            150
+          ]
+        },
+        "death": {
+          "frames": [
+            "unicornio-malvado/death/00",
+            "unicornio-malvado/death/01",
+            "unicornio-malvado/death/02",
+            "unicornio-malvado/death/03",
+            "unicornio-malvado/death/04",
+            "unicornio-malvado/death/05"
+          ],
+          "frameMs": [
+            100,
+            100,
+            120,
+            140,
+            170,
+            220
+          ],
+          "loop": false,
+          "holdLast": true,
+          "pivot": [
+            96,
+            150
+          ]
+        }
+      },
+      "frameChecks": [
+        {
+          "key": "unicornio-malvado/idle/00",
+          "alphaBounds": [
+            12,
+            31,
+            180,
+            150
+          ],
+          "rgbaSha256": "2caf34b09a76037f9f9dfa7e49bab13bbe30adadb1d8b49ae5e773d6c8d3820f"
+        },
+        {
+          "key": "unicornio-malvado/idle/01",
+          "alphaBounds": [
+            15,
+            22,
+            178,
+            150
+          ],
+          "rgbaSha256": "944c7d1a65245ec8168b869931a6a3b209c2bf2a4118710ac224662d586d8e16"
+        },
+        {
+          "key": "unicornio-malvado/idle/02",
+          "alphaBounds": [
+            16,
+            20,
+            177,
+            150
+          ],
+          "rgbaSha256": "21b2a0bfe7f0a5219468048c91e6110e6315ce8f93765c26a01c7f4f104db6f1"
+        },
+        {
+          "key": "unicornio-malvado/idle/03",
+          "alphaBounds": [
+            16,
+            30,
+            177,
+            150
+          ],
+          "rgbaSha256": "82bba013ee6fe5540a735733cb9e7362c31cf4f449aaaea29e25b5ecd4c57a86"
+        },
+        {
+          "key": "unicornio-malvado/idle/04",
+          "alphaBounds": [
+            14,
+            38,
+            178,
+            150
+          ],
+          "rgbaSha256": "602ca6b45e832248c6367ad97915906162b8a4ef2f7ec77f07e4a03921a4c86e"
+        },
+        {
+          "key": "unicornio-malvado/idle/05",
+          "alphaBounds": [
+            14,
+            35,
+            179,
+            150
+          ],
+          "rgbaSha256": "ed4d4264f307fb238cb9328029c377583b534f419bd365e9841347a33955177a"
+        },
+        {
+          "key": "unicornio-malvado/move/00",
+          "alphaBounds": [
+            13,
+            33,
+            179,
+            150
+          ],
+          "rgbaSha256": "07b2c6758068785ed98aca006780ea031dbf46bb332fa82f92a864e2e06ec002"
+        },
+        {
+          "key": "unicornio-malvado/move/01",
+          "alphaBounds": [
+            15,
+            29,
+            178,
+            150
+          ],
+          "rgbaSha256": "33d1cd84fec03d40acb736d64944dc021a856649b9fe9a673387c88800ee9ce3"
+        },
+        {
+          "key": "unicornio-malvado/move/02",
+          "alphaBounds": [
+            15,
+            29,
+            178,
+            150
+          ],
+          "rgbaSha256": "aee8b2ec52f489f73b305220c53dff315387a732b70992641587a515f40b17bd"
+        },
+        {
+          "key": "unicornio-malvado/move/03",
+          "alphaBounds": [
+            13,
+            31,
+            179,
+            150
+          ],
+          "rgbaSha256": "1a2f660e2fa47bf7347d817f04967a0d49d40a3cd366fb39f7edb23a46214c40"
+        },
+        {
+          "key": "unicornio-malvado/move/04",
+          "alphaBounds": [
+            14,
+            37,
+            179,
+            150
+          ],
+          "rgbaSha256": "5687663c0aca68e985031bae2234070880854fb8024aaa0ce852c369fef99af5"
+        },
+        {
+          "key": "unicornio-malvado/move/05",
+          "alphaBounds": [
+            14,
+            36,
+            178,
+            150
+          ],
+          "rgbaSha256": "a6a628e7e3221530d0876440e1a507e7369fcc91efe6e4b56adb1ae00c217870"
+        },
+        {
+          "key": "unicornio-malvado/hurt/00",
+          "alphaBounds": [
+            14,
+            33,
+            178,
+            150
+          ],
+          "rgbaSha256": "a873590546bf1ef3b29e953cd29f878542b07fb72a5c488d17358d58e293761b"
+        },
+        {
+          "key": "unicornio-malvado/hurt/01",
+          "alphaBounds": [
+            18,
+            28,
+            174,
+            150
+          ],
+          "rgbaSha256": "25765a3f0fbe151359dc81d30bfb5c3bb5cf148cecc588a787af4ddfcb1577a0"
+        },
+        {
+          "key": "unicornio-malvado/hurt/02",
+          "alphaBounds": [
+            24,
+            9,
+            169,
+            150
+          ],
+          "rgbaSha256": "85e3cdb47bbd53e74b5293aea9dddc87f4baf7f61f65cb111f35cb517684f567"
+        },
+        {
+          "key": "unicornio-malvado/hurt/03",
+          "alphaBounds": [
+            25,
+            10,
+            168,
+            150
+          ],
+          "rgbaSha256": "5e72e4d7bd91b5cf312a0c8e30e0221fe8a924956362f5ce211c07a44c62121f"
+        },
+        {
+          "key": "unicornio-malvado/hurt/04",
+          "alphaBounds": [
+            19,
+            31,
+            173,
+            150
+          ],
+          "rgbaSha256": "f59f9491d668f70a7cba453bb60fef3900af3263d0bc2f3a2bfa292e821e7ae2"
+        },
+        {
+          "key": "unicornio-malvado/hurt/05",
+          "alphaBounds": [
+            12,
+            33,
+            180,
+            150
+          ],
+          "rgbaSha256": "ca89e210e5e99022066de40c264831893525bc37b97bd786c1577fa85bd53d9a"
+        },
+        {
+          "key": "unicornio-malvado/death/00",
+          "alphaBounds": [
+            13,
+            32,
+            180,
+            150
+          ],
+          "rgbaSha256": "ea299ade716b13027d42ac683c3b71f3f3990669299ec0817326362eafa5f8ca"
+        },
+        {
+          "key": "unicornio-malvado/death/01",
+          "alphaBounds": [
+            11,
+            45,
+            181,
+            150
+          ],
+          "rgbaSha256": "03b008efb5384de922799c632731c3f6200736e23c871ae6ebf8c2845ed3a9c8"
+        },
+        {
+          "key": "unicornio-malvado/death/02",
+          "alphaBounds": [
+            13,
+            51,
+            180,
+            150
+          ],
+          "rgbaSha256": "bedf208209e96f56be5e7ffb3a19be5f379b3473360b522534ec26a99462b19b"
+        },
+        {
+          "key": "unicornio-malvado/death/03",
+          "alphaBounds": [
+            13,
+            69,
+            179,
+            150
+          ],
+          "rgbaSha256": "efc03ab22e899987240dbe2cd98a40beaa9957fe841f6bf9e6111eb9920c48eb"
+        },
+        {
+          "key": "unicornio-malvado/death/04",
+          "alphaBounds": [
+            12,
+            81,
+            180,
+            150
+          ],
+          "rgbaSha256": "54aaa2f83c012c15d18f2b128c19d6c384343881e1022f74ee582027ff8b9fb3"
+        },
+        {
+          "key": "unicornio-malvado/death/05",
+          "alphaBounds": [
+            12,
+            89,
+            181,
+            150
+          ],
+          "rgbaSha256": "c92c4f8ff5faf796194ef08ca8046e65275865c5bb1293d74bbcb842ad37409e"
+        }
+      ]
+    },
+    "golem-chocolate": {
+      "image": "golem-chocolate.png",
+      "data": "golem-chocolate.json",
+      "width": 1152,
+      "height": 768,
+      "cell": 192,
+      "pivot": [
+        96,
+        150
+      ],
+      "orientation": "east-oblique",
+      "sourceSha256": "9c02d4d8babda1c413b0a916534b0b95fedc8fd8087de8a0273542c2fbe05e58",
+      "referenceB02Sha256": "e43458c81c5095c9dba23c1fdd335835e12a638a8ff26946c1255dcd83f89e5b",
+      "imageSha256": "9979ee3f84c1700e8be8301199cbcf85b360fbed415da50406453e18df36987a",
+      "dataSha256": "6cdb0d55bcefd315dfdc45e8fb58bee3f4eba357d8817d980ea1b7e92ec51bd3",
+      "clips": {
+        "idle": {
+          "frames": [
+            "golem-chocolate/idle/00",
+            "golem-chocolate/idle/01",
+            "golem-chocolate/idle/02",
+            "golem-chocolate/idle/03",
+            "golem-chocolate/idle/04",
+            "golem-chocolate/idle/05"
+          ],
+          "frameMs": [
+            140,
+            140,
+            140,
+            140,
+            140,
+            140
+          ],
+          "loop": true,
+          "holdLast": false,
+          "pivot": [
+            96,
+            150
+          ]
+        },
+        "move": {
+          "frames": [
+            "golem-chocolate/move/00",
+            "golem-chocolate/move/01",
+            "golem-chocolate/move/02",
+            "golem-chocolate/move/03",
+            "golem-chocolate/move/04",
+            "golem-chocolate/move/05"
+          ],
+          "frameMs": [
+            110,
+            110,
+            110,
+            110,
+            110,
+            110
+          ],
+          "loop": true,
+          "holdLast": false,
+          "pivot": [
+            96,
+            150
+          ]
+        },
+        "hurt": {
+          "frames": [
+            "golem-chocolate/hurt/00",
+            "golem-chocolate/hurt/01",
+            "golem-chocolate/hurt/02",
+            "golem-chocolate/hurt/03",
+            "golem-chocolate/hurt/04",
+            "golem-chocolate/hurt/05"
+          ],
+          "frameMs": [
+            65,
+            65,
+            90,
+            90,
+            90,
+            100
+          ],
+          "loop": false,
+          "holdLast": false,
+          "pivot": [
+            96,
+            150
+          ]
+        },
+        "death": {
+          "frames": [
+            "golem-chocolate/death/00",
+            "golem-chocolate/death/01",
+            "golem-chocolate/death/02",
+            "golem-chocolate/death/03",
+            "golem-chocolate/death/04",
+            "golem-chocolate/death/05"
+          ],
+          "frameMs": [
+            100,
+            100,
+            120,
+            140,
+            170,
+            220
+          ],
+          "loop": false,
+          "holdLast": true,
+          "pivot": [
+            96,
+            150
+          ]
+        }
+      },
+      "frameChecks": [
+        {
+          "key": "golem-chocolate/idle/00",
+          "alphaBounds": [
+            21,
+            18,
+            171,
+            150
+          ],
+          "rgbaSha256": "a8b7d31f757740ad5e161d42231d93708b4077d1c75ffdbe559e5fed98e457a2"
+        },
+        {
+          "key": "golem-chocolate/idle/01",
+          "alphaBounds": [
+            20,
+            16,
+            172,
+            150
+          ],
+          "rgbaSha256": "c9c65929a38e70c5eaeabdca4d83c88e19bd0eb60cf9c56a9ec8fdb1d8e46d3d"
+        },
+        {
+          "key": "golem-chocolate/idle/02",
+          "alphaBounds": [
+            21,
+            11,
+            171,
+            150
+          ],
+          "rgbaSha256": "4df507c7dd26c0ef1434ad98ae8d6ec33c0dfcbd4ccabbefc9b2c3ccc5b87043"
+        },
+        {
+          "key": "golem-chocolate/idle/03",
+          "alphaBounds": [
+            21,
+            9,
+            172,
+            150
+          ],
+          "rgbaSha256": "6b1b25acb3acd10af4aac74e52d55e5475c269ee12c3252377103b568a06514c"
+        },
+        {
+          "key": "golem-chocolate/idle/04",
+          "alphaBounds": [
+            21,
+            15,
+            171,
+            150
+          ],
+          "rgbaSha256": "e27ed9a732c0c0e3ad1e7d889fca627fdbccd245f412b9df7c5f345ed7923ee4"
+        },
+        {
+          "key": "golem-chocolate/idle/05",
+          "alphaBounds": [
+            21,
+            18,
+            172,
+            150
+          ],
+          "rgbaSha256": "a0b6812c94a82cf254c6727d73a2cea43f4cf6679c017ffee060c474021d35ed"
+        },
+        {
+          "key": "golem-chocolate/move/00",
+          "alphaBounds": [
+            21,
+            18,
+            171,
+            150
+          ],
+          "rgbaSha256": "d6ca774537bef06b214ae635119c7e3c814242bea4807a6d502c556c4468e28b"
+        },
+        {
+          "key": "golem-chocolate/move/01",
+          "alphaBounds": [
+            21,
+            20,
+            172,
+            150
+          ],
+          "rgbaSha256": "9591e5c739b3472746e6bd30d4d2138dd495340a23fd22ff8d421ba521326f98"
+        },
+        {
+          "key": "golem-chocolate/move/02",
+          "alphaBounds": [
+            21,
+            9,
+            171,
+            150
+          ],
+          "rgbaSha256": "e553d955da4acdb1a7954c95acbaa2e4ff9f9dca3dab4f49415f5c8c1279c672"
+        },
+        {
+          "key": "golem-chocolate/move/03",
+          "alphaBounds": [
+            27,
+            15,
+            165,
+            150
+          ],
+          "rgbaSha256": "393a9a9109966d60b97981cff1a24fe2230934a33a927f2ad457cb3384a161fb"
+        },
+        {
+          "key": "golem-chocolate/move/04",
+          "alphaBounds": [
+            25,
+            15,
+            168,
+            150
+          ],
+          "rgbaSha256": "28537bb6700811bdd6f1b9c7b24b19861db2479a00bab3391a085512e0e8feb2"
+        },
+        {
+          "key": "golem-chocolate/move/05",
+          "alphaBounds": [
+            23,
+            18,
+            170,
+            150
+          ],
+          "rgbaSha256": "4a3cc7a5b65891929295e291288606ab5bf48800bb0d08989b2eb542064dc295"
+        },
+        {
+          "key": "golem-chocolate/hurt/00",
+          "alphaBounds": [
+            21,
+            19,
+            171,
+            150
+          ],
+          "rgbaSha256": "eb0f802c04220fbdaadbd6896feba0090705449e4309baf63a1b4dbcb5d47152"
+        },
+        {
+          "key": "golem-chocolate/hurt/01",
+          "alphaBounds": [
+            21,
+            12,
+            171,
+            150
+          ],
+          "rgbaSha256": "6e5d25d4fa9a0080b014fd98081183752d96ec2fd7bb86a5406d90dfb45966d2"
+        },
+        {
+          "key": "golem-chocolate/hurt/02",
+          "alphaBounds": [
+            22,
+            8,
+            170,
+            150
+          ],
+          "rgbaSha256": "52b9dfae00c30dc37ecbd0f2dba32836a4e989b5a2c3489705101e1cd59ab1fa"
+        },
+        {
+          "key": "golem-chocolate/hurt/03",
+          "alphaBounds": [
+            23,
+            11,
+            170,
+            150
+          ],
+          "rgbaSha256": "680e416d18f62e196393db1f37f3649621d72c93c01536b647fac28d8e3620e4"
+        },
+        {
+          "key": "golem-chocolate/hurt/04",
+          "alphaBounds": [
+            20,
+            17,
+            173,
+            150
+          ],
+          "rgbaSha256": "03c80778eac183248abdabd10df82136fe552da4473cdaf807543ef4592af149"
+        },
+        {
+          "key": "golem-chocolate/hurt/05",
+          "alphaBounds": [
+            21,
+            19,
+            171,
+            150
+          ],
+          "rgbaSha256": "d2a983e51248a326c6c9f5659aa794a6f68a6d2f589335f72799461dd9062e90"
+        },
+        {
+          "key": "golem-chocolate/death/00",
+          "alphaBounds": [
+            21,
+            18,
+            172,
+            150
+          ],
+          "rgbaSha256": "cdf6aa7837dcd1bb4edaf6aa83f1314e0df2fd7d5ec865ef0393cb2d17710a7e"
+        },
+        {
+          "key": "golem-chocolate/death/01",
+          "alphaBounds": [
+            21,
+            20,
+            172,
+            150
+          ],
+          "rgbaSha256": "590064894aa445867e5ef0a227b78c0148ef4b71533d736cd840855f512b101b"
+        },
+        {
+          "key": "golem-chocolate/death/02",
+          "alphaBounds": [
+            14,
+            27,
+            178,
+            150
+          ],
+          "rgbaSha256": "62c38d1a0bdd8d2274f956206db79c0971db4e241b236fa4e01df5325db1cec1"
+        },
+        {
+          "key": "golem-chocolate/death/03",
+          "alphaBounds": [
+            16,
+            43,
+            176,
+            150
+          ],
+          "rgbaSha256": "05d63417e0801cb739f64f4be71479bad7c40c5265e0961b9e36fceaa50f2460"
+        },
+        {
+          "key": "golem-chocolate/death/04",
+          "alphaBounds": [
+            15,
+            59,
+            178,
+            150
+          ],
+          "rgbaSha256": "ee11375a232521c57fb988edb7f6c940498b4834e6ac9f75fcce36031fb65f5e"
+        },
+        {
+          "key": "golem-chocolate/death/05",
+          "alphaBounds": [
+            13,
+            79,
+            179,
+            150
+          ],
+          "rgbaSha256": "c6079eab1b406a199ed168ac990bcfd764b3c83c6e769e081d927d4b3edefd1a"
+        }
+      ]
+    },
+    "rey-pesadillas-dulces": {
+      "image": "rey-pesadillas-dulces.png",
+      "data": "rey-pesadillas-dulces.json",
+      "width": 1536,
+      "height": 1024,
+      "cell": 256,
+      "pivot": [
+        128,
+        200
+      ],
+      "orientation": "front-oblique",
+      "sourceSha256": "2b398ca12d675d07cf68d18f6462a60976eafe57b87bec230544045589f8eb21",
+      "referenceB02Sha256": "3ee107bfa42f420831deff1dfa60e2776421cc3af6c97d1aed22e9240e21bd8e",
+      "imageSha256": "9bd92153ed50b93858cdefe90ac5dd8f02046e00cdedcd93f87259ded93120a1",
+      "dataSha256": "7fb752887f1f17710990ab69c6274704387730fd2b6d96605cf32340870da878",
+      "clips": {
+        "idle": {
+          "frames": [
+            "rey-pesadillas-dulces/idle/00",
+            "rey-pesadillas-dulces/idle/01",
+            "rey-pesadillas-dulces/idle/02",
+            "rey-pesadillas-dulces/idle/03",
+            "rey-pesadillas-dulces/idle/04",
+            "rey-pesadillas-dulces/idle/05"
+          ],
+          "frameMs": [
+            140,
+            140,
+            140,
+            140,
+            140,
+            140
+          ],
+          "loop": true,
+          "holdLast": false,
+          "pivot": [
+            128,
+            200
+          ]
+        },
+        "move": {
+          "frames": [
+            "rey-pesadillas-dulces/move/00",
+            "rey-pesadillas-dulces/move/01",
+            "rey-pesadillas-dulces/move/02",
+            "rey-pesadillas-dulces/move/03",
+            "rey-pesadillas-dulces/move/04",
+            "rey-pesadillas-dulces/move/05"
+          ],
+          "frameMs": [
+            110,
+            110,
+            110,
+            110,
+            110,
+            110
+          ],
+          "loop": true,
+          "holdLast": false,
+          "pivot": [
+            128,
+            200
+          ]
+        },
+        "hurt": {
+          "frames": [
+            "rey-pesadillas-dulces/hurt/00",
+            "rey-pesadillas-dulces/hurt/01",
+            "rey-pesadillas-dulces/hurt/02",
+            "rey-pesadillas-dulces/hurt/03",
+            "rey-pesadillas-dulces/hurt/04",
+            "rey-pesadillas-dulces/hurt/05"
+          ],
+          "frameMs": [
+            65,
+            65,
+            90,
+            90,
+            90,
+            100
+          ],
+          "loop": false,
+          "holdLast": false,
+          "pivot": [
+            128,
+            200
+          ]
+        },
+        "death": {
+          "frames": [
+            "rey-pesadillas-dulces/death/00",
+            "rey-pesadillas-dulces/death/01",
+            "rey-pesadillas-dulces/death/02",
+            "rey-pesadillas-dulces/death/03",
+            "rey-pesadillas-dulces/death/04",
+            "rey-pesadillas-dulces/death/05"
+          ],
+          "frameMs": [
+            100,
+            100,
+            120,
+            140,
+            170,
+            220
+          ],
+          "loop": false,
+          "holdLast": true,
+          "pivot": [
+            128,
+            200
+          ]
+        }
+      },
+      "frameChecks": [
+        {
+          "key": "rey-pesadillas-dulces/idle/00",
+          "alphaBounds": [
+            38,
+            24,
+            218,
+            200
+          ],
+          "rgbaSha256": "5994126cdfe887a3d21b3339010f9888b13c9aea72a6e2ad21dbfb6ac3071cde"
+        },
+        {
+          "key": "rey-pesadillas-dulces/idle/01",
+          "alphaBounds": [
+            38,
+            20,
+            219,
+            200
+          ],
+          "rgbaSha256": "ef1178334047f55fa8e8db38a2c25858ba5276e4fdcff067c2a243d809494d2a"
+        },
+        {
+          "key": "rey-pesadillas-dulces/idle/02",
+          "alphaBounds": [
+            38,
+            16,
+            219,
+            200
+          ],
+          "rgbaSha256": "18547c97ea09dafe4a5375ed21bec51abe9117631e345c1ab01365cf12a27ce2"
+        },
+        {
+          "key": "rey-pesadillas-dulces/idle/03",
+          "alphaBounds": [
+            36,
+            16,
+            221,
+            200
+          ],
+          "rgbaSha256": "befa4c90d5abc5b664898635bcb2d8403ac4f26a3a98ca75458b7c0c41b9dd69"
+        },
+        {
+          "key": "rey-pesadillas-dulces/idle/04",
+          "alphaBounds": [
+            38,
+            20,
+            218,
+            200
+          ],
+          "rgbaSha256": "4fa13e2e749a6f1ca1472e76b35386c6b5288baf9ad19d2894d89df759eff6d2"
+        },
+        {
+          "key": "rey-pesadillas-dulces/idle/05",
+          "alphaBounds": [
+            40,
+            23,
+            217,
+            200
+          ],
+          "rgbaSha256": "67e647077428aec089fee6a55c9f3697b2734d7eecf385c81bb1a01b74f8829d"
+        },
+        {
+          "key": "rey-pesadillas-dulces/move/00",
+          "alphaBounds": [
+            41,
+            24,
+            216,
+            200
+          ],
+          "rgbaSha256": "54acb444b51a8cc95a3aae6cb9dc735a69c1ca01cab9496a0cd232dca019d4fc"
+        },
+        {
+          "key": "rey-pesadillas-dulces/move/01",
+          "alphaBounds": [
+            36,
+            24,
+            220,
+            200
+          ],
+          "rgbaSha256": "495c3696e5b8c18e52023398ab507ddb04cf2efae61729ae55122c6a7c9c447c"
+        },
+        {
+          "key": "rey-pesadillas-dulces/move/02",
+          "alphaBounds": [
+            33,
+            27,
+            223,
+            200
+          ],
+          "rgbaSha256": "b5ee8e7844def294ec5bcc9de224c87c393adb7dc600c5ab6a3a498531114f51"
+        },
+        {
+          "key": "rey-pesadillas-dulces/move/03",
+          "alphaBounds": [
+            36,
+            28,
+            220,
+            200
+          ],
+          "rgbaSha256": "0a97af922fdb11d5af2db38b529471fe70ae786e02a153ee906aa4f360b90fbb"
+        },
+        {
+          "key": "rey-pesadillas-dulces/move/04",
+          "alphaBounds": [
+            36,
+            26,
+            220,
+            200
+          ],
+          "rgbaSha256": "6854aae8bb768935038a250dc5e0d774f68fadfa119f4efb56a404689a9602a7"
+        },
+        {
+          "key": "rey-pesadillas-dulces/move/05",
+          "alphaBounds": [
+            40,
+            24,
+            216,
+            200
+          ],
+          "rgbaSha256": "e5980620aed8de343815697b99472185cabf3e3d371180f63a619f6b5851ac82"
+        },
+        {
+          "key": "rey-pesadillas-dulces/hurt/00",
+          "alphaBounds": [
+            41,
+            25,
+            216,
+            200
+          ],
+          "rgbaSha256": "8e3eb4c7d44338f8bbfe79538a13abaa648a132f8f4c87d1345014449492573e"
+        },
+        {
+          "key": "rey-pesadillas-dulces/hurt/01",
+          "alphaBounds": [
+            42,
+            22,
+            215,
+            200
+          ],
+          "rgbaSha256": "f04eaf902728d94aec68d709c48b2d5da5be21028cda6ae94697b5726948791b"
+        },
+        {
+          "key": "rey-pesadillas-dulces/hurt/02",
+          "alphaBounds": [
+            37,
+            18,
+            220,
+            200
+          ],
+          "rgbaSha256": "19365f8392cd9c3b443d15fcffc480d4bb5c50e17594789dee716e335e9dcb6b"
+        },
+        {
+          "key": "rey-pesadillas-dulces/hurt/03",
+          "alphaBounds": [
+            35,
+            20,
+            222,
+            200
+          ],
+          "rgbaSha256": "93309923de663585c88bffbd949f71148a697b4eaf3d807d0c2b2cf9f2d13c69"
+        },
+        {
+          "key": "rey-pesadillas-dulces/hurt/04",
+          "alphaBounds": [
+            36,
+            27,
+            220,
+            200
+          ],
+          "rgbaSha256": "5facb5a1ee3aba9f2a52bbbb0d26cb0049f49a7862313a62edb427770e7b268b"
+        },
+        {
+          "key": "rey-pesadillas-dulces/hurt/05",
+          "alphaBounds": [
+            39,
+            23,
+            217,
+            200
+          ],
+          "rgbaSha256": "412f84dff964c0356a67e07ebaaeb7fde7629e49f29d71794a56b8c5ee13dc40"
+        },
+        {
+          "key": "rey-pesadillas-dulces/death/00",
+          "alphaBounds": [
+            40,
+            25,
+            216,
+            200
+          ],
+          "rgbaSha256": "186ea7df7f2a803808d2551b1c0f24bf583adb64b989d443cfe3440bcc91a5a4"
+        },
+        {
+          "key": "rey-pesadillas-dulces/death/01",
+          "alphaBounds": [
+            42,
+            38,
+            214,
+            200
+          ],
+          "rgbaSha256": "35a946859dd121846011b5c684cbf0fc908f6b81c8ca806f4ce790cddb471505"
+        },
+        {
+          "key": "rey-pesadillas-dulces/death/02",
+          "alphaBounds": [
+            38,
+            54,
+            218,
+            200
+          ],
+          "rgbaSha256": "2a3dc01c3e9c57d4cdac81d76275d03fb0428165d1c52ee41a008c514bb110ba"
+        },
+        {
+          "key": "rey-pesadillas-dulces/death/03",
+          "alphaBounds": [
+            34,
+            82,
+            223,
+            200
+          ],
+          "rgbaSha256": "4c0350f296b800efe3c18eaabc883a7665b8e5ee67f5081b4c615fa36a152604"
+        },
+        {
+          "key": "rey-pesadillas-dulces/death/04",
+          "alphaBounds": [
+            33,
+            103,
+            224,
+            200
+          ],
+          "rgbaSha256": "b4351e29140ffe3159c94cf7482b75a156334bd20f3fd4e0cbf8a767e58ca219"
+        },
+        {
+          "key": "rey-pesadillas-dulces/death/05",
+          "alphaBounds": [
+            34,
+            114,
+            222,
+            200
+          ],
+          "rgbaSha256": "d3d1f4be304332bd2d3f3dcfce1d548acf6da31bac3a52b79879621fcd392d67"
+        }
+      ]
+    }
+  },
+  "totals": {
+    "enemies": 6,
+    "clips": 24,
+    "frames": 144,
+    "rgbaBytes": 18087936
+  }
+}

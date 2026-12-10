@@ -65,7 +65,7 @@ test('una baja de fauna se acredita una vez, persiste tras caer y no marca objet
     dungeons: [{ characters: ['bruma'], dungeon: state }],
   }
   const upgraded = parseImport(JSON.stringify(previous), legacySave()).data
-  assert.equal(upgraded.version, 13)
+  assert.equal(upgraded.version, 14)
   const earned = { ...state, wildDefeats: [defeated.id] }
   const confirmed = recordDungeon(upgraded, map, ['bruma'], earned)
   assert.equal(confirmed.profiles[0]?.characters[0]?.progression.xp, wildlifeXp(map))

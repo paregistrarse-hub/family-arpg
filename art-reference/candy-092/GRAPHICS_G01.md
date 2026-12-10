@@ -1,0 +1,11 @@
+# Dulces 0.9.2 — G01 ataques e interactivos
+
+Entrega externa incremental: [índice y hashes](g01-delta-index.json). Wildverse-v0.9.2-delta-G01.zip, 1 118 798 bytes, SHA-256 4ef0cd32de53b3dfe686420642421a1da5aa557317f60f86aa353f099080e06b. Fluffy debe incorporar exclusivamente estos 15 archivos a candidates-G01 y verificar hashes. D01, E01 y F01/E02 ya están transferidos; no duplicarlos ni cambiar B02.
+
+Cinco clips de seis poses diferentes: puñetazo gominola, conjuro donut, conjuro piruleta, golpe del gólem y barrido del rey. Con la embestida E01 ya existe un candidato ofensivo por identidad, no todos los patrones de jefe. 30 nuevas poses, diez clips candidatos acumulados (60 poses). Celdas 128–320, pivotes de apoyo y escala de referencia B02, atlas RGBA con márgenes y sin recorte/rotación. Comprobados hashes, CRC ZIP y correspondencia de celdas. La hoja RGB de gólem tenía patrón de fondo simulado; se extrajo usando máscara de fondo neutro. Los otros recursos tenían canal alfa y se limpiaron mediante umbral de 180. Inspección visual sobre fondo oscuro y comparación con B02. Mantener como candidatos; el rey, mago y chamán incorporan efectos mágicos a la imagen, por lo que faltan efectos independientes y sincronización con el combate. Los tiempos son de revisión, no tiempos de daño. No cambiar las reglas de combate para adaptarlas al arte.
+
+Seis interactivos: cofre cerrado/abierto, checkpoint activo/inactivo, puerta de caramelo cerrada y portal de Dulces. No cubren puerta abierta, portal inactivo ni animaciones de apertura. Atlas de 768×512. No habilitar el portal. Conservar escala y hitboxes del motor. El conjunto G01 completo ocupa aproximadamente 7,41 MiB RGBA teórico si se carga a la vez; usar recursos por escena. No es una medición de memoria GPU.
+
+Se rechazaron las hojas de derrota y VFX que devolvieron catálogos con indicadores falsos de finalización. Quedan pendientes los ciclos de marcha, reposo y derrota no disponibles, la variante caramelizada, VFX y transiciones, arquitectura adicional y validación del motor. Ningún enemigo tiene su set completo. No fusionar a main ni declarar versión terminada.
+
+Base f19889a: F01/E02 incorporados por Fluffy; CI 48374682190 y 48374682228 en verde. Este commit registra exclusivamente G01; sus binarios aún no están en GitHub. Sin Codex.
