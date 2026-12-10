@@ -1,3 +1,5 @@
+import { CANDY_PHASES, candyUnlocked, type CandyStar } from '../content/candy/catalog.ts'
+import { CANDY_STARS } from '../content/candy/rules.ts'
 import { FOREST_PHASES, FOREST_STARS } from '../content/forest-campaign.ts'
 import { DESERT_PHASES } from '../content/desert/catalog.ts'
 import { desertUnlocked, isDesertStar, type DesertStar } from '../content/desert/rules.ts'
@@ -13,7 +15,7 @@ import { ATTRIBUTES, PROGRESSION, type Attributes } from '../content/progression
 import { SKILLS } from '../content/skills.ts'
 import { grantXp, pointBudget, spentPoints, xpToNext, type Progression } from './progression.ts'
 import { isRecord } from '../storage.ts'
-import { equippedItems, parseItem, validItemId, type Item } from './inventory.ts'
+import { equippedItems, parseSavedItem, validItemId, type Item } from './inventory.ts'
 import { seal } from '../persistence/immutable.ts'
 
 export const MAX_CHARACTERS = 8
@@ -38,6 +40,7 @@ export interface Character {
   forestMastery?: true
   waterMastery?: true
   desertMastery?: true
+  candyMastery?: true
   legacyEquipment?: Partial<Record<Slot, string>>
 }
 
@@ -51,6 +54,8 @@ export interface PlayerProfile {
   waterStars?: WaterStar[]
   desertVictories?: string[]
   desertStars?: DesertStar[]
+  candyVictories?: string[]
+  candyStars?: CandyStar[]
 }
 
 type Appearance = Pick<Character, 'name' | 'species' | 'role' | 'color'>
@@ -79,7 +84,7 @@ function dict<T extends string, V>(value: unknown, keys: readonly T[], check: (f
   return { ...value } as Partial<Record<T, V>>
 }
 
-function parseCharacter(value: unknown, legacy: boolean, inventory: boolean, economy: boolean): Character | undefined {
+function parseCharacter(value: unknown, legacy: boolean, inventory: boolean, economy: boolean, candy: boolean): Character | undefined {
   if (!isRecord(value) || !validId(value.id)) return
   // Early v0.2 saves used these IDs. Normalize only when reading a saved character.
   const speciesId = value.species === 'wolf' ? 'tiger' : value.species === 'fox' ? 'monkey' : value.species
@@ -144,7 +149,7 @@ function parseCharacter(value: unknown, legacy: boolean, inventory: boolean, eco
     const items: Item[] = []
     const ids = new Set<string>()
     for (const raw of value.items) {
-      const item = parseItem(economy || !isRecord(raw) ? raw : { ...raw, upgrade: undefined })
+      const item = parseSavedItem(economy || !isRecord(raw) ? raw : { ...raw, upgrade: undefined }, candy)
       if (!item || ids.has(item.id)) return
       ids.add(item.id)
       items.push(item)
@@ -158,7 +163,7 @@ function parseCharacter(value: unknown, legacy: boolean, inventory: boolean, eco
 
 const sealedProfiles = new WeakSet<PlayerProfile>()
 
-export function parseRoster(value: unknown, legacy = false, inventory = false, reuse = false, economy = false, campaign = false, water = false, desert = false): PlayerProfile[] | undefined {
+export function parseRoster(value: unknown, legacy = false, inventory = false, reuse = false, economy = false, campaign = false, water = false, desert = false, candy = false): PlayerProfile[] | undefined {
   if (!Array.isArray(value)) return
   const profiles: PlayerProfile[] = []
   const ids = new Set<string>()
@@ -185,6 +190,16 @@ export function parseRoster(value: unknown, legacy = false, inventory = false, r
           typeof id === 'string' && desertUnlocked(id, desertVictories, waterDone)))) return
     if (!sealed && desertStars !== undefined && (!Array.isArray(desertStars) || !Array.from(desertStars).every(isDesertStar) ||
         new Set(desertStars).size !== desertStars.length || !DESERT_PHASES.every(p => (desertVictories as string[] | undefined)?.includes(p.id)))) return
+    const candyVictories = candy ? profile.candyVictories : undefined
+    const candyStars = candy ? profile.candyStars : undefined
+    const desertDone = Array.isArray(desertVictories) && DESERT_PHASES.every(p => desertVictories.includes(p.id))
+    if (!sealed && candyVictories !== undefined && (!Array.isArray(candyVictories) || candyVictories.length > 20 ||
+        new Set(candyVictories).size !== candyVictories.length || !Array.from(candyVictories).every(id =>
+          typeof id === 'string' && candyUnlocked(id, candyVictories, desertDone)))) return
+    if (!sealed && candyStars !== undefined && (!Array.isArray(candyStars) ||
+        !Array.from(candyStars).every(id => CANDY_STARS.some(star => star.id === id)) ||
+        new Set(candyStars).size !== candyStars.length ||
+        !CANDY_PHASES.every(phase => (candyVictories as string[] | undefined)?.includes(phase.id)))) return
     const forestDone = FOREST_PHASES.every(phase => (victories as string[] | undefined)?.includes(phase.id))
     if (!sealed && waterVictories !== undefined && !validWaterVictories(waterVictories, forestDone)) return
     if (!sealed && waterStars !== undefined && (!Array.isArray(waterStars) || !Array.from(waterStars).every(isWaterStar) ||
@@ -192,7 +207,7 @@ export function parseRoster(value: unknown, legacy = false, inventory = false, r
         !WATER_PHASES.every(phase => (waterVictories as string[] | undefined)?.includes(phase.id)))) return
     const characters: Character[] = []
     for (const entry of profile.characters) {
-      const character: Character | undefined = sealed ? entry : parseCharacter(entry, legacy, inventory, economy)
+      const character: Character | undefined = sealed ? entry : parseCharacter(entry, legacy, inventory, economy, candy)
       if (!character || characterIds.has(character.id)) return
       for (const item of character.items ?? []) {
         if (instanceIds.has(item.id)) return
@@ -202,6 +217,7 @@ export function parseRoster(value: unknown, legacy = false, inventory = false, r
       if (!sealed && Array.isArray(stars) && stars.length === FOREST_STARS.length) character.forestMastery = true
       if (!sealed && Array.isArray(waterStars) && waterStars.length === WATER_STARS.length) character.waterMastery = true
       if (!sealed && Array.isArray(desertStars) && desertStars.length === 3) character.desertMastery = true
+      if (!sealed && Array.isArray(candyStars) && candyStars.length === CANDY_STARS.length) character.candyMastery = true
       characters.push(character)
     }
     ids.add(profile.id)
@@ -211,7 +227,9 @@ export function parseRoster(value: unknown, legacy = false, inventory = false, r
       ...(Array.isArray(waterVictories) && waterVictories.length ? { waterVictories: [...waterVictories] } : {}),
       ...(Array.isArray(waterStars) && waterStars.length ? { waterStars: [...waterStars] } : {}),
       ...(Array.isArray(desertVictories) && desertVictories.length ? { desertVictories: [...desertVictories] } : {}),
-      ...(Array.isArray(desertStars) && desertStars.length ? { desertStars: [...desertStars] } : {}) }
+      ...(Array.isArray(desertStars) && desertStars.length ? { desertStars: [...desertStars] } : {}),
+      ...(Array.isArray(candyVictories) && candyVictories.length ? { candyVictories: [...candyVictories] } : {}),
+      ...(Array.isArray(candyStars) && candyStars.length ? { candyStars: [...candyStars] } : {}) }
     if (reuse && water && !sealed) sealedProfiles.add(seal(parsed))
     profiles.push(parsed)
   }

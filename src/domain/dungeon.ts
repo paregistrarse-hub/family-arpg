@@ -1,3 +1,4 @@
+import { CANDY_BOSSES } from '../content/candy/rules.ts'
 import type { DungeonMap, MapEncounter, MapGeometry, MapZone, Point, Rectangle } from '../content/maps/types.ts'
 import { dungeonMap } from '../content/maps/index.ts'
 import { distance, type CombatStats } from './combat.ts'
@@ -19,6 +20,8 @@ export interface DungeonProgress {
   wildDefeats?: string[]
   trapHits?: number
   bossSpecials?: number
+  bossHits?: number
+  bossPatterns?: string[]
 }
 
 export interface SavedPack {
@@ -52,6 +55,7 @@ export function startDungeon(map: DungeonMap, count: number, run: string): Dunge
     mapId: map.id, run, checkpoint: 0, cleared: [], chests: [], seen: [], elapsed: 0, active: [],
     stats: Array.from({ length: count }, () => ({ damage: 0, received: 0, downs: 0, revives: 0 })),
     players: dungeonParty(map.zones[0]!.checkpoint, count),
+    ...(map.bestiary === 'candy' ? { trapHits: 0, bossHits: 0, bossPatterns: [] } : {}),
   }
 }
 
@@ -192,9 +196,19 @@ export function parseDungeon(value: unknown, count: number): DungeonSave | undef
     seen: [...seen], elapsed, stats: resultStats }
   for (const key of ['trapHits', 'bossSpecials'] as const) {
     if (value[key] !== undefined) {
-      if (map.bestiary !== 'desert' || !integer(value[key], Number.MAX_SAFE_INTEGER)) return
+      if (!(map.bestiary === 'desert' || map.bestiary === 'candy' && key === 'trapHits') || !integer(value[key], Number.MAX_SAFE_INTEGER)) return
       progress[key] = value[key]
     }
+  }
+  if (value.bossHits !== undefined) {
+    if (map.bestiary !== 'candy' || !integer(value.bossHits, Number.MAX_SAFE_INTEGER)) return
+    progress.bossHits = value.bossHits
+  }
+  if (value.bossPatterns !== undefined) {
+    if (map.bestiary !== 'candy') return
+    const patterns = new Set<string>(CANDY_BOSSES['nightmare-king'].patterns.map(pattern => pattern.id))
+    if (!ids(value.bossPatterns, patterns)) return
+    progress.bossPatterns = [...value.bossPatterns]
   }
   const unlocked = unlockedZone(map, progress)
   if (value.wildDefeats !== undefined) {

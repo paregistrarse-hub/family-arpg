@@ -2,7 +2,9 @@ name: Calidad v0.9.2 (preproducción)
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, development/v0.9.2]
+  push:
+    branches: [development/v0.9.2]
 
 permissions:
   contents: read
@@ -13,7 +15,7 @@ concurrency:
 
 jobs:
   quality-092:
-    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'development/v0.9.2'
+    if: github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'development/v0.9.2' || github.base_ref == 'development/v0.9.2'))
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
@@ -42,7 +44,7 @@ jobs:
         working-directory: candidate
         run: node node_modules/playwright-core/cli.js install --with-deps chromium
       - name: Inventario y estado del nuevo mundo
-        run: node candidate/scripts/check-092.mjs candidate quality-report
+        run: node candidate/scripts/check-092.mjs candidate quality-report --strict
       - name: Integridad del piloto audiovisual
         working-directory: candidate
         run: node --test tests/candy-pilot-assets.test.ts

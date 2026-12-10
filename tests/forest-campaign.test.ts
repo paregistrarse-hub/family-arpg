@@ -96,7 +96,7 @@ const completed = (map: DungeonMap, players: number, run = 'complete') => {
 test('migration and campaign rewards preserve gold and credit each profile once without weakening group unlocks', () => {
   const profiles = [family('A', hero('a'), hero('b')), family('C', hero('c'))]
   const data = parseSave({ ...legacySave(), version: 8, profiles })!
-  assert.equal(data.version, 13)
+  assert.equal(data.version, 14)
   assert.equal(data.profiles[0]!.characters[0]!.gold, 15)
   const ids = ['a', 'b', 'c']
   const first = dungeonMap(FOREST_PHASES[0].id)!

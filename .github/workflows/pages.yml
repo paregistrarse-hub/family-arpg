@@ -2,9 +2,9 @@ name: Prototipo y GitHub Pages
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, development/v0.9.2]
   push:
-    branches: [main]
+    branches: [main, development/v0.9.2]
   workflow_dispatch:
 
 permissions:

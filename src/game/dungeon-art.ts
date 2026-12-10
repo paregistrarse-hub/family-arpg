@@ -1,3 +1,4 @@
+import { CandyScenery } from '../graphics/candy-scenery.ts'
 import { DESERT } from '../content/desert/catalog.ts'
 import { DETAIL_BIOMES, drawDetailChunk } from '../content/polish091/terrain.ts'
 import { campaignFrames } from '../graphics/campaign-art.ts'
@@ -5,7 +6,7 @@ import { drawWaterChunk } from '../content/water/terrain.ts'
 import { waterFrames, waterImage } from '../graphics/water-art.ts'
 import { forestAtlas } from '../graphics/enrichment.ts'
 import Phaser from 'phaser'
-import type { DungeonMap, MapLandmark, Rectangle } from '../content/maps/types.ts'
+import type { DungeonMap, MapLandmark, Point, Rectangle } from '../content/maps/types.ts'
 import { denseFloor, forestEdge, forestMargin, plant, stone, terrainSeed, woodlandFloor } from './forest-landscape.ts'
 import { inTiles, walkableTile } from '../domain/map-geometry.ts'
 
@@ -21,13 +22,13 @@ const UNDERGROWTH = {
   runes: ['crystal', 'roots', 'mushrooms-purple'],
 } as const
 
-function drawChunk(scene: Phaser.Scene, map: DungeonMap, startX: number, startY: number):
+function drawChunk(scene: Phaser.Scene, map: DungeonMap, startX: number, startY: number, candy?: CandyScenery):
   { key: string; image: Phaser.GameObjects.Image } | undefined {
   const { columns, rows, tileSize } = map.geometry
   const motif = map.regions[0]?.motif ?? 'glade'
   const frames = campaignFrames(scene, map.bestiary ?? 'forest')
   const desert = DESERT.terrain[motif as keyof typeof DESERT.terrain]
-  const art = map.bestiary === 'desert' ? desert && { ...desert, shade: map.regions[0]!.palette.shade } : DETAIL_BIOMES[motif]
+  const art = map.bestiary === 'desert' ? desert && { ...desert, shade: map.regions[0]!.palette.shade } : DETAIL_BIOMES[motif as keyof typeof DETAIL_BIOMES]
   const detailed = art && frames(art.floor)
   const side = detailed ? 120 : Math.min(72, Math.floor(tileSize / 2))
   const scale = tileSize / side
@@ -45,10 +46,11 @@ function drawChunk(scene: Phaser.Scene, map: DungeonMap, startX: number, startY:
       const biome = (column: number, row: number) => {
         if (map.regions.length < 2 || map.bestiary === 'desert') return art
         const local = map.regions.find(region => inTiles(column, row, region.bounds))?.motif
-        return local && DETAIL_BIOMES[local] || art
+        return local && DETAIL_BIOMES[local as keyof typeof DETAIL_BIOMES] || art
       }
       drawDetailChunk(ctx, map.geometry, biome, frames, startX, startY, width / side, height / side, side, map.paths)
     }
+    else if (candy) candy.paint(ctx, startX, startY, width, height, side)
     else if (map.bestiary === 'water') drawWaterChunk(ctx, map.geometry, map.regions[0]!.motif ?? 'reef',
       waterFrames(scene), startX, startY, width / side, height / side, side, map.paths)
     else paintForest(scene, ctx, map, startX, startY, width, height, side, scale)
@@ -215,6 +217,7 @@ export class DungeonTerrain {
   private readonly columns: number
   private readonly rows: number
   private readonly size: number
+  private readonly candy?: CandyScenery
 
   constructor(private scene: Phaser.Scene, private map: DungeonMap) {
     this.columns = Math.ceil(map.geometry.columns / CHUNK)
@@ -229,12 +232,18 @@ export class DungeonTerrain {
         const { x, y } = map.zones[1]!.checkpoint
         waterImage(scene, { x: x + 110, y: y - 70 }, 'temple-gate', 122)?.setOrigin(.5, .82).setDepth(-2)
       }
+    } else if (map.bestiary === 'candy') {
+      this.candy = new CandyScenery(scene, map)
+      for (const landmark of map.landmarks) {
+        if (!landmark.assetId || !this.candy.landmarks.has(landmark.assetId)) landmarkArt(scene, landmark)
+      }
     } else if (map.bestiary !== 'desert') for (const landmark of map.landmarks) landmarkArt(scene, landmark)
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, this.release)
     scene.events.once(Phaser.Scenes.Events.DESTROY, this.release)
   }
 
-  update(camera: Phaser.Cameras.Scene2D.Camera): void {
+  update(camera: Phaser.Cameras.Scene2D.Camera, players: readonly Point[] = []): void {
+    this.candy?.update(camera, this.scene.time.now, players)
     const halfWidth = camera.width / (2 * camera.zoom)
     const halfHeight = camera.height / (2 * camera.zoom)
     const x = camera.scrollX + camera.width / 2
@@ -275,7 +284,7 @@ export class DungeonTerrain {
 
   private load(index: number): void {
     if (this.views.has(index)) return
-    const chunk = drawChunk(this.scene, this.map, index % this.columns * CHUNK, Math.floor(index / this.columns) * CHUNK)
+    const chunk = drawChunk(this.scene, this.map, index % this.columns * CHUNK, Math.floor(index / this.columns) * CHUNK, this.candy)
     if (chunk) this.views.set(index, chunk)
   }
 
@@ -290,6 +299,7 @@ export class DungeonTerrain {
     this.scene.events.off(Phaser.Scenes.Events.DESTROY, this.release)
     for (const [index, chunk] of this.views) this.unload(index, chunk)
     this.pending.length = 0
+    this.candy?.destroy()
   }
 }
 

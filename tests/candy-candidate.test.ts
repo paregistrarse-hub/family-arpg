@@ -6,6 +6,12 @@ import { dungeonParty, encounterSpawn, packArchetypes, startDungeon, activeGates
 import { canOccupy, clearPath, PLAYER_RADIUS, ENEMY_RADIUS } from '../src/game/arena.ts'
 import { grantXp, xpToNext } from '../src/domain/progression.ts'
 import { dungeonMap } from '../src/content/maps/index.ts'
+import { CANDY_PHASES, candyMapId } from '../src/content/candy/catalog.ts'
+import { DESERT_PHASES } from '../src/content/desert/catalog.ts'
+import { DIFFICULTIES, campaignIdentity } from '../src/content/worlds.ts'
+import { dungeonRouteUnlocked, nextCampaignMap, playableWorld, portalProgress, villagePortalId } from '../src/domain/campaign.ts'
+import { dungeonWildlife } from '../src/domain/wildlife.ts'
+import type { Character, PlayerProfile } from '../src/domain/roster.ts'
 const proposal=JSON.parse(readFileSync(new URL('../art-reference/candy-092/maps-candidate.json',import.meta.url),'utf8'))
 const cell=(p:any)=>[Math.floor(p.x/180),Math.floor(p.y/180)]
 function flood(g:any,start:number[],closed:any[]=[]){
@@ -55,12 +61,21 @@ for(const map of proposal.phases){
       assert(h.warningMs+h.activeMs<h.periodMs);assert(canOccupy(h.position,h.radius,collision))
       assert(map.zones.every((z:any)=>Math.hypot(z.checkpoint.x-h.position.x,z.checkpoint.y-h.position.y)>h.radius+PLAYER_RADIUS))
     }
-    assert.equal(dungeonMap(map.id),undefined,'no registrar contenido provisional')
+    const actual=dungeonMap(map.id)!
+    assert.equal(actual.bestiary,'candy')
+    assert.deepEqual(actual.geometry,map.geometry)
+    assert.deepEqual(actual.hazards,map.hazards)
+    assert.deepEqual(actual.chests,map.chests)
+    assert.deepEqual(actual.zones.map(z=>z.checkpoint), map.zones.map(z=>z.checkpoint))
+    for (const resident of dungeonWildlife(actual,'candy-layout')) {
+      assert(actual.hazards!.every(h=>Math.hypot(resident.home.x-h.position.x,resident.home.y-h.position.y)>=h.radius+55))
+    }
   })
 }
 test('candidato: XP obligatoria exacta con las reglas reales, sin cofres ni fauna',()=>{
   let progress={level:24,xp:0,points:46},total=0
-  for(const map of proposal.phases){
+  for(const { id } of CANDY_PHASES){
+    const map=dungeonMap(id)!
     const state=startDungeon(map,3,'quality-candidate')
     assert.equal(dungeonXp(map,state),0)
     assert.equal(activeGates(map,state).size,2)
@@ -84,7 +99,55 @@ test('candidato conserva seis identidades y dos encuentros de minijefe',()=>{
     const map=proposal.phases[boss.phase-1]
     const encounter=map.encounters.find((e:any)=>e.bossCandidate===boss.id)
     assert(encounter);assert.equal(encounter.zone,'zona-3')
+    const registered = dungeonMap(map.id)!.encounters.find(e=>e.id===encounter.id)
+    assert.equal(registered?.boss?.strategy,boss.id)
+    assert.deepEqual(registered?.requires,encounter.requires)
     assert.equal(encounter.requires.length,2)
     assert(encounter.requires.every((id:string)=>map.encounters.some((e:any)=>e.id===id&&e.zone===encounter.zone)))
   }
+})
+
+const character: Character = { id: 'hero', name: 'Bruma', species: 'tiger', role: 'warrior', color: '#67edbc',
+  progression: { level: 24, points: 46, xp: 0 }, equipment: {}, skills: {}, attributes: {}, gold: 70 }
+const desert = DESERT_PHASES.map(phase => phase.id)
+const owner: PlayerProfile = { id: 'familia', name: 'Familia', characters: [character], desertVictories: desert }
+const guest: PlayerProfile = { id: 'visita', name: 'Visita', characters: [{ ...character, id: 'guest' }], desertVictories: desert.slice(0, -1) }
+
+test('Dulces requiere todo Desierto en Aventurero en cada perfil, también por entrada directa', () => {
+  const team = [owner, guest]
+  const mapId = CANDY_PHASES[0]!.id
+  assert.equal(playableWorld('sweets'), 'candy')
+  assert.equal(villagePortalId('candy'), 'sweets')
+  assert.deepEqual(portalProgress(team, ['hero', 'guest'], 'candy').missing, ['Visita'])
+  assert.equal(dungeonRouteUnlocked(team, ['hero', 'guest'], { mapId }), false)
+  assert.equal(dungeonRouteUnlocked(team, ['hero'], { mapId }), true)
+  assert.equal(dungeonRouteUnlocked(team, ['hero', 'intruso'], { mapId }), false)
+  assert.equal(dungeonRouteUnlocked(team, ['hero', 'hero'], { mapId }), false)
+  assert.equal(dungeonRouteUnlocked([owner, {...guest, desertVictories: desert}], ['hero', 'guest'], { mapId }), true)
+  assert.equal(dungeonRouteUnlocked(team, ['hero'], { mapId: CANDY_PHASES[1]!.id }), false)
+  assert.equal(dungeonRouteUnlocked(team, ['hero'], { mapId: candyMapId(mapId, 'veteran') }), false)
+})
+
+test('Dulces registra exactamente veinte rutas y no permite saltar una fase o dificultad', () => {
+  const seen = new Set<string>()
+  const wins : string[] = []
+  for (const tier of Object.keys(DIFFICULTIES) as (keyof typeof DIFFICULTIES)[]) {
+    for (const [i, phase] of CANDY_PHASES.entries()) {
+      const mapId = candyMapId(phase.id, tier)
+      const route = { mapId }
+      const map = dungeonMap(mapId)!
+      const base = dungeonMap(phase.id)!
+      assert(map)
+      assert(!seen.has(mapId));seen.add(mapId)
+      assert.deepEqual(campaignIdentity(mapId), { world: 'candy', phase: phase.id, difficulty: tier })
+      assert.equal(map.victoryXp, Math.round(base.victoryXp * DIFFICULTIES[tier].xp))
+      assert.equal(map.zones[0]!.life, base.zones[0]!.life * DIFFICULTIES[tier].life)
+      assert.equal(map.zones[0]!.damage, base.zones[0]!.damage * DIFFICULTIES[tier].damage)
+      assert.equal(nextCampaignMap(mapId), CANDY_PHASES[i+1] && candyMapId(CANDY_PHASES[i+1]!.id, tier))
+      assert.equal(dungeonRouteUnlocked([{ ...owner, candyVictories: wins }], ['hero'], route), true)
+      if (wins.length) assert.equal(dungeonRouteUnlocked([{ ...owner, candyVictories: wins.slice(0, -1) }], ['hero'], route), false)
+      wins.push(mapId)
+    }
+  }
+  assert.equal(seen.size, 20)
 })

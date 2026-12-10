@@ -1,5 +1,4 @@
-// Candidate-only rules for Candy. Not registered in the production campaign.
-// The integration must connect these rules to real hit, cast, save and render events.
+// Shared timing and eligibility rules for the Candy runtime.
 import type { Point } from '../maps/types.ts'
 import type { ItemKind } from '../items.ts'
 import type { ClassId } from '../characters.ts'
@@ -45,7 +44,8 @@ export class CandyBossClock {
   private target?:Point
   private remote=false
   private readonly kind:CandyBossId
-  constructor(kind:CandyBossId) { this.kind=kind }
+  private readonly recoveryScale:number
+  constructor(kind:CandyBossId, recoveryScale=1) { this.kind=kind;this.recoveryScale=recoveryScale }
   private reset() { this.stage='rest';this.until=0;this.pattern=undefined;this.target=undefined;this.remote=false }
   update(now:number,activated:boolean,lifeRatio:number,origin:Point,targets:readonly Target[]):Cue {
     if(!activated) { this.reset();return this.snapshot() }
@@ -60,16 +60,23 @@ export class CandyBossClock {
       this.reset()
       const patterns:readonly Pattern[]=def.patterns
       const eligible=patterns.filter(p=>!p.phase||this.phase===2)
-      const normal=eligible[this.index%eligible.length]!
-      // Do not advance the normal sequence when responding to a distant attacker.
-      const close=nearest(origin,targets,normal.reach)
+      // If the next move is melee-only, select the next real move in reach.
+      // Retaliation is exclusively for a visible recent attacker outside all
+      // normal moves; it must not consume the next normal rotation slot.
+      let normal:Pattern|undefined, close:Target|undefined
+      for(let offset=0;offset<eligible.length;offset++){
+        const slot=(this.index+offset)%eligible.length
+        const candidate=eligible[slot]!
+        const target=nearest(origin,targets,candidate.reach)
+        if(target){normal=candidate;close=target;this.index=slot+1;break}
+      }
       const remote=close?undefined:nearest(origin,targets,CANDY_THREAT.range,t=>
         t.lastHitAt!==undefined&&t.lastHitAt<=now&&now-t.lastHitAt<=CANDY_THREAT.windowMs)
       const opponent=close??remote
       if(!opponent)return this.snapshot()
       this.remote=!close
-      this.pattern=close?normal:CANDY_REMOTE
-      if(close)this.index++
+      const selected=normal??CANDY_REMOTE
+      this.pattern=this.recoveryScale===1?selected:{...selected,recoverMs:Math.round(selected.recoverMs*this.recoveryScale)}
       this.target=this.pattern.shape==='ring'?{...origin}:{x:opponent.x,y:opponent.y}
       this.stage='warning';this.serial++;this.until=now+this.pattern.warningMs
     }

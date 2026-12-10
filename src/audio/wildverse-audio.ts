@@ -1,11 +1,12 @@
+import { candyCue, candyMusic, candySfx } from './candy-audio.ts'
 import type { waterMusicIds, waterSoundIds } from '../content/water/assets.ts'
 
 /** Standalone Wildverse audio mixer. Connect to game events, never to raw held buttons. */
 export type DesertMusic = `desert-${'dunes' | 'oasis' | 'necropolis' | 'hive' | 'temple' | 'boss'}`
 export type DesertSfx = `desert-${'ant' | 'checkpoint' | 'chest' | 'dart' | 'guardian-strike' | 'guardian-warning' | 'mummy-heal' | 'mummy-summon' | 'pharaoh-storm' | 'pharaoh-warning' | 'poison-hit' | 'poison-shot' | 'portal' | 'queen-swarm' | 'queen-warning' | 'quicksand' | 'sandstorm-warning' | 'sandstorm' | 'scarab-charge' | 'spikes-warning' | 'spikes' | 'sun-strike'}`
-export type Music = DesertMusic | 'village' | 'forest' | 'boss' | typeof waterMusicIds[number]
+export type Music = keyof typeof candyMusic | DesertMusic | 'village' | 'forest' | 'boss' | typeof waterMusicIds[number]
 export type AudioBus = 'master' | 'music' | 'sfx'
-export type Sfx = DesertSfx | 'sword-1' | 'sword-2' | 'sword-special' | 'arrow-1' | 'arrow-2' | 'arrow-special' |
+export type Sfx = keyof typeof candySfx | DesertSfx | 'sword-1' | 'sword-2' | 'sword-special' | 'arrow-1' | 'arrow-2' | 'arrow-special' |
   'magic-1' | 'magic-2' | 'magic-special' | 'spirit-1' | 'spirit-2' | 'summon' |
   'hit-1' | 'hit-2' | 'hit-heavy' | 'hurt' | 'down' | 'revive' | 'wolf-attack' | 'plant-shot' |
   'shaman-heal' | 'ent-charge' | 'boss-warning' | 'boss-impact' | 'pickup' | 'rare-drop' | 'legendary-drop' |
@@ -117,7 +118,9 @@ export class WildverseAudio {
     if (!ctx || this.disposed) return
     const job = (async () => {
       try {
-        const response = await fetch(new URL(path, this.base))
+        const match = /^(music|sfx)\/(candy-[a-z0-9-]+)\.ogg$/.exec(path)
+        const assets: Readonly<Record<string, string>> = match?.[1] === 'music' ? candyMusic : candySfx
+        const response = await fetch((match && assets[match[2]!]) || new URL(path, this.base))
         if (!response.ok) return
         const buffer = await ctx.decodeAudioData(await response.arrayBuffer())
         if (this.disposed) return
@@ -199,6 +202,8 @@ export class WildverseAudio {
   private get effectsAudible(): boolean { return !this.settings.muted && this.settings.sfx > 0 && this.settings.master > 0 }
   /** Returns silently if audio is not enabled. No stale SFX are queued across scene changes. */
   async play(id: Sfx, options: SoundOptions = {}): Promise<void> {
+    const balance=candyCue(id)
+    if(balance)options={...options,...balance}
     const ctx = this.context
     if (!ctx || !this.running || !this.sfxBus || !this.effectsAudible || this.disposed) return
     const group = options.group ?? id, now = performance.now(), interval = options.cooldownMs ?? 90

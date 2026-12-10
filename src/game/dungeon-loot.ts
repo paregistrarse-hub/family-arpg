@@ -1,3 +1,5 @@
+import { candyBurst } from '../graphics/candy-vfx.ts'
+import { CANDY_ITEM_TEXTURE, candyItemFrame } from '../graphics/candy-icons.ts'
 import { waterImage } from '../graphics/water-art.ts'
 import { sound } from '../audio/game-audio.ts'
 import type Phaser from 'phaser'
@@ -9,7 +11,7 @@ import { ITEM_ATLAS, LootEffects } from '../graphics/loot-effects.ts'
 import type { Command } from '../input/controls.ts'
 import { clearPath, type CollisionMap } from './arena.ts'
 import { desertImage } from '../graphics/campaign-art.ts'
-import { itemName, waterItemIcon } from '../domain/inventory.ts'
+import { candyLegendary, itemName, waterItemIcon } from '../domain/inventory.ts'
 import type { Player } from './player.ts'
 import { floatText } from './skills.ts'
 
@@ -98,8 +100,10 @@ export class DungeonLoot {
       if (!await this.access.collect(this.run, owner, drops.map(drop => drop.item.id))) throw new Error('No se pudo guardar la recogida.')
       if (!this.live) return
       this.effects.play('pickup', first.position, player.position)
-      sound('pickup', { cooldownMs: 140, gain: .54, priority: 3 })
       const legendary = drops.find(drop => drop.item.rarity === 'legendary')
+      const candy = candyLegendary(legendary?.item)
+      sound(candy ? 'candy-recogida-legendaria' : 'pickup', { cooldownMs: 140, gain: .54, priority: 3 })
+      if (candy) candyBurst(this.scene, 'legendary-pickup', player.position, 54, 400)
       const name = legendary ? `¡Legendario! ${itemName(legendary.item)}${drops.length > 1 ? ` (+${drops.length - 1})` : ''}` :
         drops.length === 1 ? itemName(first.item) : `${drops.length} piezas`
       floatText(this.scene, player.position, name, legendary ? '#ffc475' : '#f4e3ba')
@@ -138,9 +142,12 @@ export class DungeonLoot {
       const graphic = this.scene.add.graphics({ x, y }).setDepth(1.2)
       graphic.fillStyle(0x172327, 0.94).fillCircle(0, 0, 12).lineStyle(2, color, 0.96).strokeCircle(0, 0, 12)
       const views: Phaser.GameObjects.GameObject[] = [graphic]
+      const candy = candyItemFrame(drop.item)
       const exclusive = waterItemIcon(drop.item)
       const waterArt = exclusive && (desertImage(this.scene, { x, y }, exclusive, 19) ?? waterImage(this.scene, { x, y }, exclusive, 19))
-      if (waterArt) views.push(waterArt.setDepth(1.21))
+      if (candy && this.scene.textures.exists(CANDY_ITEM_TEXTURE) && this.scene.textures.get(CANDY_ITEM_TEXTURE).has(candy))
+        views.push(this.scene.add.image(x, y, CANDY_ITEM_TEXTURE, candy).setDisplaySize(19, 19).setDepth(1.21))
+      else if (waterArt) views.push(waterArt.setDepth(1.21))
       else if (this.scene.textures.exists(ITEM_ATLAS) && this.scene.textures.get(ITEM_ATLAS).has(String(ITEMS[drop.item.kind].frame)))
         views.push(this.scene.add.image(x, y, ITEM_ATLAS, ITEMS[drop.item.kind].frame).setDisplaySize(19, 19).setDepth(1.21))
       else views.push(this.scene.add.text(x, y, ITEMS[drop.item.kind].name.slice(0, 3), {
