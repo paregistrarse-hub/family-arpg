@@ -1,3 +1,4 @@
+import { prehistoricSound } from '../audio/game-audio.ts'
 import type Phaser from 'phaser'
 import type { Point } from '../content/maps/types.ts'
 import { ENEMIES } from '../content/combat.ts'
@@ -49,6 +50,8 @@ export class PrehistoricNests {
     })
   }
 
+  get objective(): Point | undefined { return this.nests[this.index]?.at }
+
   get targets(): readonly Enemy[] { return this.active?.alive ? [this.active] : [] }
 
   get statistics() {
@@ -74,13 +77,18 @@ export class PrehistoricNests {
       this.active.body.moves = false
       this.active.body.immovable = true
       nest.status = 'active'
+      prehistoricSound('nest-wave',{priority:3,gain:.62})
       this.previousHealth = undefined
     }
     const hp = this.active.life
     const firstCleared = cleared.includes(prehistoricNestWave(nest.id, 1))
     if (firstCleared) this.secondReady ??= time + NEST_WAVE_DELAY
     const opening = !this.secondOpen && this.secondReady !== undefined && time >= this.secondReady
-    if (opening) this.secondOpen = true
+    if (opening) {
+      this.secondOpen = true
+      prehistoricSound('nest-wave',{priority:3,gain:.62})
+    }
+    if (this.previousHealth !== undefined && hp < this.previousHealth) prehistoricSound('nest-damage',{priority:3,gain:.52,cooldownMs:380})
     if (hp <= 0) nest.status = 'lost'
     if (hp !== this.previousHealth || opening || (firstCleared && this.secondReady === time + NEST_WAVE_DELAY)) {
       this.paint(nest, hp, this.secondOpen ? 'Oleada 2/2' : firstCleared ? 'Próxima oleada' : 'Oleada 1/2')

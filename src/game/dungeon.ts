@@ -610,7 +610,7 @@ export class Dungeon {
     const origin = players.find(player => player.alive)?.position ?? players[0]!.position
     const positions = targets.flatMap(pack => (this.active.find(entry => entry.pack === pack) ?? this.residents.get(pack.id))?.enemies
       .filter(enemy => enemy.alive).map(enemy => enemy.position) ?? this.homes.get(pack.id)?.filter((_, index) => !(this.state.defeats?.[pack.id] && this.state.defeats[pack.id]! & (1 << index))) ?? [pack.position])
-    return positions.sort((a, b) => distance(a, origin) - distance(b, origin))[0]
+    return positions.sort((a, b) => distance(a, origin) - distance(b, origin))[0] ?? this.prehistoricNests?.objective
   }
 
   view(players: readonly Player[], time: number, victory: boolean): DungeonView {
