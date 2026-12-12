@@ -1,0 +1,59 @@
+WILDVERSE v0.9.4 — R03 / ENTREGA GRÁFICA A FLUFFY
+
+Aplicar ESP02-R03, ESP03-R03 y ESP04-R03 como reemplazo íntegro de los tres paquetes R02. Instalar exclusivamente las rutas installPath del manifiesto. Metadatos de diseño, tamaño, pivote, capas y clips conservados; no regenerar los recursos válidos. Los hashes baseR02SHA256 permiten detectar y evitar sobrescribir cambios no incluidos en R02. ESP01-R02 y ESP05 original se conservan.
+
+No se incluyen láminas, conceptos, previews ni fuentes. No se toca GitHub, main, Codex ni se publica. No alterar progresión, composición de patrullas, daños, jefes o mecánicas. Mantener el ID alien-grunt y el alias de audio de ESP06-R02.
+
+Pendiente de Fluffy: verificar recursos importados, cinco mapas en motor, ambas direcciones y muerte en combate, contraste de avisos, portal y UI de maestrías, FPS y memoria. Las animaciones de vida son R02 verificadas sin cambios; las derrotas son derivadas de los mismos cuerpos con deformación localizada/segmentación, no poses dibujadas a mano individualmente. No se certifica calidad artística final sin prueba real.
+
+{
+  "version": "0.9.4",
+  "revision": "R03",
+  "base": "R02",
+  "scope": "graphics only",
+  "designSHA256": "69c50db9d4889d4bad295aabe23ba4841ad3d953203f2e1ed802d928435e8137",
+  "designPackage": "Wildverse-v0.9.4-ESP01-R02.zip",
+  "audioPackage": "Wildverse-v0.9.4-ESP05.zip",
+  "audioSHA256": "42593a6e685b6b937ab392b519723daee24593b89d724bc9d3704b44e076a5f7",
+  "scenerySprites": 85,
+  "largeProps": 15,
+  "enemyFrames": 648,
+  "livingFramesPreserved": 540,
+  "deathFramesChanged": 90,
+  "deathFramesTotal": 108,
+  "minEnemyMargin": 6,
+  "effectFrames": 396,
+  "warningFramesPreserved": 132,
+  "uniqueImpactStrips": 22,
+  "equipmentIcons": 9,
+  "masteryIcons": 3,
+  "portalFrames": 6,
+  "checksPassed": 3244,
+  "errors": 0,
+  "limit": "Static asset inspection, not gameplay or real laptop validation. Living clips inherited from R02; death poses derived from localized deformations or articulated components, not separately hand-painted frames. No promise of aesthetic perfection or live integration.",
+  "packages": {
+    "ESP02": {
+      "filename": "Wildverse-v0.9.4-ESP02-R03.zip",
+      "sha256": "811dc022de69802bd5c6da12d01fc0e5e6ad93273ecb254d9ce3f696fce0dba4",
+      "installableFiles": 110,
+      "modifiedOrNew": 62,
+      "unchangedInstallables": 48
+    },
+    "ESP03": {
+      "filename": "Wildverse-v0.9.4-ESP03-R03.zip",
+      "sha256": "12f3c502cbd45e49d8c3702906089dcdc84f0828787bbd1dfc21fc34f819db4f",
+      "installableFiles": 27,
+      "modifiedOrNew": 9,
+      "unchangedInstallables": 18
+    },
+    "ESP04": {
+      "filename": "Wildverse-v0.9.4-ESP04-R03.zip",
+      "sha256": "6f07cf7a7b9d2fdcb7edd47e719b58f96933ee4874f5851f335380dba86e6194",
+      "installableFiles": 63,
+      "modifiedOrNew": 39,
+      "unchangedInstallables": 24
+    }
+  },
+  "installableFiles": 200,
+  "changedInstallableFiles": 110
+}
