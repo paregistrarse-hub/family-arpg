@@ -44,7 +44,7 @@ export function pharaohSheet(): HTMLCanvasElement {
     const cast=pose===2?[0,2,7,10,5,1][i]!:0
     const fall=pose===3?[0,1,4,9,16,23][i]!:0
     g.save()
-    if(pose===3){g.translate(56,88);g.rotate([0,.06,.17,.33,.62,.94][i]!);g.translate(-56,-88+fall*.2)}
+    if(pose===3){g.translate(56-fall*.45,88-fall*.2);g.rotate([0,.06,.17,.33,.62,.94][i]!);g.scale(1-fall*.013,1-fall*.013);g.translate(-56,-88+fall*.2)}
     // Long split royal cloak: dark silhouette, stepped gold hem, distinct fabric folds.
     poly(ink,43,33,66,34,72,48,69,67,81,79,63,82,49,78,32,85,11,82,17,75,8,71,22,65,29,53)
     poly(purple,43,36,64,36,68,48,65,66,75,78,63,79,48,75,32,82,16,80,22,74,14,71,25,66,32,52)
@@ -95,11 +95,11 @@ export function pharaohSheet(): HTMLCanvasElement {
     rect(light,54,6,2,6);diamond(55,14,2,cyan)
     g.restore()
     // Forearm, golden bracer and actual staff articulation during attacks.
-    const hx=78+Math.round(cast*.5),hy=46-cast
+    const hx=78+Math.round(cast*.5),hy=46-Math.round(cast*.5)
     poly(ink,67,37,73,37,hx+3,hy-3,hx+5,hy+4,71,51,65,47)
     poly(gold,68,39,72,39,hx+1,hy-1,hx+2,hy+3,72,49,67,46)
     line(light,2,69,40,74,43,hx,hy)
-    g.save();g.translate(hx,hy);g.rotate(cast*.065+(pose===3?fall*.015:0))
+    g.save();g.translate(hx,hy);g.rotate(cast*.044+(pose===3?fall*.012:0))
     line(ink,5,0,-24,0,40);line(darkGold,3,0,-24,0,40);line(light,1,-1,-23,-1,39)
     poly(ink,-2,-25,-10,-30,-12,-39,-7,-43,-5,-37,0,-40,5,-37,7,-43,12,-39,10,-30,2,-25)
     poly(gold,-1,-27,-8,-31,-10,-38,-7,-40,-5,-35,0,-38,5,-35,7,-40,10,-38,8,-31,1,-27)
