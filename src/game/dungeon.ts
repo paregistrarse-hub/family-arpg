@@ -8,7 +8,7 @@ import { TRIAD_ENCOUNTERS } from '../content/prehistoric/catalog.ts'
 import { prehistoricSound } from '../audio/game-audio.ts'
 import { candyBurst } from '../graphics/candy-vfx.ts'
 import { candyProfile, isCandyBoss } from '../content/candy/bestiary.ts'
-import { candyImage } from '../graphics/candy-art.ts'
+import { candyImage, candyGate } from '../graphics/candy-art.ts'
 import { CandyBoss } from './candy-boss.ts'
 import { CandyHazards } from './candy-hazards.ts'
 import { DESERT } from '../content/desert/catalog.ts'
@@ -170,7 +170,7 @@ export class Dungeon {
     for (const [index, gate] of this.gates) {
       const body = scene.add.rectangle(gate.x, gate.y, gate.width, gate.height).setVisible(false)
       this.walls.add(body)
-      this.gateViews.set(index, { body, art: map.bestiary === 'candy' ? candyImage(scene,{x:gate.x+gate.width/2,y:gate.y+gate.height/2},'interactives','caramel-gate-closed',Math.min(180,gate.width)) ?? gateArt(scene,gate) : map.bestiary === 'desert' ? desertImage(scene, { x: gate.x + gate.width / 2, y: gate.y + gate.height / 2 }, 'gate-bars', gate.width, gate.height) ?? gateArt(scene, gate) : this.water ? waterGate(scene, gate, true) : gateArt(scene, gate) })
+      this.gateViews.set(index, { body, art: map.bestiary === 'candy' ? candyGate(scene,gate) : map.bestiary === 'desert' ? desertImage(scene, { x: gate.x + gate.width / 2, y: gate.y + gate.height / 2 }, 'gate-bars', gate.width, gate.height) ?? gateArt(scene, gate) : this.water ? waterGate(scene, gate, true) : gateArt(scene, gate) })
     }
     for (const chest of map.chests) {
       const opened = save.chests.includes(chest.id)
@@ -565,8 +565,8 @@ export class Dungeon {
         gate.art.destroy()
         const bounds = this.gates.get(index)
         if(this.map.bestiary==='candy'&&bounds){
-          const at={x:bounds.x+bounds.width/2,y:bounds.y+bounds.height/2}
-          candyImage(this.scene,at,'interactives','caramel-gate-open',Math.min(180,bounds.width))?.setDepth(-.65)
+          const at={x:bounds.x,y:bounds.y}
+          candyGate(this.scene,bounds,false)
           candyBurst(this.scene,'gate-opening',at,125)
           sound('candy-puerta-caramelo',{priority:3,gain:.5})
         }
