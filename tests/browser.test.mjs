@@ -4577,3 +4577,37 @@ test('los héroes conservan cuerpo al parar y el Faraón se dibuja durante el av
     assert.equal(recovered.boss.appearance.canvas, true, 'el PNG inaccesible activa el respaldo')
   } finally { await page?.close(); await fixture.close() }
 })
+
+test('Dulces mantiene el suelo visible y las demás mazmorras dibujan un respaldo si falla el lienzo', async () => {
+  const { createServer } = await import('vite')
+  const fixture = await createServer({ server: { host: '127.0.0.1', port: 0 } })
+  let page
+  try {
+    await fixture.listen()
+    const blank = fixture.resolvedUrls.local[0] + 'terrain-visibility.html'
+    page = await browser.newPage()
+    await page.route(blank, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
+    await page.goto(blank)
+    const inspect = (map, fault = false) => page.evaluate(async ([id, inject]) =>
+      (await import('/tests/fixtures/terrain-visibility-probe.mjs')).inspectTerrain(id, inject), [map, fault])
+    for (let phase=1;phase<=5;phase++) {
+      const row = await inspect('dulces-fase-' + phase)
+      assert.ok(row.coverage > .98 && row.colors > 100 && row.chunks > 0, JSON.stringify(row))
+      assert.equal(row.fallback,0)
+      assert.equal(row.direct > 0,phase===2)
+    }
+    for (const route of ['dulces-fase-2','dulces-fase-2-heroic']) {
+      const licorice = await inspect(route,true)
+      assert.ok(licorice.coverage > .98 && licorice.colors > 100 && licorice.direct > 0, route+' '+JSON.stringify(licorice))
+    }
+    for (const world of ['bosque','agua','desierto','dulces','prehistoria']) {
+      const fallback = await inspect(world+'-fase-1',true)
+      assert.ok(fallback.coverage > .98 && fallback.fallback > 0, world+' '+JSON.stringify(fallback))
+    }
+    const missingAtlas = /\/licorice-wood[^/]*\.png(?:\?|$)/
+    await page.route(missingAtlas, route => route.abort())
+    const plainLicorice = await inspect('dulces-fase-2', true)
+    assert.ok(plainLicorice.coverage > .98 && plainLicorice.chunks > 0, JSON.stringify(plainLicorice))
+    assert.equal(plainLicorice.direct,0)
+  } finally { await page?.close(); await fixture.close() }
+})

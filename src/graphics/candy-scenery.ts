@@ -157,6 +157,43 @@ export class CandyScenery {
     }
   }
 
+  private tileFrame(col: number, row: number, open: boolean) {
+    const exact = this.frames[row * this.map.geometry.columns + col]
+    const fallback = `${this.map.regions[0]?.motif}/${open ? 'ground' : 'secondary'}/${terrainVariation(col,row)}`
+    return exact ?? (this.art?.has(fallback) ? this.art.get(fallback) : undefined)
+  }
+
+  // Render the original atlas directly. It does not depend on allocation or
+  // GPU upload of a separate canvas for each terrain chunk.
+  drawTiles(scene: Phaser.Scene, startX: number, startY: number, columns: number, rows: number) {
+    const { geometry, regions } = this.map
+    const { tileSize: side } = geometry
+    const palette = regions[0]!.palette
+    const ground = Phaser.Display.Color.HexStringToColor(palette.ground).color
+    const shade = Phaser.Display.Color.HexStringToColor(palette.shade).color
+    const floor = scene.add.graphics().setDepth(-4).setName('candy-floor-base')
+    const edges = scene.add.graphics().setDepth(-3.98).setName('candy-floor-edges')
+    const images: Phaser.GameObjects.Image[] = []
+    for (let row = startY; row < startY + rows; row++) for (let col = startX; col < startX + columns; col++) {
+      const x = col * side, y = row * side
+      const open = walkableTile(geometry,col,row)
+      const frame = this.tileFrame(col,row,open)
+      floor.fillStyle(open ? ground : shade).fillRect(x,y,side,side)
+      if (frame && this.art) {
+        images.push(scene.add.image(x,y,this.art.key,frame.name).setOrigin(0)
+          .setDisplaySize(side,side).setDepth(-3.99).setName('candy-floor-tile'))
+        if (!open) edges.fillStyle(shade,.68).fillRect(x,y,side,side)
+      } else if (open) {
+        edges.fillStyle(shade)
+        if (!walkableTile(geometry,col,row-1)) edges.fillRect(x,y,side,4)
+        if (!walkableTile(geometry,col,row+1)) edges.fillRect(x,y+side-6,side,6)
+        if (!walkableTile(geometry,col-1,row)) edges.fillRect(x,y,4,side)
+        if (!walkableTile(geometry,col+1,row)) edges.fillRect(x+side-4,y,4,side)
+      }
+    }
+    return { destroy: () => { floor.destroy(); edges.destroy(); for (const image of images) image.destroy() } }
+  }
+
   paint(ctx: CanvasRenderingContext2D, startX: number, startY: number, width: number, height: number, side: number) {
     const { geometry, regions } = this.map
     const palette = regions[0]!.palette
@@ -164,9 +201,7 @@ export class CandyScenery {
     for (let y = 0; y < height / side; y++) for (let x = 0; x < width / side; x++) {
       const col = startX + x, row = startY + y, px = x * side, py = y * side
       const open = walkableTile(geometry, col, row)
-      const exact = this.frames[row * geometry.columns + col]
-      const fallback = `${regions[0]?.motif}/${open ? 'ground' : 'secondary'}/${terrainVariation(col,row)}`
-      const frame = exact ?? (this.art?.has(fallback) ? this.art.get(fallback) : undefined)
+      const frame = this.tileFrame(col,row,open)
       ctx.fillStyle = open ? palette.ground : palette.shade
       ctx.fillRect(px, py, side, side)
       if (frame) ctx.drawImage(frame.source.image as CanvasImageSource, frame.cutX, frame.cutY, frame.cutWidth, frame.cutHeight, px, py, side, side)

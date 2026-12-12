@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.9.4.b] · Suelo del Bosque de Regaliz
+
+- Bosque de Regaliz dibuja las losetas originales directamente, sin generar otro lienzo por tramo.
+- Si no se puede componer un tramo de terreno, las mazmorras dibujan un suelo de respaldo que distingue caminos y zonas no transitables.
+
 ## [0.9.4.a] · Visibilidad y cooperativo
 
 - Los héroes conservan una silueta visible si falla la tira de reposo; la comprobación pasa por los seis mundos.
