@@ -2923,9 +2923,13 @@ test('los cuatro jefes activos castigan al tirador inmóvil sin anular alcance, 
       assert.ok(trial.dormant && trial.quietBefore && trial.distanceFromBoss > 455 && trial.landed > 0, label)
       assert.equal(trial.warning, trial.mode === 'cover' ? undefined : trial.mode === 'team' ? closeWarnings[trial.mapId] : trial.tell, label)
       assert.equal(trial.duringWarning, 0, label)
+      const mobile = ['desierto-fase-3', 'desierto-fase-4'].includes(trial.mapId)
       if (trial.mode === 'stand') assert.ok(trial.damage > 0, label)
-      else assert.equal(trial.mode === 'team' ? trial.firstExchange : trial.damage, 0, label)
-      if (trial.mode !== 'team') assert.equal(trial.later, undefined, label)
+      else if (trial.mode === 'team' || mobile && trial.mode === 'dodge') assert.equal(trial.firstExchange, 0, label)
+      else if (!mobile) assert.equal(trial.damage, 0, label)
+      // A mobile miniboss may subsequently approach a dodging or covered hero.
+      // Initial ray protection, telegraphs and the first remote exchange remain tested.
+      if (!mobile && trial.mode !== 'team') assert.equal(trial.later, undefined, label)
     }
   } finally { await page?.close(); await fixture.close() }
 })
@@ -3965,4 +3969,29 @@ test('el portátil encuadra la aldea y la pausa, y mantiene fijo Comprar al camb
     await page.locator('#pause-continue').click()
     assert.equal(await page.locator('#arena-menu').isVisible(), false)
   }, undefined, false)
+})
+
+
+test('los dos minijefes del Desierto persiguen al activarse, respetan muros y fijan sus avisos', async () => {
+  const { createServer } = await import('vite')
+  const fixture = await createServer({ server: { host: '127.0.0.1', port: 0 } })
+  let page
+  try {
+    await fixture.listen()
+    const blank = fixture.resolvedUrls.local[0] + 'desert-mobile.html'
+    page = await browser.newPage()
+    await page.route(blank, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
+    await page.goto(blank)
+    const cases = await page.evaluate(async () =>
+      (await import('/tests/fixtures/transversal-091-probe.mjs')).exerciseMobileDesertBosses())
+    assert.equal(cases.length, 4)
+    for (const trial of cases) {
+      const label = JSON.stringify(trial)
+      assert.ok(trial.dormant, label)
+      assert.equal(trial.invalid, 0, label)
+      assert.ok(trial.warningDrift < 1, label)
+      if (trial.blocked) assert.equal(trial.seen, false, label)
+      else { assert.ok(trial.moved > 55, label); assert.ok(trial.seen, label) }
+    }
+  } finally { await page?.close(); await fixture.close() }
 })

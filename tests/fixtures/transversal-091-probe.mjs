@@ -315,6 +315,9 @@ export async function exerciseBossRetaliation() {
       const distanceFromBoss = distance(player.position, actor.position)
       behavior.update([player], [], now, delta)
       const quietBefore = !behavior.tell
+      // Isolate the ranged retaliation from voluntary pursuit during projectile flight.
+      // Actual movement is covered by exerciseMobileDesertBosses below.
+      actor.body.stop()
       const before = actor.life
       player.heading = Math.atan2(actor.position.y - player.position.y, actor.position.x - player.position.x)
       const skills = new Skills(scene, () => undefined, () => {}, () => false, () => true, undefined, undefined, dungeon.collision)
@@ -349,6 +352,43 @@ export async function exerciseBossRetaliation() {
       return { mapId, mode, tell, warning, dormant, quietBefore, distanceFromBoss,
         landed: before - actor.life, duringWarning, firstExchange, damage: life - player.life, later: behavior.tell }
     }, mapId + mode))
+  }
+  return results
+}
+
+export async function exerciseMobileDesertBosses() {
+  const { DesertBoss } = await import('../../src/game/desert-boss.ts')
+  const results = []
+  for (const [body, strategy] of [['temple-guardian', 'desert-guardian'], ['ant-queen', 'desert-queen']]) {
+    for (const blocked of [false, true]) results.push(await probe((scene, tick) => {
+      const delta = 1000 / 60
+      const map = { width: 960, height: 480, cellSize: 30, revision: 0,
+        obstacles: blocked ? [{ x: 480, y: 240, width: 32, height: 480 }] : [] }
+      const walls = scene.physics.add.staticGroup()
+      const actor = new Enemy(scene, { x: 180, y: 240, life: ENEMY_LIFE }, 10, false, undefined, body, map)
+      const player = new Player(scene, { x: 740, y: 240, life: 100, mana: 100, heading: 0 }, 0xaaffff, 1)
+      const behavior = new DesertBoss(scene, actor, strategy, 1, map, 1, walls)
+      const origin = { ...actor.position }
+      actor.body.enable = false
+      for (let i = 0; i < 30; i++) behavior.update([player], [], tick(), delta)
+      const dormant = distance(origin, actor.position) < 1 && !behavior.tell
+      actor.body.enable = true
+      let moved = 0, invalid = 0, warningDrift = 0, warningOrigin, seen = false
+      for (let i = 0; i < 600; i++) {
+        const time = tick()
+        behavior.update([player], [], time, delta)
+        moved = Math.max(moved, distance(origin, actor.position))
+        if (!canOccupy(actor.position, actor.hitRadius, map)) invalid++
+        if (behavior.tell) {
+          seen = true
+          warningOrigin ??= { ...actor.position }
+          warningDrift = Math.max(warningDrift, distance(warningOrigin, actor.position))
+        } else warningOrigin = undefined
+        player.life = player.maxLife
+      }
+      behavior.destroy()
+      return { body, blocked, dormant, moved, invalid, warningDrift, seen }
+    }, body + '-' + blocked))
   }
   return results
 }
