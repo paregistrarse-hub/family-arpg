@@ -18,7 +18,7 @@ export function candyBody(archetype: EnemyId, boss?: BossAppearance): CandyBody 
 }
 export function candyProfile(archetype: EnemyId, boss?: BossAppearance) {
   const visual = candyBody(archetype,boss)
-  return { visual, definition:{ ...ENEMIES[archetype], name: labels[visual] },
+  return { visual, definition:{ ...ENEMIES[archetype], name: boss==='chocolate-golem-molten'?'Gólem de chocolate negro':boss==='chocolate-golem-caramel'?'Gólem de chocolate blanco':labels[visual] },
     ...(visual === 'mago-donut' ? {projectileSpeed:395} : {}),
     ...(visual === 'unicornio-malvado' && !boss ? {charge:{range:205,interval:3900}} : {}),
     ...(visual === 'chaman-piruleta' && !boss ? {summon:{range:175,limit:2,interval:4300}} : {}),
