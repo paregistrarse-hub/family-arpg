@@ -1,6 +1,7 @@
 import { PrehistoricScenery } from '../graphics/prehistoric-scenery.ts'
 import { CandyScenery } from '../graphics/candy-scenery.ts'
 import { DESERT, DESERT_HAZARDS } from '../content/desert/catalog.ts'
+import { desertIdentity } from '../content/desert/rules.ts'
 import { DETAIL_BIOMES, drawDetailChunk } from '../content/polish091/terrain.ts'
 import { qa03Frames } from '../graphics/qa03-terrain.ts'
 import { actorDepth } from '../graphics/animation.ts'
@@ -52,10 +53,14 @@ function drawChunk(scene: Phaser.Scene, map: DungeonMap, startX: number, startY:
         const local = map.regions.find(region => inTiles(column, row, region.bounds))?.motif
         return local && DETAIL_BIOMES[local as keyof typeof DETAIL_BIOMES] || art
       }
-      drawDetailChunk(ctx, map.geometry, biome, frames, startX, startY, width / side, height / side, side, map.paths, 0, map.id === 'desierto-fase-1' ? map.landmarks.map(landmark=>landmark.position) : undefined,
+      const phase = desertIdentity(map.id)?.phase
+      const hazards = phase ? DESERT_HAZARDS[phase] : undefined
+      drawDetailChunk(ctx, map.geometry, biome, frames, startX, startY, width / side, height / side, side, map.paths, 0, phase === 'desierto-fase-1' ? map.landmarks.map(landmark=>landmark.position) : undefined,
         map.id === 'bosque-fase-4' ? {kind:'silk', hazards:[]} :
         map.id === 'agua-fase-4' ? {kind:'abyss', hazards:[]} :
-        map.id === 'desierto-fase-2' ? {kind:'oasis', hazards:DESERT_HAZARDS['desierto-fase-2'].map(h=>h.bounds), sand:DESERT_HAZARDS['desierto-fase-2'].find(h=>h.kind==='quicksand')?.bounds} : undefined)
+        phase === 'desierto-fase-2' ? {kind:'oasis', hazards:DESERT_HAZARDS['desierto-fase-2'].map(h=>h.bounds), sand:DESERT_HAZARDS['desierto-fase-2'].find(h=>h.kind==='quicksand')?.bounds} : undefined,
+        phase ? {style: motif==='necropolis'||motif==='hive'||motif==='temple' ? motif : undefined,
+          hazards: hazards?.map(h=>h.bounds) ?? [],landmarks:map.landmarks.map(landmark=>landmark.position)} : undefined)
     }
     else if (candy) candy.paint(ctx, startX, startY, width, height, side)
     else if (map.bestiary === 'water') drawWaterChunk(ctx, map.geometry, map.regions[0]!.motif ?? 'reef',

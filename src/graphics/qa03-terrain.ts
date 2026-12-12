@@ -1,5 +1,6 @@
 import type Phaser from 'phaser'
 import type { DungeonMap } from '../content/maps/types.ts'
+import { desertIdentity } from '../content/desert/rules.ts'
 import type { DetailLookup } from '../content/polish091/terrain.ts'
 
 const terrains: Readonly<Record<string, string>> = {
@@ -7,13 +8,13 @@ const terrains: Readonly<Record<string, string>> = {
 }
 const key = (name: string) => 'qa03-terrain-' + name
 export function preloadQa03Terrain(scene: Phaser.Scene, map: DungeonMap): void {
-  const name = terrains[map.id]
+  const name = terrains[desertIdentity(map.id)?.phase ?? map.id]
   if (!name || scene.textures.exists(key(name))) return
   const path = new URL('art/qa03/' + name, document.baseURI).href
   scene.load.atlas(key(name), path + '.png', path + '.json')
 }
 export function qa03Texture(scene: Phaser.Scene, map: DungeonMap): Phaser.Textures.Texture | undefined {
-  const name = terrains[map.id]
+  const name = terrains[desertIdentity(map.id)?.phase ?? map.id]
   return name && scene.textures.exists(key(name)) ? scene.textures.get(key(name)) : undefined
 }
 export function qa03Frames(scene: Phaser.Scene, map: DungeonMap, fallback: DetailLookup): DetailLookup {

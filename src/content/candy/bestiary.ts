@@ -5,6 +5,7 @@ export const CANDY_BODIES = ['gominola','mago-donut','chaman-piruleta','unicorni
 export type CandyBody = typeof CANDY_BODIES[number]
 export const isCandyBoss = (id?: BossAppearance): id is 'chocolate-golem-molten'|'chocolate-golem-caramel'|'nightmare-king' =>
   id === 'chocolate-golem-molten' || id === 'chocolate-golem-caramel' || id === 'nightmare-king'
+export const candyBossRadius = (id: BossAppearance): number => id === 'nightmare-king' ? 60 : 43
 const patrol = {
   basic:'gominola', shooter:'mago-donut', healer:'chaman-piruleta', caller:'chaman-piruleta',
   tank:'unicornio-malvado', charger:'unicornio-malvado',

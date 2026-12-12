@@ -9,6 +9,7 @@ import type { EnemyResources } from '../graphics/enemy-art.ts'
 import { canOccupy, clearPath, clipPath, ENEMY_LIFE, ENEMY_RADIUS, type CollisionMap, type Point } from './arena.ts'
 import { distantAttacker } from './boss-retaliation.ts'
 import { Enemy, nearest } from './enemy.ts'
+import { Navigation } from './navigation.ts'
 import type { Player } from './player.ts'
 import { floatDamage } from './skills.ts'
 import type { BossBehavior } from './water-boss.ts'
@@ -33,26 +34,37 @@ export class DesertBoss implements BossBehavior {
   private target?: Point
   private pattern?: Pattern
   private retaliating = false
+  private strikeOrigin?: Point
+  private readonly navigation: Navigation
   private hit = new Set<Player | Enemy>()
   private effect?: Phaser.GameObjects.Image
   private readonly cue: Phaser.GameObjects.Graphics
   private readonly qa02Outline: Phaser.GameObjects.Graphics
+  private readonly solarAura?: Phaser.GameObjects.Graphics
   readonly adds: Enemy[] = []
   phase = 1
   tell: string | undefined
 
   constructor(private scene: Phaser.Scene, private actor: Enemy, private kind: Strategy, private damage: number,
     private map: CollisionMap, private solo: number, private walls: Phaser.Physics.Arcade.StaticGroup, private resources?: EnemyResources) {
+    this.navigation = new Navigation(map, actor.hitRadius)
     this.cue = scene.add.graphics().setDepth(2.5)
     this.qa02Outline = qa02ThreatLayer(scene)
+    if (kind === 'desert-pharaoh') this.solarAura = scene.add.graphics().setDepth(2.4)
   }
 
-  update(players: readonly Player[], allies: readonly Enemy[], time: number): void {
+  update(players: readonly Player[], allies: readonly Enemy[], time: number, delta: number): void {
     this.phase = this.actor.life <= this.actor.maxLife * .45 ? 2 : 1
     this.cue.clear()
     this.qa02Outline.clear()
-    if (!this.actor.alive) { this.effect?.setVisible(false); return }
-    const origin = this.actor.position
+    this.solarAura?.clear()
+    if (!this.actor.alive || !this.actor.canBeTargeted || !players.some(player => player.alive)) {
+      this.actor.body.stop(); this.tell = undefined; this.effect?.setVisible(false); return
+    }
+    this.actor.updateSlow(time)
+    this.drawSolarAura(time)
+    const origin = this.stage === 'rest' ? { ...this.actor.position } : this.strikeOrigin ?? { ...this.actor.position }
+    if (this.stage !== 'rest') this.actor.body.stop()
     if (time >= this.until) {
       if (this.stage === 'active') {
         this.stage = 'rest'
@@ -75,7 +87,9 @@ export class DesertBoss implements BossBehavior {
       } else {
         const near = nearest(origin, players, true, this.map, this.kind === 'desert-guardian' ? LANE_REACH : 435)
         const opponent = near ?? distantAttacker(this.actor, players, this.map, time)
-        if (!opponent) return
+        if (!opponent) { this.pursue(players, delta); return }
+        this.actor.body.stop()
+        this.strikeOrigin = { ...this.actor.position }
         this.retaliating = !near
         const list: readonly Pattern[] = DESERT.patterns[this.kind]
         const choices = this.phase === 1 ? list.filter(pattern => !('healthThreshold' in pattern)) : list
@@ -93,7 +107,8 @@ export class DesertBoss implements BossBehavior {
           this.kind === 'desert-pharaoh' ? 'desert-pharaoh-warning' : 'desert-guardian-warning', { priority: 4, gain: .55 })
       }
     }
-    if (this.stage === 'rest' || !this.pattern || !this.target) return
+    if (this.stage === 'rest') { this.pursue(players, delta); return }
+    if (!this.pattern || !this.target) return
     const { shape } = this.pattern
     const target = this.target
     const width = shape === 'lane' ? 37 : shape === 'sector' ? 244 : shape === 'cone' ? 171 : shape === 'arc' ? 122 : 92
@@ -127,6 +142,49 @@ export class DesertBoss implements BossBehavior {
     }
   }
 
+  /** Bosses approach during rest/recovery; warnings and impacts retain a fixed origin. */
+  private pursue(players: readonly Player[], delta: number): void {
+    const living = players.filter(player => player.alive)
+    const origin = this.actor.position
+    const target = nearest(origin, living)
+    if (!target) { this.actor.body.stop(); return }
+    const radius = this.actor.hitRadius
+    const pharaoh = this.kind === 'desert-pharaoh'
+    const standOff = pharaoh ? 155 : this.kind === 'desert-guardian' ? 135 : 115
+    const range = distance(origin, target.position)
+    if (range <= standOff && clearPath(origin, target.position, 0, this.map)) {
+      this.actor.body.stop(); return
+    }
+    const ratio = Math.max(0, 1 - standOff / Math.max(1, range))
+    const preferred = { x: origin.x + (target.position.x - origin.x) * ratio,
+      y: origin.y + (target.position.y - origin.y) * ratio }
+    this.navigation.update(living.map(player => player.position))
+    const goal = canOccupy(preferred, radius, this.map) && clearPath(origin, preferred, radius, this.map)
+      && range > standOff ? preferred : this.navigation.waypoint(origin)
+    if (!goal) { this.actor.body.stop(); return }
+    const safe = clipPath(origin, goal, radius, this.map)
+    if (distance(origin, safe) < 1) { this.actor.body.stop(); return }
+    this.actor.moveToward(safe, pharaoh ? (this.phase === 2 ? 110 : 84) : this.kind === 'desert-guardian' ? 74 : 92, delta)
+  }
+
+  /** A compact royal seal; decorative only, smaller than the combat telegraphs. */
+  private drawSolarAura(time: number): void {
+    const g = this.solarAura
+    if (!g) return
+    const { x, y } = this.actor.position
+    const rage = this.phase === 2
+    const color = rage ? 0xf58a43 : 0xe9bd62
+    const pulse = .48 + .12 * Math.sin(time / 330)
+    g.lineStyle(2, 0x603824, .8).strokeEllipse(x, y + 9, 126, 67)
+    g.lineStyle(2, color, pulse).strokeEllipse(x, y + 9, 116, 59)
+    for (let i = 0; i < 8; i++) {
+      const a = i * Math.PI / 4 + time * (rage ? .0011 : .00055)
+      const px = x + Math.cos(a) * 58, py = y + 9 + Math.sin(a) * 29
+      g.fillStyle(color, .74).fillPoints([{ x: px, y: py - 4 }, { x: px + 3, y: py },
+        { x: px, y: py + 4 }, { x: px - 3, y: py }], true)
+    }
+  }
+
   private hatch(origin: Point): void {
     for (let index = this.adds.length - 1; index >= 0; index--) {
       if (this.adds[index]!.alive) continue
@@ -147,6 +205,7 @@ export class DesertBoss implements BossBehavior {
   destroy(): void {
     this.cue.destroy()
     this.qa02Outline.destroy()
+    this.solarAura?.destroy()
     this.effect?.destroy()
     for (const enemy of this.adds) enemy.destroy()
     this.adds.length = 0

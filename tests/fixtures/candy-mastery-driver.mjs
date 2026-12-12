@@ -47,6 +47,24 @@ export function masteryCommand(scene, player, focus, idle) {
   }
   const visible=enemies.filter(e=>distance(origin,e.position)<=player.stats.basic.range+e.extraReach-12&&clearPath(origin,e.position,1,collision)).sort((a,b)=>distance(a.position,origin)-distance(b.position,origin))
   const cost=dangerous(origin)
+  // The moving King can put the same warning next to different pieces of cover.
+  // Exit circular marks with short, outward steps instead of repeatedly changing
+  // direction to favor the old anchor on the other side of a wall.
+  if (imminent && cue.pattern.shape !== 'lane') {
+    const marked = distance(origin, cue.target)
+    if (marked < cue.pattern.radius + 22) {
+      let escape, gain = 0.02
+      for (let direction = 0; direction < 32; direction++) {
+        const angle = direction * Math.PI / 16
+        const at = { x: origin.x + 14 * Math.cos(angle), y: origin.y + 14 * Math.sin(angle) }
+        if (!canOccupy(at, 16, collision) || !clearPath(origin, at, 14, collision) ||
+            !scene.dungeon.clearBossBody(origin, at)) continue
+        const improvement = distance(at, cue.target) - marked
+        if (improvement > gain) { gain = improvement; escape = at }
+      }
+      if (escape) return { ...idle, x: escape.x - origin.x, y: escape.y - origin.y }
+    }
+  }
   if(boss&&!imminent&&distance(origin,anchor)>75&&clearPath(origin,anchor,14,collision)) {
     return {...idle,x:anchor.x-origin.x,y:anchor.y-origin.y}
   }

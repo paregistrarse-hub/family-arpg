@@ -166,7 +166,7 @@ export class CandyView {
 /** Candy barricade, drawn top-down to fit either corridor orientation without warping an atlas. */
 export function candyGate(scene:Phaser.Scene,gate:Rectangle,closed=true) {
   const {x,y,rotation,length,depth,count,span,rail}=candyGateLayout(gate)
-  const g=scene.add.graphics({x,y}).setRotation(rotation).setDepth(closed?1:-.65)
+  const g=scene.add.graphics({x,y}).setName(closed?'candy-gate':'candy-gate-posts').setRotation(rotation).setDepth(closed?1:-.65)
   const post=Math.min(rail*.38,span*.22)
   if(closed){
     g.fillStyle(0x581b3e,.18).fillRect(-length/2,-depth/2,length,depth)

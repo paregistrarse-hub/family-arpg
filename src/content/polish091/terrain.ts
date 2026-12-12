@@ -3,6 +3,7 @@
  * Prefer side=120–144 (adaptive memory budget), no bilinear scaling of pixel-art props.
  */
 import { paintQa03Path } from './qa03-path.ts'
+import { paintDesertRoute, type DesertPolish } from '../desert/route-art.ts'
 import type { Rectangle } from '../maps/types.ts'
 import { paintDunesPilot } from './dunes-pilot.ts'
 
@@ -26,7 +27,7 @@ export const DETAIL_BIOMES:Readonly<Record<string,DetailBiome>>={
  'abyss':{floor:'water-abyss',margin:['water-bones','water-coral-purple','water-arch','water-crystal'],obstacles:['water-rocks','water-bones','water-statue'],scatter:['water-crystal','water-kelp','water-coral-purple'],shade:'#19253b'},
  'temple':{floor:'water-temple',margin:['water-statue','water-column','water-lantern','water-arch'],obstacles:['water-statue','water-column','water-crystal'],scatter:['water-rocks','water-crystal','water-shell'],shade:'#282940'},
 }
-export function drawDetailChunk(ctx:CanvasRenderingContext2D,g:DetailGeometry,biome:(column:number,row:number)=>DetailBiome,frames:DetailLookup,startX:number,startY:number,cols:number,rows:number,side:number,paths: readonly (readonly { x: number; y: number }[])[],salt=0, dunesPilot?: readonly { x: number; y: number }[],qa03?: {kind:'silk'|'abyss'|'oasis';hazards:readonly Rectangle[];sand?:Rectangle}):void{
+export function drawDetailChunk(ctx:CanvasRenderingContext2D,g:DetailGeometry,biome:(column:number,row:number)=>DetailBiome,frames:DetailLookup,startX:number,startY:number,cols:number,rows:number,side:number,paths: readonly (readonly { x: number; y: number }[])[],salt=0, dunesPilot?: readonly { x: number; y: number }[],qa03?: {kind:'silk'|'abyss'|'oasis';hazards:readonly Rectangle[];sand?:Rectangle},desertPolish?:DesertPolish):void{
  ctx.save();ctx.imageSmoothingEnabled=false;ctx.translate(-startX*side,-startY*side);
  const materials=new Map<string, DetailFrame | undefined>();
  for(let y=startY;y<startY+rows;y++)for(let x=startX;x<startX+cols;x++){
@@ -38,10 +39,11 @@ export function drawDetailChunk(ctx:CanvasRenderingContext2D,g:DetailGeometry,bi
   const floor=(variant&&materials.get(variant)) || materials.get(art.floor);
   const px=x*side,py=y*side,open=detailOpen(g,x,y);ctx.fillStyle=art.shade;ctx.fillRect(px,py,side,side);
   if(floor)ctx.drawImage(floor.image,floor.x,floor.y,floor.width,floor.height,px,py,side,side);
-  if(!open&&!((art.floor.startsWith('forest-')||qa03?.kind==='abyss')&&g.obstacles.some(r=>inside(x,y,r))&&g.walkable.some(r=>inside(x,y,r)))){ctx.globalAlpha=.50;ctx.fillStyle=art.shade;ctx.fillRect(px,py,side,side);ctx.globalAlpha=1}
+  if(!open&&!((art.floor.startsWith('forest-')||qa03?.kind==='abyss'||!!desertPolish)&&g.obstacles.some(r=>inside(x,y,r))&&g.walkable.some(r=>inside(x,y,r)))){ctx.globalAlpha=.50;ctx.fillStyle=art.shade;ctx.fillRect(px,py,side,side);ctx.globalAlpha=1}
  }
  if(dunesPilot)paintDunesPilot(ctx,g,frames,startX,startY,cols,rows,side,paths,dunesPilot);
- const hasPath = qa03 && qa03.kind!=='abyss' && paintQa03Path(ctx,g,frames,startX,startY,cols,rows,side,paths,qa03.kind,qa03.hazards);
+ const hasPath = (qa03 && qa03.kind!=='abyss' && paintQa03Path(ctx,g,frames,startX,startY,cols,rows,side,paths,qa03.kind,qa03.hazards)) ||
+  (desertPolish && paintDesertRoute(ctx,g,frames,startX,startY,cols,rows,side,paths,desertPolish));
  const scale = side / g.tileSize;
  if(hasPath && qa03?.kind==='oasis') {
   const clipped = new Path2D();
@@ -68,6 +70,7 @@ export function drawDetailChunk(ctx:CanvasRenderingContext2D,g:DetailGeometry,bi
  function stamp(id:string,x:number,base:number,w:number,hmax:number,alpha=1){const f=frames(id);if(!f)return;const s=Math.min(w/f.width,hmax/f.height),ww=f.width*s,hh=f.height*s;ctx.globalAlpha=alpha;ctx.drawImage(f.image,f.x,f.y,f.width,f.height,x-ww/2,base-hh,ww,hh);ctx.globalAlpha=1}
  for(let y=startY-1;y<=startY+rows;y++)for(let x=startX-1;x<=startX+cols;x++){
   if(x<0||y<0||x>=g.columns||y>=g.rows||!detailOpen(g,x,y))continue;const art=biome(x,y),n=seed(x,y,salt+6);
+  if(desertPolish?.hazards.some(r=>Math.abs((x+.5)*g.tileSize-r.x)<r.width/2+g.tileSize*.5&&Math.abs((y+.5)*g.tileSize-r.y)<r.height/2+g.tileSize*.5))continue;
   const fern=hasPath&&qa03?.kind==='silk'&&(n>>>4)%4===0&&
    [[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>!detailOpen(g,x+dx!,y+dy!));
   if(n%4===0)stamp(fern?'forest-fern':art.scatter[n%art.scatter.length]!,x*side+side*(.18+(n%7)*.10),y*side+side*(.28+((n>>>8)%6)*.10),side*(fern?.20:.17+(n%3)*.06),side*.26,fern?.75:1);
