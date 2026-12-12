@@ -22,7 +22,7 @@
   #village-screen .village-view {
     inline-size: min(100%, calc((100dvh - clamp(166px, 20dvh, 185px)) * 1.6));
     justify-self: center;
-    padding-block-end: 14px; /* Labels sit below the portal sprites, including those at the bottom. */
+    padding-block-end: 28px; /* Leave room for larger platform font metrics on the lower signs. */
   }
   #village-screen .loadout-controls {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1fr);
