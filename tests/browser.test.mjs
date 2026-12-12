@@ -3909,3 +3909,27 @@ test('Agua: las 192 celdas conservan dimensiones y las reparadas tienen margen y
     }
   }finally{await page?.close();await fixture.close()}
 })
+
+
+test('Agua: los tres jefes se desplazan tras activarse, respetan muros y fijan el aviso',async()=>{
+  const {createServer}=await import('vite')
+  const fixture=await createServer({server:{host:'127.0.0.1',port:0}})
+  let page
+  try{
+    await fixture.listen()
+    const blank=fixture.resolvedUrls.local[0]+'water-mobile.html'
+    page=await browser.newPage()
+    await page.route(blank,route=>route.fulfill({contentType:'text/html',body:'<!doctype html>'}))
+    await page.goto(blank)
+    const cases=await page.evaluate(async()=>(await import('/tests/fixtures/transversal-091-probe.mjs')).exerciseMobileWaterBosses())
+    assert.equal(cases.length,6)
+    for(const trial of cases){
+      const label=JSON.stringify(trial)
+      assert.ok(trial.dormant,label)
+      assert.equal(trial.invalid,0,label)
+      assert.ok(trial.warningDrift<1,label)
+      if(trial.blocked)assert.equal(trial.seen,false,label)
+      else{assert.ok(trial.moved>35,label);assert.ok(trial.seen,label)}
+    }
+  }finally{await page?.close();await fixture.close()}
+})
