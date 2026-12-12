@@ -5,7 +5,7 @@ import { audioMapping, bossEffects } from '../content/water/assets.ts'
 import { WaterBossClock, type WaterBossId, type WaterBossPattern } from '../content/water/rules.ts'
 import { distance, traceFraction } from '../domain/combat.ts'
 import { waterImage } from '../graphics/water-art.ts'
-import { ENEMY_RADIUS, clearPath, clipPath, type CollisionMap, type Point } from './arena.ts'
+import { canOccupy, clearPath, clipPath, type CollisionMap, type Point } from './arena.ts'
 import { distantAttacker } from './boss-retaliation.ts'
 import { Enemy, nearest } from './enemy.ts'
 import { Navigation } from './navigation.ts'
@@ -48,7 +48,7 @@ export class WaterBoss implements BossBehavior {
   constructor(private scene: Phaser.Scene, private actor: Enemy, private kind: WaterBossId,
     private scale: number, private map: CollisionMap, soloRecovery: number) {
     this.clock = new WaterBossClock(kind, soloRecovery)
-    this.navigation = new Navigation(map)
+    this.navigation = new Navigation(map, actor.hitRadius)
     this.warning = scene.add.graphics().setDepth(2.5)
     this.qa02Outline = qa02ThreatLayer(scene)
   }
@@ -57,11 +57,13 @@ export class WaterBoss implements BossBehavior {
     this.warning.clear()
     this.qa02Outline.clear()
     this.active = false
-    if (!this.actor.alive || !players.length) {
+    if (!this.actor.alive || !this.actor.canBeTargeted || !players.some(p=>p.alive)) {
+      this.actor.body.stop()
       this.tell = undefined
       this.effect?.setVisible(false)
       return
     }
+    this.actor.updateSlow(time)
     const at = this.actor.position
     const target = () => nearest(at, players, true, this.map, 435)
     const cue = this.clock.update(time, this.actor.life / this.actor.maxLife, () => target()?.position,
@@ -70,13 +72,10 @@ export class WaterBoss implements BossBehavior {
     if (cue.stage === 'rest' || cue.stage === 'recovery') {
       this.tell = undefined
       this.effect?.setVisible(false)
-      const opponent = target()
-      if (this.kind === 'kraken') this.actor.body.stop()
-      else {
-        this.navigation.update(players.map(player => player.position))
-        if (!opponent || distance(at, opponent.position) > 160) this.actor.chase(players, this.navigation, delta)
-        else this.actor.body.stop()
-      }
+      // The Kraken advances only between attacks and when a visible player is nearby.
+      // It remains an arena anchor at long range, preserving remote retaliation.
+      if(this.kind==='kraken'&&!target()){this.actor.body.stop();return}
+      this.pursue(players,delta)
       return
     }
     if (cue.changed && cue.stage === 'warning' && cue.pattern && cue.target) {
@@ -87,7 +86,7 @@ export class WaterBoss implements BossBehavior {
       const end = length > 0 && reach ? clipPath(origin, {
         x: origin.x + (cue.target.x - origin.x) * reach / length,
         y: origin.y + (cue.target.y - origin.y) * reach / length,
-      }, Math.max(ENEMY_RADIUS, 'width' in pattern ? pattern.width / 2 : 0), this.map) : origin
+      }, Math.max(this.actor.hitRadius, 'width' in pattern ? pattern.width / 2 : 0), this.map) : origin
       const mark = pattern.id === 'claw-sweep' ? origin : cue.target
       this.strike = { pattern, origin, end, target: mark, hit: new Map() }
       this.actor.anticipate(cue.target, time, pattern.warningMs + pattern.activeMs)
@@ -134,6 +133,25 @@ export class WaterBoss implements BossBehavior {
       const dealt = actor instanceof Enemy ? actor.hit(amount, time) : actor.hurt(amount, time)
       floatDamage(this.scene, actor.position, dealt, false, true)
     }
+  }
+
+  private pursue(players:readonly Player[],delta:number):void {
+    const living=players.filter(p=>p.alive),origin=this.actor.position
+    const target=nearest(origin,living)
+    if(!target){this.actor.body.stop();return}
+    const king=this.kind==='kraken',standOff=king?230:this.kind==='crab-captain'?85:130
+    const range=distance(origin,target.position),radius=this.actor.hitRadius
+    if(range<=standOff&&clearPath(origin,target.position,0,this.map)){this.actor.body.stop();return}
+    const ratio=Math.max(0,1-standOff/Math.max(1,range))
+    const preferred={x:origin.x+(target.position.x-origin.x)*ratio,y:origin.y+(target.position.y-origin.y)*ratio}
+    this.navigation.update(living.map(p=>p.position))
+    const goal=range>standOff&&canOccupy(preferred,radius,this.map)&&clearPath(origin,preferred,radius,this.map)
+      ?preferred:this.navigation.waypoint(origin)
+    if(!goal){this.actor.body.stop();return}
+    const safe=clipPath(origin,goal,radius,this.map)
+    if(distance(origin,safe)<1){this.actor.body.stop();return}
+    const speed=king?(this.phase===2?65:48):this.actor.definition?.speed??68
+    this.actor.moveToward(safe,speed,delta)
   }
 
   motion(player: Player): void {
