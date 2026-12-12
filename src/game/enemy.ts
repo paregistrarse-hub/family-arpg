@@ -284,10 +284,10 @@ export class Enemy {
         if (this.deathFinished(time)) { this.candy.hide(); return false }
         return this.candy.draw(this.position,'death',time-this.diedAt,this.facing)
       }
-      const swing=this.swing, attacking=swing&&time<swing.start+swing.duration
+      const swing=this.swing, moving=this.body.velocity.lengthSq()>25
+      const attacking=swing&&time<swing.start+swing.duration&&!(moving&&swing.phase==='recovery')
       if(!attacking&&Math.abs(this.body.velocity.x)>5)this.facing=Math.sign(this.body.velocity.x)
-      const moving=this.body.velocity.lengthSq()>25
-      if(attacking&&!(moving&&swing.phase==='recovery'))return this.candy.draw(this.position,'attack',time-swing.start,this.facing,swing.duration,swing.phase)
+      if(attacking)return this.candy.draw(this.position,'attack',time-swing.start,this.facing,swing.duration,swing.phase)
       // Keep the 400 ms presentation window, starting only on actual damage.
       const hurtAge = time - (this.candyHurtAt ?? -Infinity)
       if(hurtAge>=0&&hurtAge<400)return this.candy.draw(this.position,'hurt',hurtAge,this.facing)
