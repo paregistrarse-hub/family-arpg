@@ -17,7 +17,7 @@ export class Navigation {
   private head = 0
   private length = 0
 
-  constructor(map = ARENA_COLLISION, private readonly radius = ENEMY_RADIUS) {
+  constructor(map = ARENA_COLLISION, private readonly radius: number = ENEMY_RADIUS) {
     this.map = map
     this.columns = Math.ceil(map.width / map.cellSize)
     this.rows = Math.ceil(map.height / map.cellSize)
