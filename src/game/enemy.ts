@@ -97,7 +97,7 @@ export class Enemy {
     this.body.setCircle(this.hitRadius).setCollideWorldBounds()
     if (boss === 'kraken' || isDesertBoss(boss) || isCandyBoss(boss) || isPrehistoricBoss(boss)) {
       this.body.immovable = true
-      this.body.moves = false
+      this.body.moves = isCandyBoss(boss)
     }
     this.visual = scene.add.graphics().setDepth(3)
     if (ally) this.rabbit = new RabbitView(scene)
@@ -123,7 +123,7 @@ export class Enemy {
   get canBeTargeted(): boolean { return !this.isBoss || this.body.enable }
   get alive(): boolean { return this.life > 0 }
   get position(): Point { return this.body.center }
-  get hitRadius(): number { return this.boss === 'kraken' ? 62 : (isDesertBoss(this.boss) || isCandyBoss(this.boss) || isPrehistoricBoss(this.boss)) ? 43 : ENEMY_RADIUS }
+  get hitRadius(): number { return this.boss === 'kraken' ? 62 : this.boss === 'nightmare-king' ? 60 : (isDesertBoss(this.boss) || isCandyBoss(this.boss) || isPrehistoricBoss(this.boss)) ? 43 : ENEMY_RADIUS }
   get extraReach(): number { return this.hitRadius - ENEMY_RADIUS }
 
   blockPlayers(players: readonly { sprite: Phaser.GameObjects.GameObject }[]): void {
@@ -287,7 +287,7 @@ export class Enemy {
       const swing=this.swing, attacking=swing&&time<swing.start+swing.duration
       if(!attacking&&Math.abs(this.body.velocity.x)>5)this.facing=Math.sign(this.body.velocity.x)
       const moving=this.body.velocity.lengthSq()>25
-      if(attacking)return this.candy.draw(this.position,'attack',time-swing.start,this.facing,swing.duration,swing.phase)
+      if(attacking&&!(moving&&swing.phase==='recovery'))return this.candy.draw(this.position,'attack',time-swing.start,this.facing,swing.duration,swing.phase)
       // Keep the 400 ms presentation window, starting only on actual damage.
       const hurtAge = time - (this.candyHurtAt ?? -Infinity)
       if(hurtAge>=0&&hurtAge<400)return this.candy.draw(this.position,'hurt',hurtAge,this.facing)
