@@ -125,3 +125,62 @@
   #village-shop { padding-block: 16px; }
   #village-shop .menu-heading { min-height: clamp(72px, 13dvh, 105px); margin-bottom: 8px; }
 }
+
+/* Keep the inventory controls in view; scroll only the column that needs it. */
+@media (min-width: 960px) and (min-height: 500px) {
+  #inventory-dialog[open] {
+    display: grid;
+    grid-template-areas: "header" "panels" "trade" "status";
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    gap: clamp(6px, 1dvh, 12px);
+    padding-block: clamp(10px, 2dvh, 24px);
+    overflow: hidden;
+  }
+  #inventory-dialog .inventory-header {
+    grid-area: header;
+    gap: 8px 18px;
+    margin: 0;
+  }
+  #inventory-dialog h2 { font-size: clamp(1.7rem, 5dvh, 3.25rem); }
+  #inventory-dialog .inventory-layout {
+    grid-area: panels;
+    align-items: stretch;
+  }
+  #inventory-dialog .inventory-layout > section {
+    min-block-size: 0;
+    padding: clamp(8px, 1.4dvh, 16px);
+    scroll-padding-block: 5px;
+  }
+  #inventory-dialog :is(.inventory-equipment, .inventory-bag) {
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+  }
+  #inventory-dialog .inventory-detail {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  #inventory-dialog #inventory-comparison {
+    overflow: auto;
+    align-content: start;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+  }
+  #inventory-dialog #inventory-comparison:focus-visible {
+    outline: 2px solid #aaf8d8;
+    outline-offset: -2px;
+  }
+  #inventory-dialog .inventory-grid {
+    max-inline-size: min(600px, clamp(240px, calc((100dvh - 315px) * 1.12), 600px));
+  }
+  #inventory-dialog #inventory-trade { grid-area: trade; margin: 0; }
+  #inventory-dialog #inventory-status { grid-area: status; margin: 0; }
+}
+
+@media (min-width: 960px) and (min-height: 500px) and (max-height: 820px) {
+  #inventory-dialog .inventory-portrait { min-height: 0; margin-block: 5px; }
+  #inventory-dialog .inventory-portrait canvas { width: min(clamp(74px, 14dvh, 110px), 90%); }
+  #inventory-dialog .inventory-slot { min-height: 48px; }
+  #inventory-dialog .inventory-slot .item-icon { width: min(32px, 95%); }
+  #inventory-dialog .inventory-actions button { min-height: 34px; }
+}

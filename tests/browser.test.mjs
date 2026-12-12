@@ -3866,12 +3866,13 @@ test('Prehistoria: las tres maestrías se consiguen en combate completo normaliz
 test('el portátil encuadra la aldea y la pausa, y mantiene fijo Comprar al cambiar de pieza', async () => {
   await scenario(async page => {
     const roles = ['warrior', 'archer', 'mage']
+    const sword = (id, index) => ({ id, kind: 'sword', rarity: 'legendary', level: 1,
+      affixes: { vitality: index + 1, defense: 1, energy: 1 } })
     const members = roles.map((role, i) => ({
       id: role, name: ['Bruma', 'Nube', 'Río'][i], role, species: ['tiger', 'panda', 'monkey'][i],
       color: '#c4a4fd', progression: { level: 20, xp: 0, points: 38 }, attributes: {},
       equipment: i === 0 ? { weapon: 'espada-fixture' } : {},
-      items: i === 0 ? [{ id: 'espada-fixture', kind: 'sword', rarity: 'legendary', level: 1,
-        affixes: { vitality: 1, defense: 1, energy: 1 } }] : [],
+      items: i === 0 ? [sword('espada-fixture', 0), ...Array.from({ length: 30 }, (_, j) => sword('mochila-' + j, j % 2))] : [],
       skills: {},
     }))
     await overwriteSave(page, {
@@ -3948,18 +3949,49 @@ test('el portátil encuadra la aldea y la pausa, y mantiene fijo Comprar al camb
     await page.getByText('Listos para explorar', { exact: true }).waitFor()
     await page.keyboard.press('Escape')
     await page.locator('#pause-party-info summary').click()
+    const checkInventory = async () => {
+      await page.locator('#pause-inventory').click()
+      const inventory = page.locator('#inventory-dialog')
+      await inventory.locator('#inventory-participant').selectOption('warrior')
+      await inventory.getByText('Mochila · 30/30').waitFor()
+      await inventory.locator('#inventory-grid button').first().click()
+      await inventory.getByRole('table').waitFor()
+      const fit = await frame('#inventory-dialog')
+      inside(fit, 'inventario desde pausa')
+      assert.ok(fit.scroll <= 1, 'el inventario no desplaza la pantalla: ' + JSON.stringify(fit))
+      for (const control of ['#inventory-close', '#inventory-participant', '#inventory-slots button:last-child',
+        '#inventory-order', '#inventory-grid button:last-child', '#inventory-action', '#inventory-favorite',
+        '#inventory-recipient', '#inventory-send', '#inventory-status']) {
+        const rect = await inventory.locator(control).evaluate(el => {
+          const r = el.getBoundingClientRect()
+          const clip = el.closest('.inventory-equipment, .inventory-bag, .inventory-detail')?.getBoundingClientRect()
+          return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: innerWidth, height: innerHeight,
+            clipped: !!clip && (r.top < clip.top || r.bottom > clip.bottom) }
+        })
+        inside(rect, control)
+        assert.ok(!rect.clipped, control + ' no debe quedar tapado')
+      }
+      const comparison = inventory.locator('#inventory-comparison')
+      await comparison.focus()
+      await page.keyboard.press('End')
+      await page.waitForFunction(() => {
+        const el = document.getElementById('inventory-comparison')
+        return el.scrollHeight - el.clientHeight - el.scrollTop <= 2
+      })
+      await inventory.locator('#inventory-close').click()
+      assert.equal(await page.evaluate(() => document.activeElement?.id), 'pause-inventory')
+    }
     for (const viewport of viewports) {
       await page.setViewportSize(viewport)
       await pauseVisible()
+      await checkInventory()
       await page.locator('#pause-fullscreen').click()
       await page.waitForFunction(() => !!document.fullscreenElement)
       await pauseVisible()
+      await checkInventory()
       await page.locator('#pause-fullscreen').click()
       await page.waitForFunction(() => !document.fullscreenElement)
     }
-    await page.locator('#pause-inventory').click()
-    inside(await frame('#inventory-dialog'), 'inventario desde pausa')
-    await page.locator('#inventory-close').click()
     await page.locator('#pause-audio').click()
     inside(await frame('#audio-settings'), 'audio desde pausa')
     await page.getByRole('button', { name: 'Cerrar sonido' }).click()
