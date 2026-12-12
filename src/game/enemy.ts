@@ -282,6 +282,15 @@ export class Enemy {
       return
     }
 
+    if (this.boss === 'planet-boss') {
+      const r = this.hitRadius
+      g.fillStyle(0x141b30).fillEllipse(0, 10, 2 * r, .55 * r)
+      g.fillStyle(0x36466e).fillRoundedRect(-r, -1.7 * r, 2 * r, 1.8 * r, 10)
+      g.lineStyle(3, color, 1).strokeRoundedRect(-r, -1.7 * r, 2 * r, 1.8 * r, 10)
+      g.fillStyle(0x8be4ed).fillCircle(0, -r, .34 * r)
+      return
+    }
+
     g.fillStyle(0x050b10, 0.68).fillEllipse(0, 11, 30, 13)
     g.fillStyle(0x532c36).fillPoints(outline, true)
     g.lineStyle(this.archetype === 'tank' ? 4 : 2, color).strokePoints(outline, true)
