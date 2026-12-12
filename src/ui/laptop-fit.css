@@ -14,6 +14,11 @@
     grid-template-columns: minmax(0, 1fr) clamp(400px, 42vw, 660px);
     gap: clamp(10px, 1.6vw, 22px);
   }
+  /* Keep the upper signs on their own plinths, clear of the lower row. */
+  #village-screen [data-portal]:nth-child(-n + 3) { z-index: 1; }
+  #village-screen [data-portal]:nth-child(-n + 3) .portal-plate {
+    translate: 0 -64%;
+  }
   #village-screen .village-view {
     inline-size: min(100%, calc((100dvh - clamp(166px, 20dvh, 185px)) * 1.6));
     justify-self: center;

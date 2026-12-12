@@ -3923,12 +3923,18 @@ test('el portátil encuadra la aldea y la pausa, y mantiene fijo Comprar al camb
             docScroll: document.documentElement.scrollHeight - innerHeight,
             village: box('#village-screen'), plaza: box('.village-view'),
             campaign: box('.village-ledger fieldset'), heroes: box('#village-party'),
+            portalLabels: [...document.querySelectorAll('#village-stations .portal-plate')].map(plate => {
+              const { left, right, bottom } = plate.getBoundingClientRect()
+              const hit = document.elementFromPoint((left + right) / 2, bottom - 3)
+              return hit?.closest('[data-portal]') === plate.closest('[data-portal]')
+            }),
             controls: Array.from(document.querySelectorAll('#village-party button'), button => button.getBoundingClientRect().bottom) }
         })
         const why = world + ': ' + JSON.stringify(sizes)
         assert.ok(sizes.docScroll <= 1 && sizes.village.scroll <= 1, why)
         assert.ok(sizes.heroes.x >= sizes.plaza.right - 1 && sizes.heroes.y >= sizes.campaign.bottom - 1, why)
         assert.ok(sizes.heroes.bottom <= sizes.village.bottom + 1 && sizes.controls.every(y => y <= sizes.village.bottom), why)
+        assert.ok(sizes.portalLabels.every(Boolean), 'los seis rótulos siguen visibles y accesibles: ' + why)
       }
       await page.locator('#campaign-world').selectOption('desert')
       await page.locator('#forest-phase').selectOption({ index: 0 })
