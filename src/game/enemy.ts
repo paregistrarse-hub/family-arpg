@@ -1,4 +1,4 @@
-import { isPrehistoricBody, isPrehistoricBoss, PREHISTORIC_ELITE } from '../content/prehistoric/bestiary.ts'
+import { PREHISTORIC_BOSS_RADIUS, isPrehistoricBody, isPrehistoricBoss, PREHISTORIC_ELITE } from '../content/prehistoric/bestiary.ts'
 import { PrehistoricView, type PrehistoricPose, type PrehistoricPoseSlice } from '../graphics/prehistoric-actors.ts'
 import { CANDY_BODIES, isCandyBoss, type CandyBody } from '../content/candy/bestiary.ts'
 import { CandyView, type CandyPoseSlice } from '../graphics/candy-art.ts'
@@ -97,7 +97,7 @@ export class Enemy {
     this.body.setCircle(this.hitRadius).setCollideWorldBounds()
     if (boss === 'kraken' || isDesertBoss(boss) || isCandyBoss(boss) || isPrehistoricBoss(boss)) {
       this.body.immovable = true
-      this.body.moves = isDesertBoss(boss)
+      this.body.moves = isDesertBoss(boss) || isPrehistoricBoss(boss)
       // Arcade's circle separator also checks pushable, even for an immovable body.
       // Heroes can block against these bosses, but cannot push them into walls.
       if (this.body.moves) this.body.pushable = false
@@ -126,7 +126,7 @@ export class Enemy {
   get canBeTargeted(): boolean { return !this.isBoss || this.body.enable }
   get alive(): boolean { return this.life > 0 }
   get position(): Point { return this.body.center }
-  get hitRadius(): number { return this.boss === 'kraken' ? 62 : isDesertBoss(this.boss) ? DESERT_BOSS_RADIUS : (isCandyBoss(this.boss) || isPrehistoricBoss(this.boss)) ? 43 : ENEMY_RADIUS }
+  get hitRadius(): number { return this.boss === 'kraken' ? 62 : isDesertBoss(this.boss) ? DESERT_BOSS_RADIUS : isPrehistoricBoss(this.boss) ? PREHISTORIC_BOSS_RADIUS : isCandyBoss(this.boss) ? 43 : ENEMY_RADIUS }
   get extraReach(): number { return this.hitRadius - ENEMY_RADIUS }
 
   blockPlayers(players: readonly { sprite: Phaser.GameObjects.GameObject }[]): void {

@@ -3803,8 +3803,11 @@ test('Prehistoria: combate real de nivel 32 a 40 en cinco fases sin cofres, equi
       assert.deepEqual(row.checkpoints, [0, 1, 2], row.id)
       assert.deepEqual(row.chests, [], row.id)
       assert.equal(row.invalid, 0, row.id)
+      assert.deepEqual(row.gates, [0, 1].map(index => ({ index, fits: true, centered: true, closed: true, open: true })), row.id)
       assert.deepEqual(row.exits, row.live, row.id)
     }
+    const movement = Object.assign({}, ...result.map(row => row.bossMovement))
+    assert.ok(movement['triceratops-elite'] > 35, JSON.stringify(movement))
     assert.ok(result[4].exits.every(p => p.level === 40 && p.xp === 0 && p.points === 16))
     assert.deepEqual(errors, [])
   } finally { await page?.close(); await fixture.close() }
@@ -4064,5 +4067,28 @@ test('el arte propio del Faraón conserva 24 celdas, poses distintas y margen de
     assert.ok(result.counts.every(count=>count>1000),JSON.stringify(result))
     assert.ok(result.margins.slice(0,18).every(m=>m>0),JSON.stringify(result))
     for (const pose of [1,2,3]) assert.ok(new Set(result.hashes.slice(pose*6,pose*6+6)).size>=4,JSON.stringify(result))
+  } finally { await page?.close(); await fixture.close() }
+})
+
+test('los jefes de Prehistoria persiguen sin atravesar muros, fijan avisos y conservan posición', async () => {
+  const { createServer } = await import('vite')
+  const fixture = await createServer({ server: { host: '127.0.0.1', port: 0 } })
+  let page
+  try {
+    await fixture.listen()
+    const blank = fixture.resolvedUrls.local[0] + 'prehistoric-mobility.html'
+    page = await browser.newPage()
+    await page.route(blank, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
+    await page.goto(blank)
+    const cases = await page.evaluate(async () =>
+      (await import('/tests/fixtures/prehistoric-mobility-probe.mjs')).exercisePrehistoricMobility())
+    assert.equal(cases.length, 6)
+    for (const result of cases) {
+      const label = JSON.stringify(result)
+      assert.ok(result.dormant && result.invalid === 0 && result.drift < 1, label)
+      assert.ok(result.contactDrift < 1 && result.reloaded < 1 && result.life === .5, label)
+      if (result.wall) assert.equal(result.seen, false, label)
+      else assert.ok(result.moved > 55 && result.seen, label)
+    }
   } finally { await page?.close(); await fixture.close() }
 })
