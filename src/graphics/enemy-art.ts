@@ -6,6 +6,7 @@ import { FOREST_EFFECTS, type ForestEffect, type ForestEnemy, type ForestPose } 
 import type { Point } from '../game/arena.ts'
 import { readEnemyManifest, type EffectSheet, type EnemyClip } from './enemy-manifest.ts'
 import { repairWaterSheet } from './water-enemy-quality.ts'
+import { enemyDefeatKind, paintEnemyDefeat } from './enemy-defeat.ts'
 import { pharaohSheet } from './pharaoh-art.ts'
 
 const forestEffectKey = (id: ForestEffect) => `forest-enemy-${id}`
@@ -94,6 +95,9 @@ export class EnemyResources {
     if (this.world === 'desert' && id === 'eternal-pharaoh' && sheet.width === 224 && sheet.height === 224) {
       try {
         const canvas = pharaohSheet()
+        const style = enemyDefeatKind(this.world,id)
+        const ctx = canvas.getContext('2d')
+        if(ctx&&style)paintEnemyDefeat(ctx,sheet.width,sheet.height,style)
         const texture = addCanvasSheet(this.scene.textures, key, canvas, sheet)
         if (texture && Array.from({ length: 24 }, (_, i) => i).every(i => texture.has(String(i)))) {
           texture.setFilter(Phaser.Textures.FilterMode.NEAREST)
@@ -110,12 +114,21 @@ export class EnemyResources {
     const filter = () => {
       const manager=this.scene.textures
       const original=manager.get(key)
-      if(this.world==='water'){
+      const style=enemyDefeatKind(this.world,id)
+      if(this.world==='water'||style){
         // Keep the original texture as a fallback if the repair cannot be built.
         try{
           const source=original.getSourceImage() as CanvasImageSource
-          const canvas=repairWaterSheet(id,source,sheet.width,sheet.height)
+          let canvas=this.world==='water'?repairWaterSheet(id,source,sheet.width,sheet.height):undefined
+          if(style&&!canvas){
+            canvas=document.createElement('canvas');canvas.width=sheet.width*6;canvas.height=sheet.height*4
+            const ctx=canvas.getContext('2d',{willReadFrequently:true})
+            if(!ctx)throw new Error('Enemy atlas canvas unavailable')
+            ctx.drawImage(source,0,0)
+          }
           if(canvas){
+            const ctx=canvas.getContext('2d')
+            if(ctx&&style&&this.world==='desert')paintEnemyDefeat(ctx,sheet.width,sheet.height,style)
             const repairedKey=key+'-repaired'
             const repaired=addCanvasSheet(manager,repairedKey,canvas,sheet)
             if(repaired&&Array.from({length:24},(_,i)=>i).every(i=>repaired.has(String(i)))){

@@ -5,6 +5,7 @@ import rules from '../../../art-reference/prehistoria-093/L04/design-overrides/b
 export type PrehistoricBody = keyof typeof manifest.enemies
 export type PrehistoricBossId = 'dimetrodon-alfa' | 'anquilosaurio-igneo' | 'rey-de-la-prehistoria'
 export const isPrehistoricBody = (id?: string): id is PrehistoricBody => typeof id === 'string' && Object.hasOwn(manifest.enemies, id)
+export const PREHISTORIC_BOSS_RADIUS = 43
 export const PREHISTORIC_ELITE = 'triceratops-elite'
 export const isPrehistoricBoss = (id?: string): id is PrehistoricBossId =>
   id === 'dimetrodon-alfa' || id === 'anquilosaurio-igneo' || id === 'rey-de-la-prehistoria'
