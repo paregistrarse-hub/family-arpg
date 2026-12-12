@@ -4004,7 +4004,7 @@ test('el portátil encuadra la aldea y la pausa, y mantiene fijo Comprar al camb
 })
 
 
-test('los dos minijefes del Desierto persiguen al activarse, respetan muros y fijan sus avisos', async () => {
+test('los tres jefes del Desierto persiguen al activarse, respetan muros y fijan sus avisos', async () => {
   const { createServer } = await import('vite')
   const fixture = await createServer({ server: { host: '127.0.0.1', port: 0 } })
   let page
@@ -4016,7 +4016,7 @@ test('los dos minijefes del Desierto persiguen al activarse, respetan muros y fi
     await page.goto(blank)
     const cases = await page.evaluate(async () =>
       (await import('/tests/fixtures/transversal-091-probe.mjs')).exerciseMobileDesertBosses())
-    assert.equal(cases.length, 4)
+    assert.equal(cases.length, 6)
     for (const trial of cases) {
       const label = JSON.stringify(trial)
       assert.ok(trial.dormant, label)
