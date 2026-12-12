@@ -5,6 +5,7 @@ import Phaser from 'phaser'
 import { FOREST_EFFECTS, type ForestEffect, type ForestEnemy, type ForestPose } from '../content/forest-enemies.ts'
 import type { Point } from '../game/arena.ts'
 import { readEnemyManifest, type EffectSheet, type EnemyClip } from './enemy-manifest.ts'
+import { repairWaterSheet } from './water-enemy-quality.ts'
 
 const forestEffectKey = (id: ForestEffect) => `forest-enemy-${id}`
 const jsonXhr = { timeout: 5000, responseType: 'text' } as const
@@ -29,7 +30,7 @@ export class EnemyResources {
       for (const effect of FOREST_EFFECTS[id as ForestEnemy] ?? []) if (preview || effect !== 'spider-web') desired.add(this.keyOf(effect))
     }
     for (const key of this.scene.textures.getTextureKeys()) {
-      if (key.startsWith(`${this.world}-enemy-`) && !desired.has(key)) this.scene.textures.remove(key)
+      if (key.startsWith(`${this.world}-enemy-`) && !desired.has(key.replace(/-repaired$/, ''))) this.scene.textures.remove(key)
     }
     if (!ids.length) return
     this.base ??= new URL(`art/enemies/${this.world}/`, document.baseURI)
@@ -80,7 +81,23 @@ export class EnemyResources {
     const load = this.scene.load
     const event = `filecomplete-spritesheet-${key}`
     const filter = () => {
-      this.scene.textures.get(key).setFilter(Phaser.Textures.FilterMode.NEAREST)
+      const manager=this.scene.textures
+      const original=manager.get(key)
+      if(this.world==='water'){
+        // Keep the original texture as a fallback if the repair cannot be built.
+        try{
+          const source=original.getSourceImage() as CanvasImageSource
+          const canvas=repairWaterSheet(id,source,sheet.width,sheet.height)
+          if(canvas){
+            const repairedKey=key+'-repaired'
+            const repaired=manager.addSpriteSheet(repairedKey,canvas,{frameWidth:sheet.width,frameHeight:sheet.height})
+            if(repaired&&Array.from({length:24},(_,i)=>i).every(i=>repaired.has(String(i)))){
+              repaired.setFilter(Phaser.Textures.FilterMode.NEAREST)
+            }else if(manager.exists(repairedKey))manager.remove(repairedKey)
+          }
+        }catch{/* Original remains available. */}
+      }
+      original.setFilter(Phaser.Textures.FilterMode.NEAREST)
     }
     const clean = () => {
       this.pending.delete(key)
@@ -98,7 +115,10 @@ export class EnemyResources {
   body(id: EnemyArtwork, pose: ForestPose) {
     const sheet = this.manifest?.enemies.get(id)
     const clip = sheet?.clips[pose]
-    if (sheet && clip && this.valid(id, clip)) return { ...clip, key: this.keyOf(id), scale: sheet.scale, width: sheet.width, height: sheet.height }
+    if (sheet && clip && this.valid(id, clip)) {
+      const key=this.keyOf(id), repaired=key+'-repaired'
+      return { ...clip, key:this.scene.textures.exists(repaired)?repaired:key, scale: sheet.scale, width: sheet.width, height: sheet.height }
+    }
   }
 
   effect(id: ForestEffect): EffectSheet | undefined {
