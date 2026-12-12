@@ -60,6 +60,7 @@ export class PlanetCue{
     const a=areas[0],key='planet-fx-'+id
     if(!a||!this.scene.textures.exists(key))return
     const frame=(impact?'impact':'warning')+'/'+String(Math.max(0,Math.min(5,Math.floor(fraction*6)))).padStart(2,'0')
+    if (!this.scene.textures.get(key).has(frame)) return
     const pos='center' in a?a.center:{x:(a.from.x+a.to.x)/2,y:(a.from.y+a.to.y)/2}
     this.icon.setTexture(key,frame).setPosition(pos.x,pos.y).setDisplaySize(64,64).setAlpha(.68).setVisible(true)
   }

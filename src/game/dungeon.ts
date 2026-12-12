@@ -1,3 +1,4 @@
+import { Navigation } from './navigation.ts'
 import { PlanetBoss } from './planet-boss.ts'
 import { PilotLasers } from './planet-pilot-lasers.ts'
 import { planetGate } from '../graphics/planet-pilot.ts'
@@ -112,6 +113,11 @@ export class Dungeon {
   private readonly chestNearby = new Set<number>()
   private objective = 0
   private entranceMarker: Phaser.GameObjects.Graphics
+  private readonly patrolArrow: Phaser.GameObjects.Graphics
+  private readonly reducePatrolMotion = matchMedia('(prefers-reduced-motion: reduce)')
+  private patrolNavigation?: Navigation
+  private nextPatrolGuide = 0
+  private patrolWaypoint?: Point
   private readonly loot?: DungeonLoot
   private readonly pilotLasers?: PilotLasers
   readonly water?: WaterHazards
@@ -197,6 +203,9 @@ export class Dungeon {
     this.entranceMarker = scene.add.graphics().setDepth(1).setVisible(false)
     this.entranceMarker.fillStyle(0x1d2b30, 0.85).fillTriangle(-8, -56, 8, -56, 0, -46)
     this.entranceMarker.fillStyle(0xffdd9d, 0.95).fillTriangle(-5, -55, 5, -55, 0, -49)
+    this.patrolArrow = scene.add.graphics().setDepth(5.3).setVisible(false).setName('patrol-guide')
+    const arrow = [{x:13,y:0},{x:-1,y:-8},{x:-1,y:-4},{x:-10,y:-4},{x:-10,y:4},{x:-1,y:4},{x:-1,y:8}]
+    this.patrolArrow.fillStyle(0xa6f3df).lineStyle(2,0x263346).fillPoints(arrow,true).strokePoints(arrow,true)
     for (const entry of save.active) {
       this.addPack(this.definitions.find(({ pack }) => pack.id === entry.id)!, entry.enemies, false, true)
     }
@@ -650,6 +659,59 @@ export class Dungeon {
       this.populate(active, -1, true)
       this.wildlife.update(active, this.objective, 0, true)
     }
+  }
+
+  /** Local direction only: preserve fog and never mark optional or locked encounters. */
+  drawPatrolGuide(players: readonly Player[], searching: boolean): void {
+    const origin = players[0]?.position
+    const arrow = this.patrolArrow
+    const blocked = !searching || !origin || this.objective > this.state.checkpoint || players.some(p => !p.alive) ||
+      this.active.some(({pack,enemies}) => enemies.some(enemy => enemy.alive && (pack.boss ||
+        players.some(player => distance(player.position,enemy.position) <= 410))))
+    if (blocked || !origin) {
+      if (arrow.visible) arrow.setVisible(false)
+      this.patrolWaypoint = undefined
+      this.nextPatrolGuide = 0
+      return
+    }
+    const now = this.scene.time.now
+    if (now >= this.nextPatrolGuide) {
+      this.nextPatrolGuide = now + 180
+      this.patrolWaypoint = undefined
+      const targets: Point[] = []
+      for (const entry of this.definitions) {
+        const { pack } = entry
+        if (entry.zoneIndex !== this.objective || entry.optional || pack.boss || !this.accessible(entry) || this.state.cleared.includes(pack.id)) continue
+        const visiblePack = this.active.find(entry => entry.pack.id === pack.id) ?? this.residents.get(pack.id)
+        const homes = this.homes.get(pack.id)
+        if (visiblePack) targets.push(...visiblePack.enemies.filter(e => e.alive).map(e => e.position))
+        else if (homes) targets.push(...homes.filter((_, i) => !((this.state.defeats?.[pack.id] ?? 0) & (1 << i))))
+        else targets.push(pack.position)
+      }
+      targets.sort((a,b) => distance(a,origin)-distance(b,origin))
+      for (const target of targets) {
+        if (clearPath(origin,target,PLAYER_RADIUS,this.collision)) {
+          this.patrolWaypoint = target
+          break
+        }
+        this.patrolNavigation ??= new Navigation(this.collision,PLAYER_RADIUS)
+        this.patrolNavigation.update([target])
+        const waypoint = this.patrolNavigation.waypoint(origin)
+        if (waypoint && clearPath(origin,waypoint,PLAYER_RADIUS,this.collision)) {
+          this.patrolWaypoint = waypoint
+          break
+        }
+      }
+    }
+    const waypoint = this.patrolWaypoint
+    if (!waypoint || this.won || distance(waypoint,origin)<5) {
+      if (arrow.visible) arrow.setVisible(false)
+      return
+    }
+    const scale = 1 / this.scene.cameras.main.zoom
+    arrow.setVisible(true).setPosition(origin.x,origin.y-58*scale).setScale(scale)
+      .setRotation(Math.atan2(waypoint.y-origin.y,waypoint.x-origin.x))
+      .setAlpha(this.reducePatrolMotion.matches ? .92 : .66 + .26*Math.cos(now*2*Math.PI/1550))
   }
 
   private goal(players: readonly Player[]): Point | undefined {

@@ -399,7 +399,9 @@ export function setupInventory(saves: SaveSession, refreshCombat: (character: Ch
       const next = changeInventory(member, { kind: 'equip', id: item.id })
       const { panel, table } = compareStats(member, next)
       comparison.prepend(panel)
-      comparison.append(table)
+      const more = element('details', '', 'inventory-more')
+      more.append(element('summary', 'Ver atributos completos'), table)
+      comparison.append(more)
     }
     action.textContent = isEquipped ? 'Desequipar' : 'Equipar'
     action.disabled = !!reason || busy
@@ -543,15 +545,21 @@ export function setupInventory(saves: SaveSession, refreshCombat: (character: Ch
   dialog.addEventListener('inventory-navigation', event => {
     const direction = (event as CustomEvent<string>).detail
     const focus = document.activeElement as HTMLElement | null
-    if (focus === comparison) {
+    const more = comparison.querySelector<HTMLDetailsElement>('.inventory-more')
+    const summary = more?.querySelector<HTMLElement>('summary')
+    if (focus === comparison || summary && focus === summary) {
       event.preventDefault()
       const end = comparison.scrollHeight - comparison.clientHeight
-      if (direction === 'right' || direction === 'down' && comparison.scrollTop >= end - 1) {
-        (action.disabled ? favorite : action).focus()
-      } else if (direction === 'left' || direction === 'up' && comparison.scrollTop <= 1) {
-        dialog.querySelector<HTMLElement>('[data-item][aria-pressed=true]')?.focus()
-      } else {
-        comparison.scrollTop += (direction === 'down' ? 1 : -1) * Math.max(32, comparison.clientHeight * .65)
+      const selectedControl = dialog.querySelector<HTMLElement>('[data-item][aria-pressed=true]')
+      const nextAction = action.disabled ? favorite : action
+      const step = Math.max(32, comparison.clientHeight * .65)
+      if (direction === 'right') nextAction.focus()
+      else if (direction === 'left' || direction === 'up' && focus === comparison && comparison.scrollTop <= 1) selectedControl?.focus()
+      else if (direction === 'down' && focus === comparison && summary && !more?.open && comparison.scrollTop >= end - 1) summary.focus()
+      else if (direction === 'down' && (focus === summary && !more?.open || comparison.scrollTop >= end - 1)) nextAction.focus()
+      else {
+        if (focus === summary) comparison.focus({ preventScroll: true })
+        comparison.scrollTop += direction === 'down' ? step : -step
       }
       return
     }
@@ -574,7 +582,7 @@ export function setupInventory(saves: SaveSession, refreshCombat: (character: Ch
     }
     event.preventDefault()
     if (direction === 'up') order.focus()
-    else if (direction === 'right' && comparison.scrollHeight > comparison.clientHeight) comparison.focus()
+    else if (direction === 'right' && (comparison.scrollHeight > comparison.clientHeight || comparison.querySelector('.inventory-more'))) comparison.focus()
     else if (direction === 'right' || direction === 'down') (action.disabled ? favorite : action).focus()
     else fieldset.querySelector<HTMLElement>('button:not(:disabled)')?.focus()
   })

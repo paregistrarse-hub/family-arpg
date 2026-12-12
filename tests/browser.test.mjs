@@ -2212,6 +2212,7 @@ test('HUD a pantalla completa con un trío, botín automático y destrucción se
     await inventory.getByText(/probabilidad por ataque básico/).waitFor()
     await pressPad(page, 0, 15)
     assert.equal(await page.evaluate(() => document.activeElement?.dataset.item), 'epica')
+    await inventory.locator('.inventory-more > summary').click()
     await inventory.getByRole('table').waitFor()
     await inventory.locator('[data-item="protegida"]').focus()
     assert.ok(await inventory.locator('#inventory-destroy').isDisabled())
@@ -3932,8 +3933,8 @@ test('el portátil encuadra la aldea y la pausa, y mantiene fijo Comprar al camb
     await page.locator('[data-portal=desert]').click()
     await page.locator('#campaign-cards button').last().waitFor()
 
-    const viewports = [{ width: 1366, height: 768 }, { width: 1920, height: 1080 }, { width: 1093, height: 614 }]
-    const villageViewports = [...viewports, { width: 1366, height: 640 }, { width: 1280, height: 560 }, { width: 1024, height: 520 }]
+    const viewports = [{ width: 1366, height: 768 }, { width: 1366, height: 640 }, { width: 1920, height: 1080 }, { width: 1093, height: 614 }]
+    const villageViewports = [...viewports, { width: 1280, height: 560 }, { width: 1024, height: 520 }]
     const checkVillage = async () => {
       for (const world of ['forest', 'water', 'desert', 'sweets', 'prehistoric', 'planet']) {
         await page.locator('#campaign-world').selectOption(world)
@@ -4022,6 +4023,10 @@ test('el portátil encuadra la aldea y la pausa, y mantiene fijo Comprar al camb
       await inventory.locator('#inventory-participant').selectOption('warrior')
       await inventory.getByText('Mochila · 30/30').waitFor()
       await inventory.locator('#inventory-grid button').first().click()
+      const comparison = inventory.locator('#inventory-comparison')
+      assert.equal(await inventory.getByRole('table').isHidden(), true)
+      assert.ok(await comparison.evaluate(node => node.scrollHeight - node.clientHeight <= 1))
+      await inventory.locator('.inventory-more > summary').click()
       await inventory.getByRole('table').waitFor()
       const fit = await frame('#inventory-dialog')
       inside(fit, 'inventario desde pausa')
@@ -4038,7 +4043,6 @@ test('el portátil encuadra la aldea y la pausa, y mantiene fijo Comprar al camb
         inside(rect, control)
         assert.ok(!rect.clipped, control + ' no debe quedar tapado')
       }
-      const comparison = inventory.locator('#inventory-comparison')
       await comparison.focus()
       await page.keyboard.press('End')
       await page.waitForFunction(() => {
@@ -4501,6 +4505,7 @@ test('Familia: rescate, comparación con cruceta y segundo mando recuperado al v
     await page.keyboard.up('e')
     assert.doesNotMatch(await fallen.innerText(), /Caído/)
     await page.keyboard.press('Escape')
+    await page.setViewportSize({width:1366,height:640})
     await page.locator('#pause-inventory').click()
     const item = page.locator('#inventory-grid [data-item=espada]')
     const comparison = page.locator('#inventory-comparison')
@@ -4514,8 +4519,13 @@ test('Familia: rescate, comparación con cruceta y segundo mando recuperado al v
     }
     await pressPad(page, 0, 15)
     assert.equal(await page.evaluate(() => document.activeElement.id), 'inventory-comparison')
+    assert.ok(await comparison.evaluate(node => node.scrollHeight - node.clientHeight <= 1))
     await pressPad(page, 0, 13)
-    assert.ok(await comparison.evaluate(node => node.scrollTop > 0 && document.documentElement.scrollTop === 0))
+    const details = comparison.locator('.inventory-more > summary')
+    assert.ok(await details.evaluate(node => document.activeElement === node))
+    await pressPad(page, 0, 0)
+    await comparison.getByRole('table').waitFor()
+    assert.ok(await comparison.evaluate(() => document.documentElement.scrollTop === 0))
     await page.keyboard.press('ArrowLeft')
     assert.ok(await item.evaluate(node => document.activeElement === node))
     await page.keyboard.press('Escape')
@@ -4609,5 +4619,98 @@ test('Dulces mantiene el suelo visible y las demás mazmorras dibujan un respald
     const plainLicorice = await inspect('dulces-fase-2', true)
     assert.ok(plainLicorice.coverage > .98 && plainLicorice.chunks > 0, JSON.stringify(plainLicorice))
     assert.equal(plainLicorice.direct,0)
+  } finally { await page?.close(); await fixture.close() }
+})
+
+test('la flecha busca patrullas obligatorias en los seis mundos y se retira al entrar en combate', async () => {
+  const { createServer } = await import('vite')
+  const fixture = await createServer({ server: { host: '127.0.0.1', port: 0 } })
+  let page
+  try {
+    await fixture.listen()
+    const blank = fixture.resolvedUrls.local[0] + 'patrol-guide.html'
+    page = await browser.newPage()
+    await page.route(blank, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
+    await page.goto(blank)
+    const inspect = (id, fight = false) => page.evaluate(async ([id, fight]) =>
+      (await import('/tests/fixtures/patrol-guide-probe.mjs')).inspectPatrolGuide(id,fight), [id,fight])
+    let pulsed = false
+    for (const world of ['bosque','agua','desierto','dulces','prehistoria','planeta']) {
+      const row = await inspect(world+'-fase-1',world==='bosque')
+      assert.ok(row.ready && row.legal, world + ' ' + JSON.stringify(row))
+      pulsed ||= row.a !== row.b
+      if (world==='bosque') assert.ok(row.active > 0 && row.hiddenInFight && row.hiddenAfter, JSON.stringify(row))
+    }
+    assert.ok(pulsed)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const still = await inspect('bosque-fase-1')
+    assert.ok(still.ready && still.a === .92 && still.b === .92, JSON.stringify(still))
+  } finally { await page?.close(); await fixture.close() }
+})
+
+test('Espacio conserva suelo, patrullas y combate cuando fallan recursos gráficos', async () => {
+  const { createServer } = await import('vite')
+  const fixture = await createServer({ server: { host: '127.0.0.1', port: 0 } })
+  let page
+  try {
+    await fixture.listen()
+    const blank = fixture.resolvedUrls.local[0] + 'planet-art-fallback.html'
+    page = await browser.newPage()
+    await page.route(blank, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
+    const blocked = new Set()
+    await page.route(/\/art\/planet\/(?:environment-placements\.json|assets\/(?:landing\/atlas\.png|alien-grunt\/clips\.json))(?:\?|$)/, route => {
+      blocked.add(new URL(route.request().url()).pathname)
+      return route.abort()
+    })
+    const errors = []
+    page.on('pageerror', error => errors.push(error.message))
+    await page.goto(blank)
+    const result = await page.evaluate(async () => {
+      const { inspectTerrain } = await import('/tests/fixtures/terrain-visibility-probe.mjs')
+      const { exerciseDungeon } = await import('/tests/fixtures/dungeon-probe.mjs')
+      const terrain = await inspectTerrain('planeta-fase-1')
+      const roles = ['warrior','archer','mage']
+      const members = roles.map(role => ({id:role,name:role,role,species:'panda',color:'#67edbc',
+        skills:{},attributes:{vitality:26,strength:22,power:22,defense:10},equipment:{},progression:{level:40,xp:0,points:0}}))
+      const fight = await exerciseDungeon(roles,{mapId:'planeta-fase-1',normal:true,characters:members,chests:true})
+      return { terrain, phase:fight.phase, invalid:fight.invalid, chests:fight.snapshot.chests.length, packs:fight.packs.length }
+    })
+    assert.equal(blocked.size, 3)
+    assert.deepEqual(errors, [])
+    assert.ok(result.terrain.coverage > .98, JSON.stringify(result))
+    assert.equal(result.phase, 'victory')
+    assert.equal(result.invalid,0)
+    assert.equal(result.chests,2)
+    assert.ok(result.packs >= 3)
+  } finally { await page?.close(); await fixture.close() }
+})
+
+test('Espacio: campaña completa de nivel 40 a 50 y guardado coherente sin cofres', async () => {
+  const {createServer}=await import('vite')
+  const fixture=await createServer({server:{host:'127.0.0.1',port:0}})
+  let page
+  try {
+    await fixture.listen()
+    const blank=fixture.resolvedUrls.local[0]+'planet-progression.html'
+    page=await browser.newPage()
+    const errors=[]
+    page.on('pageerror',error=>errors.push(error.message))
+    await page.route(blank,route=>route.fulfill({contentType:'text/html',body:'<!doctype html>'}))
+    await page.goto(blank)
+    const rows = await page.evaluate(async () =>
+      (await import('/tests/fixtures/planet-progression-probe.mjs')).playPlanetProgression())
+    assert.equal(rows.length,5,JSON.stringify(rows))
+    for (const row of rows) {
+      assert.equal(row.outcome,'victory',JSON.stringify(row))
+      assert.deepEqual(row.checkpoints,[0,1,2],row.id)
+      assert.deepEqual(row.chests,[],row.id)
+      assert.equal(row.invalid,0,row.id)
+      assert.deepEqual(row.exits,row.live,row.id)
+      assert.deepEqual(row.gates,[0,1].map(index=>({index,fits:true,centered:true,closed:true,open:true})),row.id)
+    }
+    assert.equal(rows.reduce((sum,row)=>sum+row.xp,0),237000)
+    assert.ok(rows.at(-1).exits.every(p=>p.level===50))
+    assert.ok(rows.slice(2).every(p=>p.tells.length>=3))
+    assert.deepEqual(errors,[])
   } finally { await page?.close(); await fixture.close() }
 })

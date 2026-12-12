@@ -36,23 +36,44 @@ export function preloadPlanetPilot(scene: Phaser.Scene, map: DungeonMap) {
 
 }
 export function planetScenery(scene: Phaser.Scene,map: DungeonMap) {
-  const geo=map.geometry, size=geo.tileSize
-  for (let row=0; row<geo.rows; row++) for(let col=0; col<geo.columns; col++) {
+  const geo = map.geometry, size = geo.tileSize
+  const terrain = scene.textures.exists(sceneKey) ? scene.textures.get(sceneKey) : undefined
+  const palette = map.regions[0]?.palette
+  const path = Phaser.Display.Color.HexStringToColor(palette?.path ?? '#486275').color
+  const ground = Phaser.Display.Color.HexStringToColor(palette?.shade ?? '#242f45').color
+  let fallback: Phaser.GameObjects.Graphics | undefined
+  for (let row = 0; row < geo.rows; row++) for (let col = 0; col < geo.columns; col++) {
     // Landing runway variants have different seams: keep its compatible straight tile.
-    const variant=(col*7+row*13)%3
-    const tile = walkableTile(geo,col,row) ? 'path-'+(map.planetBiome==='landing'?0:variant) : 'ground-'+variant
-    scene.add.image((col+.5)*size,(row+.5)*size,sceneKey,tile).setDisplaySize(size,size).setDepth(-4)
+    const variant = (col * 7 + row * 13) % 3
+    const open = walkableTile(geo,col,row)
+    const tile = open ? 'path-' + (map.planetBiome === 'landing' ? 0 : variant) : 'ground-' + variant
+    if (terrain?.has(tile)) {
+      scene.add.image((col + .5) * size,(row + .5) * size,sceneKey,tile).setDisplaySize(size,size).setDepth(-4)
+    } else {
+      fallback ??= scene.add.graphics().setDepth(-4).setName('planet-floor-fallback')
+      fallback.fillStyle(open ? path : ground).fillRect(col * size,row * size,size,size)
+    }
   }
-  const layout = scene.cache.json.get('planet-layout') as {phases: Record<string, {id: string;position: Point}[]>}
-  for (const { id, position } of layout.phases[map.id.replace(/-(veteran|heroic|legendary)$/,'')] ?? [])
-    scene.add.image(position.x,position.y,'planet-'+id).setDepth(-3)
-  for(const {position,assetId} of map.landmarks)
-    if(assetId) scene.add.image(position.x,position.y,sceneKey,assetId).setDepth(-2)
+  const layout = scene.cache.json.get('planet-layout') as {phases?: Record<string, {id: string;position: Point}[]>} | undefined
+  const props = layout?.phases?.[map.id.replace(/-(veteran|heroic|legendary)$/,'')]
+  if (Array.isArray(props)) for (const prop of props) {
+    if (prop?.position && Number.isFinite(prop.position.x) && Number.isFinite(prop.position.y) && scene.textures.exists('planet-' + prop.id))
+      scene.add.image(prop.position.x,prop.position.y,'planet-' + prop.id).setDepth(-3)
+  }
+  for (const {position,assetId} of map.landmarks)
+    if (assetId && terrain?.has(assetId)) scene.add.image(position.x,position.y,sceneKey,assetId).setDepth(-2)
 }
+
 export function planetGate(scene: Phaser.Scene, rect: Rectangle, tileSize: number) {
   const vertical = rect.height > rect.width
   const count = (vertical ? rect.height : rect.width) / tileSize
   const art = scene.add.container(rect.x,rect.y).setDepth(1).setName('planet-gate')
+  if (!scene.textures.exists(sceneKey) || !scene.textures.get(sceneKey).has('gate')) {
+    const panel = scene.add.graphics().fillStyle(0x32486e).fillRect(-rect.width / 2,-rect.height / 2,rect.width,rect.height)
+      .lineStyle(3,0x83deea,.9).strokeRect(-rect.width / 2 + 2,-rect.height / 2 + 2,rect.width - 4,rect.height - 4)
+    art.add(panel)
+    return art
+  }
   for(let n=0;n<count;n++){
     const at=(n-(count-1)/2)*tileSize
     const panel=scene.add.image(vertical?0:at,vertical?at:0,sceneKey,'gate')
@@ -63,26 +84,31 @@ export function planetGate(scene: Phaser.Scene, rect: Rectangle, tileSize: numbe
 }
 
 export class PlanetEnemyView {
-  private image: Phaser.GameObjects.Image
-  private readonly clips: Record<string,Clip>
-  constructor(scene: Phaser.Scene, private readonly id: string) {
-    const key=bodyKey(id)
-    this.clips=scene.cache.json.get(key+'-clips') as Record<string,Clip>
-    this.image=scene.add.image(0,0,key,'east/idle/00').setName(id).setVisible(false)
+  private image?: Phaser.GameObjects.Image
+  private readonly clips?: Record<string,Clip>
+  constructor(private readonly scene: Phaser.Scene, private readonly id: string) {
+    this.clips = scene.cache.json.get(bodyKey(id)+'-clips') as Record<string,Clip> | undefined
   }
   draw(at: Point, pose: Pose, elapsed: number, facing: number, duration?: number) {
-    const clip=this.clips[(facing<0?'west':'east')+'/'+pose]
-    if(!clip) return false
+    const clip=this.clips?.[(facing<0?'west':'east')+'/'+pose]
+    const key = bodyKey(this.id)
+    if (!clip || !Array.isArray(clip.frames) || !Array.isArray(clip.frameMs) || !clip.frames.length ||
+      clip.frames.length !== clip.frameMs.length || !Array.isArray(clip.pivot) || clip.pivot.length !== 2 ||
+      !clip.pivot.every(Number.isFinite) || !this.scene.textures.exists(key)) { this.hide(); return false }
     const total=clip.frameMs.reduce((sum,ms)=>sum+ms,0)
+    if (!(total > 0) || !Number.isFinite(total)) { this.hide(); return false }
     let time=Math.max(0,elapsed)*(duration ? total/duration : 1)
     if(clip.loop)time%=total
     let i=0
     while(i<clip.frameMs.length-1 && time>=clip.frameMs[i]!){time-=clip.frameMs[i]!;i++}
-    this.image.setFrame(clip.frames[i]!).setOrigin(clip.pivot[0]/this.image.width,clip.pivot[1]/this.image.height)
+    const frame = clip.frames[i]
+    if (!frame || !this.scene.textures.get(key).has(frame)) { this.hide(); return false }
+    const image = this.image ??= this.scene.add.image(0,0,key,frame).setName(this.id)
+    image.setFrame(frame).setOrigin(clip.pivot[0]/image.width,clip.pivot[1]/image.height)
       .setPosition(at.x,at.y+7).setDisplaySize(display[this.id]??115,display[this.id]??115)
       .setVisible(true).setDepth(actorDepth(at.y))
     return true
   }
-  hide(){this.image.setVisible(false)}
-  destroy(){this.image.destroy()}
+  hide(){this.image?.setVisible(false)}
+  destroy(){this.image?.destroy()}
 }

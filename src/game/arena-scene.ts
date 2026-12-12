@@ -561,6 +561,7 @@ export class ArenaScene extends Phaser.Scene {
 
   private drawActors(delta: number, time = this.elapsed): void {
     this.drawPlayers(delta)
+    this.dungeon?.drawPatrolGuide(this.players,this.phase === 'ready' || this.phase === 'playing')
     const camera = this.cameras.main
     const radius = WIDTH / (2 * camera.zoom) + 85
     const vertical = HEIGHT / (2 * camera.zoom) + 85

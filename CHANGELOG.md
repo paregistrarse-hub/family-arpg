@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.9.4.c] · Revisión de los seis mundos
+
+- La ficha de inventario muestra primero los cambios y efectos; la tabla completa se abre cuando hace falta.
+- Una flecha dentro del mapa señala la siguiente patrulla obligatoria y se oculta en combate cercano, al rescatar a un compañero y cuando no quedan patrullas accesibles.
+- Espacio mantiene suelo, puertas y siluetas de combate si no carga un recurso gráfico. Nuevas regresiones de recursos, guía de patrullas y progresión 40–50.
+
 ## [0.9.4.b] · Suelo del Bosque de Regaliz
 
 - Bosque de Regaliz dibuja las losetas originales directamente, sin generar otro lienzo por tramo.
