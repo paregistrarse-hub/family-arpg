@@ -67,6 +67,8 @@ export class Enemy {
   private planetRadius?: number
   readonly planetId?: string
   private planetDefinition?: EnemyDefinition
+  planetShieldUntil = -Infinity
+  planetFieldShield = false
   private prehistoric?: PrehistoricView
   private candy?: CandyView
   private rabbit?: RabbitView
@@ -109,9 +111,9 @@ export class Enemy {
     scene.physics.add.existing(this.sprite)
     this.body = this.sprite.body as Phaser.Physics.Arcade.Body
     this.body.setCircle(this.hitRadius).setCollideWorldBounds()
-    if (boss === 'kraken' || isDesertBoss(boss) || isCandyBoss(boss) || isPrehistoricBoss(boss)) {
+    if (boss === 'planet-boss' || boss === 'kraken' || isDesertBoss(boss) || isCandyBoss(boss) || isPrehistoricBoss(boss)) {
       this.body.immovable = true
-      this.body.moves = boss === 'kraken' || isDesertBoss(boss) || isCandyBoss(boss) || isPrehistoricBoss(boss)
+      this.body.moves = boss === 'planet-boss' || boss === 'kraken' || isDesertBoss(boss) || isCandyBoss(boss) || isPrehistoricBoss(boss)
       // Arcade's circle separator also checks pushable, even for an immovable body.
       // Heroes can block against these bosses, but cannot push them into walls.
       if (this.body.moves) this.body.pushable = false
@@ -146,7 +148,7 @@ export class Enemy {
   get extraReach(): number { return this.hitRadius - ENEMY_RADIUS }
 
   blockPlayers(players: readonly { sprite: Phaser.GameObjects.GameObject }[]): void {
-    if ((this.boss === 'kraken' || isDesertBoss(this.boss) || isCandyBoss(this.boss) || isPrehistoricBoss(this.boss)) && this.alive && !this.playerCollider) {
+    if ((this.boss === 'planet-boss' || this.boss === 'kraken' || isDesertBoss(this.boss) || isCandyBoss(this.boss) || isPrehistoricBoss(this.boss)) && this.alive && !this.playerCollider) {
       this.playerCollider = this.scene.physics.add.collider(this.sprite, players.map(player => player.sprite))
     }
   }
@@ -179,12 +181,12 @@ export class Enemy {
 
   hit(damage: number, time: number, source?: Player): number {
     if (!this.canBeTargeted) return 0
-    const dealt = Math.min(this.life, damage)
+    const dealt = Math.min(this.life, (this.planetFieldShield || time<this.planetShieldUntil) ? damage*.5 : damage)
     this.life -= dealt
     if (source && this.isBoss && dealt > 0) (this.hitsBy ??= new WeakMap()).set(source, time)
     if (!this.ally && dealt > 0) impactSound(dealt >= 28)
     this.flashUntil = time + 130
-    if ((this.candy || this.prehistoric) && dealt > 0) this.candyHurtAt = time
+    if ((this.candy || this.prehistoric || this.planetArt) && dealt > 0) this.candyHurtAt = time
     if (!this.alive) {
       this.diedAt ??= time
       this.body.stop()

@@ -10,7 +10,7 @@ export type CandyHazardKind = 'syrup' | 'licorice-snare' | 'hot-chocolate' | 'ca
 export type DesertBiome = 'dunes' | 'oasis' | 'necropolis' | 'hive' | 'temple'
 export type ForestMotif = 'glade' | 'trail' | 'hollow' | 'silk' | 'runes'
 export type WaterBiome = 'reef' | 'kelp' | 'ruins' | 'abyss' | 'temple'
-export type BossAppearance = 'spider' | 'guardian' | 'crab-captain' | 'shark' | 'kraken' | 'temple-guardian' | 'ant-queen' | 'eternal-pharaoh' | CandyBossId | PrehistoricBossId | 'triceratops-elite'
+export type BossAppearance = 'planet-boss' | 'spider' | 'guardian' | 'crab-captain' | 'shark' | 'kraken' | 'temple-guardian' | 'ant-queen' | 'eternal-pharaoh' | CandyBossId | PrehistoricBossId | 'triceratops-elite'
 export interface Point { x: number; y: number }
 export interface Rectangle extends Point { width: number; height: number }
 export type TileRect = readonly [column: number, row: number, columns: number, rows: number]

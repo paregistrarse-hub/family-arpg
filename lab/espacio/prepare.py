@@ -6,12 +6,11 @@ import re
 root = Path(__file__).resolve().parents[2]
 packages = root / 'art-reference/espacio-094/R03'
 target = root / 'lab/espacio/media'
-sheets = ('alien-grunt|alien-medic|alien-technician|blade-scout|pulse-drone|shield-tank')
 rules = {
-    'ESP02-R03': r'assets/landing/(?:atlas\.(?:json|png))|environment/landing/margin-[0-2]\.png|environment-placements\.json',
-    'ESP03-R03': rf'assets/(?:{sheets})/(?:atlas\.(?:json|png)|clips\.json)',
-    'ESP04-R03': r'effects/laser-grid/atlas\.(?:json|png)',
-    'ESP05': r'(?:music/planet-landing|ambience/planet-ambience-landing|sfx/planet-laser-grid-(?:warning|impact))\.ogg',
+    'ESP02-R03': r'assets/(?:landing|crystal|factory|citadel|throne)/atlas\.(?:json|png)|environment/(?:landing|crystal|factory|citadel|throne)/margin-[0-2]\.png|environment-placements\.json',
+    'ESP03-R03': r'assets/[a-z0-9-]+/(?:atlas\.(?:json|png)|clips\.json)',
+    'ESP04-R03': r'effects/[a-z0-9-]+/atlas\.(?:json|png)|portal/(?:energy|frame)\.png',
+    'ESP05': r'(?:music/planet-[a-z0-9-]+|ambience/planet-ambience-[a-z]+|sfx/planet-[a-z0-9-]+-(?:warning|impact))\.ogg',
 }
 hashes = dict(reversed(line.split()) for line in (packages/'Wildverse-v0.9.4-R03-SHA256.txt').read_text().splitlines() if line.strip())
 for label, rule in rules.items():

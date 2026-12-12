@@ -22,7 +22,7 @@ soundButton.onclick=()=>{audio=!audio;soundButton.textContent=audio?'Silenciar':
 function launch(party){
   game?.destroy(true)
   held.clear();sounds=[]
-  const map=planetPilotMap(party)
+  const map=planetPilotMap(party,Number(document.getElementById('phase').value))
   const characters=['warrior','archer','mage'].slice(0,party).map((role,i)=>challengeCharacter({
     id:role,name:['Tigre','Panda','Dragón'][i],role,species:['tiger','panda','dragon'][i],
     color:['#eb9951','#73bcda','#b590e0'][i],skills:{},attributes:{},equipment:{},
@@ -43,7 +43,7 @@ function launch(party){
         special:!!pads[i-1]?.buttons[1]?.pressed,interact:!!pads[i-1]?.buttons[2]?.pressed})},
     save:async()=>true,
   },view=>{
-    const current=view.phase==='victory'?'Aterrizaje completado':view.phase==='defeat'?'Equipo derrotado. Elige jugadores para reintentar.':
+    const current=view.phase==='victory'?map.name+' completada':view.phase==='defeat'?'Equipo derrotado. Elige jugadores para reintentar.':
       'Zona '+((view.dungeon?.zone??0)+1)+' de 3 · '+party+(party===1?' jugador':' jugadores')
     if(current!==last){last=current;status.textContent=current}
   })

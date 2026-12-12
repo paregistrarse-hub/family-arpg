@@ -82,3 +82,25 @@ test('Espacio: se puede llegar a cada puesto de control solo tras abrir su puert
     }
   }
 })
+
+test('Espacio: los 20 mapas conservan puertas, cofres y formaciones sin duplicados', async () => {
+  const { planetPilotMap } = await import('../src/content/planet/pilot.ts')
+  const { startDungeon, activeGates, encounterSpawn, dungeonWalls } = await import('../src/domain/dungeon.ts')
+  const { dungeonCollision } = await import('../src/domain/map-geometry.ts')
+  const { canOccupy } = await import('../src/game/arena.ts')
+  for(const entry of PLANET_ROUTES){
+    const stage=PLANET_PHASES.indexOf(entry.phase)+1
+    for(const party of [1,2,3] as const){
+      const map=planetPilotMap(party,stage,entry.difficulty)
+      assert.equal(map.id,entry.id)
+      assert.equal(map.chests.length,2)
+      const collision=dungeonCollision(map.geometry,[...dungeonWalls(map),...activeGates(map,startDungeon(map,party,'space-test')).values()])
+      for(const pack of map.encounters){
+        const spawns=encounterSpawn(pack,party,collision)
+        assert.equal(spawns.length,pack.fixedPatrol!.length)
+        assert.ok(spawns.every((spawn,i)=>canOccupy(spawn,pack.fixedPatrol![i]!.radius,collision)),pack.id+' in '+map.id)
+        if(pack.boss)assert.deepEqual(pack.requires,['recinto-grupo-1'])
+      }
+    }
+  }
+})

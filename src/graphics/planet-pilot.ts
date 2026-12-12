@@ -1,15 +1,16 @@
+import { PLANET_DESIGN, PLANET_PHASES } from '../content/planet/catalog.ts'
 import Phaser from 'phaser'
 import type { DungeonMap, Point, Rectangle } from '../content/maps/types.ts'
 import { walkableTile } from '../domain/map-geometry.ts'
 import { actorDepth } from './animation.ts'
 
 const base = '/lab/espacio/media/'
-const sceneKey = 'planet-landing-r03'
+const sceneKey = 'planet-stage-r03'
 const bodyKey = (id: string) => 'planet-body-' + id
 type Clip = { frames: string[]; frameMs: number[]; loop: boolean; pivot: [number, number] }
 type Pose = 'idle' | 'move' | 'attack' | 'hurt' | 'death'
 const display: Record<string,number> = { 'alien-grunt':88, 'pulse-drone':104, 'alien-medic':115.2,
-  'alien-technician':115.2, 'blade-scout':115.2, 'shield-tank':152.64 }
+  'alien-technician':115.2, 'blade-scout':115.2, 'shield-tank':152.64,'forge-colossus':207.36,'sentinel-overseer':207.36,'mechanical-emperor':300 }
 
 export function preloadPlanetPilot(scene: Phaser.Scene, map: DungeonMap) {
   if (!map.planetBiome) return
@@ -17,21 +18,28 @@ export function preloadPlanetPilot(scene: Phaser.Scene, map: DungeonMap) {
   scene.load.atlas(sceneKey, path + '.png', path + '.json')
   scene.load.json('planet-layout', base + 'environment-placements.json')
   for (let i=0;i<3;i++) scene.load.image('planet-margin-'+i,base+'environment/'+map.planetBiome+'/margin-'+i+'.png')
-  for (const id of new Set(map.encounters.flatMap(pack => pack.fixedPatrol?.map(member => member.enemyId) ?? []))) {
+  for (const id of new Set(map.encounters.flatMap(pack => pack.fixedPatrol?.map(member => member.enemyId) ?? []).concat(map.encounters.some(pack=>pack.boss)?['pulse-drone']:[]))) {
     const key = bodyKey(id), path = base + 'assets/' + id + '/'
     scene.load.atlas(key, path+'atlas.png', path+'atlas.json')
     scene.load.json(key+'-clips', path+'clips.json')
   }
-  scene.load.audio('planet-pilot-music', base + 'music/planet-landing.ogg')
-  scene.load.audio('planet-pilot-air', base + 'ambience/planet-ambience-landing.ogg')
-  scene.load.atlas('planet-laser',base+'effects/laser-grid/atlas.png',base+'effects/laser-grid/atlas.json')
-  for(const cue of ['warning','impact'])scene.load.audio('planet-laser-'+cue,base+'sfx/planet-laser-grid-'+cue+'.ogg')
+  scene.load.audio('planet-pilot-music', base + 'music/planet-'+map.planetBiome+'.ogg')
+  scene.load.audio('planet-pilot-air', base + 'ambience/planet-ambience-'+map.planetBiome+'.ogg')
+  const phase=PLANET_PHASES.find(phase=>phase.biome===map.planetBiome)
+  const boss=PLANET_DESIGN.bosses.find(boss=>boss.id===phase?.boss)
+  const effects=new Set([...(phase?.hazards.map(hazard=>hazard.pattern)??[]),...boss?.patterns??[]])
+  for(const id of effects){
+    scene.load.atlas('planet-fx-'+id,base+'effects/'+id+'/atlas.png',base+'effects/'+id+'/atlas.json')
+    for(const cue of ['warning','impact'])scene.load.audio('planet-fx-'+id+'-'+cue,base+'sfx/planet-'+id+'-'+cue+'.ogg')
+  }
+
 }
 export function planetScenery(scene: Phaser.Scene,map: DungeonMap) {
   const geo=map.geometry, size=geo.tileSize
   for (let row=0; row<geo.rows; row++) for(let col=0; col<geo.columns; col++) {
     // Landing runway variants have different seams: keep its compatible straight tile.
-    const tile = walkableTile(geo,col,row) ? 'path-0' : 'ground-'+((col*7+row*13)%3)
+    const variant=(col*7+row*13)%3
+    const tile = walkableTile(geo,col,row) ? 'path-'+(map.planetBiome==='landing'?0:variant) : 'ground-'+variant
     scene.add.image((col+.5)*size,(row+.5)*size,sceneKey,tile).setDisplaySize(size,size).setDepth(-4)
   }
   const layout = scene.cache.json.get('planet-layout') as {phases: Record<string, {id: string;position: Point}[]>}
