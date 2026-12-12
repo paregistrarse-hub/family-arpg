@@ -1,3 +1,4 @@
+import { finishPlanetPlate, floorVariation } from './floor-finish.ts'
 import { PLANET_DESIGN, PLANET_PHASES } from '../content/planet/catalog.ts'
 import Phaser from 'phaser'
 import type { DungeonMap, Point, Rectangle } from '../content/maps/types.ts'
@@ -41,14 +42,46 @@ export function planetScenery(scene: Phaser.Scene,map: DungeonMap) {
   const palette = map.regions[0]?.palette
   const path = Phaser.Display.Color.HexStringToColor(palette?.path ?? '#486275').color
   const ground = Phaser.Display.Color.HexStringToColor(palette?.shade ?? '#242f45').color
+  const plates = new Map<string,string>()
+  if (terrain && palette) for (let n=0;n<3;n++) {
+    if (map.planetBiome === 'landing' && n>0) break
+    const id='path-'+n
+    if(!terrain.has(id))continue
+    const source=terrain.get(id)
+    for(let pattern=0;pattern<4;pattern++){
+      const side=source.cutWidth, key='planet-floor-plate-'+map.planetBiome+'-'+n+'-'+pattern
+      let canvas:HTMLCanvasElement|undefined
+      try {
+        canvas=Phaser.Display.Canvas.CanvasPool.create2D(scene,side,side)
+        const ctx=canvas.getContext('2d')
+        if(!ctx||ctx.isContextLost?.())throw Error('Planet floor canvas unavailable')
+        ctx.imageSmoothingEnabled=false
+        ctx.drawImage(source.source.image as CanvasImageSource,source.cutX,source.cutY,source.cutWidth,source.cutHeight,0,0,side,side)
+        finishPlanetPlate(ctx,palette,side,pattern)
+        const composed=scene.textures.create(key,canvas)
+        if(!composed)throw Error('Planet floor texture unavailable')
+        composed.add('__BASE',0,0,0,side,side)
+        composed.setFilter(Phaser.Textures.FilterMode.NEAREST)
+        plates.set(id+':'+pattern,key)
+      }catch{
+        if(scene.textures.exists(key))scene.textures.remove(key)
+        if(canvas)Phaser.Display.Canvas.CanvasPool.remove(canvas)
+      }
+    }
+  }
+  scene.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>{
+    for(const key of plates.values())if(scene.textures.exists(key))scene.textures.remove(key)
+  })
   let fallback: Phaser.GameObjects.Graphics | undefined
   for (let row = 0; row < geo.rows; row++) for (let col = 0; col < geo.columns; col++) {
     // Landing runway variants have different seams: keep its compatible straight tile.
-    const variant = (col * 7 + row * 13) % 3
+    const seed = floorVariation(col,row)
+    const variant = seed % 3
     const open = walkableTile(geo,col,row)
     const tile = open ? 'path-' + (map.planetBiome === 'landing' ? 0 : variant) : 'ground-' + variant
     if (terrain?.has(tile)) {
-      scene.add.image((col + .5) * size,(row + .5) * size,sceneKey,tile).setDisplaySize(size,size).setDepth(-4)
+      const plate=open ? plates.get(tile+':'+(seed >>> 9 & 3)) : undefined
+      scene.add.image((col + .5) * size,(row + .5) * size,plate ?? sceneKey,plate ? undefined : tile).setDisplaySize(size,size).setDepth(-4)
     } else {
       fallback ??= scene.add.graphics().setDepth(-4).setName('planet-floor-fallback')
       fallback.fillStyle(open ? path : ground).fillRect(col * size,row * size,size,size)

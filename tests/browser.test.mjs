@@ -4797,3 +4797,41 @@ test('El decorado conserva opacidad al pasar por detrás en Dulces, Prehistoria 
     }
   } finally { await page.close(); await fixture.close() }
 })
+
+test('Los acabados del suelo no crean costuras entre tramos ni alteran el terreno bloqueado', async () => {
+  const { createServer } = await import('vite')
+  const fixture = await createServer({ server: { host: '127.0.0.1', port: 0 } })
+  const page = await browser.newPage()
+  try {
+    await fixture.listen()
+    const blank = fixture.resolvedUrls.local[0] + 'floor-seams.html'
+    await page.route(blank, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
+    await page.goto(blank)
+    const result = await page.evaluate(async () => {
+      const { paintFloorFinish } = await import('/src/graphics/floor-finish.ts')
+      const side = 60
+      const geometry = { columns: 10, rows: 4, walkable: [[0,0,10,3]], obstacles: [], gates: [], tileSize: side }
+      const palette = { light: '#dab590', moss: '#739e55', shade: '#382820' }
+      const map = { id: 'suelo-prueba', geometry, regions: [{ bounds: [0,0,10,4], palette }] }
+      const make = (col, cols) => {
+        const canvas = document.createElement('canvas')
+        canvas.width = cols * side; canvas.height = 4 * side
+        const ctx = canvas.getContext('2d')
+        paintFloorFinish(ctx,map,col,0,cols,4,side)
+        return ctx.getImageData(0,0,canvas.width,canvas.height).data
+      }
+      const whole = make(0,10), halves = [make(0,5),make(5,5)]
+      let maxDifference = 0, visible = 0, blocked = 0
+      for(let y=0;y<side*4;y++) for(let x=0;x<side*10;x++){
+        const a = (y*side*10+x)*4, b = (y*side*5+x%(side*5))*4
+        const alpha=whole[a+3], half=halves[Number(x>=5*side)]
+        maxDifference=Math.max(maxDifference,Math.abs(alpha-half[b+3]))
+        if(alpha>0) { if(y<3*side) visible++; else blocked++ }
+      }
+      return { maxDifference, visible, blocked }
+    })
+    assert.ok(result.visible > 1000)
+    assert.equal(result.blocked,0)
+    assert.ok(result.maxDifference <= 2, JSON.stringify(result))
+  } finally { await page.close(); await fixture.close() }
+})

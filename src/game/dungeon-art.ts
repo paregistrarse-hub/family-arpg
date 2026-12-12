@@ -1,3 +1,4 @@
+import { paintFloorFinish } from '../graphics/floor-finish.ts'
 import { planetScenery } from '../graphics/planet-pilot.ts'
 import { PrehistoricScenery } from '../graphics/prehistoric-scenery.ts'
 import { CandyScenery } from '../graphics/candy-scenery.ts'
@@ -66,6 +67,7 @@ function drawChunk(scene: Phaser.Scene, map: DungeonMap, startX: number, startY:
       canvas = Phaser.Display.Canvas.CanvasPool.create2D(scene, width, height)
       const ctx = canvas.getContext('2d')
       if (!ctx || ctx.isContextLost?.()) throw new Error('Terrain canvas unavailable')
+      ctx.save()
       if (prehistoric) prehistoric.paint(ctx,startX,startY,width,height,side)
       else if (detailed) {
         const biome = (column: number, row: number) => {
@@ -86,6 +88,8 @@ function drawChunk(scene: Phaser.Scene, map: DungeonMap, startX: number, startY:
       else if (map.bestiary === 'water') drawWaterChunk(ctx, map.geometry, map.regions[0]!.motif ?? 'reef',
         waterFrames(scene), startX, startY, width / side, height / side, side, map.paths)
       else paintForest(scene, ctx, map, startX, startY, width, height, side, scale)
+      ctx.restore()
+      paintFloorFinish(ctx,map,startX,startY,width / side,height / side,side)
       // The terrain is immutable. Register the finished canvas to upload it once, without a pixel readback.
       const texture = scene.textures.create(key, canvas)
       if (!texture) throw new Error('Terrain texture unavailable')

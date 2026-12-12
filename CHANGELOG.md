@@ -1,7 +1,8 @@
 # Changelog
 
-## [0.9.4.e] · Decorado opaco
+## [0.9.4.e] · Suelos y decorado
 
+- Relieve y transiciones de suelo propios de los seis mundos, sin alterar los atlas aprobados, los avisos de combate ni las rutas.
 - Los objetos de Dulces, Prehistoria y el obelisco del Oasis conservan su opacidad al pasar por detrás, sin cambiar colisiones ni el orden de dibujo.
 
 ## [0.9.4.d] · Identidad visual de combate

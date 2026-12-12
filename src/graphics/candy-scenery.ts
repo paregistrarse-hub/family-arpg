@@ -1,3 +1,4 @@
+import { drawFloorTileFinish } from './floor-finish.ts'
 import Phaser from 'phaser'
 import { candyIdentity } from '../content/candy/catalog.ts'
 import type { DungeonMap, Point } from '../content/maps/types.ts'
@@ -179,6 +180,7 @@ export class CandyScenery {
       const frame = this.tileFrame(col,row,open)
       floor.fillStyle(open ? ground : shade).fillRect(x,y,side,side)
       if (frame && this.art) {
+        if (open) drawFloorTileFinish(edges,this.map,col,row)
         images.push(scene.add.image(x,y,this.art.key,frame.name).setOrigin(0)
           .setDisplaySize(side,side).setDepth(-3.99).setName('candy-floor-tile'))
         if (!open) edges.fillStyle(shade,.68).fillRect(x,y,side,side)
