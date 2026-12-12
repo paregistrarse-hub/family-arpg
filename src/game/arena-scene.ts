@@ -566,7 +566,7 @@ export class ArenaScene extends Phaser.Scene {
     const vertical = HEIGHT / (2 * camera.zoom) + 85
     const visible = (enemy: Enemy) => Math.abs(enemy.position.x - camera.scrollX - WIDTH / 2) <= radius &&
       Math.abs(enemy.position.y - camera.scrollY - HEIGHT / 2) <= vertical
-    for (const enemy of this.enemies) enemy.render(time, delta, !this.dungeon || visible(enemy))
+    for (const enemy of this.enemies) enemy.render(time, delta, !this.dungeon || enemy.isBoss || visible(enemy))
     this.dungeon?.drawWaiting(time, delta, visible)
     this.dungeon?.drawFallen(time, delta, visible)
     this.enemyEffects?.update(time)

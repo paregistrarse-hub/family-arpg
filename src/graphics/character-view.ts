@@ -24,7 +24,7 @@ export class CharacterView {
   readonly animation: CharacterAnimation
   private readonly ground: Phaser.GameObjects.Graphics
   private readonly body?: Phaser.GameObjects.Image
-  private readonly fallback?: string
+  private fallback?: string
   private layers: Partial<Record<typeof LAYERS[number] | 'effect', Phaser.GameObjects.Image>> = {}
   private debug?: Phaser.GameObjects.Graphics
   private effect?: { clip: LoadedClip; elapsed: number }
@@ -96,8 +96,10 @@ export class CharacterView {
     } else {
       const step = frameStep(elapsed, provisionalDuration[clipPose], 8, loops(pose))
       this.frameLabel = step % 8
-      if (this.fallback) this.drawProvisional(actor, clipPose, elapsed, direction)
-      else this.body.setVisible(false)
+      if (this.outfit) {
+        this.fallback ??= this.resources.fallback(this.outfit.species, this.outfit.color)
+        this.drawProvisional(actor, clipPose, elapsed, direction)
+      }
     }
 
     for (const layer of LAYERS) {

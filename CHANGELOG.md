@@ -1,6 +1,9 @@
 # Changelog
 
-## Sin publicar · cooperativo local sobre v0.9.4
+## [0.9.4.a] · Visibilidad y cooperativo
+
+- Los héroes conservan una silueta visible si falla la tira de reposo; la comprobación pasa por los seis mundos.
+- El Faraón usa el atlas aprobado en PNG, con respaldo local si falla la descarga. El recorte de cámara no oculta prematuramente a un jefe activo.
 
 - La aldea recuerda el puerto confirmado tras reconectar un mando. El cruce imperial ya no alcanza al equipo desde un brazo anulado por una pared.
 - El rescate identifica al caído y al compañero que puede ayudar. El minimapa amplía la zona explorada e indica el rumbo desde un superviviente.

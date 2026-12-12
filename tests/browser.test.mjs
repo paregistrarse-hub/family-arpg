@@ -4332,7 +4332,8 @@ test('Desierto y Agua conservan tamaño y orientación al desintegrar los enemig
       for(const row of checks){
         assert.deepEqual(row.indices,[18,18,19,19,20,20,21,21,22,22,23,23])
         if(!row.transformed)continue
-        assert.equal(row.isCanvas,true,row.id)
+        // Pharaoh's approved defeat cells are baked into the PNG; the other repairs still use Canvas.
+        assert.equal(row.isCanvas,row.id!=='eternal-pharaoh',row.id)
         assert.ok(row.frames.every(f=>f.area>200&&f.margin>=2),JSON.stringify(row))
         assert.equal(row.frames[0].area,row.frames[0].retained)
         assert.ok(row.frames[2].retained<row.frames[1].retained,JSON.stringify(row))
@@ -4539,4 +4540,40 @@ test('Familia: rescate, comparación con cruceta y segundo mando recuperado al v
     await setButton(page, 2, 1, false)
     assert.ok(await page.locator('#player-2-mana').evaluate(el => el.value === el.max))
   }, undefined, false)
+})
+
+test('los héroes conservan cuerpo al parar y el Faraón se dibuja durante el aviso aunque falle un recurso', async () => {
+  const { createServer } = await import('vite')
+  const fixture = await createServer({ server: { host: '127.0.0.1', port: 0 } })
+  let page
+  try {
+    await fixture.listen()
+    const blank = fixture.resolvedUrls.local[0] + 'actor-visibility.html'
+    page = await browser.newPage()
+    await page.route(blank, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
+    await page.goto(blank)
+    const run = (map, boss = false) => page.evaluate(async ([id, atBoss]) =>
+      (await import('/tests/fixtures/des-visibility-probe.mjs')).inspectActorVisibility(id, atBoss), [map, boss])
+    const check = ({ ready, idle }) => {
+      for (const heroes of [ready, idle]) {
+        assert.equal(heroes.length, 3)
+        assert.ok(heroes.every(h => h.pose === 'idle' && h.visible && h.pixels > 100), JSON.stringify(heroes))
+      }
+    }
+    for (const world of ['bosque', 'agua', 'desierto', 'dulces', 'prehistoria', 'planeta']) {
+      const { ready, idle } = await run(world + '-fase-1')
+      check({ ready, idle })
+      assert.ok(idle.every(h => h.key.startsWith('wildverse-art-')), JSON.stringify(idle))
+    }
+    const normal = await run('desierto-fase-5', true)
+    assert.equal(normal.boss.name, 'Faraón eterno')
+    assert.ok(normal.boss.appearance.visible && normal.boss.appearance.pixels > 1000)
+    assert.equal(normal.boss.appearance.canvas, false, 'el atlas principal debe proceder del PNG')
+    await page.route(/\/art\/characters\/species\/(?:tiger|monkey|panda)\/idle-(?:east|west)\.png$/, route => route.abort())
+    check(await run('desierto-fase-1'))
+    await page.route('**/art/enemies/desert/eternal-pharaoh.png', route => route.abort())
+    const recovered = await run('desierto-fase-5', true)
+    assert.ok(recovered.boss.appearance.visible && recovered.boss.appearance.pixels > 1000)
+    assert.equal(recovered.boss.appearance.canvas, true, 'el PNG inaccesible activa el respaldo')
+  } finally { await page?.close(); await fixture.close() }
 })

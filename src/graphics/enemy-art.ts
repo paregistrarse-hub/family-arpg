@@ -90,31 +90,14 @@ export class EnemyResources {
   private queueSheet(id: EnemyArtwork | ForestEffect, file: string, sheet: { width: number; height: number }): void {
     const key = this.keyOf(id)
     if (this.scene.textures.exists(key) || this.pending.has(key)) return
-    // The final desert boss has its own articulated pixel-art sheet. Preserve the
-    // original PNG as fallback if the canvas or texture cannot be created.
-    if (this.world === 'desert' && id === 'eternal-pharaoh' && sheet.width === 224 && sheet.height === 224) {
-      try {
-        const canvas = pharaohSheet()
-        const style = enemyDefeatKind(this.world,id)
-        const ctx = canvas.getContext('2d')
-        if(ctx&&style)paintEnemyDefeat(ctx,sheet.width,sheet.height,style)
-        const texture = addCanvasSheet(this.scene.textures, key, canvas, sheet)
-        if (texture && Array.from({ length: 24 }, (_, i) => i).every(i => texture.has(String(i)))) {
-          texture.setFilter(Phaser.Textures.FilterMode.NEAREST)
-          return
-        }
-        if (this.scene.textures.exists(key)) this.scene.textures.remove(key)
-      } catch {
-        if (this.scene.textures.exists(key)) this.scene.textures.remove(key)
-      }
-    }
+    const isPharaoh = this.world === 'desert' && id === 'eternal-pharaoh'
     this.pending.add(key)
     const load = this.scene.load
     const event = `filecomplete-spritesheet-${key}`
     const filter = () => {
       const manager=this.scene.textures
       const original=manager.get(key)
-      const style=enemyDefeatKind(this.world,id)
+      const style=isPharaoh ? undefined : enemyDefeatKind(this.world,id)
       if(this.world==='water'||style){
         // Keep the original texture as a fallback if the repair cannot be built.
         try{
@@ -144,14 +127,28 @@ export class EnemyResources {
       }
       original.setFilter(Phaser.Textures.FilterMode.NEAREST)
     }
+    // The approved Pharaoh poses ship as a regular PNG. If that request
+    // fails, rebuild the identical atlas once instead of fighting invisible.
+    const recoverPharaoh = (failed: Phaser.Loader.File) => {
+      if (!isPharaoh || failed.key !== key || this.scene.textures.exists(key)) return
+      try {
+        const canvas = pharaohSheet()
+        const style = enemyDefeatKind(this.world, id)
+        if (style) paintEnemyDefeat(canvas.getContext('2d')!, sheet.width, sheet.height, style)
+        const texture = addCanvasSheet(this.scene.textures, key, canvas, sheet)
+        texture?.setFilter(Phaser.Textures.FilterMode.NEAREST)
+      } catch { /* The combat renderer still draws a body without the atlas. */ }
+    }
     const clean = () => {
       this.pending.delete(key)
+      if (isPharaoh) load.off(Phaser.Loader.Events.FILE_LOAD_ERROR, recoverPharaoh)
       load.off(event, filter)
       this.scene.events.off(Phaser.Scenes.Events.SHUTDOWN, clean)
       load.off(Phaser.Loader.Events.COMPLETE, clean)
     }
     this.scene.events.once(Phaser.Scenes.Events.SHUTDOWN, clean)
     load.once(event, filter)
+    if (isPharaoh) load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, recoverPharaoh)
     load.once(Phaser.Loader.Events.COMPLETE, clean)
     load.spritesheet({ key, url: new URL(file, this.base).href,
       frameConfig: { frameWidth: sheet.width, frameHeight: sheet.height }, xhrSettings: imageXhr })
