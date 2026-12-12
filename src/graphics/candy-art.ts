@@ -2,6 +2,8 @@ import Phaser from 'phaser'
 import type { CandyBody } from '../content/candy/bestiary.ts'
 import type { DungeonMap, Point } from '../content/maps/types.ts'
 import { actorDepth } from './animation.ts'
+import { candyGateLayout } from '../content/candy/presentation.ts'
+import type { Rectangle } from '../content/maps/types.ts'
 import { compileFrameTimeline, candidateFrame, candidatePhaseFrame } from './candidate-timing.ts'
 import manifest from '../../art-reference/candy-092/candidates-I01/manifest.json'
 import j01 from '../../art-reference/candy-092/candidates-J01/manifest.json'
@@ -158,4 +160,38 @@ export class CandyView {
   }
   hide(){this.image?.setVisible(false)}
   destroy(){this.image?.destroy()}
+}
+
+
+/** Candy barricade, drawn top-down to fit either corridor orientation without warping an atlas. */
+export function candyGate(scene:Phaser.Scene,gate:Rectangle,closed=true) {
+  const {x,y,rotation,length,depth,count,span,rail}=candyGateLayout(gate)
+  const g=scene.add.graphics({x,y}).setRotation(rotation).setDepth(closed?1:-.65)
+  const post=Math.min(rail*.38,span*.22)
+  if(closed){
+    g.fillStyle(0x581b3e,.18).fillRect(-length/2,-depth/2,length,depth)
+    g.lineStyle(2,0xf3b5ae,.64).strokeRect(-length/2+1,-depth/2+1,length-2,depth-2)
+    g.fillStyle(0x50203f,1).fillRoundedRect(-length/2+3,-rail/2,length-6,rail,9)
+    for(let i=0;i<count;i++){
+      const left=-length/2+i*span+3,w=span-6
+      g.fillStyle(0xb22f66).fillRoundedRect(left,-rail/2+4,w,rail-8,8)
+      g.fillStyle(0xe56c93).fillRoundedRect(left+3,-rail/2+7,w-6,rail-14,6)
+      for(let j=1;j<5;j++){
+        const px=left+w*j/5
+        g.lineStyle(2,0x9e315f,.8).lineBetween(px-6,-rail/2+10,px+6,rail/2-10)
+      }
+      g.lineStyle(3,0xffcf70).strokeRoundedRect(left+1,-rail/2+4,w-2,rail-8,7)
+      const cx=left+w/2
+      g.fillStyle(0x66203e).fillCircle(cx,0,Math.min(11,rail/5))
+      g.fillStyle(0xffeed1).fillCircle(cx,0,Math.min(8,rail/6))
+      g.lineStyle(3,0xf14179).beginPath().arc(cx,0,5,0,Math.PI*1.6).strokePath()
+    }
+  }
+  for(const px of [-length/2+post+2,length/2-post-2]){
+    g.fillStyle(0x59203c).fillCircle(px,0,post+1)
+    g.fillStyle(0xd88032).fillCircle(px,0,post-1)
+    g.fillStyle(0xffe6a3).fillCircle(px-2,-2,post*.68)
+    g.fillStyle(0xec4778).fillCircle(px,0,post*.4)
+  }
+  return g
 }
