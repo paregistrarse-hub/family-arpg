@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.9.4.e] · Decorado opaco
+
+- Los objetos de Dulces, Prehistoria y el obelisco del Oasis conservan su opacidad al pasar por detrás, sin cambiar colisiones ni el orden de dibujo.
+
 ## [0.9.4.d] · Identidad visual de combate
 
 - Tajos, estocadas, aludes de hielo, rayos ramificados, raíces, flechas, explosiones arcanas y sellos de invocación.

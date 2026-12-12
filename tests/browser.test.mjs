@@ -4753,3 +4753,47 @@ test('los ataques usan efectos distintos de duración finita sin alterar impacto
     assert.deepEqual(errors,[])
   } finally { await page?.close(); await fixture.close() }
 })
+
+test('El decorado conserva opacidad al pasar por detrás en Dulces, Prehistoria y Oasis', async () => {
+  const { createServer } = await import('vite')
+  const fixture = await createServer({ server: { host: '127.0.0.1', port: 0 } })
+  const page = await browser.newPage()
+  try {
+    await fixture.listen()
+    const blank = fixture.resolvedUrls.local[0] + 'scenery-opacity.html'
+    await page.route(blank, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
+    await page.goto(blank)
+    const cases = await page.evaluate(async () => {
+      const { exerciseDungeon } = await import('/tests/fixtures/dungeon-probe.mjs')
+      const { CANDY_PHASES } = await import('/src/content/candy/catalog.ts')
+      const { PREHISTORIC_PHASES } = await import('/src/content/prehistoric/catalog.ts')
+      const rows = []
+      for (const id of [...CANDY_PHASES, ...PREHISTORIC_PHASES].map(p => p.id).concat('desierto-fase-2')) {
+        const inspectScenery = scene => {
+          const images = scene.children.list.filter(node => node.type === 'Image' && node.depth > 3.19 &&
+            (/^(candy|prehistoric)-scenery:/.test(node.name) || id === 'desierto-fase-2' && node.frame.name === 'obelisk-blue'))
+          const camera = scene.cameras.main
+          const hero = scene.players[0].position
+          const observed = []
+          for (const prop of images) {
+            for (const y of [prop.y + 26, prop.y - Math.max(2, prop.displayHeight * prop.originY / 2)]) {
+              hero.set(prop.x, y)
+              scene.dungeon.camera(scene.players, 16, true)
+              camera.preRender()
+              scene.dungeon.camera(scene.players, 16)
+              observed.push(prop.alpha === 1 && prop.visible)
+            }
+          }
+          return { id, count: images.length, opaque: observed.every(Boolean) }
+        }
+        rows.push(await exerciseDungeon(['warrior'], { mapId: id, inspectScenery }))
+      }
+      return rows
+    })
+    assert.equal(cases.length, 11)
+    for (const { id, count, opaque } of cases) {
+      assert.ok(count > 0, 'No se cargó decorado: ' + id)
+      assert.ok(opaque, 'El decorado se desvanece: ' + id)
+    }
+  } finally { await page.close(); await fixture.close() }
+})

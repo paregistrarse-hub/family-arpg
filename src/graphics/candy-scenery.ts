@@ -110,7 +110,7 @@ function propPosition(map: DungeonMap, prop: ScenicProp): Point | undefined {
 export class CandyScenery {
   private readonly art?: Phaser.Textures.Texture
   private readonly frames: (Phaser.Textures.Frame | undefined)[]
-  private readonly props: { image: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Ellipse; opacity: number }[] = []
+  private readonly props: { image: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Ellipse }[] = []
   private readonly loops: NonNullable<ReturnType<typeof candyLoop>>[] = []
   readonly landmarks = new Set<string>()
 
@@ -134,15 +134,14 @@ export class CandyScenery {
       const frame = texture.get(prop.frame)
       const width = frame.realWidth, height = frame.realHeight
       if (prop.pivot[0] < 0 || prop.pivot[0] >= width || prop.pivot[1] < 0 || prop.pivot[1] >= height) continue
-      const opacity = prop.existingAnchor ? .8 : .94
       const image = scene.add.image(anchor.x, anchor.y, texture.key, prop.frame)
         .setName('candy-scenery:' + prop.frame)
         .setOrigin(prop.pivot[0] / width, prop.pivot[1] / height)
         .setDisplaySize(prop.displayWidth, prop.displayWidth * height / width)
-        .setDepth(actorDepth(anchor.y) - .0003).setAlpha(opacity)
+        .setDepth(actorDepth(anchor.y) - .0003)
       const shadow = scene.add.ellipse(anchor.x, anchor.y + 3, prop.displayWidth * .6, prop.displayWidth * .16, 0x251426, .28)
         .setName('candy-scenery:shadow').setDepth(-2.2)
-      this.props.push({ image, shadow, opacity })
+      this.props.push({ image, shadow })
       if (prop.existingAnchor) {
         this.landmarks.add(prop.existingAnchor)
         const effect = ambience[prop.existingAnchor]
@@ -221,19 +220,13 @@ export class CandyScenery {
     }
   }
 
-  update(camera: Phaser.Cameras.Scene2D.Camera, elapsed: number, players: readonly Point[]): void {
+  update(camera: Phaser.Cameras.Scene2D.Camera, elapsed: number): void {
     for (const loop of this.loops) {
       const visible = Phaser.Geom.Intersects.RectangleToRectangle(camera.worldView, loop.image.getBounds())
       if (loop.image.visible !== visible) loop.image.setVisible(visible)
       if (visible) loop.setTime(elapsed)
     }
-    for (const { image, opacity } of this.props) {
-      const overlaps = players.some(point => point.y < image.y &&
-        point.y > image.y - image.displayHeight * image.originY - 5 &&
-        Math.abs(point.x - image.x) < image.displayWidth / 2 + 11)
-      const target = overlaps ? .22 : opacity
-      if (image.alpha !== target) image.setAlpha(target)
-    }
+
   }
 
   destroy(): void {
