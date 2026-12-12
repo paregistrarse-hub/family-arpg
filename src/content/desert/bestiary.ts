@@ -8,6 +8,7 @@ export const DESERT_BOSSES = ['temple-guardian', 'ant-queen', 'eternal-pharaoh']
 export type DesertEnemy = typeof DESERT_BODIES[number] | typeof DESERT_BOSSES[number]
 export const isDesertBoss = (id: BossAppearance | undefined): id is typeof DESERT_BOSSES[number] =>
   DESERT_BOSSES.some(body => body === id)
+export const DESERT_BOSS_RADIUS = 43
 
 const profiles = {
   basic: { visual: 'ant-soldier', definition: { ...ENEMIES.basic, name: 'Hormiga soldado' } },

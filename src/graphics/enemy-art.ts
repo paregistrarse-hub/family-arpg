@@ -6,10 +6,22 @@ import { FOREST_EFFECTS, type ForestEffect, type ForestEnemy, type ForestPose } 
 import type { Point } from '../game/arena.ts'
 import { readEnemyManifest, type EffectSheet, type EnemyClip } from './enemy-manifest.ts'
 import { repairWaterSheet } from './water-enemy-quality.ts'
+import { pharaohSheet } from './pharaoh-art.ts'
 
 const forestEffectKey = (id: ForestEffect) => `forest-enemy-${id}`
 const jsonXhr = { timeout: 5000, responseType: 'text' } as const
 const imageXhr = { timeout: 5000, responseType: 'blob' } as const
+
+function addCanvasSheet(manager: Phaser.Textures.TextureManager, key: string, canvas: HTMLCanvasElement,
+  sheet: { width: number; height: number }) {
+  const columns = canvas.width / sheet.width
+  const rows = canvas.height / sheet.height
+  if (!Number.isInteger(columns) || !Number.isInteger(rows) || columns * rows !== 24) return
+  const texture = manager.addCanvas(key, canvas)
+  if (texture) for (let i = 0; i < 24; i++) texture.add(i, 0,
+    i % columns * sheet.width, Math.floor(i / columns) * sheet.height, sheet.width, sheet.height)
+  return texture
+}
 
 export class EnemyResources {
   private manifest?: ReturnType<typeof readEnemyManifest>
@@ -30,7 +42,7 @@ export class EnemyResources {
       for (const effect of FOREST_EFFECTS[id as ForestEnemy] ?? []) if (preview || effect !== 'spider-web') desired.add(this.keyOf(effect))
     }
     for (const key of this.scene.textures.getTextureKeys()) {
-      if (key.startsWith(`${this.world}-enemy-`) && !desired.has(key.replace(/-repaired$/, ''))) this.scene.textures.remove(key)
+      if (key.startsWith(`${this.world}-enemy-`) && !desired.has(key)) this.scene.textures.remove(key)
     }
     if (!ids.length) return
     this.base ??= new URL(`art/enemies/${this.world}/`, document.baseURI)
@@ -77,6 +89,21 @@ export class EnemyResources {
   private queueSheet(id: EnemyArtwork | ForestEffect, file: string, sheet: { width: number; height: number }): void {
     const key = this.keyOf(id)
     if (this.scene.textures.exists(key) || this.pending.has(key)) return
+    // The final desert boss has its own articulated pixel-art sheet. Preserve the
+    // original PNG as fallback if the canvas or texture cannot be created.
+    if (this.world === 'desert' && id === 'eternal-pharaoh' && sheet.width === 224 && sheet.height === 224) {
+      try {
+        const canvas = pharaohSheet()
+        const texture = addCanvasSheet(this.scene.textures, key, canvas, sheet)
+        if (texture && Array.from({ length: 24 }, (_, i) => i).every(i => texture.has(String(i)))) {
+          texture.setFilter(Phaser.Textures.FilterMode.NEAREST)
+          return
+        }
+        if (this.scene.textures.exists(key)) this.scene.textures.remove(key)
+      } catch {
+        if (this.scene.textures.exists(key)) this.scene.textures.remove(key)
+      }
+    }
     this.pending.add(key)
     const load = this.scene.load
     const event = `filecomplete-spritesheet-${key}`
@@ -90,9 +117,14 @@ export class EnemyResources {
           const canvas=repairWaterSheet(id,source,sheet.width,sheet.height)
           if(canvas){
             const repairedKey=key+'-repaired'
-            const repaired=manager.addSpriteSheet(repairedKey,canvas,{frameWidth:sheet.width,frameHeight:sheet.height})
+            const repaired=addCanvasSheet(manager,repairedKey,canvas,sheet)
             if(repaired&&Array.from({length:24},(_,i)=>i).every(i=>repaired.has(String(i)))){
               repaired.setFilter(Phaser.Textures.FilterMode.NEAREST)
+              // Do not keep two decoded sheets for every enemy. The loader
+              // only gives the original key to actors after this event.
+              manager.remove(key)
+              manager.renameTexture(repairedKey,key)
+              return
             }else if(manager.exists(repairedKey))manager.remove(repairedKey)
           }
         }catch{/* Original remains available. */}
@@ -116,8 +148,7 @@ export class EnemyResources {
     const sheet = this.manifest?.enemies.get(id)
     const clip = sheet?.clips[pose]
     if (sheet && clip && this.valid(id, clip)) {
-      const key=this.keyOf(id), repaired=key+'-repaired'
-      return { ...clip, key:this.scene.textures.exists(repaired)?repaired:key, scale: sheet.scale, width: sheet.width, height: sheet.height }
+      return { ...clip, key: this.keyOf(id), scale: sheet.scale, width: sheet.width, height: sheet.height }
     }
   }
 

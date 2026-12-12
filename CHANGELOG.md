@@ -1,5 +1,13 @@
 # Changelog
 
+## Corrección del Desierto (rama de revisión)
+
+- Ocho hojas de enemigos recompuestas desde sus modelos canónicos, con 192 celdas verificadas y caídas reconocibles. Se mantienen los pivotes, dimensiones y tiempos.
+- Puertas centradas en sus colisionadores, con paneles proporcionados y huella visible.
+- Guardián y Reina se desplazan durante el descanso con navegación ajustada a su radio; avisos e impactos conservan el origen fijo.
+- Caminos y márgenes de Necrópolis, Hormiguero y Templo revisados; eliminación de sombras cuadradas interiores. Las mejoras de Dunes/Oasis se aplican también a dificultades superiores.
+- Sin cambios de geometría, guardado, estadísticas ni patrones de ataque.
+
 ## [0.9.3.a] — Revisión de calidad
 
 - El marco de los portales permanece fijo en la aldea; el interior sigue animado.

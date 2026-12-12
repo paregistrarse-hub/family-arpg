@@ -81,7 +81,7 @@ export async function inspectCandyHurt() {
               const golem = enemy('tank', boss)
               const read = (actor, id, times) => times.map(time => {
                 actor.render(time)
-                const body = this.children.list.find(image => image.texture?.key === 'candy-body-' + id)
+                const body = this.children.list.find(image => image.texture?.key === 'candy-body-' + id + (id==='golem-caramelizado'?'-white-chocolate':''))
                 return body?.frame.name.split('/')[1]
               })
               const basicPose = times => read(basic, 'gominola', times)
@@ -112,4 +112,48 @@ export async function inspectCandyHurt() {
     game?.destroy(true)
     container.remove()
   }
+}
+
+
+export async function inspectCandyProportions() {
+  const map = {...CANDY_VARIANTS[0],encounters:CANDY_VARIANTS.flatMap(m=>m.encounters)}
+  const host=document.body.appendChild(document.createElement('div'))
+  let game
+  try {
+    return await new Promise((resolve,reject)=>{
+      game=new Phaser.Game({type:Phaser.CANVAS,banner:false,parent:host,width:640,height:480,transparent:true,
+        scene:{preload(){preloadCandy(this,map)},create(){
+          try{
+            const results=[]
+            const ids=['gominola','mago-donut','chaman-piruleta','unicornio-malvado','golem-chocolate','golem-caramelizado','rey-pesadillas-dulces']
+            for(const id of ids){
+              const boss=id.startsWith('golem')||id.startsWith('rey')
+              const view=new CandyView(this,id,boss)
+              const poses=[]
+              for(const pose of ['idle','move','hurt','attack','death']){
+                const drawn=view.draw({x:320,y:300},pose,0,1)
+                const image=this.children.list.find(o=>o.type==='Image')
+                const frame=image.frame,source=frame.source.image
+                const c=document.createElement('canvas');c.width=frame.cutWidth;c.height=frame.cutHeight
+                const ctx=c.getContext('2d',{willReadFrequently:true})
+                ctx.drawImage(source,frame.cutX,frame.cutY,frame.cutWidth,frame.cutHeight,0,0,c.width,c.height)
+                const data=ctx.getImageData(0,0,c.width,c.height).data
+                let minY=c.height,maxY=-1,n=0,light=0
+                for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){
+                  const i=(y*c.width+x)*4
+                  if(data[i+3]<128)continue
+                  minY=Math.min(minY,y);maxY=Math.max(maxY,y);n++
+                  light+=.299*data[i]+.587*data[i+1]+.114*data[i+2]
+                }
+                poses.push({pose,drawn,texture:image.texture.key,display:image.displayHeight,
+                  bodyHeight:(maxY-minY+1)*image.displayHeight/c.height,light:light/Math.max(1,n)})
+              }
+              results.push({id,poses})
+              view.destroy()
+            }
+            resolve(results)
+          }catch(e){reject(e)}
+        }}})
+    })
+  }finally{game?.destroy(true);host.remove()}
 }

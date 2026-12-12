@@ -2,7 +2,7 @@ import Phaser from 'phaser'
 import { dungeonMap } from '../../src/content/maps/index.ts'
 import { SKILLS } from '../../src/content/skills.ts'
 import { aim, distance } from '../../src/domain/combat.ts'
-import { dungeonWalls, startDungeon } from '../../src/domain/dungeon.ts'
+import { dungeonWalls, parseDungeon, startDungeon } from '../../src/domain/dungeon.ts'
 import { dungeonCollision } from '../../src/domain/map-geometry.ts'
 import { dungeonWildlife } from '../../src/domain/wildlife.ts'
 import { ENEMY_LIFE, canOccupy, clearPath } from '../../src/game/arena.ts'
@@ -315,6 +315,9 @@ export async function exerciseBossRetaliation() {
       const distanceFromBoss = distance(player.position, actor.position)
       behavior.update([player], [], now, delta)
       const quietBefore = !behavior.tell
+      // Isolate the ranged retaliation from voluntary pursuit during projectile flight.
+      // Actual movement is covered by exerciseMobileDesertBosses below.
+      actor.body.stop()
       const before = actor.life
       player.heading = Math.atan2(actor.position.y - player.position.y, actor.position.x - player.position.x)
       const skills = new Skills(scene, () => undefined, () => {}, () => false, () => true, undefined, undefined, dungeon.collision)
@@ -353,6 +356,126 @@ export async function exerciseBossRetaliation() {
   return results
 }
 
+export async function exerciseMobileDesertBosses() {
+  const { DesertBoss } = await import('../../src/game/desert-boss.ts')
+  const results = []
+  for (const [body, strategy] of [['temple-guardian', 'desert-guardian'], ['ant-queen', 'desert-queen'], ['eternal-pharaoh', 'desert-pharaoh']]) {
+    for (const blocked of [false, true]) results.push(await probe((scene, tick) => {
+      const delta = 1000 / 60
+      const map = { width: 960, height: 480, cellSize: 30, revision: 0,
+        obstacles: blocked ? [{ x: 480, y: 240, width: 32, height: 480 }] : [] }
+      const walls = scene.physics.add.staticGroup()
+      const actor = new Enemy(scene, { x: 180, y: 240, life: ENEMY_LIFE }, 10, false, undefined, body, map)
+      const player = new Player(scene, { x: 740, y: 240, life: 100, mana: 100, heading: 0 }, 0xaaffff, 1)
+      const behavior = new DesertBoss(scene, actor, strategy, 1, map, 1, walls)
+      const origin = { ...actor.position }
+      actor.body.enable = false
+      for (let i = 0; i < 30; i++) behavior.update([player], [], tick(), delta)
+      const dormant = distance(origin, actor.position) < 1 && !behavior.tell
+      actor.body.enable = true
+      let moved = 0, invalid = 0, warningDrift = 0, warningOrigin, seen = false
+      for (let i = 0; i < 600; i++) {
+        const time = tick()
+        behavior.update([player], [], time, delta)
+        moved = Math.max(moved, distance(origin, actor.position))
+        if (!canOccupy(actor.position, actor.hitRadius, map)) invalid++
+        if (behavior.tell) {
+          seen = true
+          warningOrigin ??= { ...actor.position }
+          warningDrift = Math.max(warningDrift, distance(warningOrigin, actor.position))
+        } else warningOrigin = undefined
+        player.life = player.maxLife
+      }
+      behavior.destroy()
+      // Phaser circle collisions used to push the boss even with immovable=true.
+      // Keep pressure on the boss near a wall, as three heroes can do in combat.
+      actor.body.reset(200, 240)
+      actor.blockPlayers([player])
+      for (let frame = 0; frame < 60; frame++) {
+        player.body.reset(240, 240)
+        tick()
+      }
+      const contactDrift = distance(actor.position, { x: 200, y: 240 })
+      const heroSeparation = distance(actor.position, player.position)
+      const mapId = body === 'temple-guardian' ? 'desierto-fase-3' : body === 'ant-queen' ? 'desierto-fase-4' : 'desierto-fase-5'
+      const expedition = dungeonMap(mapId)
+      const bossPack = expedition.encounters.find(pack => pack.boss?.appearance === body)
+      const state = startDungeon(expedition, 1, 'reanudacion-jefe-movil')
+      state.checkpoint = 2
+      state.cleared = [...new Set([...expedition.zones.slice(0, 2).flatMap(zone => zone.required), ...bossPack.requires])]
+      const geometry = dungeonCollision(expedition.geometry, dungeonWalls(expedition))
+      const movedTo = [{ x: 72, y: 0 }, { x: -72, y: 0 }, { x: 0, y: 72 }, { x: 0, y: -72 }]
+        .map(offset => ({ x: bossPack.position.x + offset.x, y: bossPack.position.y + offset.y }))
+        .find(point => canOccupy(point, actor.hitRadius, geometry) && clearPath(bossPack.position, point, actor.hitRadius, geometry))
+      if (!movedTo) throw new Error(mapId + ' sin ruta para guardar el desplazamiento')
+      state.active = [{ id: bossPack.id, enemies: [
+        { ...movedTo, life: ENEMY_LIFE / 2, archetype: bossPack.boss.archetype },
+        ...bossPack.enemies.map(archetype => ({ ...bossPack.position, life: 0, archetype })),
+      ] }]
+      const saved = parseDungeon(JSON.parse(JSON.stringify(state)), 1)
+      if (!saved) throw new Error(mapId + ' rechazó la posición guardada del minijefe')
+      const restored = new Dungeon(scene, expedition, saved).active.find(entry => entry.pack.id === bossPack.id).enemies[0]
+      return { body, blocked, dormant, moved, invalid, warningDrift, seen, contactDrift, heroSeparation,
+        restoredDistance: distance(restored.position, movedTo), restoredLife: restored.life / restored.maxLife }
+    }, body + '-' + blocked))
+  }
+  return results
+}
+
+export async function exerciseMobileCandyBosses() {
+  const { CandyBoss } = await import('../../src/game/candy-boss.ts')
+  const results=[]
+  for(const id of ['chocolate-golem-molten','chocolate-golem-caramel','nightmare-king']){
+    for(const blocked of [false,true])results.push(await probe((scene,tick)=>{
+      const delta=1000/60
+      const map={width:960,height:480,cellSize:30,revision:0,
+        obstacles:blocked?[{x:480,y:240,width:32,height:480}]:[]}
+      const actor=new Enemy(scene,{x:180,y:240,life:ENEMY_LIFE},10,false,undefined,id,map)
+      const player=new Player(scene,{x:740,y:240,life:100,mana:100,heading:0},0xaaffff,1)
+      const behavior=new CandyBoss(scene,actor,id,1,map,()=>{},()=>{})
+      const origin={...actor.position}
+      actor.body.enable=false
+      for(let i=0;i<30;i++)behavior.update([player],[],tick(),delta)
+      const dormant=distance(origin,actor.position)<1&&!behavior.tell
+      actor.body.enable=true
+      let moved=0,invalid=0,warningDrift=0,warningOrigin,seen=false
+      for(let i=0;i<720;i++){
+        behavior.update([player],[],tick(),delta)
+        moved=Math.max(moved,distance(origin,actor.position))
+        if(!canOccupy(actor.position,actor.hitRadius,map))invalid++
+        if(behavior.tell){
+          seen=true;warningOrigin??={...actor.position}
+          warningDrift=Math.max(warningDrift,distance(warningOrigin,actor.position))
+        }else warningOrigin=undefined
+        player.life=player.maxLife
+      }
+      behavior.destroy()
+      actor.body.reset(200, 240); actor.blockPlayers([player])
+      for (let frame=0;frame<60;frame++) { player.body.reset(240,240); tick() }
+      const contactDrift = distance(actor.position, { x: 200, y: 240 })
+      const phase = id === 'chocolate-golem-molten' ? 2 : id === 'chocolate-golem-caramel' ? 4 : 5
+      const expedition = dungeonMap('dulces-fase-' + phase)
+      const pack = expedition.encounters.find(p=>p.boss?.appearance===id)
+      const zone = expedition.zones.findIndex(z=>z.id===pack.zone)
+      const state = startDungeon(expedition, 1, 'dulces-jefe-movil')
+      state.checkpoint = zone
+      state.cleared = [...new Set([...expedition.zones.slice(0,zone).flatMap(z=>z.required),...(pack.requires??[])])]
+      const geometry = dungeonCollision(expedition.geometry,dungeonWalls(expedition))
+      const movedTo = [[85,0],[-85,0],[0,85],[0,-85]].map(([x,y])=>({x:pack.position.x+x,y:pack.position.y+y}))
+        .find(at=>canOccupy(at,actor.hitRadius,geometry)&&clearPath(pack.position,at,actor.hitRadius,geometry))
+      if (!movedTo) throw Error('Sin posición de prueba para ' + id)
+      state.active = [{ id:pack.id, enemies: [
+        { ...movedTo, life:ENEMY_LIFE/2, archetype:pack.boss.archetype },
+        ...pack.enemies.map(archetype=>({ ...pack.position, life:0, archetype })) ] }]
+      const save = parseDungeon(JSON.parse(JSON.stringify(state)),1)
+      if (!save) throw Error('Guardado rechazado para ' + id)
+      const recovered = new Dungeon(scene,expedition,save).active.find(p=>p.pack.id===pack.id).enemies[0]
+      return {id,blocked,dormant,moved,invalid,warningDrift,seen,contactDrift,
+        reloadDrift:distance(recovered.position,movedTo),health:recovered.life/recovered.maxLife}
+    },id+'-'+blocked))
+  }
+  return results
+}
 
 export async function exerciseMobileWaterBosses(){
   const {WaterBoss}=await import('../../src/game/water-boss.ts')
@@ -387,7 +510,6 @@ export async function exerciseMobileWaterBosses(){
   }
   return results
 }
-
 
 export async function exerciseWaterChargeContact(){
   const {WaterBoss}=await import('../../src/game/water-boss.ts')
