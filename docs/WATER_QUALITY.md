@@ -16,10 +16,10 @@ Inspección visual de los ocho atlas y sus cuatro secuencias (192 celdas). Se co
 
 ## Juego
 
-Capitán y Tiburón conservan embestidas, se aproximan mediante navegación y ralentizaciones; el Capitán usa la carga cuando el barrido no alcanza. Kraken se mueve entre ataques a 48 px/s (65 en segunda fase), con distancia de parada de 230 y alcance de aproximación visible de 435. Conserva represalia a distancia, aviso inmóvil, rayo y remolino. No se modifican vida, daño, botín, progreso ni radios existentes.
+Capitán y Tiburón conservan embestidas, se aproximan mediante navegación y ralentizaciones; el Capitán usa la carga cuando el barrido no alcanza. Kraken se mueve entre ataques a 48 px/s (65 en segunda fase), con distancia de parada de 230 y alcance de aproximación visible de 435. Conserva represalia a distancia, aviso inmóvil, rayo y remolino. Las cargas del Capitán y Tiburón solo causan daño cuando el cuerpo alcanza al objetivo, mediante el tramo recorrido entre fotogramas (sin daño anticipado al final del aviso). No se modifican vida, valor de daño, botín, progreso ni radios existentes.
 
 Puertas: paneles 92:91 sin estiramiento, centrados y orientados en la huella de colisión, extremos abiertos proporcionados. Colisiones y desbloqueo intactos.
 
 ## Validación
 
-Pruebas nuevas para las 192 celdas (margen de las reparadas, dimensiones y conservación de las restantes), 40 puertas, navegación por radio, alcance del Capitán y movilidad real con/sin muro de los tres jefes. Pendiente resultado de CI, revisión visual en el portátil y prueba cooperativa real. No se declara mejora de rendimiento sin medirla.
+Pruebas nuevas para las 192 celdas (margen de las reparadas, dimensiones y conservación de las restantes), 40 puertas, navegación por radio, alcance del Capitán y movilidad real con/sin muro de los tres jefes y contacto temporal de ambas embestidas. Pendiente resultado de CI, revisión visual en el portátil y prueba cooperativa real. No se declara mejora de rendimiento sin medirla.
