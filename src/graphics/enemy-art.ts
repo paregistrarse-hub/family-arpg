@@ -5,6 +5,7 @@ import Phaser from 'phaser'
 import { FOREST_EFFECTS, type ForestEffect, type ForestEnemy, type ForestPose } from '../content/forest-enemies.ts'
 import type { Point } from '../game/arena.ts'
 import { readEnemyManifest, type EffectSheet, type EnemyClip } from './enemy-manifest.ts'
+import { pharaohSheet } from './pharaoh-art.ts'
 
 const forestEffectKey = (id: ForestEffect) => `forest-enemy-${id}`
 const jsonXhr = { timeout: 5000, responseType: 'text' } as const
@@ -76,6 +77,21 @@ export class EnemyResources {
   private queueSheet(id: EnemyArtwork | ForestEffect, file: string, sheet: { width: number; height: number }): void {
     const key = this.keyOf(id)
     if (this.scene.textures.exists(key) || this.pending.has(key)) return
+    // The final desert boss has its own articulated pixel-art sheet. Preserve the
+    // original PNG as fallback if the canvas or texture cannot be created.
+    if (this.world === 'desert' && id === 'eternal-pharaoh' && sheet.width === 224 && sheet.height === 224) {
+      try {
+        const texture = this.scene.textures.addSpriteSheet(key, pharaohSheet(),
+          { frameWidth: sheet.width, frameHeight: sheet.height })
+        if (texture && Array.from({ length: 24 }, (_, i) => i).every(i => texture.has(String(i)))) {
+          texture.setFilter(Phaser.Textures.FilterMode.NEAREST)
+          return
+        }
+        if (this.scene.textures.exists(key)) this.scene.textures.remove(key)
+      } catch {
+        if (this.scene.textures.exists(key)) this.scene.textures.remove(key)
+      }
+    }
     this.pending.add(key)
     const load = this.scene.load
     const event = `filecomplete-spritesheet-${key}`
