@@ -6,7 +6,7 @@ import { xpToNext } from '../domain/progression.ts'
 import { CLASSES, SPECIES } from '../content/characters.ts'
 import type { Character } from '../domain/roster.ts'
 import { find } from './dom.ts'
-import { createDungeonHud } from './dungeon-hud.ts'
+import { bearing, createDungeonHud } from './dungeon-hud.ts'
 import { createForestHud, forestMessage } from './forest-hud.ts'
 import { combatStatus } from './qa04-status.ts'
 
@@ -101,7 +101,16 @@ export function createHud(characters: readonly (Character | undefined)[], challe
           // Keep the existing accessible resurrection indicator as the single
           // visible announcement; the compact label is for other states.
           card.quickStatus.hidden = revive > 0
-          setText(card.quickStatus, quick.label)
+          const rescue = view.dungeon?.rescues?.[index]
+          if (rescue && view.dungeon && quick.state === 'down') {
+            const { helper, inRange } = rescue
+            const device = cards[helper]!.element.dataset.qa04Device
+            const button = device === 'keyboard' ? 'E' : device === 'standard' ? '△' : 'interacción'
+            const points = view.dungeon.players
+            const hint = inRange ? `mantén ${button} sin moverte` :
+              `acércate al ${bearing(points[helper]!, points[index]!)}`
+            setText(card.quickStatus, `Caído · J${helper + 1}, ${hint}`)
+          } else setText(card.quickStatus, quick.label)
           const availability = ready ? 'Disponible' : !view.life[index] ? 'Caído' :
             (view.mana[index] ?? 0) < skills.cost ? 'Falta maná' : 'En recarga'
           const label = revive > 0 ? `Resurrección · ${Math.floor(revive * 100)} %` :

@@ -78,6 +78,7 @@ export interface DungeonView {
   seen: ReadonlySet<number>
   chests: readonly string[]
   players: readonly Point[]
+  rescues?: readonly ({ helper: number; inRange: boolean } | undefined)[]
   goal?: Point
   prompt?: string
   lootPrompt?: string
@@ -107,6 +108,7 @@ export class Dungeon {
   private lastReveal = ''
   private notice?: { message: string; until: number }
   private hint?: string
+  private readonly rescueMarkers = new Map<number, Phaser.GameObjects.Text>()
   private readonly chestNearby = new Set<number>()
   private objective = 0
   private entranceMarker: Phaser.GameObjects.Graphics
@@ -664,6 +666,39 @@ export class Dungeon {
       (pendingHerd && placementOrigin(pendingHerd))
   }
 
+  // The camera follows the survivors. Keep a second signal in the HUD for
+  // anyone left off-screen, using the same reach and cover as the interaction.
+  private rescueHints(players: readonly Player[], victory: boolean): DungeonView['rescues'] {
+    if (players.every(player => player.alive)) {
+      for (const marker of this.rescueMarkers.values()) if (marker.visible) marker.setVisible(false)
+      return
+    }
+    const living = players.filter(player => player.alive)
+    return players.map(fallen => {
+      let marker = this.rescueMarkers.get(fallen.number)
+      if (fallen.alive || !living.length || victory) {
+        marker?.setVisible(false)
+        return
+      }
+      const at = fallen.position
+      const nearby = living.find(player => this.reachable(player.position, at, COMBAT.reviveRange))
+      const helper = nearby ?? living.reduce((a, b) => distance(a.position, at) < distance(b.position, at) ? a : b)
+      if (!marker) {
+        marker = this.scene.add.text(0, 0, `✚  J${fallen.number}`, {
+          fontFamily: 'sans-serif', fontSize: '13px', fontStyle: 'bold', color: '#ffffff',
+          padding: { x: 6, y: 3 }, resolution: 2,
+        }).setOrigin(.5, 1).setDepth(5.5)
+        this.rescueMarkers.set(fallen.number, marker)
+      }
+      const color = fallen.reviveRatio ? '#166451' : '#892f40'
+      if (marker.style.backgroundColor !== color) marker.setBackgroundColor(color)
+      const stacked = players.some(other => other.number < fallen.number && !other.alive &&
+        Math.abs(other.position.x - at.x) < 50 && Math.abs(other.position.y - at.y) < 25)
+      marker.setPosition(at.x, at.y - (stacked ? 60 : 35)).setVisible(true)
+      return { helper: helper.number - 1, inRange: !!nearby }
+    })
+  }
+
   view(players: readonly Player[], time: number, victory: boolean): DungeonView {
     const zone = this.map.zones[this.objective]!
     const necessary = zone.required
@@ -685,6 +720,7 @@ export class Dungeon {
       cleared: necessary.filter(id => this.state.cleared.includes(id)).length, required: necessary.length,
       xp: dungeonXp(this.map, this.state), elapsed: this.state.elapsed, seen: this.discovered, chests: this.state.chests, goal: target, prompt: hint ?? this.water?.hint,
       lootPrompt: this.loot?.hint, pendingLoot: this.loot?.pending,
+      rescues: this.rescueHints(players, victory),
       players: players.map(player => player.position), result: victory ? this.snapshot(players) : undefined,
       boss: boss && { name: boss.pack.boss!.name, life: boss.enemies[0]!.life, maximum: boss.enemies[0]!.maxLife,
         phase: boss.behavior?.phase, tell: boss.behavior?.tell },

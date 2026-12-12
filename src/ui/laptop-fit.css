@@ -224,3 +224,36 @@
   #inventory-dialog .inventory-slot .item-icon { width: min(32px, 95%); }
   #inventory-dialog .inventory-actions button { min-height: 34px; }
 }
+
+/* Show the actual trade-off before the two item sheets on a short display. */
+#inventory-comparison > .inventory-stats-comparison {
+  padding: 5px 10px;
+  background: #10232b;
+  border-inline-start: 3px solid #8cc9bd;
+  border-radius: 5px;
+}
+#inventory-comparison .inventory-deltas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-weight: 650;
+  font-size: .86rem;
+  font-variant-numeric: tabular-nums;
+}
+#inventory-comparison .inventory-deltas .gain { color: #acfac1; }
+#inventory-comparison .inventory-deltas .loss { color: #ffb6ab; }
+@media (min-width: 960px) {
+  #inventory-selected:has(+ #inventory-comparison:focus-visible)::after {
+    content: '↑ ↓  Leer   ·   ←  Volver   ·   →  Acciones';
+    float: right;
+    color: #b6d9cd;
+    font-size: .75rem;
+    line-height: 1.5;
+  }
+  #inventory-dialog #inventory-comparison .item-icon {
+    float: left;
+    width: 44px;
+    margin: 0 8px 4px 0;
+  }
+  #inventory-comparison .item-detail-card ul { clear: both; }
+}

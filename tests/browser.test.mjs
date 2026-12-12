@@ -2893,13 +2893,17 @@ test('un jefe precargado no se puede apuntar ni herir hasta activar el encuentro
     page = await browser.newPage()
     await page.route(blank, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
     await page.goto(blank)
-    const boss = await page.evaluate(async () =>
-      (await import('/tests/fixtures/transversal-091-probe.mjs')).exerciseDormantBossTarget())
-    assert.equal(boss.targetedBefore, false, JSON.stringify(boss))
-    assert.equal(boss.hitBefore, 0, JSON.stringify(boss))
-    assert.equal(boss.directHitBefore, 0, JSON.stringify(boss))
-    assert.equal(boss.targetedAfter, true)
-    assert.ok(boss.hitAfter > 0, JSON.stringify(boss))
+    const { WORLDS } = await import('../src/content/worlds.ts')
+    for (const world of Object.values(WORLDS)) {
+      const boss = await page.evaluate(async id =>
+        (await import('/tests/fixtures/transversal-091-probe.mjs')).exerciseDormantBossTarget(id), world.phases.at(-1).id)
+      const details = world.name + JSON.stringify(boss)
+      assert.equal(boss.targetedBefore, false, details)
+      assert.equal(boss.hitBefore, 0, details)
+      assert.equal(boss.directHitBefore, 0, details)
+      assert.equal(boss.targetedAfter, true, details)
+      assert.ok(boss.hitAfter > 0, details)
+    }
   } finally { await page?.close(); await fixture.close() }
 })
 
@@ -3060,9 +3064,29 @@ test('el minimapa repinta expediciones distintas con igual número de casillas y
       render({ ...view, seen: new Set([1]) }, false)
       const second = canvas.toDataURL()
       render({ ...view, completed: map.zones.length }, true)
-      return { changed: first !== second, title: document.querySelector('#forest-objective').textContent }
+      const title = document.querySelector('#forest-objective').textContent
+      const space = dungeonMap('planeta-fase-1')
+      render({ ...view, map: space, completed: 3 }, true)
+      const spaceTitle = document.querySelector('#forest-objective').textContent
+      const players = [{ x: 360, y: 120 }, { x: 120, y: 120 }]
+      const sample = { ...view, players, goal: { x: 240, y: 120 }, seen: new Set([0]) }
+      render(sample, false)
+      const before = canvas.toDataURL()
+      const west = document.querySelector('#dungeon-prompt').textContent
+      render({ ...sample, rescues: [{ helper: 1, inRange: false }, undefined] }, false)
+      const east = document.querySelector('#dungeon-prompt').textContent
+      const down = canvas.toDataURL()
+      render(sample, false)
+      return { changed: first !== second, title, spaceTitle, west, east, marked: down !== before,
+        cleared: canvas.toDataURL() === before, explored: sample.seen.size }
     })
-    assert.deepEqual(result, { changed: true, title: 'Desierto recorrido · 3/3 zonas' })
+    assert.equal(result.title, 'Desierto recorrido · 3/3 zonas')
+    assert.equal(result.spaceTitle, 'Planeta recorrido · 3/3 zonas')
+    assert.equal(result.changed, true)
+    assert.match(result.west, /Objetivo al oeste/)
+    assert.match(result.east, /Objetivo al este/)
+    assert.ok(result.marked && result.cleared)
+    assert.equal(result.explored, 1)
   } finally { await page?.close(); await fixture.close() }
 })
 
@@ -3911,7 +3935,7 @@ test('el portátil encuadra la aldea y la pausa, y mantiene fijo Comprar al camb
     const viewports = [{ width: 1366, height: 768 }, { width: 1920, height: 1080 }, { width: 1093, height: 614 }]
     const villageViewports = [...viewports, { width: 1366, height: 640 }, { width: 1280, height: 560 }, { width: 1024, height: 520 }]
     const checkVillage = async () => {
-      for (const world of ['forest', 'water', 'desert', 'sweets', 'prehistoric']) {
+      for (const world of ['forest', 'water', 'desert', 'sweets', 'prehistoric', 'planet']) {
         await page.locator('#campaign-world').selectOption(world)
         await page.locator('#forest-phase').selectOption({ index: 4 })
         const sizes = await page.evaluate(() => {
@@ -4403,4 +4427,116 @@ test('Espacio vuelve a la aldea veinte veces sin dejar lienzos ni listeners de e
     assert.ok(rows.at(-1).listeners<=rows[1].listeners+8)
     await cdp.detach()
   },undefined,false)
+})
+
+test('Espacio: un brazo del cruce imperial recortado al origen no alcanza a todo el grupo', async () => {
+  const { createServer } = await import('vite')
+  const fixture = await createServer({ server: { host: '127.0.0.1', port: 0 } })
+  let page
+  try {
+    await fixture.listen()
+    page = await browser.newPage()
+    const blank = fixture.resolvedUrls.local[0] + 'emperor-cross.html'
+    await page.route(blank, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
+    await page.goto(blank)
+    const result = await page.evaluate(async () => {
+      const { dungeonMap } = await import('/src/content/maps/index.ts')
+      const { dungeonWalls } = await import('/src/domain/dungeon.ts')
+      const { dungeonCollision } = await import('/src/domain/map-geometry.ts')
+      const { planetLane, planetContains } = await import('/src/game/planet-cues.ts')
+      const { PLANET_DESIGN } = await import('/src/content/planet/catalog.ts')
+      const map = dungeonMap('planeta-fase-5')
+      const collision = dungeonCollision(map.geometry, dungeonWalls(map))
+      const { radiusOrHalfWidth: width, reach } = PLANET_DESIGN.patterns['emperor-cross']
+      const lane = p => planetLane(p, { x: p.x + reach / 2, y: p.y }, width, collision)
+      const blocked = lane({ x: 3360, y: 1490 })
+      const open = lane({ x: 3264, y: 1344 })
+      return {
+        clipped: blocked.from.x === blocked.to.x,
+        remote: planetContains({ x: 3530, y: 1565 }, blocked, collision),
+        edge: planetContains({ x: 3290, y: 1344 + width }, open, collision),
+        outside: planetContains({ x: 3290, y: 1345 + width }, open, collision),
+      }
+    })
+    assert.deepEqual(result, { clipped: true, remote: false, edge: true, outside: false })
+  } finally { await page?.close(); await fixture.close() }
+})
+
+test('Familia: rescate, comparación con cruceta y segundo mando recuperado al volver a entrar', async () => {
+  await scenario(async page => {
+    const data = await saved(page)
+    const characters = ['warrior', 'archer', 'mage'].map((role, i) => ({
+      id: role, name: ['Brasa', 'Viento', 'Nube'][i], role, species: ['tiger', 'monkey', 'panda'][i],
+      color: ['#8efabc', '#91bdff', '#ffd799'][i], progression: { level: 43, xp: 0, points: 84 },
+      attributes: {}, equipment: {}, skills: {},
+    }))
+    const sword = (id, variant) => ({ id, variant, level: 40, rarity: 'legendary', kind: 'sword',
+      affixes: { luck: 4, vitality: 3, defense: 2 } })
+    characters[0].items = [sword('espada', 'ion-edge'), sword('anterior', 'solar-sword'),
+      { id: 'casco', kind: 'helmet', level: 40, set: 'astral-aegis', rarity: 'rare', affixes: { luck: 1, power: 1 } }]
+    characters[0].equipment.weapon = 'anterior'
+    data.profiles = [{ id: 'prueba', name: 'Familia', characters }]
+    const dungeon = startDungeon(dungeonMap('bosque-fase-1'), 3, 'rescate')
+    dungeon.players[1].life = 0
+    dungeon.players[0].x += 8
+    dungeon.players[2].x -= 40
+    data.dungeons = [{ characters: characters.map(p => p.id), dungeon }]
+    await overwriteSave(page, data)
+    await page.reload()
+    await page.locator('#resume-dungeon').click()
+    for (const [i, device] of ['keyboard', 'pad-0', 'pad-1'].entries()) {
+      await page.locator('#party-selectors fieldset').nth(i).getByLabel('Dispositivo').selectOption(device)
+    }
+    await page.locator('#enter-village').click()
+    await page.locator('#enter-dungeon').click()
+    const ready = page.getByText('Listos para explorar', { exact: true })
+    await ready.waitFor()
+    await page.keyboard.press('j', { delay: 120 })
+    const fallen = page.locator('#party [data-player="2"]')
+    await fallen.getByText(/J1, mantén E sin moverte/).waitFor()
+    await page.keyboard.down('e')
+    await fallen.getByText(/Resurrección/).waitFor()
+    await page.waitForFunction(() => document.querySelector('#player-2-life').value > 0)
+    await page.keyboard.up('e')
+    assert.doesNotMatch(await fallen.innerText(), /Caído/)
+    await page.keyboard.press('Escape')
+    await page.locator('#pause-inventory').click()
+    const item = page.locator('#inventory-grid [data-item=espada]')
+    const comparison = page.locator('#inventory-comparison')
+    await page.locator('#inventory-grid [data-item=casco]').focus()
+    await comparison.getByText('◆ Égida astral 0/5 → 1/5').waitFor()
+    assert.ok(await comparison.locator('.inventory-deltas .gain').count())
+    await item.focus()
+    for (const label of ['Ganas el efecto de Filo de iones', 'Pierdes el efecto de Espada solar']) {
+      assert.ok(await comparison.getByText(label).evaluate(node => node.getBoundingClientRect().bottom <=
+        node.closest('#inventory-comparison').getBoundingClientRect().bottom))
+    }
+    await pressPad(page, 0, 15)
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'inventory-comparison')
+    await pressPad(page, 0, 13)
+    assert.ok(await comparison.evaluate(node => node.scrollTop > 0 && document.documentElement.scrollTop === 0))
+    await page.keyboard.press('ArrowLeft')
+    assert.ok(await item.evaluate(node => document.activeElement === node))
+    await page.keyboard.press('Escape')
+    await page.locator('#pause-continue').click()
+    await page.evaluate(() => { window.devices[1].connected = false })
+    const notice = page.locator('#pad-recovery')
+    await notice.getByText(/desconectado el mando de Nube/).waitFor()
+    await page.evaluate(() => { window.devices[2] = { ...window.devices[1], index: 2, connected: true } })
+    await page.waitForTimeout(150)
+    await pressPad(page, 2, 0)
+    await notice.getByText(/Mando recuperado/).waitFor()
+    await page.locator('#pause-continue').click()
+    await page.keyboard.press('Escape')
+    await page.locator('#pause-village').click()
+    await page.locator('#confirm-village-return').click()
+    await page.locator('#enter-dungeon').click()
+    await ready.waitFor()
+    assert.ok(await page.locator('#arena-menu').isHidden())
+    const mana = await page.locator('#player-3-mana').evaluate(el => el.value)
+    await setButton(page, 2, 1, true)
+    await page.waitForFunction(before => document.querySelector('#player-3-mana').value < before, mana)
+    await setButton(page, 2, 1, false)
+    assert.ok(await page.locator('#player-2-mana').evaluate(el => el.value === el.max))
+  }, undefined, false)
 })

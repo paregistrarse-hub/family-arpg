@@ -1,0 +1,31 @@
+map,level,result,seconds,chests,checkpoints,packs,xp,downs,invalidSnapshots,bossCues
+bosque-fase-1,1,victory,47,2,3,5,405,0,0,
+bosque-fase-2,2,victory,51,0,3,6,460,0,0,
+bosque-fase-3,4,victory,57,0,3,6,522,0,0,
+bosque-fase-4,5,victory,73,0,3,6,704,0,0,
+bosque-fase-5,7,victory,105,0,3,6,830,2,0,Pisotón · aléjate del círculo / Barrido de espinas · sal de la línea / Raíces emergentes · abandona las marcas
+agua-fase-1,9,victory,87,2,3,9,1707,0,0,
+agua-fase-2,10,victory,91,0,3,9,1888,0,0,
+agua-fase-3,12,victory,128,0,3,9,2466,0,0,Carga de caparazón / Barrido de pinzas
+agua-fase-4,14,victory,156,0,3,9,2799,0,0,Embestida de marea / Golpe de tridente
+agua-fase-5,15,victory,149,0,3,9,3219,0,0,Golpe de tentáculo / Rayo abisal / Remolino abisal
+desierto-fase-1,17,victory,150,2,3,9,5246,1,0,
+desierto-fase-2,18,victory,113,0,3,9,5418,0,0,
+desierto-fase-3,20,victory,135,0,3,9,6252,0,0,Lanza de piedra / Muro de arena
+desierto-fase-4,22,victory,156,0,3,9,7118,0,0,Mandíbulas reales / Eclosión
+desierto-fase-5,23,victory,207,0,3,9,8284,1,0,Rayos solares / Maldición / Tormenta solar
+dulces-fase-1,25,victory,126,2,3,9,9718,0,0,
+dulces-fase-2,26,victory,145,0,3,9,10810,2,0,Puño de cacao / Onda de chocolate
+dulces-fase-3,28,victory,113,0,3,9,12694,0,0,
+dulces-fase-4,30,victory,133,0,3,9,14968,0,0,Impacto de cristal / Fractura de caramelo
+dulces-fase-5,31,victory,157,0,3,9,17910,0,0,Barrido de cetro / Fractura de azúcar / Descarga de pesadilla
+prehistoria-fase-1,33,victory,26,2,3,3,19600,0,0,
+prehistoria-fase-2,34,victory,54,0,3,3,20200,0,0,Mordisco del alfa / Rugido de la vela
+prehistoria-fase-3,35,victory,27,0,3,3,22300,0,0,
+prehistoria-fase-4,37,victory,61,0,3,3,24900,0,0,Onda de magma / Maza tectónica
+prehistoria-fase-5,39,defeat,89,0,3,3,13200,3,0,Mandíbulas del Rey / Coletazo colosal / Rugido sísmico / Furia meteórica
+planeta-fase-1,41,victory,21,2,3,3,40240,0,0,
+planeta-fase-2,43,victory,17,0,3,3,41200,0,0,
+planeta-fase-3,45,victory,43,0,3,4,46900,0,0,Golpe de la forja / Carga industrial / Escape de plasma
+planeta-fase-4,47,victory,50,0,3,4,51800,0,0,Láser del Centinela / Despliegue de drones / Escudo del Centinela
+planeta-fase-5,49,victory,55,0,3,4,58500,0,0,Barrido imperial / Nova del núcleo / Enjambre imperial / Escudo imperial / Núcleo expuesto / Cruce imperial
