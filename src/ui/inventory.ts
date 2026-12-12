@@ -359,6 +359,7 @@ export function setupInventory(saves: SaveSession, refreshCombat: (character: Ch
     destroy.hidden = true
     action.hidden = favorite.hidden = !item
     comparison.replaceChildren()
+    comparison.scrollTop = 0
     find('#inventory-selected').textContent = item ? 'Comparación' : 'Selecciona una pieza'
     trade.hidden = true
     if (!item) return

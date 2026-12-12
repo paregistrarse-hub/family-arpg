@@ -2923,9 +2923,13 @@ test('los cuatro jefes activos castigan al tirador inmóvil sin anular alcance, 
       assert.ok(trial.dormant && trial.quietBefore && trial.distanceFromBoss > 455 && trial.landed > 0, label)
       assert.equal(trial.warning, trial.mode === 'cover' ? undefined : trial.mode === 'team' ? closeWarnings[trial.mapId] : trial.tell, label)
       assert.equal(trial.duringWarning, 0, label)
+      const mobile = ['desierto-fase-3', 'desierto-fase-4', 'desierto-fase-5-heroic'].includes(trial.mapId)
       if (trial.mode === 'stand') assert.ok(trial.damage > 0, label)
-      else assert.equal(trial.mode === 'team' ? trial.firstExchange : trial.damage, 0, label)
-      if (trial.mode !== 'team') assert.equal(trial.later, undefined, label)
+      else if (trial.mode === 'team' || mobile && trial.mode === 'dodge') assert.equal(trial.firstExchange, 0, label)
+      else if (!mobile) assert.equal(trial.damage, 0, label)
+      // A mobile desert boss may subsequently approach a dodging or covered hero.
+      // Initial ray protection, telegraphs and the first remote exchange remain tested.
+      if (!mobile && trial.mode !== 'team') assert.equal(trial.later, undefined, label)
     }
   } finally { await page?.close(); await fixture.close() }
 })
@@ -2985,13 +2989,14 @@ test('Desierto recorre las cinco fases, aplica recompensas y alcanza el nivel 24
       assert.ok(campaignUnlocked(campaign.profiles, roles, phase.id))
       const result = await page.evaluate(async ({ id, roles, characters }) => {
         const { exerciseDungeon } = await import('/tests/fixtures/dungeon-probe.mjs')
-        return exerciseDungeon(roles, { mapId: id, normal: true, characters, audio: true, debug: true, telemetry: true })
+        return exerciseDungeon(roles, { mapId: id, normal: true, characters, audio: true, debug: true, telemetry: true, gateAudit: true })
       }, { id: phase.id, roles, characters: campaign.profiles[0].characters })
       assert.equal(result.phase, 'victory', JSON.stringify({ id: phase.id, goal: result.goal, position: result.finalPosition,
         stats: result.snapshot.stats, cleared: result.cleared, commands: result.inputAtEnd }))
       assert.deepEqual(result.checkpoints, [0, 1, 2])
       assert.equal(result.invalid, 0)
       assert.ok(result.initialBestiary.some(key => key.includes('desert-enemy-')))
+      assert.deepEqual(result.gates, [0, 1].map(index => ({ index, fits: true, centered: true, closed: true, open: true })), phase.id)
       assert.deepEqual(result.terrainAfterShutdown, [])
       campaign = recordDungeon(campaign, dungeonMap(phase.id), roles, result.snapshot)
       route.push({ id: phase.id, elapsed: Math.round(result.snapshot.elapsed / 1000), level: campaign.profiles[0].characters[0].progression.level,
@@ -3857,4 +3862,207 @@ test('Prehistoria: las tres maestrías se consiguen en combate completo normaliz
     await page.close()
     await fixture.close()
   }
+})
+
+test('el portátil encuadra la aldea y la pausa, y mantiene fijo Comprar al cambiar de pieza', async () => {
+  await scenario(async page => {
+    const roles = ['warrior', 'archer', 'mage']
+    const sword = (id, index) => ({ id, kind: 'sword', rarity: 'legendary', level: 1,
+      affixes: { vitality: index + 1, defense: 1, energy: 1 } })
+    const members = roles.map((role, i) => ({
+      id: role, name: ['Bruma', 'Nube', 'Río'][i], role, species: ['tiger', 'panda', 'monkey'][i],
+      color: '#c4a4fd', progression: { level: 20, xp: 0, points: 38 }, attributes: {},
+      equipment: i === 0 ? { weapon: 'espada-fixture' } : {},
+      items: i === 0 ? [sword('espada-fixture', 0), ...Array.from({ length: 30 }, (_, j) => sword('mochila-' + j, j % 2))] : [],
+      skills: {},
+    }))
+    await overwriteSave(page, {
+      format: 'wildverse.save', version: 15, arenas: [], calibrations: [[], []],
+      profiles: [{ id: 'perfil', name: 'Equipo', characters: members,
+        forestVictories: Array.from({ length: 5 }, (_, i) => 'bosque-fase-' + (i + 1)),
+        waterVictories: Array.from({ length: 5 }, (_, i) => 'agua-fase-' + (i + 1)) }],
+    })
+    await page.reload()
+    for (const [control, screen] of [['#open-profiles', '#profiles-screen'], ['#open-saves', '#saves-screen']]) {
+      await page.locator(control).click()
+      const box = await page.locator(screen).boundingBox()
+      assert.ok(box && box.y + box.height <= 769, screen + ' dentro de la pantalla')
+      await page.locator(screen + ' [data-home]').click()
+    }
+    await page.locator('#open-party').click()
+    await page.locator('#party-size').selectOption('3')
+    for (const [i, role] of roles.entries()) {
+      const slot = page.locator('#party-selectors fieldset').nth(i)
+      await slot.getByLabel('Personaje').selectOption(role)
+      await slot.getByLabel('Dispositivo').selectOption(['keyboard', 'pad-0', 'pad-1'][i])
+    }
+    const team = await page.locator('#party-screen').boundingBox()
+    assert.ok(team && team.y + team.height <= 769, 'equipo dentro de la pantalla')
+    await page.locator('#enter-village').click()
+    await page.locator('[data-portal=desert]').click()
+    await page.locator('#campaign-cards button').last().waitFor()
+
+    const viewports = [{ width: 1366, height: 768 }, { width: 1920, height: 1080 }, { width: 1093, height: 614 }]
+    const frame = async selector => page.locator(selector).evaluate(node => {
+      const r = node.getBoundingClientRect()
+      return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: innerWidth, height: innerHeight,
+        scroll: node.scrollHeight - node.clientHeight }
+    })
+    const inside = (r, name) => assert.ok(r.top >= -1 && r.left >= -1 &&
+      r.bottom <= r.height + 1 && r.right <= r.width + 1, name + ': ' + JSON.stringify(r))
+    const pauseVisible = async () => {
+      const rect = await frame('#arena-menu')
+      inside(rect, 'menú de pausa')
+      assert.ok(rect.scroll <= 1, 'no hay scroll en el menú: ' + JSON.stringify(rect))
+      for (const button of await page.locator('#arena-menu .saves-actions button:visible').all()) {
+        const name = await button.textContent()
+        const box = await button.boundingBox()
+        assert.ok(box && box.y >= -1 && box.y + box.height <= rect.height + 1, name)
+      }
+    }
+    const checkMerchant = async viewport => {
+      await page.getByRole('button', { name: 'Mercader' }).click()
+      const shop = page.locator('#village-shop')
+      const listing = shop.locator('#shop-item')
+      const commit = shop.locator('#shop-commit')
+      await listing.locator('option').nth(5).waitFor({ state: 'attached' })
+      await listing.selectOption({ index: 0 })
+      const anchor = await commit.boundingBox()
+      inside(await frame('#shop-commit'), 'Comprar visible sin desplazar la ventana')
+      for (let index = 1; index < 6; index++) {
+        await listing.selectOption({ index })
+        const box = await commit.boundingBox()
+        assert.ok(anchor && box && ['x', 'y', 'width'].every(key => Math.abs(box[key] - anchor[key]) <= .5),
+          'posición estable de Comprar: ' + JSON.stringify({ viewport, index, anchor, box }))
+      }
+      await shop.locator('#close-village-shop').click()
+    }
+    for (const viewport of viewports) {
+      await page.setViewportSize(viewport)
+      await checkMerchant(viewport)
+      inside(await frame('#village-screen'), 'plaza')
+      inside(await frame('#enter-dungeon'), 'entrada a la fase')
+      inside(await frame('#village-party'), 'controles de los tres héroes')
+    }
+
+    await page.setViewportSize(viewports[0])
+    await page.locator('#enter-dungeon').click()
+    await page.getByText('Listos para explorar', { exact: true }).waitFor()
+    await page.keyboard.press('Escape')
+    await page.locator('#pause-party-info summary').click()
+    const checkInventory = async () => {
+      await page.locator('#pause-inventory').click()
+      const inventory = page.locator('#inventory-dialog')
+      await inventory.locator('#inventory-participant').selectOption('warrior')
+      await inventory.getByText('Mochila · 30/30').waitFor()
+      await inventory.locator('#inventory-grid button').first().click()
+      await inventory.getByRole('table').waitFor()
+      const fit = await frame('#inventory-dialog')
+      inside(fit, 'inventario desde pausa')
+      assert.ok(fit.scroll <= 1, 'el inventario no desplaza la pantalla: ' + JSON.stringify(fit))
+      for (const control of ['#inventory-close', '#inventory-participant', '#inventory-slots button:last-child',
+        '#inventory-order', '#inventory-grid button:last-child', '#inventory-action', '#inventory-favorite',
+        '#inventory-recipient', '#inventory-send', '#inventory-status']) {
+        const rect = await inventory.locator(control).evaluate(el => {
+          const r = el.getBoundingClientRect()
+          const clip = el.closest('.inventory-equipment, .inventory-bag, .inventory-detail')?.getBoundingClientRect()
+          return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: innerWidth, height: innerHeight,
+            clipped: !!clip && (r.top < clip.top || r.bottom > clip.bottom) }
+        })
+        inside(rect, control)
+        assert.ok(!rect.clipped, control + ' no debe quedar tapado')
+      }
+      const comparison = inventory.locator('#inventory-comparison')
+      await comparison.focus()
+      await page.keyboard.press('End')
+      await page.waitForFunction(() => {
+        const el = document.getElementById('inventory-comparison')
+        return el.scrollHeight - el.clientHeight - el.scrollTop <= 2
+      })
+      await inventory.locator('#inventory-close').click()
+      assert.equal(await page.evaluate(() => document.activeElement?.id), 'pause-inventory')
+    }
+    for (const viewport of viewports) {
+      await page.setViewportSize(viewport)
+      await pauseVisible()
+      await checkInventory()
+      await page.locator('#pause-fullscreen').click()
+      await page.waitForFunction(() => !!document.fullscreenElement)
+      await pauseVisible()
+      await checkInventory()
+      await page.locator('#pause-fullscreen').click()
+      await page.waitForFunction(() => !document.fullscreenElement)
+    }
+    await page.locator('#pause-audio').click()
+    inside(await frame('#audio-settings'), 'audio desde pausa')
+    await page.getByRole('button', { name: 'Cerrar sonido' }).click()
+    await page.locator('#pause-diagnostics').click()
+    inside(await frame('#diagnostics'), 'mandos desde pausa')
+    await page.keyboard.press('Escape')
+    await page.locator('#pause-continue').click()
+    assert.equal(await page.locator('#arena-menu').isVisible(), false)
+  }, undefined, false)
+})
+
+
+test('los tres jefes del Desierto persiguen al activarse, respetan muros y fijan sus avisos', async () => {
+  const { createServer } = await import('vite')
+  const fixture = await createServer({ server: { host: '127.0.0.1', port: 0 } })
+  let page
+  try {
+    await fixture.listen()
+    const blank = fixture.resolvedUrls.local[0] + 'desert-mobile.html'
+    page = await browser.newPage()
+    await page.route(blank, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
+    await page.goto(blank)
+    const cases = await page.evaluate(async () =>
+      (await import('/tests/fixtures/transversal-091-probe.mjs')).exerciseMobileDesertBosses())
+    assert.equal(cases.length, 6)
+    for (const trial of cases) {
+      const label = JSON.stringify(trial)
+      assert.ok(trial.dormant, label)
+      assert.equal(trial.invalid, 0, label)
+      assert.ok(trial.warningDrift < 1, label)
+      assert.ok(trial.contactDrift < 1, label)
+      assert.ok(trial.heroSeparation > 55, label)
+      assert.ok(trial.restoredDistance < 1, label)
+      assert.equal(trial.restoredLife, .5, label)
+      if (trial.blocked) assert.equal(trial.seen, false, label)
+      else { assert.ok(trial.moved > 55, label); assert.ok(trial.seen, label) }
+    }
+  } finally { await page?.close(); await fixture.close() }
+})
+
+
+test('el arte propio del Faraón conserva 24 celdas, poses distintas y margen de ataque', async () => {
+  const { createServer } = await import('vite')
+  const fixture = await createServer({ server: { host: '127.0.0.1', port: 0 } })
+  let page
+  try {
+    await fixture.listen()
+    const blank = fixture.resolvedUrls.local[0] + 'pharaoh-art.html'
+    page = await browser.newPage()
+    await page.route(blank, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
+    await page.goto(blank)
+    const result = await page.evaluate(async () => {
+      const { pharaohSheet } = await import('/src/graphics/pharaoh-art.ts')
+      const canvas = pharaohSheet(), ctx = canvas.getContext('2d')
+      const hashes = [], margins = [], counts = []
+      for (let pose=0;pose<4;pose++) for (let i=0;i<6;i++) {
+        const { data } = ctx.getImageData(i*224,pose*224,224,224)
+        let hash=2166136261, margin=224, count=0
+        for(let y=0;y<224;y++) for(let x=0;x<224;x++) {
+          const p=(y*224+x)*4
+          for(let k=0;k<4;k++) hash=Math.imul(hash^data[p+k],16777619)
+          if(data[p+3]>16){count++;margin=Math.min(margin,x,y,223-x,223-y)}
+        }
+        hashes.push(hash);margins.push(margin);counts.push(count)
+      }
+      return { width:canvas.width,height:canvas.height,hashes,margins,counts }
+    })
+    assert.deepEqual([result.width,result.height],[1344,896])
+    assert.ok(result.counts.every(count=>count>1000),JSON.stringify(result))
+    assert.ok(result.margins.slice(0,18).every(m=>m>0),JSON.stringify(result))
+    for (const pose of [1,2,3]) assert.ok(new Set(result.hashes.slice(pose*6,pose*6+6)).size>=4,JSON.stringify(result))
+  } finally { await page?.close(); await fixture.close() }
 })

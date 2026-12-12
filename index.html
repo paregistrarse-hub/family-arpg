@@ -109,8 +109,8 @@
               <p id="forest-mastery"></p>
             </fieldset>
             <button type="button" id="village-victory" hidden>Volver a recoger el botín</button>
-            <div id="village-party" class="party-selectors"></div>
           </div>
+          <div id="village-party" class="party-selectors"></div>
         </div>
       </section>
 
@@ -313,10 +313,12 @@
         <label class="field" id="shop-mode-field">Operación<select id="shop-mode"><option value="buy">Comprar</option><option value="sell">Vender</option></select></label>
         <label class="field">Pieza<select id="shop-item"></select></label>
       </div>
-      <p id="shop-balance"></p>
-      <div id="shop-detail"></div>
-      <button type="button" class="primary" id="shop-commit" hidden>Confirmar</button>
+      <div class="shop-action-row">
+        <p id="shop-balance"></p>
+        <button type="button" class="primary" id="shop-commit" hidden>Confirmar</button>
+      </div>
       <p id="shop-status" role="status"></p>
+      <div id="shop-detail"></div>
     </dialog>
     <dialog id="character-progression" aria-labelledby="character-progression-title">
       <div class="diagnostics-heading">
@@ -354,7 +356,7 @@
         </section>
         <section id="inventory-detail" class="inventory-detail" aria-labelledby="inventory-selected">
           <h3 id="inventory-selected">Selecciona una pieza</h3>
-          <div id="inventory-comparison"></div>
+          <div id="inventory-comparison" role="region" aria-labelledby="inventory-selected" tabindex="0"></div>
           <div class="inventory-actions">
             <button type="button" id="inventory-action" class="primary" hidden>Equipar</button>
             <button type="button" id="inventory-destroy" hidden>Destruir pieza</button>

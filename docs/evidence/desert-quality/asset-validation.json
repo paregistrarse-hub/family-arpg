@@ -1,0 +1,161 @@
+{
+  "version": 1,
+  "base": "9f7bd70c5435194cb38e928ba5ef0b80cbb98302",
+  "method": "Original idle RGBA; pose deformation with grounded alpha bounds; original pharaoh attack retained; 6 frames per clip, no change of manifest or scale",
+  "validation": {
+    "frames": 192,
+    "liveFrames": 144,
+    "alphaMarginMin": 2,
+    "liveWidthHeightRatio": [
+      0.86,
+      1.14
+    ],
+    "roundtrip": "CRC32 RGBA matched per PNG"
+  },
+  "enemies": [
+    {
+      "id": "ant-soldier",
+      "blob": "282bf13d38381f0bfabb333e55064987c61c026d",
+      "rgbaCRC32": "cfa01d7a",
+      "reference": [
+        108,
+        87,
+        4016
+      ],
+      "liveWidth": [
+        104,
+        109
+      ],
+      "liveHeight": [
+        86,
+        91
+      ]
+    },
+    {
+      "id": "scorpion",
+      "blob": "f728d7c8b2ee223783842aba3a83d7d061a9b27e",
+      "rgbaCRC32": "b781aac1",
+      "reference": [
+        107,
+        87,
+        4554
+      ],
+      "liveWidth": [
+        107,
+        108
+      ],
+      "liveHeight": [
+        87,
+        91
+      ]
+    },
+    {
+      "id": "mummy-priest",
+      "blob": "0d7bcea826f8884670af36435a5f03476aad02c2",
+      "rgbaCRC32": "10df2caf",
+      "reference": [
+        110,
+        77,
+        4393
+      ],
+      "liveWidth": [
+        101,
+        111
+      ],
+      "liveHeight": [
+        74,
+        83
+      ]
+    },
+    {
+      "id": "armored-scarab",
+      "blob": "b5d3aaac82ad85092e5921bce6223e6ec835e7e8",
+      "rgbaCRC32": "6e28c009",
+      "reference": [
+        110,
+        74,
+        5476
+      ],
+      "liveWidth": [
+        109,
+        110
+      ],
+      "liveHeight": [
+        74,
+        78
+      ]
+    },
+    {
+      "id": "sand-larva",
+      "blob": "410abfeeb39364fcce7875a6d8e23f966bc78dc7",
+      "rgbaCRC32": "414a16ed",
+      "reference": [
+        83,
+        58,
+        3376
+      ],
+      "liveWidth": [
+        78,
+        83
+      ],
+      "liveHeight": [
+        54,
+        58
+      ]
+    },
+    {
+      "id": "ant-queen",
+      "blob": "70c0f3c0917b72836d20791b36bee4c1240257d3",
+      "rgbaCRC32": "a4b51abe",
+      "reference": [
+        165,
+        73,
+        6590
+      ],
+      "liveWidth": [
+        165,
+        166
+      ],
+      "liveHeight": [
+        73,
+        79
+      ]
+    },
+    {
+      "id": "temple-guardian",
+      "blob": "6236ddf0f9a426436bad0e02fbdbdb052466c137",
+      "rgbaCRC32": "680bf145",
+      "reference": [
+        138,
+        82,
+        6688
+      ],
+      "liveWidth": [
+        137,
+        141
+      ],
+      "liveHeight": [
+        82,
+        90
+      ]
+    },
+    {
+      "id": "eternal-pharaoh",
+      "blob": "ac41b629a10b5c0e34ffe03b0f1822ab77ae5442",
+      "rgbaCRC32": "99744e1d",
+      "reference": [
+        193,
+        142,
+        16406
+      ],
+      "liveWidth": [
+        192,
+        196
+      ],
+      "liveHeight": [
+        142,
+        148
+      ]
+    }
+  ]
+}

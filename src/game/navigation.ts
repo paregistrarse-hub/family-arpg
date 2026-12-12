@@ -1,10 +1,11 @@
 import { ARENA_COLLISION, ENEMY_RADIUS, canOccupy, clearPath, type CollisionMap, type Point } from './arena.ts'
 
 const neighborOffsets = [[1, 0], [0, 1], [-1, 0], [0, -1]] as const
-const grids = new WeakMap<CollisionMap, { revision: number | undefined; cells: Uint8Array }>()
+const grids = new WeakMap<CollisionMap, Map<number, { revision: number | undefined; cells: Uint8Array }>>()
 
 export class Navigation {
   private readonly map: CollisionMap
+  private readonly radius: number
   private columns: number
   private rows: number
   private next: Int32Array
@@ -17,8 +18,9 @@ export class Navigation {
   private head = 0
   private length = 0
 
-  constructor(map = ARENA_COLLISION) {
+  constructor(map = ARENA_COLLISION, radius = ENEMY_RADIUS) {
     this.map = map
+    this.radius = radius
     this.columns = Math.ceil(map.width / map.cellSize)
     this.rows = Math.ceil(map.height / map.cellSize)
     this.next = new Int32Array(this.columns * this.rows).fill(-1)
@@ -28,11 +30,13 @@ export class Navigation {
   }
 
   private openCells(): Uint8Array {
-    const cached = grids.get(this.map)
+    const entries = grids.get(this.map) ?? new Map<number, { revision: number | undefined; cells: Uint8Array }>()
+    const cached = entries.get(this.radius)
     if (cached && cached.revision === this.map.revision) return cached.cells
     const cells = Uint8Array.from({ length: this.next.length }, (_, cell) =>
-      Number(canOccupy(this.centerOf(cell), ENEMY_RADIUS + 1, this.map)))
-    grids.set(this.map, { cells, revision: this.map.revision })
+      Number(canOccupy(this.centerOf(cell), this.radius + 1, this.map)))
+    entries.set(this.radius, { cells, revision: this.map.revision })
+    grids.set(this.map, entries)
     return cells
   }
 
