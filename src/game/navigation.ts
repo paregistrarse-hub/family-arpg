@@ -5,6 +5,7 @@ const grids = new WeakMap<CollisionMap, Map<number, { revision: number | undefin
 
 export class Navigation {
   private readonly map: CollisionMap
+  private readonly radius: number
   private columns: number
   private rows: number
   private next: Int32Array
@@ -17,8 +18,9 @@ export class Navigation {
   private head = 0
   private length = 0
 
-  constructor(map = ARENA_COLLISION, private readonly radius: number = ENEMY_RADIUS) {
+  constructor(map = ARENA_COLLISION, radius = ENEMY_RADIUS) {
     this.map = map
+    this.radius = radius
     this.columns = Math.ceil(map.width / map.cellSize)
     this.rows = Math.ceil(map.height / map.cellSize)
     this.next = new Int32Array(this.columns * this.rows).fill(-1)
