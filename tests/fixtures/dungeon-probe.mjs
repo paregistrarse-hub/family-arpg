@@ -186,6 +186,18 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
     const initialResidents = sleeping.length
     const initialTerrain = terrain()
     const initialBestiary = bestiary()
+    const gates = options.gateAudit ? [...scene.dungeon.gateViews].map(([index, { art, body }]) => {
+      const area = scene.dungeon.gates.get(index)
+      const tiles = art.list.filter(child => child.type === 'Image')
+      const vertical = area.height >= area.width
+      const fits = tiles.length > 1 && tiles.every(tile =>
+        Math.abs(tile.displayWidth / tile.displayHeight - .82) < .001 &&
+        Math.abs(tile.x) + (vertical ? tile.displayHeight : tile.displayWidth) / 2 <= area.width / 2 &&
+        Math.abs(tile.y) + (vertical ? tile.displayWidth : tile.displayHeight) / 2 <= area.height / 2)
+      return { index, area, art, body, fits,
+        centered: art.x === area.x && art.y === area.y,
+        closed: !canOccupy(area, 5, scene.dungeon.collision) }
+    }) : undefined
     const scenery = map.bestiary === 'candy' ? {
       terrain: game.textures.getTextureKeys().filter(key => key.startsWith('candy-scenery-floor-')),
       layouts: game.cache.json.getKeys().filter(key => key.startsWith('candy-scenery-layout-')),
@@ -283,6 +295,8 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
       initialTerrain, finalTerrain, maxTerrain, rawArtMetadata: game.cache.json.getKeys(),
       initialBestiary, finalBestiary: bestiary(),
       scenery, captures, diagnostic, nestLife,
+      gates: gates?.map(({ index, area, art, body, fits, centered, closed }) => ({ index, fits, centered, closed,
+        open: canOccupy(area, 5, scene.dungeon.collision) && !art.scene && !body.scene })),
       inputAtEnd: options.debug ? scene.options.commands() : undefined,
       actualPositions: options.debug ? scene.players.map(player => ({ ...player.position })) : undefined,
       terrainPainted: finalTerrain.every(key => {

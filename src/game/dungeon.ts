@@ -12,7 +12,7 @@ import { candyImage } from '../graphics/candy-art.ts'
 import { CandyBoss } from './candy-boss.ts'
 import { CandyHazards } from './candy-hazards.ts'
 import { DESERT } from '../content/desert/catalog.ts'
-import { desertEnemyProfile, isDesertBoss } from '../content/desert/bestiary.ts'
+import { DESERT_BOSS_RADIUS, desertEnemyProfile, isDesertBoss } from '../content/desert/bestiary.ts'
 import { desertImage } from '../graphics/campaign-art.ts'
 import { DesertBoss } from './desert-boss.ts'
 import { desertGate } from './desert-props.ts'
@@ -36,7 +36,7 @@ import {
 import { dungeonCollision, sharedView } from '../domain/map-geometry.ts'
 import type { Command } from '../input/controls.ts'
 import type { EnemyEffects, EnemyResources } from '../graphics/enemy-art.ts'
-import { HEIGHT, WIDTH, PLAYER_RADIUS, clearPath, type CollisionMap } from './arena.ts'
+import { HEIGHT, WIDTH, PLAYER_RADIUS, canOccupy, clearPath, type CollisionMap } from './arena.ts'
 import { gateArt, DungeonTerrain } from './dungeon-art.ts'
 import { checkpointArt, chestArt, openChestArt, type ForestProp } from './forest-props.ts'
 import { Enemy } from './enemy.ts'
@@ -187,7 +187,7 @@ export class Dungeon {
     this.entranceMarker.fillStyle(0x1d2b30, 0.85).fillTriangle(-8, -56, 8, -56, 0, -46)
     this.entranceMarker.fillStyle(0xffdd9d, 0.95).fillTriangle(-5, -55, 5, -55, 0, -49)
     for (const entry of save.active) {
-      this.addPack(this.definitions.find(({ pack }) => pack.id === entry.id)!, entry.enemies)
+      this.addPack(this.definitions.find(({ pack }) => pack.id === entry.id)!, entry.enemies, false, true)
     }
   }
 
@@ -253,7 +253,7 @@ export class Dungeon {
     return adventureScale(zone.life, zone.damage, this.state.players.length)
   }
 
-  private addPack(definition: EncounterDefinition, states = encounterSpawn(definition.pack, this.state.players.length, this.collision), dormant = false): ActivePack {
+  private addPack(definition: EncounterDefinition, states = encounterSpawn(definition.pack, this.state.players.length, this.collision), dormant = false, recovering = false): ActivePack {
     const { pack, zone } = definition
     const scale = this.scale(zone)
     const current = packArchetypes(pack, this.state.players.length)
@@ -272,7 +272,9 @@ export class Dungeon {
         this.map.bestiary === 'candy' ? candyProfile(state.archetype,boss?.appearance) :
         this.map.bestiary === 'forest' ? forestProfile(state.archetype,
           boss?.appearance === 'guardian' || boss?.appearance === 'spider' ? boss.appearance : undefined, legacy) : undefined) || undefined
-      const position = (boss?.appearance === 'kraken' || isDesertBoss(boss?.appearance) || isCandyBoss(boss?.appearance) || isPrehistoricBoss(boss?.appearance)) ? { ...state, ...pack.position } : state
+      const anchored = boss?.appearance === 'kraken' || isDesertBoss(boss?.appearance) || isCandyBoss(boss?.appearance) || isPrehistoricBoss(boss?.appearance)
+      const restored = recovering && isDesertBoss(boss?.appearance) && canOccupy(state, DESERT_BOSS_RADIUS, this.collision)
+      const position = anchored && !restored ? { ...state, ...pack.position } : state
       const enemy = new Enemy(this.scene, position, lifeScale, false, tint, boss?.appearance, this.collision, profile, this.resources)
       if (dormant) enemy.body.enable = false
       this.scales.set(enemy, scale.damage)

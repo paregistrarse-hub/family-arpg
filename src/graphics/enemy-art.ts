@@ -81,8 +81,14 @@ export class EnemyResources {
     // original PNG as fallback if the canvas or texture cannot be created.
     if (this.world === 'desert' && id === 'eternal-pharaoh' && sheet.width === 224 && sheet.height === 224) {
       try {
-        const texture = this.scene.textures.addSpriteSheet(key, pharaohSheet(),
-          { frameWidth: sheet.width, frameHeight: sheet.height })
+        const canvas = pharaohSheet()
+        const texture = this.scene.textures.addCanvas(key, canvas)
+        const columns = canvas.width / sheet.width
+        const rows = canvas.height / sheet.height
+        if (texture && Number.isInteger(columns) && Number.isInteger(rows) && columns * rows === 24) {
+          for (let i = 0; i < 24; i++) texture.add(i, 0,
+            i % columns * sheet.width, Math.floor(i / columns) * sheet.height, sheet.width, sheet.height)
+        }
         if (texture && Array.from({ length: 24 }, (_, i) => i).every(i => texture.has(String(i)))) {
           texture.setFilter(Phaser.Textures.FilterMode.NEAREST)
           return

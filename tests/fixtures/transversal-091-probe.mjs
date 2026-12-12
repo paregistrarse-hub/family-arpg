@@ -2,7 +2,7 @@ import Phaser from 'phaser'
 import { dungeonMap } from '../../src/content/maps/index.ts'
 import { SKILLS } from '../../src/content/skills.ts'
 import { aim, distance } from '../../src/domain/combat.ts'
-import { dungeonWalls, startDungeon } from '../../src/domain/dungeon.ts'
+import { dungeonWalls, parseDungeon, startDungeon } from '../../src/domain/dungeon.ts'
 import { dungeonCollision } from '../../src/domain/map-geometry.ts'
 import { dungeonWildlife } from '../../src/domain/wildlife.ts'
 import { ENEMY_LIFE, canOccupy, clearPath } from '../../src/game/arena.ts'
@@ -387,7 +387,36 @@ export async function exerciseMobileDesertBosses() {
         player.life = player.maxLife
       }
       behavior.destroy()
-      return { body, blocked, dormant, moved, invalid, warningDrift, seen }
+      // Phaser circle collisions used to push the boss even with immovable=true.
+      // Keep pressure on the boss near a wall, as three heroes can do in combat.
+      actor.body.reset(200, 240)
+      actor.blockPlayers([player])
+      for (let frame = 0; frame < 60; frame++) {
+        player.body.reset(240, 240)
+        tick()
+      }
+      const contactDrift = distance(actor.position, { x: 200, y: 240 })
+      const heroSeparation = distance(actor.position, player.position)
+      const mapId = body === 'temple-guardian' ? 'desierto-fase-3' : body === 'ant-queen' ? 'desierto-fase-4' : 'desierto-fase-5'
+      const expedition = dungeonMap(mapId)
+      const bossPack = expedition.encounters.find(pack => pack.boss?.appearance === body)
+      const state = startDungeon(expedition, 1, 'reanudacion-jefe-movil')
+      state.checkpoint = 2
+      state.cleared = [...new Set([...expedition.zones.slice(0, 2).flatMap(zone => zone.required), ...bossPack.requires])]
+      const geometry = dungeonCollision(expedition.geometry, dungeonWalls(expedition))
+      const movedTo = [{ x: 72, y: 0 }, { x: -72, y: 0 }, { x: 0, y: 72 }, { x: 0, y: -72 }]
+        .map(offset => ({ x: bossPack.position.x + offset.x, y: bossPack.position.y + offset.y }))
+        .find(point => canOccupy(point, actor.hitRadius, geometry) && clearPath(bossPack.position, point, actor.hitRadius, geometry))
+      if (!movedTo) throw new Error(mapId + ' sin ruta para guardar el desplazamiento')
+      state.active = [{ id: bossPack.id, enemies: [
+        { ...movedTo, life: ENEMY_LIFE / 2, archetype: bossPack.boss.archetype },
+        ...bossPack.enemies.map(archetype => ({ ...bossPack.position, life: 0, archetype })),
+      ] }]
+      const saved = parseDungeon(JSON.parse(JSON.stringify(state)), 1)
+      if (!saved) throw new Error(mapId + ' rechazó la posición guardada del minijefe')
+      const restored = new Dungeon(scene, expedition, saved).active.find(entry => entry.pack.id === bossPack.id).enemies[0]
+      return { body, blocked, dormant, moved, invalid, warningDrift, seen, contactDrift, heroSeparation,
+        restoredDistance: distance(restored.position, movedTo), restoredLife: restored.life / restored.maxLife }
     }, body + '-' + blocked))
   }
   return results

@@ -2989,13 +2989,14 @@ test('Desierto recorre las cinco fases, aplica recompensas y alcanza el nivel 24
       assert.ok(campaignUnlocked(campaign.profiles, roles, phase.id))
       const result = await page.evaluate(async ({ id, roles, characters }) => {
         const { exerciseDungeon } = await import('/tests/fixtures/dungeon-probe.mjs')
-        return exerciseDungeon(roles, { mapId: id, normal: true, characters, audio: true, debug: true, telemetry: true })
+        return exerciseDungeon(roles, { mapId: id, normal: true, characters, audio: true, debug: true, telemetry: true, gateAudit: true })
       }, { id: phase.id, roles, characters: campaign.profiles[0].characters })
       assert.equal(result.phase, 'victory', JSON.stringify({ id: phase.id, goal: result.goal, position: result.finalPosition,
         stats: result.snapshot.stats, cleared: result.cleared, commands: result.inputAtEnd }))
       assert.deepEqual(result.checkpoints, [0, 1, 2])
       assert.equal(result.invalid, 0)
       assert.ok(result.initialBestiary.some(key => key.includes('desert-enemy-')))
+      assert.deepEqual(result.gates, [0, 1].map(index => ({ index, fits: true, centered: true, closed: true, open: true })), phase.id)
       assert.deepEqual(result.terrainAfterShutdown, [])
       campaign = recordDungeon(campaign, dungeonMap(phase.id), roles, result.snapshot)
       route.push({ id: phase.id, elapsed: Math.round(result.snapshot.elapsed / 1000), level: campaign.profiles[0].characters[0].progression.level,
@@ -4022,6 +4023,10 @@ test('los tres jefes del Desierto persiguen al activarse, respetan muros y fijan
       assert.ok(trial.dormant, label)
       assert.equal(trial.invalid, 0, label)
       assert.ok(trial.warningDrift < 1, label)
+      assert.ok(trial.contactDrift < 1, label)
+      assert.ok(trial.heroSeparation > 55, label)
+      assert.ok(trial.restoredDistance < 1, label)
+      assert.equal(trial.restoredLife, .5, label)
       if (trial.blocked) assert.equal(trial.seen, false, label)
       else { assert.ok(trial.moved > 55, label); assert.ok(trial.seen, label) }
     }
