@@ -95,7 +95,7 @@ export function pharaohSheet(): HTMLCanvasElement {
     rect(light,54,6,2,6);diamond(55,14,2,cyan)
     g.restore()
     // Forearm, golden bracer and actual staff articulation during attacks.
-    const hx=78+Math.round(cast*.5),hy=46-Math.round(cast*.5)
+    const hx=78+Math.round(cast*.5),hy=46-Math.round(cast*.2)
     poly(ink,67,37,73,37,hx+3,hy-3,hx+5,hy+4,71,51,65,47)
     poly(gold,68,39,72,39,hx+1,hy-1,hx+2,hy+3,72,49,67,46)
     line(light,2,69,40,74,43,hx,hy)
