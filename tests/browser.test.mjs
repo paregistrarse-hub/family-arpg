@@ -4332,7 +4332,8 @@ test('Desierto y Agua conservan tamaño y orientación al desintegrar los enemig
       for(const row of checks){
         assert.deepEqual(row.indices,[18,18,19,19,20,20,21,21,22,22,23,23])
         if(!row.transformed)continue
-        assert.equal(row.isCanvas,true,row.id)
+        // Pharaoh's approved defeat cells are baked into the PNG; the other repairs still use Canvas.
+        assert.equal(row.isCanvas,row.id!=='eternal-pharaoh',row.id)
         assert.ok(row.frames.every(f=>f.area>200&&f.margin>=2),JSON.stringify(row))
         assert.equal(row.frames[0].area,row.frames[0].retained)
         assert.ok(row.frames[2].retained<row.frames[1].retained,JSON.stringify(row))
