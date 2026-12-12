@@ -5,11 +5,24 @@ import Phaser from 'phaser'
 import { FOREST_EFFECTS, type ForestEffect, type ForestEnemy, type ForestPose } from '../content/forest-enemies.ts'
 import type { Point } from '../game/arena.ts'
 import { readEnemyManifest, type EffectSheet, type EnemyClip } from './enemy-manifest.ts'
+import { repairWaterSheet } from './water-enemy-quality.ts'
+import { enemyDefeatKind, paintEnemyDefeat } from './enemy-defeat.ts'
 import { pharaohSheet } from './pharaoh-art.ts'
 
 const forestEffectKey = (id: ForestEffect) => `forest-enemy-${id}`
 const jsonXhr = { timeout: 5000, responseType: 'text' } as const
 const imageXhr = { timeout: 5000, responseType: 'blob' } as const
+
+function addCanvasSheet(manager: Phaser.Textures.TextureManager, key: string, canvas: HTMLCanvasElement,
+  sheet: { width: number; height: number }) {
+  const columns = canvas.width / sheet.width
+  const rows = canvas.height / sheet.height
+  if (!Number.isInteger(columns) || !Number.isInteger(rows) || columns * rows !== 24) return
+  const texture = manager.addCanvas(key, canvas)
+  if (texture) for (let i = 0; i < 24; i++) texture.add(i, 0,
+    i % columns * sheet.width, Math.floor(i / columns) * sheet.height, sheet.width, sheet.height)
+  return texture
+}
 
 export class EnemyResources {
   private manifest?: ReturnType<typeof readEnemyManifest>
@@ -82,13 +95,10 @@ export class EnemyResources {
     if (this.world === 'desert' && id === 'eternal-pharaoh' && sheet.width === 224 && sheet.height === 224) {
       try {
         const canvas = pharaohSheet()
-        const texture = this.scene.textures.addCanvas(key, canvas)
-        const columns = canvas.width / sheet.width
-        const rows = canvas.height / sheet.height
-        if (texture && Number.isInteger(columns) && Number.isInteger(rows) && columns * rows === 24) {
-          for (let i = 0; i < 24; i++) texture.add(i, 0,
-            i % columns * sheet.width, Math.floor(i / columns) * sheet.height, sheet.width, sheet.height)
-        }
+        const style = enemyDefeatKind(this.world,id)
+        const ctx = canvas.getContext('2d')
+        if(ctx&&style)paintEnemyDefeat(ctx,sheet.width,sheet.height,style)
+        const texture = addCanvasSheet(this.scene.textures, key, canvas, sheet)
         if (texture && Array.from({ length: 24 }, (_, i) => i).every(i => texture.has(String(i)))) {
           texture.setFilter(Phaser.Textures.FilterMode.NEAREST)
           return
@@ -102,7 +112,37 @@ export class EnemyResources {
     const load = this.scene.load
     const event = `filecomplete-spritesheet-${key}`
     const filter = () => {
-      this.scene.textures.get(key).setFilter(Phaser.Textures.FilterMode.NEAREST)
+      const manager=this.scene.textures
+      const original=manager.get(key)
+      const style=enemyDefeatKind(this.world,id)
+      if(this.world==='water'||style){
+        // Keep the original texture as a fallback if the repair cannot be built.
+        try{
+          const source=original.getSourceImage() as CanvasImageSource
+          let canvas=this.world==='water'?repairWaterSheet(id,source,sheet.width,sheet.height):undefined
+          if(style&&!canvas){
+            canvas=document.createElement('canvas');canvas.width=sheet.width*6;canvas.height=sheet.height*4
+            const ctx=canvas.getContext('2d',{willReadFrequently:true})
+            if(!ctx)throw new Error('Enemy atlas canvas unavailable')
+            ctx.drawImage(source,0,0)
+          }
+          if(canvas){
+            const ctx=canvas.getContext('2d')
+            if(ctx&&style&&this.world==='desert')paintEnemyDefeat(ctx,sheet.width,sheet.height,style)
+            const repairedKey=key+'-repaired'
+            const repaired=addCanvasSheet(manager,repairedKey,canvas,sheet)
+            if(repaired&&Array.from({length:24},(_,i)=>i).every(i=>repaired.has(String(i)))){
+              repaired.setFilter(Phaser.Textures.FilterMode.NEAREST)
+              // Do not keep two decoded sheets for every enemy. The loader
+              // only gives the original key to actors after this event.
+              manager.remove(key)
+              manager.renameTexture(repairedKey,key)
+              return
+            }else if(manager.exists(repairedKey))manager.remove(repairedKey)
+          }
+        }catch{/* Original remains available. */}
+      }
+      original.setFilter(Phaser.Textures.FilterMode.NEAREST)
     }
     const clean = () => {
       this.pending.delete(key)
@@ -120,7 +160,9 @@ export class EnemyResources {
   body(id: EnemyArtwork, pose: ForestPose) {
     const sheet = this.manifest?.enemies.get(id)
     const clip = sheet?.clips[pose]
-    if (sheet && clip && this.valid(id, clip)) return { ...clip, key: this.keyOf(id), scale: sheet.scale, width: sheet.width, height: sheet.height }
+    if (sheet && clip && this.valid(id, clip)) {
+      return { ...clip, key: this.keyOf(id), scale: sheet.scale, width: sheet.width, height: sheet.height }
+    }
   }
 
   effect(id: ForestEffect): EffectSheet | undefined {

@@ -126,7 +126,7 @@ export class WaterBossClock {
  private stage:BossStage='rest'; private until=0;private index=0;private serial=0;private target?:Point;private pattern?:WaterBossPattern;private phase:1|2=1
  private readonly kind:WaterBossId;private readonly soloRecovery:number
  constructor(kind:WaterBossId,soloRecovery=1){this.kind=kind;this.soloRecovery=soloRecovery}
- update(now:number,lifeRatio:number,chooseTarget:()=>Point|undefined, distantTarget?:()=>Point|undefined):BossTell {
+ update(now:number,lifeRatio:number,chooseTarget:()=>Point|undefined, distantTarget?:()=>Point|undefined,origin?:Point):BossTell {
   const def=WATER_BOSSES[this.kind];if(lifeRatio<=def.threshold)this.phase=2
   let changed=false
   if(now>=this.until){
@@ -134,7 +134,15 @@ export class WaterBossClock {
     const nearby=chooseTarget()
     const target=nearby??(this.kind==='kraken'?distantTarget?.():undefined);if(!target)return this.result(false)
     const list=def.patterns;const count=this.kind==='kraken'&&this.phase===1?2:list.length
-    this.pattern=nearby?list[this.index++%count]!:WATER_BOSSES.kraken.patterns[0];this.target={...target};this.stage='warning';this.serial++;this.until=now+this.pattern.warningMs;changed=true
+    if(nearby){
+      let slot=this.index%count
+      // The captain's sweep is centered on its body. At range, charge first.
+      if(this.kind==='crab-captain'&&origin&&list[slot]!.id==='claw-sweep'&&
+        Math.hypot(target.x-origin.x,target.y-origin.y)>WATER_BOSSES['crab-captain'].patterns[0].radius)
+        slot=(slot+1)%count
+      this.pattern=list[slot]!;this.index=slot+1
+    }else this.pattern=WATER_BOSSES.kraken.patterns[0]
+    this.target={...target};this.stage='warning';this.serial++;this.until=now+this.pattern.warningMs;changed=true
    }else if(this.stage==='warning'){this.stage='active';this.until=now+this.pattern!.activeMs;changed=true}
    else if(this.stage==='active'){this.stage='recovery';this.until=now+this.pattern!.recoveryMs*this.soloRecovery;changed=true}
   }

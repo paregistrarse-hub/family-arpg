@@ -190,7 +190,7 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
       const area = scene.dungeon.gates.get(index)
       const tiles = art.list?.filter(child => child.type === 'Image')
       const vertical = area.height >= area.width
-      const fits = art.name === 'candy-gate' ? art.type === 'Graphics' && art.commandBuffer.length > 0 &&
+      const fits = art.name === 'prehistoric-gate' ? art.type === 'Graphics' && art.commandBuffer.length > 0 : art.name === 'candy-gate' ? art.type === 'Graphics' && art.commandBuffer.length > 0 &&
           art.rotation === (vertical ? Math.PI / 2 : 0) :
         (tiles?.length ?? 0) > 1 && tiles.every(tile =>
         Math.abs(tile.displayWidth / tile.displayHeight - .82) < .001 &&
@@ -222,6 +222,7 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
       }
     }
     const warnings = new Set()
+    const mobileActors = options.actorAudit ? new Map() : undefined
     if (telemetry) {
       const attack = scene.skills.attack.bind(scene.skills)
       scene.skills.attack = (player, enemies, kind, elapsed) => {
@@ -265,6 +266,12 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
         }
       }
       for (const { pack, enemies } of dungeon.active) {
+        if (mobileActors && pack.boss && enemies[0]?.alive) {
+          const at = enemies[0].position, id = pack.boss.appearance
+          const record = mobileActors.get(id) ?? { home: { ...at }, traveled: 0 }
+          record.traveled = Math.max(record.traveled, distance(record.home, at))
+          mobileActors.set(id, record)
+        }
         if (activated.has(pack.id)) continue
         if (enemies.some(enemy => enemy.alive && (!enemy.body.enable || !enemy.collider))) {
           throw new Error('Un enemigo activo perdió sus colisiones')
@@ -297,6 +304,7 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
       initialTerrain, finalTerrain, maxTerrain, rawArtMetadata: game.cache.json.getKeys(),
       initialBestiary, finalBestiary: bestiary(),
       scenery, captures, diagnostic, nestLife,
+      bossMovement: mobileActors && Object.fromEntries([...mobileActors].map(([id, row]) => [id, row.traveled])),
       gates: gates?.map(({ index, area, art, body, fits, centered, closed }) => ({ index, fits, centered, closed,
         open: canOccupy(area, 5, scene.dungeon.collision) && !art.scene && !body.scene &&
           (art.name !== 'candy-gate' || scene.children.list.some(node => node.name === 'candy-gate-posts' && node.x === area.x && node.y === area.y)) })),

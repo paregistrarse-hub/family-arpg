@@ -3804,8 +3804,11 @@ test('Prehistoria: combate real de nivel 32 a 40 en cinco fases sin cofres, equi
       assert.deepEqual(row.checkpoints, [0, 1, 2], row.id)
       assert.deepEqual(row.chests, [], row.id)
       assert.equal(row.invalid, 0, row.id)
+      assert.deepEqual(row.gates, [0, 1].map(index => ({ index, fits: true, centered: true, closed: true, open: true })), row.id)
       assert.deepEqual(row.exits, row.live, row.id)
     }
+    const movement = Object.assign({}, ...result.map(row => row.bossMovement))
+    assert.ok(movement['triceratops-elite'] > 35, JSON.stringify(movement))
     assert.ok(result[4].exits.every(p => p.level === 40 && p.xp === 0 && p.points === 16))
     assert.deepEqual(errors, [])
   } finally { await page?.close(); await fixture.close() }
@@ -3877,11 +3880,12 @@ test('el portátil encuadra la aldea y la pausa, y mantiene fijo Comprar al camb
       items: i === 0 ? [sword('espada-fixture', 0), ...Array.from({ length: 30 }, (_, j) => sword('mochila-' + j, j % 2))] : [],
       skills: {},
     }))
+    const { WORLDS } = await import('../src/content/worlds.ts')
+    const victories = Object.fromEntries(Object.values(WORLDS).map(world => [world.victories, world.phases.map(phase => phase.id)]))
     await overwriteSave(page, {
       format: 'wildverse.save', version: 15, arenas: [], calibrations: [[], []],
       profiles: [{ id: 'perfil', name: 'Equipo', characters: members,
-        forestVictories: Array.from({ length: 5 }, (_, i) => 'bosque-fase-' + (i + 1)),
-        waterVictories: Array.from({ length: 5 }, (_, i) => 'agua-fase-' + (i + 1)) }],
+        ...victories }],
     })
     await page.reload()
     for (const [control, screen] of [['#open-profiles', '#profiles-screen'], ['#open-saves', '#saves-screen']]) {
@@ -3904,6 +3908,38 @@ test('el portátil encuadra la aldea y la pausa, y mantiene fijo Comprar al camb
     await page.locator('#campaign-cards button').last().waitFor()
 
     const viewports = [{ width: 1366, height: 768 }, { width: 1920, height: 1080 }, { width: 1093, height: 614 }]
+    const villageViewports = [...viewports, { width: 1366, height: 640 }, { width: 1280, height: 560 }, { width: 1024, height: 520 }]
+    const checkVillage = async () => {
+      for (const world of ['forest', 'water', 'desert', 'sweets', 'prehistoric']) {
+        await page.locator('#campaign-world').selectOption(world)
+        await page.locator('#forest-phase').selectOption({ index: 4 })
+        const sizes = await page.evaluate(() => {
+          const box = selector => {
+            const node = document.querySelector(selector)
+            const { x, y, right, bottom } = node.getBoundingClientRect()
+            return { x, y, right, bottom, scroll: node.scrollHeight - node.clientHeight }
+          }
+          return { viewport: [innerWidth, innerHeight],
+            docScroll: document.documentElement.scrollHeight - innerHeight,
+            village: box('#village-screen'), plaza: box('.village-view'),
+            campaign: box('.village-ledger fieldset'), heroes: box('#village-party'),
+            portalLabels: [...document.querySelectorAll('#village-stations .portal-plate')].map(plate => {
+              const { left, right, bottom } = plate.getBoundingClientRect()
+              const hit = document.elementFromPoint((left + right) / 2, bottom - 3)
+              return hit?.closest('[data-portal]') === plate.closest('[data-portal]')
+            }),
+            controls: Array.from(document.querySelectorAll('#village-party button'), button => button.getBoundingClientRect().bottom) }
+        })
+        const why = world + ': ' + JSON.stringify(sizes)
+        assert.ok(sizes.docScroll <= 1 && sizes.village.scroll <= 1, why)
+        assert.ok(sizes.heroes.x >= sizes.plaza.right - 1 && sizes.heroes.y >= sizes.campaign.bottom - 1, why)
+        assert.ok(sizes.heroes.bottom <= sizes.village.bottom + 1 && sizes.controls.every(y => y <= sizes.village.bottom), why)
+        assert.ok(sizes.portalLabels.every(Boolean), 'los seis rótulos siguen visibles y accesibles: ' + why)
+      }
+      await page.locator('#campaign-world').selectOption('desert')
+      await page.locator('#forest-phase').selectOption({ index: 0 })
+    }
+
     const frame = async selector => page.locator(selector).evaluate(node => {
       const r = node.getBoundingClientRect()
       return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: innerWidth, height: innerHeight,
@@ -3937,6 +3973,10 @@ test('el portátil encuadra la aldea y la pausa, y mantiene fijo Comprar al camb
           'posición estable de Comprar: ' + JSON.stringify({ viewport, index, anchor, box }))
       }
       await shop.locator('#close-village-shop').click()
+    }
+    for (const viewport of villageViewports) {
+      await page.setViewportSize(viewport)
+      await checkVillage()
     }
     for (const viewport of viewports) {
       await page.setViewportSize(viewport)
@@ -4128,4 +4168,154 @@ test('Dulces: maestría del Rey móvil sin recibir golpes y con recompensa persi
   const { stdout } = await promisify(execFile)(process.execPath, ['scripts/validate-candy-mastery.mjs'],
     { timeout: 90000, maxBuffer: 2 * 1024 * 1024 })
   assert.match(stdout, /"passed": true/)
+})
+
+test('Agua: las 192 celdas conservan dimensiones y las reparadas tienen margen y silueta',async()=>{
+  const {createServer}=await import('vite')
+  const fixture=await createServer({server:{host:'127.0.0.1',port:0}})
+  let page
+  try{
+    await fixture.listen()
+    const blank=fixture.resolvedUrls.local[0]+'water-quality.html'
+    page=await browser.newPage()
+    await page.route(blank,route=>route.fulfill({contentType:'text/html',body:'<!doctype html>'}))
+    await page.goto(blank)
+    const result=await page.evaluate(async()=>{
+      const {repairWaterSheet,waterRepairFrames}=await import('/src/graphics/water-enemy-quality.ts')
+      const manifest=await fetch('/art/enemies/water/manifest.json').then(r=>r.json())
+      const rows=[]
+      for(const [id,sheet] of Object.entries(manifest.enemies)){
+        const w=sheet.frameWidth,h=sheet.frameHeight
+        const src=await createImageBitmap(await fetch('/art/enemies/water/'+sheet.image).then(r=>r.blob()))
+        const original=document.createElement('canvas');original.width=src.width;original.height=src.height
+        const ctx=original.getContext('2d',{willReadFrequently:true});ctx.drawImage(src,0,0)
+        const repaired=repairWaterSheet(id,src,w,h)??original, out=repaired.getContext('2d')
+        const frames=[]
+        for(let i=0;i<24;i++){
+          const x=i%6*w,y=Math.floor(i/6)*h
+          const a=ctx.getImageData(x,y,w,h).data,b=out.getImageData(x,y,w,h).data
+          let count=0,margin=w,changed=false
+          for(let py=0;py<h;py++)for(let px=0;px<w;px++){
+            const p=(py*w+px)*4
+            if(b[p+3]>0){count++;margin=Math.min(margin,px,py,w-1-px,h-1-py)}
+            if(!changed)for(let k=0;k<4;k++)if(a[p+k]!==b[p+k]){changed=true;break}
+          }
+          frames.push({i,count,margin,changed,repair:waterRepairFrames(id).includes(i)})
+        }
+        rows.push({id,w,h,width:repaired.width,height:repaired.height,frames})
+        src.close()
+      }
+      return rows
+    })
+    assert.equal(result.length,8)
+    for(const row of result){
+      assert.deepEqual([row.width,row.height],[row.w*6,row.h*4])
+      assert.equal(row.frames.length,24)
+      for(const frame of row.frames){
+        assert.ok(frame.count>200,JSON.stringify({id:row.id,frame}))
+        if(frame.repair)assert.ok(frame.margin>=2,JSON.stringify({id:row.id,frame}))
+        else assert.equal(frame.changed,false,JSON.stringify({id:row.id,frame}))
+      }
+    }
+  }finally{await page?.close();await fixture.close()}
+})
+
+
+test('Agua: los tres jefes se desplazan tras activarse, respetan muros y fijan el aviso',async()=>{
+  const {createServer}=await import('vite')
+  const fixture=await createServer({server:{host:'127.0.0.1',port:0}})
+  let page
+  try{
+    await fixture.listen()
+    const blank=fixture.resolvedUrls.local[0]+'water-mobile.html'
+    page=await browser.newPage()
+    await page.route(blank,route=>route.fulfill({contentType:'text/html',body:'<!doctype html>'}))
+    await page.goto(blank)
+    const cases=await page.evaluate(async()=>(await import('/tests/fixtures/transversal-091-probe.mjs')).exerciseMobileWaterBosses())
+    assert.equal(cases.length,6)
+    for(const trial of cases){
+      const label=JSON.stringify(trial)
+      assert.ok(trial.dormant,label)
+      assert.equal(trial.invalid,0,label)
+      assert.ok(trial.warningDrift<1,label)
+      if(trial.blocked)assert.equal(trial.seen,false,label)
+      else{assert.ok(trial.moved>35,label);assert.ok(trial.seen,label)}
+    }
+  }finally{await page?.close();await fixture.close()}
+})
+
+test('Agua: la embestida daña al alcanzar al jugador, no toda la trayectoria de golpe',async()=>{
+  const {createServer}=await import('vite')
+  const fixture=await createServer({server:{host:'127.0.0.1',port:0}})
+  let page
+  try{
+    await fixture.listen()
+    const blank=fixture.resolvedUrls.local[0]+'water-charge-contact.html'
+    page=await browser.newPage()
+    await page.route(blank,route=>route.fulfill({contentType:'text/html',body:'<!doctype html>'}))
+    await page.goto(blank)
+    const rows=await page.evaluate(async()=>(await import('/tests/fixtures/transversal-091-probe.mjs')).exerciseWaterChargeContact())
+    assert.equal(rows.length,2)
+    for(const row of rows){
+      const label=JSON.stringify(row)
+      assert.equal(row.premature,false,label)
+      assert.equal(row.contact,true,label)
+      assert.ok(row.damage>0,label)
+    }
+  }finally{await page?.close();await fixture.close()}
+})
+
+test('los jefes de Prehistoria persiguen sin atravesar muros, fijan avisos y conservan posición', async () => {
+  const { createServer } = await import('vite')
+  const fixture = await createServer({ server: { host: '127.0.0.1', port: 0 } })
+  let page
+  try {
+    await fixture.listen()
+    const blank = fixture.resolvedUrls.local[0] + 'prehistoric-mobility.html'
+    page = await browser.newPage()
+    await page.route(blank, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
+    await page.goto(blank)
+    const cases = await page.evaluate(async () =>
+      (await import('/tests/fixtures/prehistoric-mobility-probe.mjs')).exercisePrehistoricMobility())
+    assert.equal(cases.length, 6)
+    for (const result of cases) {
+      const label = JSON.stringify(result)
+      assert.ok(result.dormant && result.invalid === 0 && result.drift < 1, label)
+      assert.ok(result.contactDrift < 1 && result.reloaded < 1 && result.life === .5, label)
+      if (result.wall) assert.equal(result.seen, false, label)
+      else assert.ok(result.moved > 55 && result.seen, label)
+    }
+  } finally { await page?.close(); await fixture.close() }
+})
+
+
+test('Desierto y Agua conservan tamaño y orientación al desintegrar los enemigos derrotados',async()=>{
+  const {createServer}=await import('vite')
+  const fixture=await createServer({server:{host:'127.0.0.1',port:0}})
+  let page
+  try{
+    await fixture.listen()
+    const blank=fixture.resolvedUrls.local[0]+'enemy-defeat.html'
+    page=await browser.newPage()
+    await page.route(blank,route=>route.fulfill({contentType:'text/html',body:'<!doctype html>'}))
+    await page.goto(blank)
+    for(const world of ['desert','water']){
+      const {checks,textureKeys}=await page.evaluate(async w=>(await import('/tests/fixtures/enemy-defeat-probe.mjs')).defeatProbe(w),world)
+      assert.equal(checks.length,8)
+      assert.equal(checks.filter(c=>c.transformed).length,world==='desert'?8:6)
+      assert.equal(textureKeys.filter(k=>k.startsWith(world+'-enemy-')).length,8)
+      for(const row of checks){
+        assert.deepEqual(row.indices,[18,18,19,19,20,20,21,21,22,22,23,23])
+        if(!row.transformed)continue
+        assert.equal(row.isCanvas,true,row.id)
+        assert.ok(row.frames.every(f=>f.area>200&&f.margin>=2),JSON.stringify(row))
+        assert.equal(row.frames[0].area,row.frames[0].retained)
+        assert.ok(row.frames[2].retained<row.frames[1].retained,JSON.stringify(row))
+        assert.ok(row.frames[2].retained>row.frames[3].retained,JSON.stringify(row))
+        assert.ok(row.frames[4].retained<=row.frames[3].retained,JSON.stringify(row))
+        assert.ok(row.frames[5].retained<row.frames[2].retained,JSON.stringify(row))
+        assert.ok(row.frames[5].area<row.frames[0].area*.75,JSON.stringify(row))
+      }
+    }
+  }finally{await page?.close();await fixture.close()}
 })

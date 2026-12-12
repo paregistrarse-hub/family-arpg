@@ -1,0 +1,3346 @@
+{
+  "version": "0.9.4",
+  "worldId": "planet",
+  "worldName": "Planeta desconocido",
+  "sourceCommit": "466f58ed67b7639b1cf11853efe82798ef3abf7d",
+  "approved": {
+    "world": "Planeta desconocido 41–50",
+    "fivePhases": true,
+    "players": [
+      1,
+      2,
+      3
+    ],
+    "theme": "metal alienígena, circuitos, cian y púrpura; robots y extraterrestres",
+    "finalBoss": "Emperador mecánico",
+    "portal": "todos los perfiles distintos completan las cinco fases de Prehistoria en Aventurero; sin mínimo de nivel ni estrellas",
+    "archetypes": "soldado, tirador rápido, chamán sanador/invocador, tanque lento con embestida, minijefes y jefe",
+    "difficulties": "Aventurero, Veterano, Heroico, Legendario",
+    "endgame": "sin cambios",
+    "alienBasicRevision": "Soldado pequeño de tres ojos con traje azul y grupos numerosos; dirección visual aprobada por el usuario."
+  },
+  "provisional": "Nombres y IDs nuevos, trazados, encuentros, patrones, tiempos, equipo, maestrías y números son propuestas reversibles congeladas para esta entrega, no aprobación del usuario. Fluffy calibra XP/vida/daño con partida normal.",
+  "difficulties": [
+    {
+      "id": "adventurer",
+      "label": "Aventurero",
+      "life": 1,
+      "damage": 1,
+      "xp": 1,
+      "rareWeight": 1
+    },
+    {
+      "id": "veteran",
+      "label": "Veterano",
+      "life": 1.25,
+      "damage": 1.15,
+      "xp": 1.25,
+      "rareWeight": 1.5
+    },
+    {
+      "id": "heroic",
+      "label": "Heroico",
+      "life": 1.6,
+      "damage": 1.35,
+      "xp": 1.5,
+      "rareWeight": 2.25
+    },
+    {
+      "id": "legendary",
+      "label": "Legendario",
+      "life": 2,
+      "damage": 1.6,
+      "xp": 2,
+      "rareWeight": 3
+    }
+  ],
+  "phaseIdRule": "base para adventurer; sufijo -veteran/-heroic/-legendary",
+  "unlock": "victorias previas de la misma dificultad y las cinco del tier anterior para abrir tier superior",
+  "phases": [
+    {
+      "id": "planeta-fase-1",
+      "name": "Zona de aterrizaje",
+      "biome": "landing",
+      "identity": "Ruinas de una nave, regolito azul y plataformas de titanio",
+      "recommended": 41,
+      "lootMin": 41,
+      "lootMax": 42,
+      "objective": "Explorar y desactivar los tres nodos de seguridad.",
+      "geometry": {
+        "columns": 30,
+        "rows": 16,
+        "tileSize": 128,
+        "walkable": [
+          [
+            1,
+            4,
+            8,
+            9
+          ],
+          [
+            10,
+            2,
+            8,
+            11
+          ],
+          [
+            19,
+            4,
+            8,
+            10
+          ],
+          [
+            8,
+            7,
+            3,
+            2
+          ],
+          [
+            17,
+            8,
+            3,
+            2
+          ]
+        ],
+        "obstacles": [
+          [
+            4,
+            10,
+            2,
+            1
+          ],
+          [
+            13,
+            3,
+            2,
+            1
+          ],
+          [
+            23,
+            11,
+            2,
+            1
+          ]
+        ],
+        "gates": [
+          {
+            "after": "entrada",
+            "tiles": [
+              9,
+              7,
+              1,
+              2
+            ]
+          },
+          {
+            "after": "travesia",
+            "tiles": [
+              18,
+              8,
+              1,
+              2
+            ]
+          }
+        ]
+      },
+      "rooms": [
+        [
+          1,
+          4,
+          8,
+          9
+        ],
+        [
+          10,
+          2,
+          8,
+          11
+        ],
+        [
+          19,
+          4,
+          8,
+          10
+        ]
+      ],
+      "links": [
+        [
+          8,
+          7,
+          3,
+          2
+        ],
+        [
+          17,
+          8,
+          3,
+          2
+        ]
+      ],
+      "zones": [
+        {
+          "id": "entrada",
+          "name": "Acceso",
+          "checkpoint": {
+            "x": 320.0,
+            "y": 1088.0
+          },
+          "required": [
+            "entrada-grupo-1"
+          ],
+          "xpWeight": 1
+        },
+        {
+          "id": "travesia",
+          "name": "Corredor central",
+          "checkpoint": {
+            "x": 1344.0,
+            "y": 1088.0
+          },
+          "required": [
+            "travesia-grupo-1"
+          ],
+          "xpWeight": 1
+        },
+        {
+          "id": "recinto",
+          "name": "Recinto principal",
+          "checkpoint": {
+            "x": 2496.0,
+            "y": 1216.0
+          },
+          "required": [
+            "recinto-grupo-1"
+          ],
+          "xpWeight": 1.4
+        }
+      ],
+      "encounters": [
+        {
+          "id": "entrada-grupo-1",
+          "zone": "entrada",
+          "position": {
+            "x": 704.0,
+            "y": 960.0
+          },
+          "enemies": [
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-technician",
+            "shield-tank"
+          ],
+          "alienCount": 5,
+          "originalPackSize": 3,
+          "xpBudget": "keep previous encounter total, redistribute shares",
+          "lootBudget": "keep previous encounter budget",
+          "spawnPositions": [
+            {
+              "x": 704.0,
+              "y": 960.0
+            },
+            {
+              "x": 717.0,
+              "y": 916.0
+            },
+            {
+              "x": 717.0,
+              "y": 1004.0
+            },
+            {
+              "x": 658.0,
+              "y": 960.0
+            },
+            {
+              "x": 750.0,
+              "y": 960.0
+            },
+            {
+              "x": 671.0,
+              "y": 916.0
+            },
+            {
+              "x": 671.0,
+              "y": 1004.0
+            }
+          ],
+          "coopReservePositions": [
+            {
+              "x": 763.0,
+              "y": 916.0
+            },
+            {
+              "x": 763.0,
+              "y": 1004.0
+            }
+          ]
+        },
+        {
+          "id": "travesia-grupo-1",
+          "zone": "travesia",
+          "position": {
+            "x": 1856.0,
+            "y": 960.0
+          },
+          "enemies": [
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "pulse-drone",
+            "alien-medic",
+            "blade-scout"
+          ],
+          "alienCount": 5,
+          "originalPackSize": 3,
+          "xpBudget": "keep previous encounter total, redistribute shares",
+          "lootBudget": "keep previous encounter budget",
+          "spawnPositions": [
+            {
+              "x": 1856.0,
+              "y": 960.0
+            },
+            {
+              "x": 1869.0,
+              "y": 916.0
+            },
+            {
+              "x": 1869.0,
+              "y": 1004.0
+            },
+            {
+              "x": 1810.0,
+              "y": 960.0
+            },
+            {
+              "x": 1902.0,
+              "y": 960.0
+            },
+            {
+              "x": 1823.0,
+              "y": 916.0
+            },
+            {
+              "x": 1823.0,
+              "y": 1004.0
+            },
+            {
+              "x": 1915.0,
+              "y": 916.0
+            }
+          ],
+          "coopReservePositions": [
+            {
+              "x": 1915.0,
+              "y": 1004.0
+            },
+            {
+              "x": 1856.0,
+              "y": 872.0
+            }
+          ]
+        },
+        {
+          "id": "recinto-grupo-1",
+          "zone": "recinto",
+          "position": {
+            "x": 3008.0,
+            "y": 1088.0
+          },
+          "enemies": [
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-technician",
+            "shield-tank"
+          ],
+          "alienCount": 6,
+          "originalPackSize": 3,
+          "xpBudget": "keep previous encounter total, redistribute shares",
+          "lootBudget": "keep previous encounter budget",
+          "spawnPositions": [
+            {
+              "x": 3008.0,
+              "y": 1088.0
+            },
+            {
+              "x": 3021.0,
+              "y": 1044.0
+            },
+            {
+              "x": 3021.0,
+              "y": 1132.0
+            },
+            {
+              "x": 2962.0,
+              "y": 1088.0
+            },
+            {
+              "x": 3054.0,
+              "y": 1088.0
+            },
+            {
+              "x": 2975.0,
+              "y": 1044.0
+            },
+            {
+              "x": 2975.0,
+              "y": 1132.0
+            },
+            {
+              "x": 3067.0,
+              "y": 1044.0
+            }
+          ],
+          "coopReservePositions": [
+            {
+              "x": 3067.0,
+              "y": 1132.0
+            },
+            {
+              "x": 3008.0,
+              "y": 1000.0
+            }
+          ]
+        }
+      ],
+      "hazards": [
+        {
+          "id": "laser-grid-1",
+          "kind": "laser-grid",
+          "zone": "entrada",
+          "position": {
+            "x": 576.0,
+            "y": 832.0
+          },
+          "pattern": "laser-grid",
+          "axis": "horizontal",
+          "offsetMs": 0,
+          "safeBypassTiles": 2
+        },
+        {
+          "id": "laser-grid-2",
+          "kind": "laser-grid",
+          "zone": "travesia",
+          "position": {
+            "x": 1728.0,
+            "y": 832.0
+          },
+          "pattern": "laser-grid",
+          "axis": "vertical",
+          "offsetMs": 550,
+          "safeBypassTiles": 2
+        },
+        {
+          "id": "laser-grid-3",
+          "kind": "laser-grid",
+          "zone": "recinto",
+          "position": {
+            "x": 2880.0,
+            "y": 960.0
+          },
+          "pattern": "laser-grid",
+          "axis": "horizontal",
+          "offsetMs": 1100,
+          "safeBypassTiles": 2
+        }
+      ],
+      "chests": [
+        {
+          "id": "cofre-1",
+          "zone": "entrada",
+          "position": {
+            "x": 832.0,
+            "y": 1216.0
+          },
+          "xpWeight": 0.25
+        },
+        {
+          "id": "cofre-2",
+          "zone": "travesia",
+          "position": {
+            "x": 1984.0,
+            "y": 1216.0
+          },
+          "xpWeight": 0.25
+        }
+      ],
+      "landmarks": [
+        {
+          "id": "wreck-beacon",
+          "position": {
+            "x": 704.0,
+            "y": 704.0
+          }
+        },
+        {
+          "id": "landing-pad",
+          "position": {
+            "x": 1856.0,
+            "y": 704.0
+          }
+        },
+        {
+          "id": "survey-tower",
+          "position": {
+            "x": 3008.0,
+            "y": 832.0
+          }
+        }
+      ],
+      "palette": {
+        "ground": "#253447",
+        "path": "#53677e",
+        "shade": "#111725",
+        "moss": "#34465b",
+        "light": "#72bbc2",
+        "accent": "#46dbe2"
+      },
+      "boss": null,
+      "exit": "victory → aldea; siguiente fase de la misma dificultad",
+      "reward": "XP individual íntegra, oro y botín individual, dos cofres opcionales; jefe en fases 3–5; XP calibrada 40→50 sin grind",
+      "objectiveContract": "Limpiar los encuentros requeridos de cada zona activa automáticamente su hito; abrir puerta al completar los requisitos. Sin nuevo botón. El objetivo especial de defensa solo se activa en el reto de maestría.",
+      "paths": [
+        [
+          {
+            "x": 320.0,
+            "y": 1088.0
+          },
+          {
+            "x": 1344.0,
+            "y": 1088.0
+          },
+          {
+            "x": 2496.0,
+            "y": 1216.0
+          }
+        ]
+      ],
+      "checkpoints": [
+        {
+          "x": 320.0,
+          "y": 1088.0
+        },
+        {
+          "x": 1344.0,
+          "y": 1088.0
+        },
+        {
+          "x": 2496.0,
+          "y": 1216.0
+        }
+      ]
+    },
+    {
+      "id": "planeta-fase-2",
+      "name": "Bosque de cristales",
+      "biome": "crystal",
+      "identity": "Cristales extraterrestres, puentes metálicos y niebla púrpura",
+      "recommended": 43,
+      "lootMin": 43,
+      "lootMax": 44,
+      "objective": "Recuperar energía de tres balizas y limpiar el laboratorio.",
+      "geometry": {
+        "columns": 30,
+        "rows": 16,
+        "tileSize": 128,
+        "walkable": [
+          [
+            1,
+            2,
+            8,
+            11
+          ],
+          [
+            10,
+            4,
+            8,
+            10
+          ],
+          [
+            19,
+            2,
+            8,
+            11
+          ],
+          [
+            8,
+            7,
+            3,
+            2
+          ],
+          [
+            17,
+            8,
+            3,
+            2
+          ]
+        ],
+        "obstacles": [
+          [
+            4,
+            3,
+            2,
+            1
+          ],
+          [
+            13,
+            11,
+            2,
+            1
+          ],
+          [
+            23,
+            3,
+            1,
+            2
+          ]
+        ],
+        "gates": [
+          {
+            "after": "entrada",
+            "tiles": [
+              9,
+              7,
+              1,
+              2
+            ]
+          },
+          {
+            "after": "travesia",
+            "tiles": [
+              18,
+              8,
+              1,
+              2
+            ]
+          }
+        ]
+      },
+      "rooms": [
+        [
+          1,
+          2,
+          8,
+          11
+        ],
+        [
+          10,
+          4,
+          8,
+          10
+        ],
+        [
+          19,
+          2,
+          8,
+          11
+        ]
+      ],
+      "links": [
+        [
+          8,
+          7,
+          3,
+          2
+        ],
+        [
+          17,
+          8,
+          3,
+          2
+        ]
+      ],
+      "zones": [
+        {
+          "id": "entrada",
+          "name": "Acceso",
+          "checkpoint": {
+            "x": 320.0,
+            "y": 960.0
+          },
+          "required": [
+            "entrada-grupo-1"
+          ],
+          "xpWeight": 1
+        },
+        {
+          "id": "travesia",
+          "name": "Corredor central",
+          "checkpoint": {
+            "x": 1344.0,
+            "y": 1088.0
+          },
+          "required": [
+            "travesia-grupo-1"
+          ],
+          "xpWeight": 1
+        },
+        {
+          "id": "recinto",
+          "name": "Recinto principal",
+          "checkpoint": {
+            "x": 2496.0,
+            "y": 1088.0
+          },
+          "required": [
+            "recinto-grupo-1"
+          ],
+          "xpWeight": 1.4
+        }
+      ],
+      "encounters": [
+        {
+          "id": "entrada-grupo-1",
+          "zone": "entrada",
+          "position": {
+            "x": 704.0,
+            "y": 960.0
+          },
+          "enemies": [
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "pulse-drone",
+            "alien-medic",
+            "blade-scout"
+          ],
+          "alienCount": 5,
+          "originalPackSize": 3,
+          "xpBudget": "keep previous encounter total, redistribute shares",
+          "lootBudget": "keep previous encounter budget",
+          "spawnPositions": [
+            {
+              "x": 704.0,
+              "y": 960.0
+            },
+            {
+              "x": 717.0,
+              "y": 916.0
+            },
+            {
+              "x": 717.0,
+              "y": 1004.0
+            },
+            {
+              "x": 658.0,
+              "y": 960.0
+            },
+            {
+              "x": 750.0,
+              "y": 960.0
+            },
+            {
+              "x": 671.0,
+              "y": 916.0
+            },
+            {
+              "x": 671.0,
+              "y": 1004.0
+            },
+            {
+              "x": 763.0,
+              "y": 916.0
+            }
+          ],
+          "coopReservePositions": [
+            {
+              "x": 763.0,
+              "y": 1004.0
+            },
+            {
+              "x": 704.0,
+              "y": 872.0
+            }
+          ]
+        },
+        {
+          "id": "travesia-grupo-1",
+          "zone": "travesia",
+          "position": {
+            "x": 1856.0,
+            "y": 1088.0
+          },
+          "enemies": [
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-technician",
+            "shield-tank"
+          ],
+          "alienCount": 5,
+          "originalPackSize": 3,
+          "xpBudget": "keep previous encounter total, redistribute shares",
+          "lootBudget": "keep previous encounter budget",
+          "spawnPositions": [
+            {
+              "x": 1856.0,
+              "y": 1088.0
+            },
+            {
+              "x": 1869.0,
+              "y": 1044.0
+            },
+            {
+              "x": 1869.0,
+              "y": 1132.0
+            },
+            {
+              "x": 1810.0,
+              "y": 1088.0
+            },
+            {
+              "x": 1902.0,
+              "y": 1088.0
+            },
+            {
+              "x": 1823.0,
+              "y": 1044.0
+            },
+            {
+              "x": 1823.0,
+              "y": 1132.0
+            }
+          ],
+          "coopReservePositions": [
+            {
+              "x": 1915.0,
+              "y": 1044.0
+            },
+            {
+              "x": 1915.0,
+              "y": 1132.0
+            }
+          ]
+        },
+        {
+          "id": "recinto-grupo-1",
+          "zone": "recinto",
+          "position": {
+            "x": 3008.0,
+            "y": 1088.0
+          },
+          "enemies": [
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-medic",
+            "blade-scout",
+            "pulse-drone"
+          ],
+          "alienCount": 6,
+          "originalPackSize": 3,
+          "xpBudget": "keep previous encounter total, redistribute shares",
+          "lootBudget": "keep previous encounter budget",
+          "spawnPositions": [
+            {
+              "x": 3008.0,
+              "y": 1088.0
+            },
+            {
+              "x": 3021.0,
+              "y": 1044.0
+            },
+            {
+              "x": 3021.0,
+              "y": 1132.0
+            },
+            {
+              "x": 2962.0,
+              "y": 1088.0
+            },
+            {
+              "x": 3054.0,
+              "y": 1088.0
+            },
+            {
+              "x": 2975.0,
+              "y": 1044.0
+            },
+            {
+              "x": 2975.0,
+              "y": 1132.0
+            },
+            {
+              "x": 3067.0,
+              "y": 1044.0
+            },
+            {
+              "x": 3067.0,
+              "y": 1132.0
+            }
+          ],
+          "coopReservePositions": [
+            {
+              "x": 3008.0,
+              "y": 1000.0
+            },
+            {
+              "x": 3008.0,
+              "y": 1176.0
+            }
+          ]
+        }
+      ],
+      "hazards": [
+        {
+          "id": "plasma-vent-1",
+          "kind": "plasma-vent",
+          "zone": "entrada",
+          "position": {
+            "x": 576.0,
+            "y": 832.0
+          },
+          "pattern": "plasma-vent",
+          "axis": "horizontal",
+          "offsetMs": 0,
+          "safeBypassTiles": 2
+        },
+        {
+          "id": "drone-patrol-2",
+          "kind": "drone-patrol",
+          "zone": "travesia",
+          "position": {
+            "x": 1728.0,
+            "y": 960.0
+          },
+          "pattern": "drone-patrol",
+          "axis": "vertical",
+          "offsetMs": 550,
+          "safeBypassTiles": 2
+        },
+        {
+          "id": "plasma-vent-3",
+          "kind": "plasma-vent",
+          "zone": "recinto",
+          "position": {
+            "x": 2880.0,
+            "y": 960.0
+          },
+          "pattern": "plasma-vent",
+          "axis": "horizontal",
+          "offsetMs": 1100,
+          "safeBypassTiles": 2
+        }
+      ],
+      "chests": [
+        {
+          "id": "cofre-1",
+          "zone": "entrada",
+          "position": {
+            "x": 832.0,
+            "y": 1216.0
+          },
+          "xpWeight": 0.25
+        },
+        {
+          "id": "cofre-2",
+          "zone": "travesia",
+          "position": {
+            "x": 1984.0,
+            "y": 1344.0
+          },
+          "xpWeight": 0.25
+        }
+      ],
+      "landmarks": [
+        {
+          "id": "crystal-spire",
+          "position": {
+            "x": 704.0,
+            "y": 704.0
+          }
+        },
+        {
+          "id": "energy-pylon",
+          "position": {
+            "x": 1856.0,
+            "y": 832.0
+          }
+        },
+        {
+          "id": "alien-lab",
+          "position": {
+            "x": 3008.0,
+            "y": 832.0
+          }
+        }
+      ],
+      "palette": {
+        "ground": "#332b49",
+        "path": "#657087",
+        "shade": "#171225",
+        "moss": "#544063",
+        "light": "#ab8ed2",
+        "accent": "#b879f6"
+      },
+      "boss": null,
+      "exit": "victory → aldea; siguiente fase de la misma dificultad",
+      "reward": "XP individual íntegra, oro y botín individual, dos cofres opcionales; jefe en fases 3–5; XP calibrada 40→50 sin grind",
+      "objectiveContract": "Limpiar los encuentros requeridos de cada zona activa automáticamente su hito; abrir puerta al completar los requisitos. Sin nuevo botón. El objetivo especial de defensa solo se activa en el reto de maestría.",
+      "paths": [
+        [
+          {
+            "x": 320.0,
+            "y": 960.0
+          },
+          {
+            "x": 1344.0,
+            "y": 1088.0
+          },
+          {
+            "x": 2496.0,
+            "y": 1088.0
+          }
+        ]
+      ],
+      "checkpoints": [
+        {
+          "x": 320.0,
+          "y": 960.0
+        },
+        {
+          "x": 1344.0,
+          "y": 1088.0
+        },
+        {
+          "x": 2496.0,
+          "y": 1088.0
+        }
+      ]
+    },
+    {
+      "id": "planeta-fase-3",
+      "name": "Fábrica de autómatas",
+      "biome": "factory",
+      "identity": "Cintas, forjas y ensambladoras industriales",
+      "recommended": 45,
+      "lootMin": 45,
+      "lootMax": 46,
+      "objective": "Desactivar la fábrica y derrotar al Coloso de la Forja.",
+      "geometry": {
+        "columns": 30,
+        "rows": 16,
+        "tileSize": 128,
+        "walkable": [
+          [
+            1,
+            4,
+            8,
+            10
+          ],
+          [
+            10,
+            2,
+            8,
+            11
+          ],
+          [
+            19,
+            2,
+            8,
+            12
+          ],
+          [
+            8,
+            7,
+            3,
+            2
+          ],
+          [
+            17,
+            7,
+            3,
+            2
+          ]
+        ],
+        "obstacles": [
+          [
+            4,
+            11,
+            2,
+            1
+          ],
+          [
+            14,
+            3,
+            1,
+            2
+          ],
+          [
+            23,
+            11,
+            2,
+            1
+          ]
+        ],
+        "gates": [
+          {
+            "after": "entrada",
+            "tiles": [
+              9,
+              7,
+              1,
+              2
+            ]
+          },
+          {
+            "after": "travesia",
+            "tiles": [
+              18,
+              7,
+              1,
+              2
+            ]
+          }
+        ]
+      },
+      "rooms": [
+        [
+          1,
+          4,
+          8,
+          10
+        ],
+        [
+          10,
+          2,
+          8,
+          11
+        ],
+        [
+          19,
+          2,
+          8,
+          12
+        ]
+      ],
+      "links": [
+        [
+          8,
+          7,
+          3,
+          2
+        ],
+        [
+          17,
+          7,
+          3,
+          2
+        ]
+      ],
+      "zones": [
+        {
+          "id": "entrada",
+          "name": "Acceso",
+          "checkpoint": {
+            "x": 320.0,
+            "y": 1088.0
+          },
+          "required": [
+            "entrada-grupo-1"
+          ],
+          "xpWeight": 1
+        },
+        {
+          "id": "travesia",
+          "name": "Corredor central",
+          "checkpoint": {
+            "x": 1344.0,
+            "y": 1088.0
+          },
+          "required": [
+            "travesia-grupo-1"
+          ],
+          "xpWeight": 1
+        },
+        {
+          "id": "recinto",
+          "name": "Recinto principal",
+          "checkpoint": {
+            "x": 2496.0,
+            "y": 1088.0
+          },
+          "required": [
+            "recinto-grupo-1",
+            "recinto-jefe"
+          ],
+          "xpWeight": 1.4
+        }
+      ],
+      "encounters": [
+        {
+          "id": "entrada-grupo-1",
+          "zone": "entrada",
+          "position": {
+            "x": 704.0,
+            "y": 1088.0
+          },
+          "enemies": [
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-technician",
+            "shield-tank"
+          ],
+          "alienCount": 6,
+          "originalPackSize": 3,
+          "xpBudget": "keep previous encounter total, redistribute shares",
+          "lootBudget": "keep previous encounter budget",
+          "spawnPositions": [
+            {
+              "x": 704.0,
+              "y": 1088.0
+            },
+            {
+              "x": 717.0,
+              "y": 1044.0
+            },
+            {
+              "x": 717.0,
+              "y": 1132.0
+            },
+            {
+              "x": 658.0,
+              "y": 1088.0
+            },
+            {
+              "x": 750.0,
+              "y": 1088.0
+            },
+            {
+              "x": 671.0,
+              "y": 1044.0
+            },
+            {
+              "x": 671.0,
+              "y": 1132.0
+            },
+            {
+              "x": 763.0,
+              "y": 1044.0
+            }
+          ],
+          "coopReservePositions": [
+            {
+              "x": 763.0,
+              "y": 1132.0
+            },
+            {
+              "x": 704.0,
+              "y": 1000.0
+            }
+          ]
+        },
+        {
+          "id": "travesia-grupo-1",
+          "zone": "travesia",
+          "position": {
+            "x": 1856.0,
+            "y": 960.0
+          },
+          "enemies": [
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-medic",
+            "blade-scout",
+            "pulse-drone"
+          ],
+          "alienCount": 6,
+          "originalPackSize": 3,
+          "xpBudget": "keep previous encounter total, redistribute shares",
+          "lootBudget": "keep previous encounter budget",
+          "spawnPositions": [
+            {
+              "x": 1856.0,
+              "y": 960.0
+            },
+            {
+              "x": 1869.0,
+              "y": 916.0
+            },
+            {
+              "x": 1869.0,
+              "y": 1004.0
+            },
+            {
+              "x": 1810.0,
+              "y": 960.0
+            },
+            {
+              "x": 1902.0,
+              "y": 960.0
+            },
+            {
+              "x": 1823.0,
+              "y": 916.0
+            },
+            {
+              "x": 1823.0,
+              "y": 1004.0
+            },
+            {
+              "x": 1915.0,
+              "y": 916.0
+            },
+            {
+              "x": 1915.0,
+              "y": 1004.0
+            }
+          ],
+          "coopReservePositions": [
+            {
+              "x": 1856.0,
+              "y": 872.0
+            },
+            {
+              "x": 1856.0,
+              "y": 1048.0
+            }
+          ]
+        },
+        {
+          "id": "recinto-grupo-1",
+          "zone": "recinto",
+          "position": {
+            "x": 3008.0,
+            "y": 960.0
+          },
+          "enemies": [
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "shield-tank",
+            "alien-technician"
+          ],
+          "alienCount": 7,
+          "originalPackSize": 3,
+          "xpBudget": "keep previous encounter total, redistribute shares",
+          "lootBudget": "keep previous encounter budget",
+          "spawnPositions": [
+            {
+              "x": 3008.0,
+              "y": 960.0
+            },
+            {
+              "x": 3021.0,
+              "y": 916.0
+            },
+            {
+              "x": 3021.0,
+              "y": 1004.0
+            },
+            {
+              "x": 2962.0,
+              "y": 960.0
+            },
+            {
+              "x": 3054.0,
+              "y": 960.0
+            },
+            {
+              "x": 2975.0,
+              "y": 916.0
+            },
+            {
+              "x": 2975.0,
+              "y": 1004.0
+            },
+            {
+              "x": 3067.0,
+              "y": 916.0
+            },
+            {
+              "x": 3067.0,
+              "y": 1004.0
+            }
+          ],
+          "coopReservePositions": [
+            {
+              "x": 3008.0,
+              "y": 872.0
+            },
+            {
+              "x": 3008.0,
+              "y": 1048.0
+            }
+          ]
+        },
+        {
+          "id": "recinto-jefe",
+          "zone": "recinto",
+          "position": {
+            "x": 3136.0,
+            "y": 1216.0
+          },
+          "enemies": [],
+          "boss": "forge-colossus",
+          "requires": [
+            "recinto-grupo-1"
+          ]
+        }
+      ],
+      "hazards": [
+        {
+          "id": "conveyor-1",
+          "kind": "conveyor",
+          "zone": "entrada",
+          "position": {
+            "x": 576.0,
+            "y": 960.0
+          },
+          "pattern": "conveyor",
+          "axis": "horizontal",
+          "offsetMs": 0,
+          "safeBypassTiles": 2
+        },
+        {
+          "id": "laser-grid-2",
+          "kind": "laser-grid",
+          "zone": "travesia",
+          "position": {
+            "x": 1728.0,
+            "y": 832.0
+          },
+          "pattern": "laser-grid",
+          "axis": "vertical",
+          "offsetMs": 550,
+          "safeBypassTiles": 2
+        },
+        {
+          "id": "plasma-vent-3",
+          "kind": "plasma-vent",
+          "zone": "recinto",
+          "position": {
+            "x": 2880.0,
+            "y": 832.0
+          },
+          "pattern": "plasma-vent",
+          "axis": "horizontal",
+          "offsetMs": 1100,
+          "safeBypassTiles": 2
+        }
+      ],
+      "chests": [
+        {
+          "id": "cofre-1",
+          "zone": "entrada",
+          "position": {
+            "x": 832.0,
+            "y": 1344.0
+          },
+          "xpWeight": 0.25
+        },
+        {
+          "id": "cofre-2",
+          "zone": "travesia",
+          "position": {
+            "x": 1984.0,
+            "y": 1216.0
+          },
+          "xpWeight": 0.25
+        }
+      ],
+      "landmarks": [
+        {
+          "id": "assembly-arm",
+          "position": {
+            "x": 704.0,
+            "y": 832.0
+          }
+        },
+        {
+          "id": "reactor-stack",
+          "position": {
+            "x": 1856.0,
+            "y": 704.0
+          }
+        },
+        {
+          "id": "forge-core",
+          "position": {
+            "x": 3008.0,
+            "y": 704.0
+          }
+        }
+      ],
+      "palette": {
+        "ground": "#30383e",
+        "path": "#63717a",
+        "shade": "#171d23",
+        "moss": "#414b50",
+        "light": "#a9b5b7",
+        "accent": "#e8a765"
+      },
+      "boss": "forge-colossus",
+      "exit": "victory → aldea; siguiente fase de la misma dificultad",
+      "reward": "XP individual íntegra, oro y botín individual, dos cofres opcionales; jefe en fases 3–5; XP calibrada 40→50 sin grind",
+      "objectiveContract": "Limpiar los encuentros requeridos de cada zona activa automáticamente su hito; abrir puerta al completar los requisitos. Sin nuevo botón. El objetivo especial de defensa solo se activa en el reto de maestría.",
+      "paths": [
+        [
+          {
+            "x": 320.0,
+            "y": 1088.0
+          },
+          {
+            "x": 1344.0,
+            "y": 1088.0
+          },
+          {
+            "x": 2496.0,
+            "y": 1088.0
+          }
+        ]
+      ],
+      "checkpoints": [
+        {
+          "x": 320.0,
+          "y": 1088.0
+        },
+        {
+          "x": 1344.0,
+          "y": 1088.0
+        },
+        {
+          "x": 2496.0,
+          "y": 1088.0
+        }
+      ]
+    },
+    {
+      "id": "planeta-fase-4",
+      "name": "Ciudad de los centinelas",
+      "biome": "citadel",
+      "identity": "Ciudad orbital, escudos, antenas y reactores",
+      "recommended": 47,
+      "lootMin": 47,
+      "lootMax": 48,
+      "objective": "Liberar los generadores y derrotar al Centinela Supremo.",
+      "geometry": {
+        "columns": 30,
+        "rows": 16,
+        "tileSize": 128,
+        "walkable": [
+          [
+            1,
+            2,
+            8,
+            11
+          ],
+          [
+            10,
+            3,
+            8,
+            11
+          ],
+          [
+            19,
+            3,
+            8,
+            11
+          ],
+          [
+            8,
+            7,
+            3,
+            2
+          ],
+          [
+            17,
+            7,
+            3,
+            2
+          ]
+        ],
+        "obstacles": [
+          [
+            4,
+            3,
+            2,
+            1
+          ],
+          [
+            14,
+            11,
+            2,
+            1
+          ],
+          [
+            23,
+            11,
+            2,
+            1
+          ]
+        ],
+        "gates": [
+          {
+            "after": "entrada",
+            "tiles": [
+              9,
+              7,
+              1,
+              2
+            ]
+          },
+          {
+            "after": "travesia",
+            "tiles": [
+              18,
+              7,
+              1,
+              2
+            ]
+          }
+        ]
+      },
+      "rooms": [
+        [
+          1,
+          2,
+          8,
+          11
+        ],
+        [
+          10,
+          3,
+          8,
+          11
+        ],
+        [
+          19,
+          3,
+          8,
+          11
+        ]
+      ],
+      "links": [
+        [
+          8,
+          7,
+          3,
+          2
+        ],
+        [
+          17,
+          7,
+          3,
+          2
+        ]
+      ],
+      "zones": [
+        {
+          "id": "entrada",
+          "name": "Acceso",
+          "checkpoint": {
+            "x": 320.0,
+            "y": 1088.0
+          },
+          "required": [
+            "entrada-grupo-1"
+          ],
+          "xpWeight": 1
+        },
+        {
+          "id": "travesia",
+          "name": "Corredor central",
+          "checkpoint": {
+            "x": 1344.0,
+            "y": 1088.0
+          },
+          "required": [
+            "travesia-grupo-1"
+          ],
+          "xpWeight": 1
+        },
+        {
+          "id": "recinto",
+          "name": "Recinto principal",
+          "checkpoint": {
+            "x": 2496.0,
+            "y": 1088.0
+          },
+          "required": [
+            "recinto-grupo-1",
+            "recinto-jefe"
+          ],
+          "xpWeight": 1.4
+        }
+      ],
+      "encounters": [
+        {
+          "id": "entrada-grupo-1",
+          "zone": "entrada",
+          "position": {
+            "x": 704.0,
+            "y": 960.0
+          },
+          "enemies": [
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-medic",
+            "blade-scout",
+            "pulse-drone"
+          ],
+          "alienCount": 6,
+          "originalPackSize": 3,
+          "xpBudget": "keep previous encounter total, redistribute shares",
+          "lootBudget": "keep previous encounter budget",
+          "spawnPositions": [
+            {
+              "x": 704.0,
+              "y": 960.0
+            },
+            {
+              "x": 717.0,
+              "y": 916.0
+            },
+            {
+              "x": 717.0,
+              "y": 1004.0
+            },
+            {
+              "x": 658.0,
+              "y": 960.0
+            },
+            {
+              "x": 750.0,
+              "y": 960.0
+            },
+            {
+              "x": 671.0,
+              "y": 916.0
+            },
+            {
+              "x": 671.0,
+              "y": 1004.0
+            },
+            {
+              "x": 763.0,
+              "y": 916.0
+            },
+            {
+              "x": 763.0,
+              "y": 1004.0
+            }
+          ],
+          "coopReservePositions": [
+            {
+              "x": 704.0,
+              "y": 872.0
+            },
+            {
+              "x": 704.0,
+              "y": 1048.0
+            }
+          ]
+        },
+        {
+          "id": "travesia-grupo-1",
+          "zone": "travesia",
+          "position": {
+            "x": 1856.0,
+            "y": 960.0
+          },
+          "enemies": [
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "shield-tank",
+            "alien-technician"
+          ],
+          "alienCount": 6,
+          "originalPackSize": 3,
+          "xpBudget": "keep previous encounter total, redistribute shares",
+          "lootBudget": "keep previous encounter budget",
+          "spawnPositions": [
+            {
+              "x": 1856.0,
+              "y": 960.0
+            },
+            {
+              "x": 1869.0,
+              "y": 916.0
+            },
+            {
+              "x": 1869.0,
+              "y": 1004.0
+            },
+            {
+              "x": 1810.0,
+              "y": 960.0
+            },
+            {
+              "x": 1902.0,
+              "y": 960.0
+            },
+            {
+              "x": 1823.0,
+              "y": 916.0
+            },
+            {
+              "x": 1823.0,
+              "y": 1004.0
+            },
+            {
+              "x": 1915.0,
+              "y": 916.0
+            }
+          ],
+          "coopReservePositions": [
+            {
+              "x": 1915.0,
+              "y": 1004.0
+            },
+            {
+              "x": 1856.0,
+              "y": 872.0
+            }
+          ]
+        },
+        {
+          "id": "recinto-grupo-1",
+          "zone": "recinto",
+          "position": {
+            "x": 3008.0,
+            "y": 960.0
+          },
+          "enemies": [
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "blade-scout",
+            "pulse-drone",
+            "alien-medic"
+          ],
+          "alienCount": 7,
+          "originalPackSize": 3,
+          "xpBudget": "keep previous encounter total, redistribute shares",
+          "lootBudget": "keep previous encounter budget",
+          "spawnPositions": [
+            {
+              "x": 3008.0,
+              "y": 960.0
+            },
+            {
+              "x": 3021.0,
+              "y": 916.0
+            },
+            {
+              "x": 3021.0,
+              "y": 1004.0
+            },
+            {
+              "x": 2962.0,
+              "y": 960.0
+            },
+            {
+              "x": 3054.0,
+              "y": 960.0
+            },
+            {
+              "x": 2975.0,
+              "y": 916.0
+            },
+            {
+              "x": 2975.0,
+              "y": 1004.0
+            },
+            {
+              "x": 3067.0,
+              "y": 916.0
+            },
+            {
+              "x": 3067.0,
+              "y": 1004.0
+            },
+            {
+              "x": 3008.0,
+              "y": 872.0
+            }
+          ],
+          "coopReservePositions": [
+            {
+              "x": 3008.0,
+              "y": 1048.0
+            },
+            {
+              "x": 2929.0,
+              "y": 916.0
+            }
+          ]
+        },
+        {
+          "id": "recinto-jefe",
+          "zone": "recinto",
+          "position": {
+            "x": 3136.0,
+            "y": 1216.0
+          },
+          "enemies": [],
+          "boss": "sentinel-overseer",
+          "requires": [
+            "recinto-grupo-1"
+          ]
+        }
+      ],
+      "hazards": [
+        {
+          "id": "drone-patrol-1",
+          "kind": "drone-patrol",
+          "zone": "entrada",
+          "position": {
+            "x": 576.0,
+            "y": 832.0
+          },
+          "pattern": "drone-patrol",
+          "axis": "horizontal",
+          "offsetMs": 0,
+          "safeBypassTiles": 2
+        },
+        {
+          "id": "shield-field-2",
+          "kind": "shield-field",
+          "zone": "travesia",
+          "position": {
+            "x": 1728.0,
+            "y": 832.0
+          },
+          "pattern": "shield-field",
+          "axis": "vertical",
+          "offsetMs": 550,
+          "safeBypassTiles": 2
+        },
+        {
+          "id": "laser-grid-3",
+          "kind": "laser-grid",
+          "zone": "recinto",
+          "position": {
+            "x": 2880.0,
+            "y": 832.0
+          },
+          "pattern": "laser-grid",
+          "axis": "horizontal",
+          "offsetMs": 1100,
+          "safeBypassTiles": 2
+        }
+      ],
+      "chests": [
+        {
+          "id": "cofre-1",
+          "zone": "entrada",
+          "position": {
+            "x": 832.0,
+            "y": 1216.0
+          },
+          "xpWeight": 0.25
+        },
+        {
+          "id": "cofre-2",
+          "zone": "travesia",
+          "position": {
+            "x": 1984.0,
+            "y": 1216.0
+          },
+          "xpWeight": 0.25
+        }
+      ],
+      "landmarks": [
+        {
+          "id": "shield-generator",
+          "position": {
+            "x": 704.0,
+            "y": 704.0
+          }
+        },
+        {
+          "id": "relay-tower",
+          "position": {
+            "x": 1856.0,
+            "y": 704.0
+          }
+        },
+        {
+          "id": "citadel-gate",
+          "position": {
+            "x": 3008.0,
+            "y": 704.0
+          }
+        }
+      ],
+      "palette": {
+        "ground": "#233b46",
+        "path": "#587784",
+        "shade": "#10202b",
+        "moss": "#315464",
+        "light": "#91bac8",
+        "accent": "#54d7cf"
+      },
+      "boss": "sentinel-overseer",
+      "exit": "victory → aldea; siguiente fase de la misma dificultad",
+      "reward": "XP individual íntegra, oro y botín individual, dos cofres opcionales; jefe en fases 3–5; XP calibrada 40→50 sin grind",
+      "objectiveContract": "Limpiar los encuentros requeridos de cada zona activa automáticamente su hito; abrir puerta al completar los requisitos. Sin nuevo botón. El objetivo especial de defensa solo se activa en el reto de maestría.",
+      "paths": [
+        [
+          {
+            "x": 320.0,
+            "y": 1088.0
+          },
+          {
+            "x": 1344.0,
+            "y": 1088.0
+          },
+          {
+            "x": 2496.0,
+            "y": 1088.0
+          }
+        ]
+      ],
+      "checkpoints": [
+        {
+          "x": 320.0,
+          "y": 1088.0
+        },
+        {
+          "x": 1344.0,
+          "y": 1088.0
+        },
+        {
+          "x": 2496.0,
+          "y": 1088.0
+        }
+      ]
+    },
+    {
+      "id": "planeta-fase-5",
+      "name": "Trono del Emperador mecánico",
+      "biome": "throne",
+      "identity": "Palacio de metal negro, circuitos violetas y núcleo imperial",
+      "recommended": 49,
+      "lootMin": 49,
+      "lootMax": 50,
+      "objective": "Romper la guardia imperial y derrotar al Emperador mecánico.",
+      "geometry": {
+        "columns": 30,
+        "rows": 16,
+        "tileSize": 128,
+        "walkable": [
+          [
+            1,
+            4,
+            8,
+            9
+          ],
+          [
+            10,
+            2,
+            8,
+            12
+          ],
+          [
+            19,
+            1,
+            10,
+            14
+          ],
+          [
+            8,
+            7,
+            3,
+            2
+          ],
+          [
+            17,
+            7,
+            3,
+            2
+          ]
+        ],
+        "obstacles": [
+          [
+            4,
+            10,
+            2,
+            1
+          ],
+          [
+            14,
+            11,
+            2,
+            1
+          ],
+          [
+            22,
+            3,
+            1,
+            1
+          ],
+          [
+            26,
+            12,
+            1,
+            1
+          ]
+        ],
+        "gates": [
+          {
+            "after": "entrada",
+            "tiles": [
+              9,
+              7,
+              1,
+              2
+            ]
+          },
+          {
+            "after": "travesia",
+            "tiles": [
+              18,
+              7,
+              1,
+              2
+            ]
+          }
+        ]
+      },
+      "rooms": [
+        [
+          1,
+          4,
+          8,
+          9
+        ],
+        [
+          10,
+          2,
+          8,
+          12
+        ],
+        [
+          19,
+          1,
+          10,
+          14
+        ]
+      ],
+      "links": [
+        [
+          8,
+          7,
+          3,
+          2
+        ],
+        [
+          17,
+          7,
+          3,
+          2
+        ]
+      ],
+      "zones": [
+        {
+          "id": "entrada",
+          "name": "Acceso",
+          "checkpoint": {
+            "x": 320.0,
+            "y": 1088.0
+          },
+          "required": [
+            "entrada-grupo-1"
+          ],
+          "xpWeight": 1
+        },
+        {
+          "id": "travesia",
+          "name": "Corredor central",
+          "checkpoint": {
+            "x": 1344.0,
+            "y": 1088.0
+          },
+          "required": [
+            "travesia-grupo-1"
+          ],
+          "xpWeight": 1
+        },
+        {
+          "id": "recinto",
+          "name": "Recinto principal",
+          "checkpoint": {
+            "x": 2496.0,
+            "y": 1088.0
+          },
+          "required": [
+            "recinto-grupo-1",
+            "recinto-jefe"
+          ],
+          "xpWeight": 1.4
+        }
+      ],
+      "encounters": [
+        {
+          "id": "entrada-grupo-1",
+          "zone": "entrada",
+          "position": {
+            "x": 704.0,
+            "y": 960.0
+          },
+          "enemies": [
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "shield-tank",
+            "alien-technician"
+          ],
+          "alienCount": 7,
+          "originalPackSize": 3,
+          "xpBudget": "keep previous encounter total, redistribute shares",
+          "lootBudget": "keep previous encounter budget",
+          "spawnPositions": [
+            {
+              "x": 704.0,
+              "y": 960.0
+            },
+            {
+              "x": 717.0,
+              "y": 916.0
+            },
+            {
+              "x": 717.0,
+              "y": 1004.0
+            },
+            {
+              "x": 658.0,
+              "y": 960.0
+            },
+            {
+              "x": 750.0,
+              "y": 960.0
+            },
+            {
+              "x": 671.0,
+              "y": 916.0
+            },
+            {
+              "x": 671.0,
+              "y": 1004.0
+            },
+            {
+              "x": 763.0,
+              "y": 916.0
+            },
+            {
+              "x": 763.0,
+              "y": 1004.0
+            }
+          ],
+          "coopReservePositions": [
+            {
+              "x": 704.0,
+              "y": 872.0
+            },
+            {
+              "x": 704.0,
+              "y": 1048.0
+            }
+          ]
+        },
+        {
+          "id": "travesia-grupo-1",
+          "zone": "travesia",
+          "position": {
+            "x": 1856.0,
+            "y": 960.0
+          },
+          "enemies": [
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "blade-scout",
+            "pulse-drone",
+            "alien-medic"
+          ],
+          "alienCount": 7,
+          "originalPackSize": 3,
+          "xpBudget": "keep previous encounter total, redistribute shares",
+          "lootBudget": "keep previous encounter budget",
+          "spawnPositions": [
+            {
+              "x": 1856.0,
+              "y": 960.0
+            },
+            {
+              "x": 1869.0,
+              "y": 916.0
+            },
+            {
+              "x": 1869.0,
+              "y": 1004.0
+            },
+            {
+              "x": 1810.0,
+              "y": 960.0
+            },
+            {
+              "x": 1902.0,
+              "y": 960.0
+            },
+            {
+              "x": 1823.0,
+              "y": 916.0
+            },
+            {
+              "x": 1823.0,
+              "y": 1004.0
+            },
+            {
+              "x": 1915.0,
+              "y": 916.0
+            },
+            {
+              "x": 1915.0,
+              "y": 1004.0
+            },
+            {
+              "x": 1856.0,
+              "y": 872.0
+            }
+          ],
+          "coopReservePositions": [
+            {
+              "x": 1856.0,
+              "y": 1048.0
+            },
+            {
+              "x": 1777.0,
+              "y": 916.0
+            }
+          ]
+        },
+        {
+          "id": "recinto-grupo-1",
+          "zone": "recinto",
+          "position": {
+            "x": 3136.0,
+            "y": 1088.0
+          },
+          "enemies": [
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-technician",
+            "shield-tank"
+          ],
+          "alienCount": 8,
+          "originalPackSize": 3,
+          "xpBudget": "keep previous encounter total, redistribute shares",
+          "lootBudget": "keep previous encounter budget",
+          "spawnPositions": [
+            {
+              "x": 3136.0,
+              "y": 1088.0
+            },
+            {
+              "x": 3149.0,
+              "y": 1044.0
+            },
+            {
+              "x": 3149.0,
+              "y": 1132.0
+            },
+            {
+              "x": 3090.0,
+              "y": 1088.0
+            },
+            {
+              "x": 3182.0,
+              "y": 1088.0
+            },
+            {
+              "x": 3103.0,
+              "y": 1044.0
+            },
+            {
+              "x": 3103.0,
+              "y": 1132.0
+            },
+            {
+              "x": 3195.0,
+              "y": 1044.0
+            },
+            {
+              "x": 3195.0,
+              "y": 1132.0
+            },
+            {
+              "x": 3136.0,
+              "y": 1000.0
+            }
+          ],
+          "coopReservePositions": [
+            {
+              "x": 3136.0,
+              "y": 1176.0
+            },
+            {
+              "x": 3057.0,
+              "y": 1044.0
+            }
+          ]
+        },
+        {
+          "id": "recinto-jefe",
+          "zone": "recinto",
+          "position": {
+            "x": 3264.0,
+            "y": 1344.0
+          },
+          "enemies": [],
+          "boss": "mechanical-emperor",
+          "requires": [
+            "recinto-grupo-1"
+          ]
+        }
+      ],
+      "hazards": [
+        {
+          "id": "laser-grid-1",
+          "kind": "laser-grid",
+          "zone": "entrada",
+          "position": {
+            "x": 576.0,
+            "y": 832.0
+          },
+          "pattern": "laser-grid",
+          "axis": "horizontal",
+          "offsetMs": 0,
+          "safeBypassTiles": 2
+        },
+        {
+          "id": "plasma-vent-2",
+          "kind": "plasma-vent",
+          "zone": "travesia",
+          "position": {
+            "x": 1728.0,
+            "y": 832.0
+          },
+          "pattern": "plasma-vent",
+          "axis": "vertical",
+          "offsetMs": 550,
+          "safeBypassTiles": 2
+        },
+        {
+          "id": "shield-field-3",
+          "kind": "shield-field",
+          "zone": "recinto",
+          "position": {
+            "x": 3008.0,
+            "y": 960.0
+          },
+          "pattern": "shield-field",
+          "axis": "horizontal",
+          "offsetMs": 1100,
+          "safeBypassTiles": 2
+        }
+      ],
+      "chests": [
+        {
+          "id": "cofre-1",
+          "zone": "entrada",
+          "position": {
+            "x": 832.0,
+            "y": 1216.0
+          },
+          "xpWeight": 0.25
+        },
+        {
+          "id": "cofre-2",
+          "zone": "travesia",
+          "position": {
+            "x": 1984.0,
+            "y": 1216.0
+          },
+          "xpWeight": 0.25
+        }
+      ],
+      "landmarks": [
+        {
+          "id": "imperial-obelisk",
+          "position": {
+            "x": 704.0,
+            "y": 704.0
+          }
+        },
+        {
+          "id": "throne-reactor",
+          "position": {
+            "x": 1856.0,
+            "y": 704.0
+          }
+        },
+        {
+          "id": "emperor-dais",
+          "position": {
+            "x": 3136.0,
+            "y": 832.0
+          }
+        }
+      ],
+      "palette": {
+        "ground": "#2c263e",
+        "path": "#5c567a",
+        "shade": "#120f20",
+        "moss": "#45385c",
+        "light": "#a99ac5",
+        "accent": "#d28dfb"
+      },
+      "boss": "mechanical-emperor",
+      "exit": "victory → aldea; siguiente fase de la misma dificultad",
+      "reward": "XP individual íntegra, oro y botín individual, dos cofres opcionales; jefe en fases 3–5; XP calibrada 40→50 sin grind",
+      "objectiveContract": "Limpiar los encuentros requeridos de cada zona activa automáticamente su hito; abrir puerta al completar los requisitos. Sin nuevo botón. El objetivo especial de defensa solo se activa en el reto de maestría.",
+      "paths": [
+        [
+          {
+            "x": 320.0,
+            "y": 1088.0
+          },
+          {
+            "x": 1344.0,
+            "y": 1088.0
+          },
+          {
+            "x": 2496.0,
+            "y": 1088.0
+          }
+        ]
+      ],
+      "checkpoints": [
+        {
+          "x": 320.0,
+          "y": 1088.0
+        },
+        {
+          "x": 1344.0,
+          "y": 1088.0
+        },
+        {
+          "x": 2496.0,
+          "y": 1088.0
+        }
+      ]
+    }
+  ],
+  "enemies": [
+    {
+      "id": "alien-grunt",
+      "name": "Soldado alienígena",
+      "archetype": "shooter",
+      "action": "bláster de pulso corto; grupos de pequeños alienígenas de tres ojos",
+      "pattern": "alien-blaster",
+      "radius": 10,
+      "role": "basic",
+      "lifeMultiplier": 0.28,
+      "damageMultiplier": 0.35,
+      "visualHeightPx": 67,
+      "attackConcurrency": {
+        "solo": 2,
+        "coop": 3
+      },
+      "lootBudget": "normal encounter, not individual multiplication"
+    },
+    {
+      "id": "pulse-drone",
+      "name": "Dron de pulsos",
+      "archetype": "shooter",
+      "action": "proyectil en ráfaga corta",
+      "pattern": "pulse-shot",
+      "radius": 12
+    },
+    {
+      "id": "alien-technician",
+      "name": "Técnico extraterrestre",
+      "archetype": "caller",
+      "action": "invoca dron limitado a dos",
+      "pattern": "drone-deploy",
+      "radius": 12
+    },
+    {
+      "id": "alien-medic",
+      "name": "Médico extraterrestre",
+      "archetype": "healer",
+      "action": "cura aliado visible",
+      "pattern": "repair-pulse",
+      "radius": 12
+    },
+    {
+      "id": "shield-tank",
+      "name": "Tanque de escudo",
+      "archetype": "charger",
+      "action": "embestida anunciada; flanco libre",
+      "pattern": "shield-charge",
+      "radius": 18
+    },
+    {
+      "id": "blade-scout",
+      "name": "Explorador de cuchillas",
+      "archetype": "swift",
+      "action": "ataque rápido con recuperación",
+      "pattern": "blade-dash",
+      "radius": 12
+    }
+  ],
+  "bosses": [
+    {
+      "id": "forge-colossus",
+      "name": "Coloso de la Forja",
+      "phase": 3,
+      "radius": 46,
+      "speed": [
+        66,
+        82
+      ],
+      "threshold": 0.45,
+      "patterns": [
+        "forge-slam",
+        "forge-charge",
+        "forge-vent"
+      ],
+      "counter": "Esquivar lateralmente la carga; atacar durante recuperación.",
+      "phase2Only": [],
+      "activation": "clear required encounters; visible player in activation range; no hit before active",
+      "standOff": 105
+    },
+    {
+      "id": "sentinel-overseer",
+      "name": "Centinela Supremo",
+      "phase": 4,
+      "radius": 48,
+      "speed": [
+        76,
+        95
+      ],
+      "threshold": 0.45,
+      "patterns": [
+        "overseer-laser",
+        "overseer-drones",
+        "overseer-shield"
+      ],
+      "counter": "Priorizar drones; rodear escudo y aprovechar ventana abierta.",
+      "phase2Only": [],
+      "activation": "clear required encounters; visible player in activation range; no hit before active",
+      "standOff": 145
+    },
+    {
+      "id": "mechanical-emperor",
+      "name": "Emperador mecánico",
+      "phase": 5,
+      "radius": 64,
+      "speed": [
+        70,
+        100
+      ],
+      "threshold": 0.45,
+      "patterns": [
+        "emperor-sweep",
+        "emperor-core",
+        "emperor-cross",
+        "emperor-drones",
+        "emperor-shield"
+      ],
+      "counter": "Separarse del cruce, eliminar drones, atacar núcleo en recuperación; emperor-cross solo en fase 2.",
+      "phase2Only": [
+        "emperor-cross"
+      ],
+      "activation": "clear required encounters; visible player in activation range; no hit before active",
+      "standOff": 160
+    }
+  ],
+  "patterns": {
+    "alien-blaster": {
+      "id": "alien-blaster",
+      "shape": "projectile",
+      "warningMs": 520,
+      "activeMs": 180,
+      "recoveryMs": 850,
+      "radiusOrHalfWidth": 9,
+      "reach": 245,
+      "warningLayer": 2.5,
+      "impactLayer": 2.6,
+      "allyLayer": 2.4,
+      "warningDamage": 0,
+      "impactLimit": "one per actor per serial; conveyor is non-damaging velocity modifier; shield effects only as specified",
+      "target": "fixed snapshot at warning; clip lanes to collision; charge damage uses swept body contact",
+      "damage": true,
+      "projectileSpeed": 325,
+      "maxLifetimeMs": 760,
+      "fireCadence": "stagger 140–220 ms between shooters; cap 2 (solo) / 3 (coop) simultaneous warnings + shots"
+    },
+    "pulse-shot": {
+      "id": "pulse-shot",
+      "shape": "projectile",
+      "warningMs": 450,
+      "activeMs": 200,
+      "recoveryMs": 600,
+      "radiusOrHalfWidth": 12,
+      "reach": 420,
+      "warningLayer": 2.5,
+      "impactLayer": 2.6,
+      "allyLayer": 2.4,
+      "warningDamage": 0,
+      "impactLimit": "one per actor per serial; conveyor is non-damaging velocity modifier; shield effects only as specified",
+      "target": "fixed snapshot at warning; clip lanes to collision; charge damage uses swept body contact",
+      "damage": true,
+      "projectileSpeed": 400,
+      "maxLifetimeMs": 1050
+    },
+    "drone-deploy": {
+      "id": "drone-deploy",
+      "shape": "circle",
+      "warningMs": 900,
+      "activeMs": 200,
+      "recoveryMs": 1800,
+      "radiusOrHalfWidth": 70,
+      "reach": 200,
+      "warningLayer": 2.5,
+      "impactLayer": 2.6,
+      "allyLayer": 2.4,
+      "warningDamage": 0,
+      "impactLimit": "one per actor per serial; conveyor is non-damaging velocity modifier; shield effects only as specified",
+      "target": "fixed snapshot at warning; clip lanes to collision; charge damage uses swept body contact",
+      "damage": false,
+      "spawn": {
+        "id": "pulse-drone",
+        "count": 1,
+        "maxPerCaster": 2,
+        "maxPerEncounter": 4,
+        "xp": 0,
+        "loot": false
+      }
+    },
+    "repair-pulse": {
+      "id": "repair-pulse",
+      "shape": "circle",
+      "warningMs": 800,
+      "activeMs": 250,
+      "recoveryMs": 1600,
+      "radiusOrHalfWidth": 88,
+      "reach": 200,
+      "warningLayer": 2.5,
+      "impactLayer": 2.6,
+      "allyLayer": 2.4,
+      "warningDamage": 0,
+      "impactLimit": "one per actor per serial; conveyor is non-damaging velocity modifier; shield effects only as specified",
+      "target": "fixed snapshot at warning; clip lanes to collision; charge damage uses swept body contact",
+      "damage": false,
+      "heal": {
+        "target": "nearest wounded visible ally, not self",
+        "fractionMaxLife": 0.08,
+        "maxTargets": 1
+      }
+    },
+    "shield-charge": {
+      "id": "shield-charge",
+      "shape": "lane",
+      "warningMs": 1050,
+      "activeMs": 420,
+      "recoveryMs": 1200,
+      "radiusOrHalfWidth": 36,
+      "reach": 260,
+      "warningLayer": 2.5,
+      "impactLayer": 2.6,
+      "allyLayer": 2.4,
+      "warningDamage": 0,
+      "impactLimit": "one per actor per serial; conveyor is non-damaging velocity modifier; shield effects only as specified",
+      "target": "fixed snapshot at warning; clip lanes to collision; charge damage uses swept body contact",
+      "damage": true
+    },
+    "blade-dash": {
+      "id": "blade-dash",
+      "shape": "lane",
+      "warningMs": 700,
+      "activeMs": 260,
+      "recoveryMs": 650,
+      "radiusOrHalfWidth": 24,
+      "reach": 150,
+      "warningLayer": 2.5,
+      "impactLayer": 2.6,
+      "allyLayer": 2.4,
+      "warningDamage": 0,
+      "impactLimit": "one per actor per serial; conveyor is non-damaging velocity modifier; shield effects only as specified",
+      "target": "fixed snapshot at warning; clip lanes to collision; charge damage uses swept body contact",
+      "damage": true
+    },
+    "forge-slam": {
+      "id": "forge-slam",
+      "shape": "circle",
+      "warningMs": 1200,
+      "activeMs": 300,
+      "recoveryMs": 1400,
+      "radiusOrHalfWidth": 105,
+      "reach": 360,
+      "warningLayer": 2.5,
+      "impactLayer": 2.6,
+      "allyLayer": 2.4,
+      "warningDamage": 0,
+      "impactLimit": "one per actor per serial; conveyor is non-damaging velocity modifier; shield effects only as specified",
+      "target": "fixed snapshot at warning; clip lanes to collision; charge damage uses swept body contact",
+      "damage": true
+    },
+    "forge-charge": {
+      "id": "forge-charge",
+      "shape": "lane",
+      "warningMs": 1350,
+      "activeMs": 500,
+      "recoveryMs": 1300,
+      "radiusOrHalfWidth": 52,
+      "reach": 360,
+      "warningLayer": 2.5,
+      "impactLayer": 2.6,
+      "allyLayer": 2.4,
+      "warningDamage": 0,
+      "impactLimit": "one per actor per serial; conveyor is non-damaging velocity modifier; shield effects only as specified",
+      "target": "fixed snapshot at warning; clip lanes to collision; charge damage uses swept body contact",
+      "damage": true
+    },
+    "forge-vent": {
+      "id": "forge-vent",
+      "shape": "circle",
+      "warningMs": 1250,
+      "activeMs": 350,
+      "recoveryMs": 1500,
+      "radiusOrHalfWidth": 100,
+      "reach": 390,
+      "warningLayer": 2.5,
+      "impactLayer": 2.6,
+      "allyLayer": 2.4,
+      "warningDamage": 0,
+      "impactLimit": "one per actor per serial; conveyor is non-damaging velocity modifier; shield effects only as specified",
+      "target": "fixed snapshot at warning; clip lanes to collision; charge damage uses swept body contact",
+      "damage": true
+    },
+    "overseer-laser": {
+      "id": "overseer-laser",
+      "shape": "lane",
+      "warningMs": 1400,
+      "activeMs": 450,
+      "recoveryMs": 1400,
+      "radiusOrHalfWidth": 46,
+      "reach": 430,
+      "warningLayer": 2.5,
+      "impactLayer": 2.6,
+      "allyLayer": 2.4,
+      "warningDamage": 0,
+      "impactLimit": "one per actor per serial; conveyor is non-damaging velocity modifier; shield effects only as specified",
+      "target": "fixed snapshot at warning; clip lanes to collision; charge damage uses swept body contact",
+      "damage": true
+    },
+    "overseer-drones": {
+      "id": "overseer-drones",
+      "shape": "circle",
+      "warningMs": 1150,
+      "activeMs": 240,
+      "recoveryMs": 1700,
+      "radiusOrHalfWidth": 75,
+      "reach": 300,
+      "warningLayer": 2.5,
+      "impactLayer": 2.6,
+      "allyLayer": 2.4,
+      "warningDamage": 0,
+      "impactLimit": "one per actor per serial; conveyor is non-damaging velocity modifier; shield effects only as specified",
+      "target": "fixed snapshot at warning; clip lanes to collision; charge damage uses swept body contact",
+      "damage": false,
+      "spawn": {
+        "id": "pulse-drone",
+        "count": 2,
+        "maxPerCaster": 2,
+        "maxPerEncounter": 4,
+        "xp": 0,
+        "loot": false
+      }
+    },
+    "overseer-shield": {
+      "id": "overseer-shield",
+      "shape": "circle",
+      "warningMs": 1200,
+      "activeMs": 700,
+      "recoveryMs": 1400,
+      "radiusOrHalfWidth": 120,
+      "reach": 120,
+      "warningLayer": 2.5,
+      "impactLayer": 2.6,
+      "allyLayer": 2.4,
+      "warningDamage": 0,
+      "impactLimit": "one per actor per serial; conveyor is non-damaging velocity modifier; shield effects only as specified",
+      "target": "fixed snapshot at warning; clip lanes to collision; charge damage uses swept body contact",
+      "damage": false,
+      "shield": {
+        "damageReduction": 0.5,
+        "durationMs": 700,
+        "noInvulnerability": true
+      }
+    },
+    "emperor-sweep": {
+      "id": "emperor-sweep",
+      "shape": "lane",
+      "warningMs": 1450,
+      "activeMs": 450,
+      "recoveryMs": 1500,
+      "radiusOrHalfWidth": 58,
+      "reach": 450,
+      "warningLayer": 2.5,
+      "impactLayer": 2.6,
+      "allyLayer": 2.4,
+      "warningDamage": 0,
+      "impactLimit": "one per actor per serial; conveyor is non-damaging velocity modifier; shield effects only as specified",
+      "target": "fixed snapshot at warning; clip lanes to collision; charge damage uses swept body contact",
+      "damage": true
+    },
+    "emperor-core": {
+      "id": "emperor-core",
+      "shape": "circle",
+      "warningMs": 1500,
+      "activeMs": 350,
+      "recoveryMs": 1600,
+      "radiusOrHalfWidth": 120,
+      "reach": 440,
+      "warningLayer": 2.5,
+      "impactLayer": 2.6,
+      "allyLayer": 2.4,
+      "warningDamage": 0,
+      "impactLimit": "one per actor per serial; conveyor is non-damaging velocity modifier; shield effects only as specified",
+      "target": "fixed snapshot at warning; clip lanes to collision; charge damage uses swept body contact",
+      "damage": true
+    },
+    "emperor-cross": {
+      "id": "emperor-cross",
+      "shape": "cross",
+      "warningMs": 1750,
+      "activeMs": 550,
+      "recoveryMs": 1900,
+      "radiusOrHalfWidth": 46,
+      "reach": 440,
+      "warningLayer": 2.5,
+      "impactLayer": 2.6,
+      "allyLayer": 2.4,
+      "warningDamage": 0,
+      "impactLimit": "one per actor per serial; conveyor is non-damaging velocity modifier; shield effects only as specified",
+      "target": "fixed snapshot at warning; clip lanes to collision; charge damage uses swept body contact",
+      "damage": true
+    },
+    "emperor-drones": {
+      "id": "emperor-drones",
+      "shape": "circle",
+      "warningMs": 1350,
+      "activeMs": 250,
+      "recoveryMs": 1800,
+      "radiusOrHalfWidth": 90,
+      "reach": 350,
+      "warningLayer": 2.5,
+      "impactLayer": 2.6,
+      "allyLayer": 2.4,
+      "warningDamage": 0,
+      "impactLimit": "one per actor per serial; conveyor is non-damaging velocity modifier; shield effects only as specified",
+      "target": "fixed snapshot at warning; clip lanes to collision; charge damage uses swept body contact",
+      "damage": false,
+      "spawn": {
+        "id": "pulse-drone",
+        "count": 2,
+        "maxPerCaster": 2,
+        "maxPerEncounter": 4,
+        "xp": 0,
+        "loot": false
+      }
+    },
+    "emperor-shield": {
+      "id": "emperor-shield",
+      "shape": "circle",
+      "warningMs": 1450,
+      "activeMs": 750,
+      "recoveryMs": 1800,
+      "radiusOrHalfWidth": 145,
+      "reach": 145,
+      "warningLayer": 2.5,
+      "impactLayer": 2.6,
+      "allyLayer": 2.4,
+      "warningDamage": 0,
+      "impactLimit": "one per actor per serial; conveyor is non-damaging velocity modifier; shield effects only as specified",
+      "target": "fixed snapshot at warning; clip lanes to collision; charge damage uses swept body contact",
+      "damage": false,
+      "shield": {
+        "damageReduction": 0.5,
+        "durationMs": 750,
+        "noInvulnerability": true
+      }
+    },
+    "laser-grid": {
+      "id": "laser-grid",
+      "shape": "lane",
+      "warningMs": 1300,
+      "activeMs": 650,
+      "recoveryMs": 2500,
+      "radiusOrHalfWidth": 32,
+      "reach": 390,
+      "warningLayer": 2.5,
+      "impactLayer": 2.6,
+      "allyLayer": 2.4,
+      "warningDamage": 0,
+      "impactLimit": "one per actor per serial; conveyor is non-damaging velocity modifier; shield effects only as specified",
+      "target": "fixed snapshot at warning; clip lanes to collision; charge damage uses swept body contact",
+      "damage": true
+    },
+    "plasma-vent": {
+      "id": "plasma-vent",
+      "shape": "circle",
+      "warningMs": 1150,
+      "activeMs": 500,
+      "recoveryMs": 3000,
+      "radiusOrHalfWidth": 92,
+      "reach": 92,
+      "warningLayer": 2.5,
+      "impactLayer": 2.6,
+      "allyLayer": 2.4,
+      "warningDamage": 0,
+      "impactLimit": "one per actor per serial; conveyor is non-damaging velocity modifier; shield effects only as specified",
+      "target": "fixed snapshot at warning; clip lanes to collision; charge damage uses swept body contact",
+      "damage": true
+    },
+    "conveyor": {
+      "id": "conveyor",
+      "shape": "lane",
+      "warningMs": 900,
+      "activeMs": 1600,
+      "recoveryMs": 1600,
+      "radiusOrHalfWidth": 55,
+      "reach": 260,
+      "warningLayer": 2.5,
+      "impactLayer": 2.6,
+      "allyLayer": 2.4,
+      "warningDamage": 0,
+      "impactLimit": "one per actor per serial; conveyor is non-damaging velocity modifier; shield effects only as specified",
+      "target": "fixed snapshot at warning; clip lanes to collision; charge damage uses swept body contact",
+      "damage": false,
+      "velocity": {
+        "speedPxS": 55,
+        "maximumFractionOfPlayerSpeed": 0.35,
+        "collisionClipped": true
+      }
+    },
+    "drone-patrol": {
+      "id": "drone-patrol",
+      "shape": "circle",
+      "warningMs": 1150,
+      "activeMs": 400,
+      "recoveryMs": 2800,
+      "radiusOrHalfWidth": 78,
+      "reach": 78,
+      "warningLayer": 2.5,
+      "impactLayer": 2.6,
+      "allyLayer": 2.4,
+      "warningDamage": 0,
+      "impactLimit": "one per actor per serial; conveyor is non-damaging velocity modifier; shield effects only as specified",
+      "target": "fixed snapshot at warning; clip lanes to collision; charge damage uses swept body contact",
+      "damage": true
+    },
+    "shield-field": {
+      "id": "shield-field",
+      "shape": "circle",
+      "warningMs": 1000,
+      "activeMs": 1000,
+      "recoveryMs": 2500,
+      "radiusOrHalfWidth": 100,
+      "reach": 100,
+      "warningLayer": 2.5,
+      "impactLayer": 2.6,
+      "allyLayer": 2.4,
+      "warningDamage": 0,
+      "impactLimit": "one per actor per serial; conveyor is non-damaging velocity modifier; shield effects only as specified",
+      "target": "fixed snapshot at warning; clip lanes to collision; charge damage uses swept body contact",
+      "damage": false,
+      "shield": {
+        "damageReduction": 0.5,
+        "durationMs": 1000,
+        "noInvulnerability": true
+      }
+    }
+  },
+  "legendaries": [
+    {
+      "id": "ion-edge",
+      "name": "Filo de iones",
+      "class": "warrior",
+      "kind": "sword",
+      "trigger": "primer impacto básico efectivo",
+      "effect": "pulso secundario +25% del daño a un objetivo cercano visible",
+      "cooldownMs": 1800
+    },
+    {
+      "id": "quasar-bow",
+      "name": "Arco de quásar",
+      "class": "archer",
+      "kind": "bow",
+      "trigger": "tercer básico efectivo consecutivo al mismo enemigo en 2500 ms",
+      "effect": "+35% daño de ese impacto",
+      "cooldownMs": 1800
+    },
+    {
+      "id": "singularity-grimoire",
+      "name": "Grimorio de singularidad",
+      "class": "mage",
+      "kind": "spellbook",
+      "trigger": "primer impacto especial efectivo",
+      "effect": "pulso 20% a hasta 2 enemigos visibles distintos dentro de 75 px",
+      "cooldownMs": 2200
+    },
+    {
+      "id": "imperial-scepter",
+      "name": "Cetro de mando imperial",
+      "class": "summoner",
+      "kind": "scepter",
+      "trigger": "básico efectivo arma un dron aliado durante 1800 ms",
+      "effect": "siguiente golpe de criatura +25%",
+      "cooldownMs": 1800
+    }
+  ],
+  "set": {
+    "id": "astral-aegis",
+    "name": "Égida astral",
+    "pieces": [
+      {
+        "id": "astral-aegis-helmet",
+        "kind": "helmet"
+      },
+      {
+        "id": "astral-aegis-armor",
+        "kind": "armor"
+      },
+      {
+        "id": "astral-aegis-gloves",
+        "kind": "gloves"
+      },
+      {
+        "id": "astral-aegis-boots",
+        "kind": "boots"
+      },
+      {
+        "id": "astral-aegis-belt",
+        "kind": "belt"
+      }
+    ],
+    "bonuses": [
+      {
+        "pieces": 2,
+        "life": 10
+      },
+      {
+        "pieces": 3,
+        "defense": 0.025
+      },
+      {
+        "pieces": 5,
+        "specialDamageMultiplier": 1.04
+      }
+    ]
+  },
+  "masteries": [
+    {
+      "id": "planeta-habilidad",
+      "name": "Circuito intacto",
+      "mapId": "planeta-fase-1-heroic",
+      "minimum": 1,
+      "condition": "victoria, tres circuitos atravesados/activados, cero impactos láser y cero caídas de todos",
+      "requiredHazards": [
+        "laser-grid-1",
+        "laser-grid-2",
+        "laser-grid-3"
+      ]
+    },
+    {
+      "id": "planeta-cooperacion",
+      "name": "Red de generadores",
+      "mapId": "planeta-fase-4-heroic",
+      "minimum": 2,
+      "condition": "victoria, defender 3 generadores durante 2 oleadas por generador, todos intactos, cero caídas",
+      "generators": [
+        {
+          "id": "generator-1",
+          "zone": "entrada",
+          "position": {
+            "x": 704.0,
+            "y": 704.0
+          },
+          "assetId": "shield-generator",
+          "waves": 2,
+          "waveEnemyIds": [
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "pulse-drone",
+            "blade-scout"
+          ],
+          "lifeRatio": 1,
+          "waveCooldownMs": 1800,
+          "activate": "when entering zone after requirements; next wave after previous defeated",
+          "fail": "generator life reaches zero; mastery requires zero damage to each generator",
+          "reward": "normal campaign victory; mastery no repeat XP",
+          "waveBudget": "retain original wave XP/loot; five weak grunts, two specialists; normalised challenge balance pending",
+          "spawnPolicy": "same collision-safe squad layout; reserve lanes around generator; no simultaneous fire beyond cap"
+        },
+        {
+          "id": "generator-2",
+          "zone": "travesia",
+          "position": {
+            "x": 1856.0,
+            "y": 704.0
+          },
+          "assetId": "shield-generator",
+          "waves": 2,
+          "waveEnemyIds": [
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "pulse-drone",
+            "blade-scout"
+          ],
+          "lifeRatio": 1,
+          "waveCooldownMs": 1800,
+          "activate": "when entering zone after requirements; next wave after previous defeated",
+          "fail": "generator life reaches zero; mastery requires zero damage to each generator",
+          "reward": "normal campaign victory; mastery no repeat XP",
+          "waveBudget": "retain original wave XP/loot; five weak grunts, two specialists; normalised challenge balance pending",
+          "spawnPolicy": "same collision-safe squad layout; reserve lanes around generator; no simultaneous fire beyond cap"
+        },
+        {
+          "id": "generator-3",
+          "zone": "recinto",
+          "position": {
+            "x": 3008.0,
+            "y": 704.0
+          },
+          "assetId": "shield-generator",
+          "waves": 2,
+          "waveEnemyIds": [
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "alien-grunt",
+            "pulse-drone",
+            "blade-scout"
+          ],
+          "lifeRatio": 1,
+          "waveCooldownMs": 1800,
+          "activate": "when entering zone after requirements; next wave after previous defeated",
+          "fail": "generator life reaches zero; mastery requires zero damage to each generator",
+          "reward": "normal campaign victory; mastery no repeat XP",
+          "waveBudget": "retain original wave XP/loot; five weak grunts, two specialists; normalised challenge balance pending",
+          "spawnPolicy": "same collision-safe squad layout; reserve lanes around generator; no simultaneous fire beyond cap"
+        }
+      ],
+      "events": [
+        "generator-hit",
+        "generator-secured"
+      ]
+    },
+    {
+      "id": "planeta-dominio",
+      "name": "Supremacía mecánica",
+      "mapId": "planeta-fase-5-legendary",
+      "minimum": 1,
+      "condition": "victoria, cero caídas, todos los patrones obligatorios del Emperador ejecutados y al menos una apertura de núcleo en fase 2",
+      "requiredPatterns": [
+        "emperor-sweep",
+        "emperor-core",
+        "emperor-cross",
+        "emperor-drones",
+        "emperor-shield"
+      ],
+      "requiredEvent": "weakpoint-open",
+      "phase": 2
+    }
+  ],
+  "masteryBonus": {
+    "specialDamageMultiplier": 1.05,
+    "scope": "perfil, fuera de retos normalizados, una sola vez"
+  },
+  "bossContract": "Solo activados apuntables y dañables; reposicionamiento entre ataques con radio físico, sin mover origen de aviso; ralentizaciones; no daño durante avisos. Fase 2 a 45%: aumenta velocidad y desbloquea cruce imperial. Escudo reduce daño 50% durante su ventana activa; nunca invulnerabilidad total. Núcleo abierto durante recuperación; drones máximo 2 simultáneos por invocador y 4 por encuentro, sin XP ni botín de invocados. Sin arrastrar telegráficos.",
+  "balance": "No fijar vida/daño/XP como definitivo. Validar 1–3 jugadores nivel 40→50, todas clases, recompensas idempotentes, sin grind. Dos cofres por fase. Aviso + patrón visible; no daño fuera de geometría.",
+  "masteryRules": "Retos normalizados al nivel y equipo de referencia acordado por integración, sin ganar XP repetida; estrellas idempotentes solo para perfiles participantes. Habilidad cuenta una marca al pasar el corredor sin impacto y con victoria; cooperativo mínimo dos participantes, 3 generadores ×2 oleadas; dominio registra patrones ejecutados realmente y apertura de núcleo fase 2.",
+  "revision": "R02",
+  "compatibilityAliases": {
+    "enemy": {
+      "robot-sentinel": "alien-grunt"
+    },
+    "pattern": {
+      "basic-slash": "alien-blaster"
+    }
+  },
+  "patrolContract": {
+    "normalAlienCount": [
+      5,
+      7
+    ],
+    "intenseAlienCount": [
+      7,
+      9
+    ],
+    "role": "common shooter; not ordinary robot",
+    "spawnSpacingPx": 32,
+    "cooperativeScaling": "do not blindly duplicate all members by the usual generic factor; add at most 1 alien for two players and 2 for three, only if valid spawn points exist; cap 10 aliens per encounter",
+    "simultaneousFire": {
+      "solo": 2,
+      "coop": 3
+    },
+    "xpLoot": "retain existing total zone/encounter budget; divide alien XP among the squad; no extra guaranteed drops per alien; tune with level 40→50 tests",
+    "status": "user-approved visual direction and larger groups; numerical values are reversible tuning proposals"
+  }
+}
