@@ -55,11 +55,14 @@ export interface MapBoss {
   soloRecovery?: number
 }
 
+export interface PlanetPatrolMember { enemyId: string; archetype: EnemyId; position: Point; radius: number; life: number; damage: number }
+
 export interface MapEncounter {
   id: string
   zone: string
   position: Point
   enemies: readonly EnemyId[]
+  fixedPatrol?: readonly PlanetPatrolMember[]
   legacyEnemies?: readonly EnemyId[]
   boss?: MapBoss
   requires?: readonly string[]
@@ -98,6 +101,7 @@ export interface MapHazard {
 export interface DungeonMap {
   id: string
   bestiary?: WorldId
+  planetBiome?: string
   name: string
   geometry: MapGeometry
   regions: readonly MapRegion[]

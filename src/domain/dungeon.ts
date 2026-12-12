@@ -106,6 +106,7 @@ export function dungeonWalls(map: DungeonMap): readonly Rectangle[] {
 }
 
 export function packArchetypes(pack: MapEncounter, count: number, legacy = false) {
+  if (pack.fixedPatrol) return pack.fixedPatrol.map(member => member.archetype)
   const entries = legacy ? pack.legacyEnemies ?? pack.enemies : pack.enemies
   const types = [...entries, ...entries.slice(0, count - 1)]
   if (pack.boss) types.unshift(pack.boss.archetype)
@@ -119,6 +120,7 @@ const spawnOffsets = [
 ] as const
 
 export function encounterSpawn(pack: MapEncounter, count: number, collision: CollisionMap): RoundState['enemies'] {
+  if (pack.fixedPatrol) return pack.fixedPatrol.map(member => ({ ...member.position, life: ENEMY_LIFE, archetype: member.archetype }))
   const positions = spawnOffsets.map(([x, y]) => ({ x: pack.position.x + x * 1.3, y: pack.position.y + y * 1.3 }))
     .filter(point => canOccupy(point, ENEMY_RADIUS, collision) && clearPath(pack.position, point, 0, collision))
   return packArchetypes(pack, count).map((archetype, index) => ({

@@ -13,7 +13,7 @@ import { ArenaScene } from '../../src/game/arena-scene.ts'
 import { Navigation } from '../../src/game/navigation.ts'
 
 export async function exerciseDungeon(party = ['warrior', 'archer'], options = {}) {
-  const selected = options.mapId ? dungeonMap(options.mapId) : FOREST_DUNGEON
+  const selected = options.map ?? (options.mapId ? dungeonMap(options.mapId) : FOREST_DUNGEON)
   const map = options.challenge ? challengeDungeon(selected, options.star) : selected
   const roster = options.characters ?? party.map(role => ({
     id: role, name: role, role, species: 'panda', color: '#67edbc', skills: {}, attributes: {}, equipment: {},
@@ -43,7 +43,7 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
     dungeon: {
       map, inhabited: !options.challenge || water || desert || map.bestiary === 'prehistoric' || options.candyMasteryProbe === true, state: startDungeon(map, characters.length, 'expedition-probe'), recovered: false,
       save: async snapshot => {
-        if (!parseDungeon(snapshot, characters.length)) invalid++
+        if (!options.map && !parseDungeon(snapshot, characters.length)) invalid++
         saved = snapshot
         return true
       },
@@ -193,7 +193,7 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
       const fits = art.name === 'prehistoric-gate' ? art.type === 'Graphics' && art.commandBuffer.length > 0 : art.name === 'candy-gate' ? art.type === 'Graphics' && art.commandBuffer.length > 0 &&
           art.rotation === (vertical ? Math.PI / 2 : 0) :
         (tiles?.length ?? 0) > 1 && tiles.every(tile =>
-        Math.abs(tile.displayWidth / tile.displayHeight - .82) < .001 &&
+        Math.abs(tile.displayWidth / tile.displayHeight - (art.name === 'planet-gate' ? 1 : .82)) < .001 &&
         Math.abs(tile.x) + (vertical ? tile.displayHeight : tile.displayWidth) / 2 <= area.width / 2 &&
         Math.abs(tile.y) + (vertical ? tile.displayWidth : tile.displayHeight) / 2 <= area.height / 2)
       return { index, area, art, body, fits,

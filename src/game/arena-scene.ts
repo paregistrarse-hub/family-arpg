@@ -1,3 +1,4 @@
+import { preloadPlanetPilot } from '../graphics/planet-pilot.ts'
 import { preloadPrehistoricRewardFx } from '../graphics/prehistoric-rewards.ts'
 import { deriveStats } from '../domain/progression.ts'
 import { prehistoricMusic, PREHISTORIC_VICTORY_MUSIC } from '../audio/prehistoric-audio.ts'
@@ -164,6 +165,7 @@ export class ArenaScene extends Phaser.Scene {
     if (this.modern && !preview && this.options.laboratory?.graphics !== 'provisional')
       preloadQa02(this, this.sessionCharacters.flatMap(c => c && c.progression.level >= 39 ? [c.role] : []))
     preloadEnrichment(this, !!config && config.map.bestiary !== 'water', this.sessionCharacters.some(character => character?.role === 'summoner'))
+    if (config?.map.planetBiome) preloadPlanetPilot(this,config.map)
     if (config) preloadQa03Terrain(this, config.map)
     if (config?.loot) preloadLoot(this)
     const world = config?.map.bestiary

@@ -1,3 +1,5 @@
+import { PilotLasers } from './planet-pilot-lasers.ts'
+import { planetGate } from '../graphics/planet-pilot.ts'
 import { PREHISTORIC_BOSS_RADIUS, prehistoricProfile, isPrehistoricBoss, type PrehistoricBossId } from '../content/prehistoric/bestiary.ts'
 import { prehistoricImage, prehistoricLoop } from '../graphics/prehistoric-actors.ts'
 import { PrehistoricBoss } from './prehistoric-boss.ts'
@@ -108,6 +110,7 @@ export class Dungeon {
   private objective = 0
   private entranceMarker: Phaser.GameObjects.Graphics
   private readonly loot?: DungeonLoot
+  private readonly pilotLasers?: PilotLasers
   readonly water?: WaterHazards
   private readonly candyHazards?: CandyHazards
   readonly prehistoricHazards?: PrehistoricHazards
@@ -156,6 +159,7 @@ export class Dungeon {
       return { pack, zone, zoneIndex, optional: !zone.required.includes(pack.id) }
     })
     this.terrain = new DungeonTerrain(scene, map)
+    if(map.planetBiome) this.pilotLasers=new PilotLasers(scene,map.id,this.collision,()=>{this.state.trapHits=(this.state.trapHits??0)+1})
     this.shrines = map.zones.map((zone, index) => map.bestiary === 'candy'
       ? candyImage(scene,zone.checkpoint,'interactives',index <= save.checkpoint?'checkpoint-active':'checkpoint-inactive',84)?.setDepth(-.5) ??
         checkpointArt(scene,zone.checkpoint,index <= save.checkpoint)
@@ -172,7 +176,7 @@ export class Dungeon {
     for (const [index, gate] of this.gates) {
       const body = scene.add.rectangle(gate.x, gate.y, gate.width, gate.height).setVisible(false)
       this.walls.add(body)
-      this.gateViews.set(index, { body, art: map.bestiary === 'candy' ? candyGate(scene, gate) : map.bestiary === 'desert' ? desertGate(scene, gate) : map.bestiary === 'prehistoric' ? prehistoricGate(scene, gate) : this.water ? waterGate(scene, gate, true) : gateArt(scene, gate) })
+      this.gateViews.set(index, { body, art: map.planetBiome ? planetGate(scene, gate, map.geometry.tileSize) : map.bestiary === 'candy' ? candyGate(scene, gate) : map.bestiary === 'desert' ? desertGate(scene, gate) : map.bestiary === 'prehistoric' ? prehistoricGate(scene, gate) : this.water ? waterGate(scene, gate, true) : gateArt(scene, gate) })
     }
     for (const chest of map.chests) {
       const opened = save.chests.includes(chest.id)
@@ -278,9 +282,10 @@ export class Dungeon {
         isCandyBoss(boss?.appearance) ? candyBossRadius(boss.appearance) : boss?.appearance === 'kraken' ? 62 : isPrehistoricBoss(boss?.appearance) ? PREHISTORIC_BOSS_RADIUS : 0
       const restored = recovering && mobileRadius > 0 && canOccupy(state, mobileRadius, this.collision)
       const position = anchored && !restored ? { ...state, ...pack.position } : state
-      const enemy = new Enemy(this.scene, position, lifeScale, false, tint, boss?.appearance, this.collision, profile, this.resources)
+      const planet = pack.fixedPatrol?.[index]
+      const enemy = new Enemy(this.scene, position, lifeScale * (planet?.life ?? 1), false, tint, boss?.appearance, this.collision, profile, this.resources, planet)
       if (dormant) enemy.body.enable = false
-      this.scales.set(enemy, scale.damage)
+      this.scales.set(enemy, scale.damage * (planet?.damage ?? 1))
       return enemy
     })
     const entry = { ...definition, enemies }
@@ -489,6 +494,7 @@ export class Dungeon {
 
   afterCombat(players: readonly Player[], allies: readonly Enemy[], time: number, delta: number): boolean {
     this.prehistoricBossDefeatedThisTick = false
+    this.pilotLasers?.update(players,this.map.zones[this.objective]!.id,time)
     this.candyHazards?.update(players,this.map.zones[this.objective]!.id,time)
     this.prehistoricHazards?.update(players,this.map.zones[this.objective]!.id,time,
       this.active.some(pack=>pack.behavior instanceof PrehistoricBoss && pack.behavior.warningActive))
