@@ -269,6 +269,19 @@ export class Enemy {
       return
     }
 
+    // Keep an unmistakable, hitbox-sized silhouette if a boss atlas fails.
+    if (this.boss === 'eternal-pharaoh') {
+      const r = this.hitRadius
+      g.fillStyle(0x221829).fillEllipse(0, 9, r * 2, 22)
+      g.fillStyle(0x59416c).lineStyle(3, 0xf3cb74, 1)
+      const cloak = [{ x: -r, y: 7 }, { x: -r / 2, y: -r }, { x: r / 2, y: -r }, { x: r, y: 7 }]
+      g.fillPoints(cloak, true).strokePoints(cloak, true)
+      g.fillStyle(0xd79943).fillRoundedRect(-20, -r - 25, 40, 32, 6)
+      g.lineStyle(3, color, 1).strokeRoundedRect(-20, -r - 25, 40, 32, 6)
+      g.fillStyle(0x18394f).fillRect(-13, -r - 13, 26, 6)
+      return
+    }
+
     g.fillStyle(0x050b10, 0.68).fillEllipse(0, 11, 30, 13)
     g.fillStyle(0x532c36).fillPoints(outline, true)
     g.lineStyle(this.archetype === 'tank' ? 4 : 2, color).strokePoints(outline, true)

@@ -137,8 +137,12 @@ export class CharacterResources {
     if (composed) return { body: composed, mirror: false, fallback: false, composed: true, modular: false, armor: undefined, weapon: undefined, accessory: undefined }
     const bodies = data?.bodies[outfit.species]
     const requested = layer(bodies)
-    const idle = requested ? undefined : this.clip(bodies?.idle?.[direction]) ?? this.clip(bodies?.idle?.all) ?? this.clip(bodies?.idle?.east)
-    const body = requested ?? (idle && { ...idle, duration: provisionalDuration[pose] })
+    // If a standing strip failed to load, keep the same approved character on
+    // screen. Prefer an idle facing, then hold a single frame of its walk.
+    const fallback = requested ? undefined : this.clip(bodies?.idle?.[direction]) ?? this.clip(bodies?.idle?.all) ??
+      this.clip(bodies?.idle?.east) ?? this.clip(bodies?.idle?.west) ??
+      this.clip(bodies?.move?.[direction]) ?? this.clip(bodies?.move?.north) ?? this.clip(bodies?.move?.south)
+    const body = requested ?? (fallback && { ...fallback, frames: [fallback.frames[0]!], duration: provisionalDuration[pose] })
     if (!body) return
     return {
       body, mirror: direction === 'west' && requested?.key === textureKey(bodies?.[pose]?.all?.texture ?? ''),
