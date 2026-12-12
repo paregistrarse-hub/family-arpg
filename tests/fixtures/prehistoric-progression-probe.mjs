@@ -30,7 +30,7 @@ export async function playPrehistoricProgression() {
     if (!campaignUnlocked(save.profiles,ids(characters),map.id)) throw Error('La fase no está desbloqueada: '+map.id)
     const entering = save.profiles[0].characters
     const result = await exerciseDungeon(entering.map(c=>c.role), {
-      mapId:map.id,characters:entering,normal:true,metrics:true,maxSteps:17000,
+      mapId:map.id,characters:entering,normal:true,metrics:true,gateAudit:true,actorAudit:true,maxSteps:17000,
     })
     const {snapshot,invalid} = result
     const stored = parseSave(recordDungeon(save,map,ids(characters),snapshot))
@@ -38,7 +38,7 @@ export async function playPrehistoricProgression() {
     const exits = stored.profiles[0].characters.map(c=>c.progression)
     rows.push({ id:map.id, outcome:result.phase, enter:entering[0].progression.level, exits, live:result.characters.map(c=>c.progression),
       xp:result.xp, chests:snapshot.chests, invalid, downs:snapshot.stats.map(p=>p.downs), cleared:snapshot.cleared,
-      checkpoints:result.checkpoints, seconds:Math.round(snapshot.elapsed/1000),
+      checkpoints:result.checkpoints, gates:result.gates, bossMovement:result.bossMovement, seconds:Math.round(snapshot.elapsed/1000),
     })
     if (result.phase !== 'victory') break
     if (JSON.stringify(exits)!==JSON.stringify(result.characters.map(c=>c.progression))) throw Error('El guardado y la arena discrepan '+map.id)

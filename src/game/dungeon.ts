@@ -1,7 +1,8 @@
-import { prehistoricProfile, isPrehistoricBoss, type PrehistoricBossId } from '../content/prehistoric/bestiary.ts'
+import { PREHISTORIC_BOSS_RADIUS, prehistoricProfile, isPrehistoricBoss, type PrehistoricBossId } from '../content/prehistoric/bestiary.ts'
 import { prehistoricImage, prehistoricLoop } from '../graphics/prehistoric-actors.ts'
 import { PrehistoricBoss } from './prehistoric-boss.ts'
 import { PrehistoricHazards } from './prehistoric-hazards.ts'
+import { prehistoricGate } from './prehistoric-gate.ts'
 import { PrehistoricNests } from './prehistoric-nests.ts'
 import { isHerd, placementOrigin } from '../domain/prehistoric-hazards.ts'
 import { TRIAD_ENCOUNTERS } from '../content/prehistoric/catalog.ts'
@@ -171,7 +172,7 @@ export class Dungeon {
     for (const [index, gate] of this.gates) {
       const body = scene.add.rectangle(gate.x, gate.y, gate.width, gate.height).setVisible(false)
       this.walls.add(body)
-      this.gateViews.set(index, { body, art: map.bestiary === 'candy' ? candyGate(scene, gate) : map.bestiary === 'desert' ? desertGate(scene, gate) : this.water ? waterGate(scene, gate, true) : gateArt(scene, gate) })
+      this.gateViews.set(index, { body, art: map.bestiary === 'candy' ? candyGate(scene, gate) : map.bestiary === 'desert' ? desertGate(scene, gate) : map.bestiary === 'prehistoric' ? prehistoricGate(scene, gate) : this.water ? waterGate(scene, gate, true) : gateArt(scene, gate) })
     }
     for (const chest of map.chests) {
       const opened = save.chests.includes(chest.id)
@@ -274,7 +275,7 @@ export class Dungeon {
           boss?.appearance === 'guardian' || boss?.appearance === 'spider' ? boss.appearance : undefined, legacy) : undefined) || undefined
       const anchored = boss?.appearance === 'kraken' || isDesertBoss(boss?.appearance) || isCandyBoss(boss?.appearance) || isPrehistoricBoss(boss?.appearance)
       const mobileRadius = isDesertBoss(boss?.appearance) ? DESERT_BOSS_RADIUS :
-        isCandyBoss(boss?.appearance) ? candyBossRadius(boss.appearance) : boss?.appearance === 'kraken' ? 62 : 0
+        isCandyBoss(boss?.appearance) ? candyBossRadius(boss.appearance) : boss?.appearance === 'kraken' ? 62 : isPrehistoricBoss(boss?.appearance) ? PREHISTORIC_BOSS_RADIUS : 0
       const restored = recovering && mobileRadius > 0 && canOccupy(state, mobileRadius, this.collision)
       const position = anchored && !restored ? { ...state, ...pack.position } : state
       const enemy = new Enemy(this.scene, position, lifeScale, false, tint, boss?.appearance, this.collision, profile, this.resources)

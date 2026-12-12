@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.3.c] — Correcciones acumulativas
+
+- La aldea se ajusta al portátil y sitúa los personajes y sus menús a la derecha, debajo de Campañas.
+- En el Desierto y Agua, las derrotas que giraban una pose de pie se sustituyen por desintegraciones temáticas, sin modificar tiempos ni colisiones.
+- Los jefes activos de Prehistoria se mueven entre ataques; los avisos conservan su posición. Las puertas se dibujan sobre sus colisionadores.
+- Se conservan las correcciones de Agua, Desierto y Dulces y el esquema de guardado v15.
+
 ## Corrección del Desierto (rama de revisión)
 
 - Ocho hojas de enemigos recompuestas desde sus modelos canónicos, con 192 celdas verificadas y caídas reconocibles. Se mantienen los pivotes, dimensiones y tiempos.
