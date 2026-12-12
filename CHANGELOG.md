@@ -1,5 +1,12 @@
 # Changelog
 
+## Sin publicar · cooperativo local sobre v0.9.4
+
+- La aldea recuerda el puerto confirmado tras reconectar un mando. El cruce imperial ya no alcanza al equipo desde un brazo anulado por una pared.
+- El rescate identifica al caído y al compañero que puede ayudar. El minimapa amplía la zona explorada e indica el rumbo desde un superviviente.
+- La comparación muestra primero las ganancias y pérdidas, incluidos Filo de iones y Égida astral, y permite leer los detalles con cruceta.
+- [Pruebas, capturas y mediciones](docs/FAMILY_AUDIT_094.md). Sin cambios de guardado, equilibrio o recursos artísticos.
+
 ## [0.9.4] — Planeta desconocido
 
 - Cinco fases espaciales, patrullas alienígenas, peligros y tres jefes con avisos y movimiento.

@@ -181,6 +181,7 @@ async function stopArena(screen: ExitScreen, next?: string, discard = false): Pr
   const completed = !discard && screen === 'village' && !next && selectedRoute && !selectedRoute.star &&
     find('#arena-message').dataset.phase === 'victory' && !nextCampaignMap(selectedRoute.mapId)
     ? campaignIdentity(selectedRoute.mapId) : undefined
+  const devices = screen === 'village' ? arena.confirmedDevices : undefined
   const stopped = await arena.stop(discard ? 'discard' : inForest || screen === 'village' ? 'required' : 'best-effort')
   if (returnDialog.open) returnDialog.close()
   if (!stopped) {
@@ -193,6 +194,9 @@ async function stopArena(screen: ExitScreen, next?: string, discard = false): Pr
   }
   offerUnsavedExit()
   pause.close()
+  if (devices?.length === villageParty.length) {
+    villageParty = villageParty.map((member, index) => ({ ...member, device: devices[index]! }))
+  }
   if (next) selectedRoute = { mapId: next }
   show(screen)
   if (discard) announce('Saliste sin guardar en este navegador. La copia guardada anteriormente no se ha sobrescrito.')

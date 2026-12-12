@@ -174,6 +174,12 @@ export class ArenaRuntime {
     return this.arena !== undefined
   }
 
+  // Only carry a completed identification across the village or next phase.
+  // An in-progress port swap can temporarily share an index with a missing pad.
+  get confirmedDevices(): readonly Device[] | undefined {
+    return this.padRecovery?.pending ? undefined : this.padRecovery?.devices
+  }
+
   get nextMapId(): string | undefined {
     const route = this.route
     if (!route || route.star) return

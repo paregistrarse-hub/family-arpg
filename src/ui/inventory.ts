@@ -1,3 +1,4 @@
+import { ASTRAL_SET } from '../content/planet/rewards.ts'
 import { planetItemIcon, planetLegendary } from '../domain/inventory.ts'
 import { PREHISTORIC_SET } from '../content/prehistoric/rewards.ts'
 import { prehistoricInventoryIcon, prehistoricItemFrame } from '../graphics/prehistoric-rewards.ts'
@@ -147,7 +148,7 @@ export function statDifferences(before: Character, after: Character, baseline = 
 
 const ORDERS = ['Recientes', 'Ranura', 'Rareza', 'Nivel', 'Mejora orientativa'] as const
 
-function compareStats(member: Character, projected: Character): HTMLElement {
+function compareStats(member: Character, projected: Character) {
   const before = deriveStats(member)
   const after = deriveStats(projected)
   const table = element('table', '', 'inventory-stat-table')
@@ -159,6 +160,7 @@ function compareStats(member: Character, projected: Character): HTMLElement {
   }
   table.append(header)
   const current = stats(before)
+  const changes = element('div', '', 'inventory-deltas')
   let positive = false
   let negative = false
   for (const [index, row] of stats(after).entries()) {
@@ -166,6 +168,8 @@ function compareStats(member: Character, projected: Character): HTMLElement {
     const change = Math.abs(row.value - original) < 0.00001 ? 0 : row.value - original
     positive ||= change > 0
     negative ||= change < 0
+    if (change) changes.append(element('span',
+      `${row.name} ${change > 0 ? '+' : '−'}${row.format(Math.abs(change))}`, change > 0 ? 'gain' : 'loss'))
     const line = element('tr')
     const label = element('th', row.name)
     label.scope = 'row'
@@ -188,6 +192,13 @@ function compareStats(member: Character, projected: Character): HTMLElement {
     panel.append(element('p', `◆ ${PREHISTORIC_SET.name} ${before.primeval.count}/5 → ${after.primeval.count}/5`))
     if (after.primeval.environmentDamage > before.primeval.environmentDamage) panel.append(element('p', 'Pierdes un 15 % de reducción de daño ambiental.', 'loss'))
     if (after.primeval.environmentDamage < before.primeval.environmentDamage) panel.append(element('p', 'Ganas un 15 % de reducción de daño ambiental.', 'gain'))
+  }
+  if (before.astral !== after.astral) {
+    panel.append(element('p', `◆ ${ASTRAL_SET.name} ${before.astral}/5 → ${after.astral}/5`))
+  }
+  if (before.planetLegendary !== after.planetLegendary) {
+    if (after.planetLegendary) panel.append(element('p', `Ganas el efecto de ${after.planetLegendary.name}`, 'gain'))
+    if (before.planetLegendary) panel.append(element('p', `Pierdes el efecto de ${before.planetLegendary.name}`, 'loss'))
   }
   if (before.prehistoricLegendary !== after.prehistoricLegendary) {
     if (after.prehistoricLegendary) panel.append(element('p', `Ganas el efecto de ${after.prehistoricLegendary.name}`, 'gain'))
@@ -217,8 +228,9 @@ function compareStats(member: Character, projected: Character): HTMLElement {
   if (before.legendary && before.legendary !== after.legendary && isLegendaryKind(before.legendary)) {
     panel.append(element('p', `Pierdes el efecto de ${LEGENDARY[before.legendary].name}`, 'loss'))
   }
-  panel.append(table)
-  return panel
+  if (changes.childElementCount) panel.prepend(changes)
+  else if (!panel.childElementCount) panel.append(element('p', 'Sin cambios en los atributos de combate'))
+  return { panel, table }
 }
 
 export function setupInventory(saves: SaveSession, refreshCombat: (character: Character) => void, allowDestroy = () => false) {
@@ -364,6 +376,7 @@ export function setupInventory(saves: SaveSession, refreshCombat: (character: Ch
     destroy.hidden = true
     action.hidden = favorite.hidden = !item
     comparison.replaceChildren()
+    comparison.toggleAttribute('data-menu-focus', !!item)
     comparison.scrollTop = 0
     find('#inventory-selected').textContent = item ? 'Comparación' : 'Selecciona una pieza'
     trade.hidden = true
@@ -378,13 +391,15 @@ export function setupInventory(saves: SaveSession, refreshCombat: (character: Ch
     send.disabled = busy || !recipient.value || !!item.favorite
     send.textContent = pendingTransfer ? 'Confirmar transferencia' : 'Transferir pieza'
     if (!trade.hidden && item.favorite) comparison.append(element('p', 'Quita la marca de favorito para transferir.'))
-        if (!isEquipped) comparison.append(itemDetail('Equipada', worn))
+    if (!isEquipped) comparison.append(itemDetail('Equipada', worn))
     comparison.append(itemDetail('Seleccionada', item))
     const reason = isEquipped ? bag.length >= BACKPACK_CAPACITY ? 'Mochila llena' : undefined : reasonToEquip(member, item)
-    if (reason) comparison.append(element('p', isEquipped ? reason : `No compatible · ${reason}`, 'inventory-restriction'))
+    if (reason) comparison.prepend(element('p', isEquipped ? reason : `No compatible · ${reason}`, 'inventory-restriction'))
     else if (!isEquipped) {
       const next = changeInventory(member, { kind: 'equip', id: item.id })
-      comparison.append(compareStats(member, next))
+      const { panel, table } = compareStats(member, next)
+      comparison.prepend(panel)
+      comparison.append(table)
     }
     action.textContent = isEquipped ? 'Desequipar' : 'Equipar'
     action.disabled = !!reason || busy
@@ -528,6 +543,18 @@ export function setupInventory(saves: SaveSession, refreshCombat: (character: Ch
   dialog.addEventListener('inventory-navigation', event => {
     const direction = (event as CustomEvent<string>).detail
     const focus = document.activeElement as HTMLElement | null
+    if (focus === comparison) {
+      event.preventDefault()
+      const end = comparison.scrollHeight - comparison.clientHeight
+      if (direction === 'right' || direction === 'down' && comparison.scrollTop >= end - 1) {
+        (action.disabled ? favorite : action).focus()
+      } else if (direction === 'left' || direction === 'up' && comparison.scrollTop <= 1) {
+        dialog.querySelector<HTMLElement>('[data-item][aria-pressed=true]')?.focus()
+      } else {
+        comparison.scrollTop += (direction === 'down' ? 1 : -1) * Math.max(32, comparison.clientHeight * .65)
+      }
+      return
+    }
     if (!focus || !focus.matches('.inventory-cell[data-item], .inventory-slot[data-item]')) return
     const area = focus.parentElement!
     const controls = [...area.children]
@@ -547,6 +574,7 @@ export function setupInventory(saves: SaveSession, refreshCombat: (character: Ch
     }
     event.preventDefault()
     if (direction === 'up') order.focus()
+    else if (direction === 'right' && comparison.scrollHeight > comparison.clientHeight) comparison.focus()
     else if (direction === 'right' || direction === 'down') (action.disabled ? favorite : action).focus()
     else fieldset.querySelector<HTMLElement>('button:not(:disabled)')?.focus()
   })

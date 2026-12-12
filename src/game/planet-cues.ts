@@ -10,13 +10,16 @@ export function planetLane(from:Point,to:Point,width:number,map:CollisionMap):Pl
 }
 const laneMath=(from:Point,to:Point)=>{
   const dx=to.x-from.x,dy=to.y-from.y
-  const length=Math.hypot(dx,dy)||1
+  const length=Math.hypot(dx,dy)
+  if (!length) return { x: 0, y: 0, length: 0 }
   return {x:dx/length,y:dy/length,length}
 }
 export function planetContains(at:Point,area:PlanetArea,map:CollisionMap){
   if('center' in area)return Math.hypot(at.x-area.center.x,at.y-area.center.y)<=area.radius &&
     clearPath(area.center,at,0,map)
   const {x,y,length}=laneMath(area.from,area.to)
+  // A wall may clip the whole lane. A zero direction projects every point to (0,0).
+  if (!length) return false
   const dx=at.x-area.from.x,dy=at.y-area.from.y
   const along=dx*x+dy*y
   return along>=0&&along<=length&&Math.abs(dx*y-dy*x)<=area.width&&clearPath(area.from,at,0,map)
