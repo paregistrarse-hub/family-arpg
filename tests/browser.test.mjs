@@ -4753,3 +4753,85 @@ test('los ataques usan efectos distintos de duración finita sin alterar impacto
     assert.deepEqual(errors,[])
   } finally { await page?.close(); await fixture.close() }
 })
+
+test('El decorado conserva opacidad al pasar por detrás en Dulces, Prehistoria y Oasis', async () => {
+  const { createServer } = await import('vite')
+  const fixture = await createServer({ server: { host: '127.0.0.1', port: 0 } })
+  const page = await browser.newPage()
+  try {
+    await fixture.listen()
+    const blank = fixture.resolvedUrls.local[0] + 'scenery-opacity.html'
+    await page.route(blank, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
+    await page.goto(blank)
+    const cases = await page.evaluate(async () => {
+      const { exerciseDungeon } = await import('/tests/fixtures/dungeon-probe.mjs')
+      const { CANDY_PHASES } = await import('/src/content/candy/catalog.ts')
+      const { PREHISTORIC_PHASES } = await import('/src/content/prehistoric/catalog.ts')
+      const rows = []
+      for (const id of [...CANDY_PHASES, ...PREHISTORIC_PHASES].map(p => p.id).concat('desierto-fase-2')) {
+        const inspectScenery = scene => {
+          const images = scene.children.list.filter(node => node.type === 'Image' && node.depth > 3.19 &&
+            (/^(candy|prehistoric)-scenery:/.test(node.name) || id === 'desierto-fase-2' && node.frame.name === 'obelisk-blue'))
+          const camera = scene.cameras.main
+          const hero = scene.players[0].position
+          const observed = []
+          for (const prop of images) {
+            for (const y of [prop.y + 26, prop.y - Math.max(2, prop.displayHeight * prop.originY / 2)]) {
+              hero.set(prop.x, y)
+              scene.dungeon.camera(scene.players, 16, true)
+              camera.preRender()
+              scene.dungeon.camera(scene.players, 16)
+              observed.push(prop.alpha === 1 && prop.visible)
+            }
+          }
+          return { id, count: images.length, opaque: observed.every(Boolean) }
+        }
+        rows.push(await exerciseDungeon(['warrior'], { mapId: id, inspectScenery }))
+      }
+      return rows
+    })
+    assert.equal(cases.length, 11)
+    for (const { id, count, opaque } of cases) {
+      assert.ok(count > 0, 'No se cargó decorado: ' + id)
+      assert.ok(opaque, 'El decorado se desvanece: ' + id)
+    }
+  } finally { await page.close(); await fixture.close() }
+})
+
+test('Los acabados del suelo no crean costuras entre tramos ni alteran el terreno bloqueado', async () => {
+  const { createServer } = await import('vite')
+  const fixture = await createServer({ server: { host: '127.0.0.1', port: 0 } })
+  const page = await browser.newPage()
+  try {
+    await fixture.listen()
+    const blank = fixture.resolvedUrls.local[0] + 'floor-seams.html'
+    await page.route(blank, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
+    await page.goto(blank)
+    const result = await page.evaluate(async () => {
+      const { paintFloorFinish } = await import('/src/graphics/floor-finish.ts')
+      const side = 60
+      const geometry = { columns: 10, rows: 4, walkable: [[0,0,10,3]], obstacles: [], gates: [], tileSize: side }
+      const palette = { light: '#dab590', moss: '#739e55', shade: '#382820' }
+      const map = { id: 'suelo-prueba', geometry, regions: [{ bounds: [0,0,10,4], palette }] }
+      const make = (col, cols) => {
+        const canvas = document.createElement('canvas')
+        canvas.width = cols * side; canvas.height = 4 * side
+        const ctx = canvas.getContext('2d')
+        paintFloorFinish(ctx,map,col,0,cols,4,side)
+        return ctx.getImageData(0,0,canvas.width,canvas.height).data
+      }
+      const whole = make(0,10), halves = [make(0,5),make(5,5)]
+      let maxDifference = 0, visible = 0, blocked = 0
+      for(let y=0;y<side*4;y++) for(let x=0;x<side*10;x++){
+        const a = (y*side*10+x)*4, b = (y*side*5+x%(side*5))*4
+        const alpha=whole[a+3], half=halves[Number(x>=5*side)]
+        maxDifference=Math.max(maxDifference,Math.abs(alpha-half[b+3]))
+        if(alpha>0) { if(y<3*side) visible++; else blocked++ }
+      }
+      return { maxDifference, visible, blocked }
+    })
+    assert.ok(result.visible > 1000)
+    assert.equal(result.blocked,0)
+    assert.ok(result.maxDifference <= 2, JSON.stringify(result))
+  } finally { await page.close(); await fixture.close() }
+})

@@ -1,3 +1,4 @@
+import { paintFloorFinish } from '../graphics/floor-finish.ts'
 import { planetScenery } from '../graphics/planet-pilot.ts'
 import { PrehistoricScenery } from '../graphics/prehistoric-scenery.ts'
 import { CandyScenery } from '../graphics/candy-scenery.ts'
@@ -11,7 +12,7 @@ import { drawWaterChunk } from '../content/water/terrain.ts'
 import { waterFrames, waterImage } from '../graphics/water-art.ts'
 import { forestAtlas } from '../graphics/enrichment.ts'
 import Phaser from 'phaser'
-import type { DungeonMap, MapLandmark, Point, Rectangle } from '../content/maps/types.ts'
+import type { DungeonMap, MapLandmark, Rectangle } from '../content/maps/types.ts'
 import { denseFloor, forestEdge, forestMargin, plant, stone, terrainSeed, woodlandFloor } from './forest-landscape.ts'
 import { inTiles, walkableTile } from '../domain/map-geometry.ts'
 
@@ -66,6 +67,7 @@ function drawChunk(scene: Phaser.Scene, map: DungeonMap, startX: number, startY:
       canvas = Phaser.Display.Canvas.CanvasPool.create2D(scene, width, height)
       const ctx = canvas.getContext('2d')
       if (!ctx || ctx.isContextLost?.()) throw new Error('Terrain canvas unavailable')
+      ctx.save()
       if (prehistoric) prehistoric.paint(ctx,startX,startY,width,height,side)
       else if (detailed) {
         const biome = (column: number, row: number) => {
@@ -86,6 +88,8 @@ function drawChunk(scene: Phaser.Scene, map: DungeonMap, startX: number, startY:
       else if (map.bestiary === 'water') drawWaterChunk(ctx, map.geometry, map.regions[0]!.motif ?? 'reef',
         waterFrames(scene), startX, startY, width / side, height / side, side, map.paths)
       else paintForest(scene, ctx, map, startX, startY, width, height, side, scale)
+      ctx.restore()
+      paintFloorFinish(ctx,map,startX,startY,width / side,height / side,side)
       // The terrain is immutable. Register the finished canvas to upload it once, without a pixel readback.
       const texture = scene.textures.create(key, canvas)
       if (!texture) throw new Error('Terrain texture unavailable')
@@ -254,7 +258,6 @@ export class DungeonTerrain {
   private readonly columns: number
   private readonly rows: number
   private readonly size: number
-  private readonly oasisMarker?: Phaser.GameObjects.Image
   private readonly candy?: CandyScenery
   private readonly prehistoric?:PrehistoricScenery
 
@@ -275,9 +278,9 @@ export class DungeonTerrain {
     } else if (map.id === 'desierto-fase-2') {
       const anchor = map.landmarks[0]?.position
       if (anchor) {
-        this.oasisMarker = desertImage(scene, anchor, 'obelisk-blue', 54)
-          ?.setOrigin(.5,.95).setDepth(actorDepth(anchor.y)-.0003).setAlpha(.85)
-        if(this.oasisMarker) scene.add.ellipse(anchor.x,anchor.y+2,35,10,0x231e14,.23).setDepth(-2.2)
+        const marker = desertImage(scene, anchor, 'obelisk-blue', 54)
+          ?.setOrigin(.5,.95).setDepth(actorDepth(anchor.y)-.0003)
+        if (marker) scene.add.ellipse(anchor.x,anchor.y+2,35,10,0x231e14,.23).setDepth(-2.2)
       }
     } else if (map.bestiary === 'prehistoric') {
       this.prehistoric = new PrehistoricScenery(scene,map)
@@ -291,17 +294,10 @@ export class DungeonTerrain {
     scene.events.once(Phaser.Scenes.Events.DESTROY, this.release)
   }
 
-  update(camera: Phaser.Cameras.Scene2D.Camera, players: readonly Point[] = []): void {
+  update(camera: Phaser.Cameras.Scene2D.Camera): void {
     if (this.map.planetBiome) return
-    const marker = this.oasisMarker
-    if (marker) {
-      const covered = players.some(p => p.y < marker.y && p.y > marker.y - marker.displayHeight &&
-        Math.abs(p.x-marker.x) < marker.displayWidth/2+11)
-      const alpha = covered ? .22 : .85
-      if(marker.alpha!==alpha) marker.setAlpha(alpha)
-    }
-    this.candy?.update(camera, this.scene.time.now, players)
-    this.prehistoric?.update(camera,this.scene.time.now,players)
+    this.candy?.update(camera, this.scene.time.now)
+    this.prehistoric?.update(camera)
     const halfWidth = camera.width / (2 * camera.zoom)
     const halfHeight = camera.height / (2 * camera.zoom)
     const x = camera.scrollX + camera.width / 2

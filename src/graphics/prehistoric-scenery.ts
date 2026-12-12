@@ -56,7 +56,6 @@ function draw(ctx: CanvasRenderingContext2D, frame: Phaser.Textures.Frame | unde
 interface Decoration {
   image: Phaser.GameObjects.Image
   shadow: Phaser.GameObjects.Ellipse
-  alpha: number
   left: number
   top: number
   right: number
@@ -118,7 +117,7 @@ export class PrehistoricScenery {
       if (!id || !this.layout.landmarks.some(a => a.frame === id)) continue
       // An active portal is visually owned by the portal state, not by scenery.
       if (id.endsWith('/bone-portal')) continue
-      if (this.decorate('landmarks', id, landmark.position, tileSize * 2.5, .95)) this.landmarks.add(id)
+      if (this.decorate('landmarks', id, landmark.position, tileSize * 2.5)) this.landmarks.add(id)
     }
     // Place vegetation/ruins against blocked terrain, never in the clear combat lane.
     // Stable variation across zooms/restarts; cap scene object count independently of map size.
@@ -142,7 +141,7 @@ export class PrehistoricScenery {
       const id = choice(pool, index)
       if (!id) continue
       const at = { x: (col + .5 + ((seed >>> 12) % 17 - 8) * .012) * tileSize, y: (row + .75) * tileSize }
-      if (this.decorate(walls ? 'walls' : 'props', id, at, tileSize * (walls ? 1.05 : .72), walls ? .9 : .87)) {
+      if (this.decorate(walls ? 'walls' : 'props', id, at, tileSize * (walls ? 1.05 : .72))) {
         selected.add(col + ':' + row)
         index++
       }
@@ -158,17 +157,17 @@ export class PrehistoricScenery {
     return this.isOpen(col, row - 1) || this.isOpen(col, row + 1) || this.isOpen(col - 1, row) || this.isOpen(col + 1, row)
   }
 
-  private decorate(category: Category, id: string, { x, y }: Point, width: number, alpha: number): boolean {
+  private decorate(category: Category, id: string, { x, y }: Point, width: number): boolean {
     const texture = this.atlases.get(category), pivot = this.pivots.get(id)
     if (!texture?.has(id) || !pivot) return false
     const frame = texture.get(id)
     const height = width * frame.realHeight / frame.realWidth
     const image = this.scene.add.image(x, y, texture.key, id).setName('prehistoric-scenery:' + id)
       .setOrigin(pivot.x, pivot.y).setDisplaySize(width, height)
-      .setAlpha(alpha).setDepth(actorDepth(y) - .0003)
+      .setDepth(actorDepth(y) - .0003)
     const shadow = this.scene.add.ellipse(x, y + 3, width * .74, width * .19, 0x110e10, .31).setDepth(-2.2)
     const left = x - width * pivot.x, top = y - height * pivot.y
-    this.props.push({ image, shadow, alpha, left, top, right: left + width, bottom: top + height })
+    this.props.push({ image, shadow, left, top, right: left + width, bottom: top + height })
     return true
   }
 
@@ -264,17 +263,13 @@ export class PrehistoricScenery {
     }
   }
 
-  update(camera: Phaser.Cameras.Scene2D.Camera, _elapsed: number, players: readonly Point[]): void {
+  update(camera: Phaser.Cameras.Scene2D.Camera): void {
     const view = camera.worldView
     if (view.width <= 0 || view.height <= 0) return
-    for (const { image, shadow, alpha, left, right, top, bottom } of this.props) {
+    for (const { image, shadow, left, right, top, bottom } of this.props) {
       const visible = view.right >= left && view.left <= right && view.bottom >= top && view.top <= bottom
       if (image.visible !== visible) { image.setVisible(visible); shadow.setVisible(visible) }
-      if (visible) {
-        const clear = players.some(({ x, y }) => x > left - 12 && x < right + 12 && y > top - 8 && y < image.y + 4)
-        const target = clear ? .24 : alpha
-        if (image.alpha !== target) image.setAlpha(target)
-      }
+
     }
   }
 

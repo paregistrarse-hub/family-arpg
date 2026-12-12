@@ -654,7 +654,7 @@ export class Dungeon {
     camera.setZoom(Phaser.Math.Linear(camera.zoom, zoom, blend))
     camera.centerOn(Phaser.Math.Linear(camera.scrollX + WIDTH / 2, center.x, blend),
       Phaser.Math.Linear(camera.scrollY + HEIGHT / 2, center.y, blend))
-    this.terrain.update(camera,(this.map.bestiary==='candy'||this.map.bestiary==='prehistoric')?players.map(p=>p.position):undefined)
+    this.terrain.update(camera)
     if (snap) {
       this.populate(active, -1, true)
       this.wildlife.update(active, this.objective, 0, true)

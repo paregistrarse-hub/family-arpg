@@ -162,6 +162,8 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
     if (!view) throw new Error('La mazmorra no terminó de cargar')
     game.loop.sleep()
 
+    if (options.inspectScenery) return options.inspectScenery(scene)
+
     const captures = options.capture ? {} : undefined
     const capture = (name, boss) => {
       if (!captures || Object.hasOwn(captures, name)) return
