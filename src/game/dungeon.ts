@@ -15,6 +15,7 @@ import { DESERT } from '../content/desert/catalog.ts'
 import { desertEnemyProfile, isDesertBoss } from '../content/desert/bestiary.ts'
 import { desertImage } from '../graphics/campaign-art.ts'
 import { DesertBoss } from './desert-boss.ts'
+import { desertGate } from './desert-props.ts'
 import { DIFFICULTIES, campaignIdentity } from '../content/worlds.ts'
 import { audioMapping } from '../content/water/assets.ts'
 import { waterEnemyProfile } from '../content/water/bestiary.ts'
@@ -170,7 +171,7 @@ export class Dungeon {
     for (const [index, gate] of this.gates) {
       const body = scene.add.rectangle(gate.x, gate.y, gate.width, gate.height).setVisible(false)
       this.walls.add(body)
-      this.gateViews.set(index, { body, art: map.bestiary === 'candy' ? candyImage(scene,{x:gate.x+gate.width/2,y:gate.y+gate.height/2},'interactives','caramel-gate-closed',Math.min(180,gate.width)) ?? gateArt(scene,gate) : map.bestiary === 'desert' ? desertImage(scene, { x: gate.x + gate.width / 2, y: gate.y + gate.height / 2 }, 'gate-bars', gate.width, gate.height) ?? gateArt(scene, gate) : this.water ? waterGate(scene, gate, true) : gateArt(scene, gate) })
+      this.gateViews.set(index, { body, art: map.bestiary === 'candy' ? candyImage(scene,{x:gate.x+gate.width/2,y:gate.y+gate.height/2},'interactives','caramel-gate-closed',Math.min(180,gate.width)) ?? gateArt(scene,gate) : map.bestiary === 'desert' ? desertGate(scene, gate) : this.water ? waterGate(scene, gate, true) : gateArt(scene, gate) })
     }
     for (const chest of map.chests) {
       const opened = save.chests.includes(chest.id)

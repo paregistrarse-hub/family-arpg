@@ -97,7 +97,7 @@ export class Enemy {
     this.body.setCircle(this.hitRadius).setCollideWorldBounds()
     if (boss === 'kraken' || isDesertBoss(boss) || isCandyBoss(boss) || isPrehistoricBoss(boss)) {
       this.body.immovable = true
-      this.body.moves = false
+      this.body.moves = boss === 'temple-guardian' || boss === 'ant-queen'
     }
     this.visual = scene.add.graphics().setDepth(3)
     if (ally) this.rabbit = new RabbitView(scene)

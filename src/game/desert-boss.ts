@@ -9,6 +9,7 @@ import type { EnemyResources } from '../graphics/enemy-art.ts'
 import { canOccupy, clearPath, clipPath, ENEMY_LIFE, ENEMY_RADIUS, type CollisionMap, type Point } from './arena.ts'
 import { distantAttacker } from './boss-retaliation.ts'
 import { Enemy, nearest } from './enemy.ts'
+import { Navigation } from './navigation.ts'
 import type { Player } from './player.ts'
 import { floatDamage } from './skills.ts'
 import type { BossBehavior } from './water-boss.ts'
@@ -33,6 +34,8 @@ export class DesertBoss implements BossBehavior {
   private target?: Point
   private pattern?: Pattern
   private retaliating = false
+  private strikeOrigin?: Point
+  private readonly navigation: Navigation
   private hit = new Set<Player | Enemy>()
   private effect?: Phaser.GameObjects.Image
   private readonly cue: Phaser.GameObjects.Graphics
@@ -43,16 +46,21 @@ export class DesertBoss implements BossBehavior {
 
   constructor(private scene: Phaser.Scene, private actor: Enemy, private kind: Strategy, private damage: number,
     private map: CollisionMap, private solo: number, private walls: Phaser.Physics.Arcade.StaticGroup, private resources?: EnemyResources) {
+    this.navigation = new Navigation(map, actor.hitRadius)
     this.cue = scene.add.graphics().setDepth(2.5)
     this.qa02Outline = qa02ThreatLayer(scene)
   }
 
-  update(players: readonly Player[], allies: readonly Enemy[], time: number): void {
+  update(players: readonly Player[], allies: readonly Enemy[], time: number, delta: number): void {
     this.phase = this.actor.life <= this.actor.maxLife * .45 ? 2 : 1
     this.cue.clear()
     this.qa02Outline.clear()
-    if (!this.actor.alive) { this.effect?.setVisible(false); return }
-    const origin = this.actor.position
+    if (!this.actor.alive || !this.actor.canBeTargeted || !players.some(player => player.alive)) {
+      this.actor.body.stop(); this.tell = undefined; this.effect?.setVisible(false); return
+    }
+    this.actor.updateSlow(time)
+    const origin = this.stage === 'rest' ? { ...this.actor.position } : this.strikeOrigin ?? { ...this.actor.position }
+    if (this.stage !== 'rest') this.actor.body.stop()
     if (time >= this.until) {
       if (this.stage === 'active') {
         this.stage = 'rest'
@@ -75,7 +83,9 @@ export class DesertBoss implements BossBehavior {
       } else {
         const near = nearest(origin, players, true, this.map, this.kind === 'desert-guardian' ? LANE_REACH : 435)
         const opponent = near ?? distantAttacker(this.actor, players, this.map, time)
-        if (!opponent) return
+        if (!opponent) { this.pursue(players, delta); return }
+        this.actor.body.stop()
+        this.strikeOrigin = { ...this.actor.position }
         this.retaliating = !near
         const list: readonly Pattern[] = DESERT.patterns[this.kind]
         const choices = this.phase === 1 ? list.filter(pattern => !('healthThreshold' in pattern)) : list
@@ -93,7 +103,8 @@ export class DesertBoss implements BossBehavior {
           this.kind === 'desert-pharaoh' ? 'desert-pharaoh-warning' : 'desert-guardian-warning', { priority: 4, gain: .55 })
       }
     }
-    if (this.stage === 'rest' || !this.pattern || !this.target) return
+    if (this.stage === 'rest') { this.pursue(players, delta); return }
+    if (!this.pattern || !this.target) return
     const { shape } = this.pattern
     const target = this.target
     const width = shape === 'lane' ? 37 : shape === 'sector' ? 244 : shape === 'cone' ? 171 : shape === 'arc' ? 122 : 92
@@ -125,6 +136,31 @@ export class DesertBoss implements BossBehavior {
       const dealt = actor instanceof Enemy ? actor.hit(amount, time) : actor.hurt(amount, time)
       floatDamage(this.scene, actor.position, dealt, false, true)
     }
+  }
+
+  /** Mobile minibosses approach in rest/recovery; warnings retain a fixed origin. */
+  private pursue(players: readonly Player[], delta: number): void {
+    if (this.kind === 'desert-pharaoh') { this.actor.body.stop(); return }
+    const living = players.filter(player => player.alive)
+    const origin = this.actor.position
+    const target = nearest(origin, living)
+    if (!target) { this.actor.body.stop(); return }
+    const radius = this.actor.hitRadius
+    const standOff = this.kind === 'desert-guardian' ? 135 : 115
+    const range = distance(origin, target.position)
+    if (range <= standOff && clearPath(origin, target.position, 0, this.map)) {
+      this.actor.body.stop(); return
+    }
+    const ratio = Math.max(0, 1 - standOff / Math.max(1, range))
+    const preferred = { x: origin.x + (target.position.x - origin.x) * ratio,
+      y: origin.y + (target.position.y - origin.y) * ratio }
+    this.navigation.update(living.map(player => player.position))
+    const goal = canOccupy(preferred, radius, this.map) && clearPath(origin, preferred, radius, this.map)
+      && range > standOff ? preferred : this.navigation.waypoint(origin)
+    if (!goal) { this.actor.body.stop(); return }
+    const safe = clipPath(origin, goal, radius, this.map)
+    if (distance(origin, safe) < 1) { this.actor.body.stop(); return }
+    this.actor.moveToward(safe, this.kind === 'desert-guardian' ? 74 : 92, delta)
   }
 
   private hatch(origin: Point): void {
