@@ -40,6 +40,7 @@ export class DesertBoss implements BossBehavior {
   private effect?: Phaser.GameObjects.Image
   private readonly cue: Phaser.GameObjects.Graphics
   private readonly qa02Outline: Phaser.GameObjects.Graphics
+  private readonly solarAura?: Phaser.GameObjects.Graphics
   readonly adds: Enemy[] = []
   phase = 1
   tell: string | undefined
@@ -49,16 +50,19 @@ export class DesertBoss implements BossBehavior {
     this.navigation = new Navigation(map, actor.hitRadius)
     this.cue = scene.add.graphics().setDepth(2.5)
     this.qa02Outline = qa02ThreatLayer(scene)
+    if (kind === 'desert-pharaoh') this.solarAura = scene.add.graphics().setDepth(2.4)
   }
 
   update(players: readonly Player[], allies: readonly Enemy[], time: number, delta: number): void {
     this.phase = this.actor.life <= this.actor.maxLife * .45 ? 2 : 1
     this.cue.clear()
     this.qa02Outline.clear()
+    this.solarAura?.clear()
     if (!this.actor.alive || !this.actor.canBeTargeted || !players.some(player => player.alive)) {
       this.actor.body.stop(); this.tell = undefined; this.effect?.setVisible(false); return
     }
     this.actor.updateSlow(time)
+    this.drawSolarAura(time)
     const origin = this.stage === 'rest' ? { ...this.actor.position } : this.strikeOrigin ?? { ...this.actor.position }
     if (this.stage !== 'rest') this.actor.body.stop()
     if (time >= this.until) {
@@ -138,15 +142,15 @@ export class DesertBoss implements BossBehavior {
     }
   }
 
-  /** Mobile minibosses approach in rest/recovery; warnings retain a fixed origin. */
+  /** Bosses approach during rest/recovery; warnings and impacts retain a fixed origin. */
   private pursue(players: readonly Player[], delta: number): void {
-    if (this.kind === 'desert-pharaoh') { this.actor.body.stop(); return }
     const living = players.filter(player => player.alive)
     const origin = this.actor.position
     const target = nearest(origin, living)
     if (!target) { this.actor.body.stop(); return }
     const radius = this.actor.hitRadius
-    const standOff = this.kind === 'desert-guardian' ? 135 : 115
+    const pharaoh = this.kind === 'desert-pharaoh'
+    const standOff = pharaoh ? 155 : this.kind === 'desert-guardian' ? 135 : 115
     const range = distance(origin, target.position)
     if (range <= standOff && clearPath(origin, target.position, 0, this.map)) {
       this.actor.body.stop(); return
@@ -160,7 +164,25 @@ export class DesertBoss implements BossBehavior {
     if (!goal) { this.actor.body.stop(); return }
     const safe = clipPath(origin, goal, radius, this.map)
     if (distance(origin, safe) < 1) { this.actor.body.stop(); return }
-    this.actor.moveToward(safe, this.kind === 'desert-guardian' ? 74 : 92, delta)
+    this.actor.moveToward(safe, pharaoh ? (this.phase === 2 ? 110 : 84) : this.kind === 'desert-guardian' ? 74 : 92, delta)
+  }
+
+  /** A compact royal seal; decorative only, smaller than the combat telegraphs. */
+  private drawSolarAura(time: number): void {
+    const g = this.solarAura
+    if (!g) return
+    const { x, y } = this.actor.position
+    const rage = this.phase === 2
+    const color = rage ? 0xf58a43 : 0xe9bd62
+    const pulse = .48 + .12 * Math.sin(time / 330)
+    g.lineStyle(2, 0x603824, .8).strokeEllipse(x, y + 9, 126, 67)
+    g.lineStyle(2, color, pulse).strokeEllipse(x, y + 9, 116, 59)
+    for (let i = 0; i < 8; i++) {
+      const a = i * Math.PI / 4 + time * (rage ? .0011 : .00055)
+      const px = x + Math.cos(a) * 58, py = y + 9 + Math.sin(a) * 29
+      g.fillStyle(color, .74).fillPoints([{ x: px, y: py - 4 }, { x: px + 3, y: py },
+        { x: px, y: py + 4 }, { x: px - 3, y: py }], true)
+    }
   }
 
   private hatch(origin: Point): void {
@@ -183,6 +205,7 @@ export class DesertBoss implements BossBehavior {
   destroy(): void {
     this.cue.destroy()
     this.qa02Outline.destroy()
+    this.solarAura?.destroy()
     this.effect?.destroy()
     for (const enemy of this.adds) enemy.destroy()
     this.adds.length = 0
