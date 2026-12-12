@@ -274,7 +274,7 @@ export class Dungeon {
           boss?.appearance === 'guardian' || boss?.appearance === 'spider' ? boss.appearance : undefined, legacy) : undefined) || undefined
       const anchored = boss?.appearance === 'kraken' || isDesertBoss(boss?.appearance) || isCandyBoss(boss?.appearance) || isPrehistoricBoss(boss?.appearance)
       const mobileRadius = isDesertBoss(boss?.appearance) ? DESERT_BOSS_RADIUS :
-        isCandyBoss(boss?.appearance) ? candyBossRadius(boss.appearance) : 0
+        isCandyBoss(boss?.appearance) ? candyBossRadius(boss.appearance) : boss?.appearance === 'kraken' ? 62 : 0
       const restored = recovering && mobileRadius > 0 && canOccupy(state, mobileRadius, this.collision)
       const position = anchored && !restored ? { ...state, ...pack.position } : state
       const enemy = new Enemy(this.scene, position, lifeScale, false, tint, boss?.appearance, this.collision, profile, this.resources)

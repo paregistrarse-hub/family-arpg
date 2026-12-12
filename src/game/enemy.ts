@@ -97,7 +97,7 @@ export class Enemy {
     this.body.setCircle(this.hitRadius).setCollideWorldBounds()
     if (boss === 'kraken' || isDesertBoss(boss) || isCandyBoss(boss) || isPrehistoricBoss(boss)) {
       this.body.immovable = true
-      this.body.moves = isDesertBoss(boss) || isCandyBoss(boss)
+      this.body.moves = boss === 'kraken' || isDesertBoss(boss) || isCandyBoss(boss)
       // Arcade's circle separator also checks pushable, even for an immovable body.
       // Heroes can block against these bosses, but cannot push them into walls.
       if (this.body.moves) this.body.pushable = false
