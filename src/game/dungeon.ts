@@ -1,3 +1,6 @@
+import { PlanetBoss } from './planet-boss.ts'
+import { PilotLasers } from './planet-pilot-lasers.ts'
+import { planetGate } from '../graphics/planet-pilot.ts'
 import { PREHISTORIC_BOSS_RADIUS, prehistoricProfile, isPrehistoricBoss, type PrehistoricBossId } from '../content/prehistoric/bestiary.ts'
 import { prehistoricImage, prehistoricLoop } from '../graphics/prehistoric-actors.ts'
 import { PrehistoricBoss } from './prehistoric-boss.ts'
@@ -59,9 +62,9 @@ interface ActivePack extends EncounterDefinition {
   behavior?: BossBehavior
 }
 
-export function upcomingBosses(map: DungeonMap, objective: number, cleared: readonly string[]): Exclude<BossAppearance, import('../content/candy/rules.ts').CandyBossId | PrehistoricBossId | 'triceratops-elite'>[] {
+export function upcomingBosses(map: DungeonMap, objective: number, cleared: readonly string[]): Exclude<BossAppearance, import('../content/candy/rules.ts').CandyBossId | PrehistoricBossId | 'triceratops-elite' | 'planet-boss'>[] {
   return map.encounters.flatMap(({ id, boss, zone }) =>
-    boss && !isCandyBoss(boss.appearance) && !isPrehistoricBoss(boss.appearance) && boss.appearance !== 'triceratops-elite' && !cleared.includes(id) && map.zones.findIndex(candidate => candidate.id === zone) <= objective + 1 ? [boss.appearance] : [])
+    boss && !isCandyBoss(boss.appearance) && !isPrehistoricBoss(boss.appearance) && boss.appearance !== 'triceratops-elite' && boss.appearance !== 'planet-boss' && !cleared.includes(id) && map.zones.findIndex(candidate => candidate.id === zone) <= objective + 1 ? [boss.appearance] : [])
 }
 
 export interface DungeonView {
@@ -108,6 +111,7 @@ export class Dungeon {
   private objective = 0
   private entranceMarker: Phaser.GameObjects.Graphics
   private readonly loot?: DungeonLoot
+  private readonly pilotLasers?: PilotLasers
   readonly water?: WaterHazards
   private readonly candyHazards?: CandyHazards
   readonly prehistoricHazards?: PrehistoricHazards
@@ -155,7 +159,11 @@ export class Dungeon {
       const zone = map.zones[zoneIndex]!
       return { pack, zone, zoneIndex, optional: !zone.required.includes(pack.id) }
     })
+    if(map.planetGenerators)this.prehistoricNests=new PrehistoricNests(scene,map.planetGenerators,this.state.players.length,true)
     this.terrain = new DungeonTerrain(scene, map)
+    if(map.planetBiome) this.pilotLasers=new PilotLasers(scene,map.id,this.collision,()=>{this.state.trapHits=(this.state.trapHits??0)+1},id=>{
+      const safe=this.state.safeCircuits??=[];if(!safe.includes(id))safe.push(id)
+    })
     this.shrines = map.zones.map((zone, index) => map.bestiary === 'candy'
       ? candyImage(scene,zone.checkpoint,'interactives',index <= save.checkpoint?'checkpoint-active':'checkpoint-inactive',84)?.setDepth(-.5) ??
         checkpointArt(scene,zone.checkpoint,index <= save.checkpoint)
@@ -172,7 +180,7 @@ export class Dungeon {
     for (const [index, gate] of this.gates) {
       const body = scene.add.rectangle(gate.x, gate.y, gate.width, gate.height).setVisible(false)
       this.walls.add(body)
-      this.gateViews.set(index, { body, art: map.bestiary === 'candy' ? candyGate(scene, gate) : map.bestiary === 'desert' ? desertGate(scene, gate) : map.bestiary === 'prehistoric' ? prehistoricGate(scene, gate) : this.water ? waterGate(scene, gate, true) : gateArt(scene, gate) })
+      this.gateViews.set(index, { body, art: map.planetBiome ? planetGate(scene, gate, map.geometry.tileSize) : map.bestiary === 'candy' ? candyGate(scene, gate) : map.bestiary === 'desert' ? desertGate(scene, gate) : map.bestiary === 'prehistoric' ? prehistoricGate(scene, gate) : this.water ? waterGate(scene, gate, true) : gateArt(scene, gate) })
     }
     for (const chest of map.chests) {
       const opened = save.chests.includes(chest.id)
@@ -198,7 +206,7 @@ export class Dungeon {
   }
 
   private get bossAdds(): Enemy[] {
-    return this.active.flatMap(pack => pack.behavior instanceof DesertBoss ? pack.behavior.adds.filter(enemy => enemy.alive) : [])
+    return this.active.flatMap(pack => (pack.behavior instanceof DesertBoss || pack.behavior instanceof PlanetBoss) ? pack.behavior.adds.filter(enemy => enemy.alive) : [])
   }
   get prehistoryNestTargets(): readonly Enemy[] { return this.prehistoricNests?.targets ?? [] }
   get activePrehistoricBoss(): string | undefined {
@@ -207,7 +215,7 @@ export class Dungeon {
   disposePrehistory(): void {
     this.prehistoricHazards?.destroy()
     this.prehistoricNests?.destroy()
-    for (const pack of this.active) if (pack.behavior instanceof PrehistoricBoss) pack.behavior.destroy()
+    for (const pack of this.active) if (pack.behavior instanceof PrehistoricBoss || pack.behavior instanceof PlanetBoss) pack.behavior.destroy()
   }
   updatePrehistoryPortal(time:number) {
     if (this.prehistoryPortalAt && this.won && this.prehistoryPortalOpened===undefined) {
@@ -278,9 +286,10 @@ export class Dungeon {
         isCandyBoss(boss?.appearance) ? candyBossRadius(boss.appearance) : boss?.appearance === 'kraken' ? 62 : isPrehistoricBoss(boss?.appearance) ? PREHISTORIC_BOSS_RADIUS : 0
       const restored = recovering && mobileRadius > 0 && canOccupy(state, mobileRadius, this.collision)
       const position = anchored && !restored ? { ...state, ...pack.position } : state
-      const enemy = new Enemy(this.scene, position, lifeScale, false, tint, boss?.appearance, this.collision, profile, this.resources)
+      const planet = pack.fixedPatrol?.[index]
+      const enemy = new Enemy(this.scene, position, lifeScale * (planet?.life ?? 1), false, tint, boss?.appearance, this.collision, profile, this.resources, planet)
       if (dormant) enemy.body.enable = false
-      this.scales.set(enemy, scale.damage)
+      this.scales.set(enemy, scale.damage * (planet?.damage ?? 1))
       return enemy
     })
     const entry = { ...definition, enemies }
@@ -312,6 +321,11 @@ export class Dungeon {
         id=>{const seen=this.state.bossPatterns??=[]; if(!seen.includes(id))seen.push(id)},solo?boss.soloRecovery??1:1)
       if (isPrehistoricBoss(boss.appearance)) entry.behavior = new PrehistoricBoss(this.scene,actor,boss.appearance,
         scale,this.collision,()=>{},()=>{},solo?boss.soloRecovery??1:1)
+      if (boss.appearance==='planet-boss')entry.behavior=new PlanetBoss(this.scene,actor,scale,this.collision,this.walls,
+        solo?boss.soloRecovery??1:1,entry.pack.position,(id,hit)=>{
+          if(hit)this.state.bossHits=(this.state.bossHits??0)+1
+          else {const seen=this.state.bossPatterns??=[];if(!seen.includes(id))seen.push(id)}
+        })
       if (boss.strategy === 'guardian') entry.behavior = new Guardian(this.scene, actor, scale, this.collision,
         solo ? boss.soloRecovery : undefined, this.effects)
       if (boss.appearance === 'kraken' || boss.appearance === 'crab-captain' || boss.appearance === 'shark') {
@@ -489,6 +503,7 @@ export class Dungeon {
 
   afterCombat(players: readonly Player[], allies: readonly Enemy[], time: number, delta: number): boolean {
     this.prehistoricBossDefeatedThisTick = false
+    this.pilotLasers?.update(players,this.enemies,this.map.zones[this.objective]!.id,time)
     this.candyHazards?.update(players,this.map.zones[this.objective]!.id,time)
     this.prehistoricHazards?.update(players,this.map.zones[this.objective]!.id,time,
       this.active.some(pack=>pack.behavior instanceof PrehistoricBoss && pack.behavior.warningActive))

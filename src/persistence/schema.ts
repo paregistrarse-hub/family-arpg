@@ -1,3 +1,4 @@
+import { isPlanetStar } from '../content/planet/masteries.ts'
 import { isPrehistoricStar } from '../content/prehistoric/catalog.ts'
 import { isCandyStar } from '../content/candy/catalog.ts'
 import { isDesertStar } from '../content/desert/rules.ts'
@@ -21,7 +22,7 @@ import { isRecord, readLocal } from '../storage.ts'
 import { seal } from './immutable.ts'
 
 export const FORMAT = 'wildverse.save'
-export const SAVE_VERSION = 15
+export const SAVE_VERSION = 16
 export const LEGACY_CONTROLS_KEY = 'family-arpg.controls.v1'
 export const MAX_PASTE_BYTES = 4 * 1024 * 1024
 export const MAX_IMPORT_BYTES = 64 * 1024 * 1024
@@ -95,7 +96,7 @@ export function legacySave(): GameSave {
 }
 
 function supportedVersion(version: unknown): boolean {
-  return version === SAVE_VERSION || version === 14 || version === 13 || version === 12 || version === 11 || version === 10 || version === 9 || version === 8 || version === 7 || version === 6 || version === 5 || version === 4 || version === 3 || version === 2
+  return version === SAVE_VERSION || version === 15 || version === 14 || version === 13 || version === 12 || version === 11 || version === 10 || version === 9 || version === 8 || version === 7 || version === 6 || version === 5 || version === 4 || version === 3 || version === 2
 }
 
 const sealedArenas = new WeakSet<Checkpoint>()
@@ -103,14 +104,15 @@ const sealedDungeons = new WeakSet<DungeonCheckpoint>()
 
 export function parseSave(value: unknown, reuse = false): GameSave | undefined {
   if (!isRecord(value) || value.format !== FORMAT || !supportedVersion(value.version) || !Array.isArray(value.arenas)) return
-  const prehistoric = value.version === SAVE_VERSION
+  const planet = value.version === SAVE_VERSION
+  const prehistoric = planet || value.version === 15
   const candy = prehistoric || value.version === 14
   const desert = candy || value.version === 13
   const water = desert || value.version === 12 || value.version === 11
   const campaign = water || value.version === 10 || value.version === 9
   const economy = campaign || value.version === 8
   const inventory = economy || value.version === 7
-  const profiles = parseRoster(value.profiles, value.version === 2 || value.version === 3, inventory, reuse, economy, campaign, water, desert, candy, prehistoric)
+  const profiles = parseRoster(value.profiles, value.version === 2 || value.version === 3, inventory, reuse, economy, campaign, water, desert, candy, prehistoric, planet)
   const calibrations = parseCalibrations(value.calibrations)
   const legacyRound = value.legacyRound === undefined ? undefined : parseRound(value.legacyRound)
   if (!profiles || !calibrations || (value.legacyRound !== undefined && legacyRound?.version !== 1)) return
@@ -156,8 +158,8 @@ export function parseSave(value: unknown, reuse = false): GameSave | undefined {
       const dungeon = cached?.dungeon ?? parseDungeon(entry.dungeon, entry.characters.length)
       if (!dungeon) return
       const world = dungeonMap(dungeon.mapId)?.bestiary
-      if ((world === 'water' || world === 'desert' || world === 'candy' || world === 'prehistoric') &&
-          (!(world === 'water' ? water : world === 'desert' ? desert : world === 'candy' ? candy : prehistoric) ||
+      if ((world === 'water' || world === 'desert' || world === 'candy' || world === 'prehistoric' || world === 'planet') &&
+          (!(world === 'water' ? water : world === 'desert' ? desert : world === 'candy' ? candy : world === 'planet' ? planet : prehistoric) ||
            !campaignUnlocked(profiles, entry.characters, dungeon.mapId))) return
       if (!desert && value.version !== 12 && dungeon.wildDefeats?.length) return
       const key = dungeonKey(dungeon.mapId, entry.characters)
@@ -177,7 +179,7 @@ export function parseSave(value: unknown, reuse = false): GameSave | undefined {
         const { geometry } = dungeonMap(dungeon.mapId)!
         for (const raw of entry.loot) {
           if (!isRecord(raw) || typeof raw.owner !== 'string' || !entry.characters.includes(raw.owner) || !isRecord(raw.position)) return
-          const item = parseSavedItem(economy || !isRecord(raw.item) ? raw.item : { ...raw.item, upgrade: undefined }, candy, prehistoric)
+          const item = parseSavedItem(economy || !isRecord(raw.item) ? raw.item : { ...raw.item, upgrade: undefined }, candy, prehistoric, planet)
           const { x, y } = raw.position
           if (!item || item.favorite || itemIds.has(item.id) || typeof x !== 'number' || typeof y !== 'number' ||
               !(x >= 0 && x < geometry.columns * geometry.tileSize && y >= 0 && y < geometry.rows * geometry.tileSize)) return
@@ -333,7 +335,7 @@ export function recordEquipment(data: GameSave, before: Character, after: Charac
 
 export function recordMastery(data: GameSave, ids: string[], star: CampaignStar, map: DungeonMap, snapshot: DungeonSave): GameSave | undefined {
   if (ids.length !== snapshot.stats.length || !challengeUnlocked(data.profiles, ids, star) || !challengePassed(star, map, snapshot)) return
-  const { earned, mastery, stars } = WORLDS[isPrehistoricStar(star) ? 'prehistoric' : isCandyStar(star) ? 'candy' : isDesertStar(star) ? 'desert' : isWaterStar(star) ? 'water' : 'forest']
+  const { earned, mastery, stars } = WORLDS[isPlanetStar(star)?'planet':isPrehistoricStar(star) ? 'prehistoric' : isCandyStar(star) ? 'candy' : isDesertStar(star) ? 'desert' : isWaterStar(star) ? 'water' : 'forest']
   const owners = participantProfiles(data.profiles, ids).filter(profile =>
     !(profile[earned] as readonly CampaignStar[] | undefined)?.includes(star))
   let next = data

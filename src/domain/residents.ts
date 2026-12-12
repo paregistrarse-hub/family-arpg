@@ -12,6 +12,7 @@ export function dungeonResidents(map: DungeonMap, count: number): Map<string, Ro
   const occupied: Point[] = []
   return new Map(map.encounters.map((pack, packIndex) => {
     const initial = encounterSpawn(pack, count, collision)
+    if (pack.fixedPatrol) return [pack.id, initial]
     const points = initial.map((actor, index) => {
       if (pack.boss) { occupied.push(actor); return actor }
       const candidates: Point[] = []

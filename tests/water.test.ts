@@ -38,7 +38,9 @@ test('la plaza distingue contenido, acceso de todo el equipo, campaña completa 
   assert.deepEqual(solo.members, [{ name: 'Familia', wins: 5, stars: 3, tier: 'adventurer' }])
   assert.equal(dungeonRouteUnlocked(team, ['hero', 'guest'], { mapId: waterVictories[0]! }), false)
   assert.equal(dungeonRouteUnlocked(team, ['hero'], { mapId: waterVictories[0]!, star: 'agua-dominio' }), false)
-  for (const id of ['planet', 'constructor']) {
+  assert.equal(playableWorld('planet'),'planet')
+  assert.equal(dungeonRouteUnlocked(team,['hero'],{mapId:'planeta-fase-1'}),false)
+  for (const id of ['constructor']) {
     assert.equal(playableWorld(id), undefined)
     assert.equal(dungeonRouteUnlocked(team, ['hero'], { mapId: id }), false)
   }
@@ -72,7 +74,7 @@ test('v10 conserva el Bosque y cada perfil debe desbloquear Agua antes de guarda
   const old = { ...legacySave(), version: 10, profiles: members,
     dungeons: [{ characters: ['hero'], dungeon: startDungeon(forest, 1, 'forest-v10') }] }
   const upgraded = parseImport(JSON.stringify(old), legacySave()).data
-  assert.equal(upgraded.version, 15)
+  assert.equal(upgraded.version, 16)
   assert.deepEqual(upgraded.profiles[0]?.forestVictories, forestVictories)
   assert.equal(upgraded.profiles[0]?.characters[0]?.gold, 70)
   assert.equal(campaignUnlocked(upgraded.profiles, ['hero', 'guest'], water.id), false)

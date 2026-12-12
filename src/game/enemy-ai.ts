@@ -1,3 +1,4 @@
+import { PLANET_DESIGN, PLANET_GRUNT } from '../content/planet/catalog.ts'
 import { prehistoricBurst, prehistoricLoop } from '../graphics/prehistoric-actors.ts'
 import { prehistoricSound } from '../audio/game-audio.ts'
 import { candyBurst, candyLoop } from '../graphics/candy-vfx.ts'
@@ -58,6 +59,7 @@ export class EnemyAI {
   private navigation: Navigation
   private healingNavigation: Navigation
   private serial = 0
+  private planetNextFire=0
   private readonly attackers = new Map<Target, number>()
   private readonly grid = new Map<number, Enemy[]>()
   private warning: Phaser.GameObjects.Graphics
@@ -94,6 +96,10 @@ export class EnemyAI {
     if (this.tactics) { attackers.clear(); grid.clear() }
     const actors = [...enemies, ...this.temporary]
     const cell = 64
+    const cap = PLANET_DESIGN.patrolContract.simultaneousFire[players.length>1?'coop':'solo']
+    let planetFire = actors.some(actor=>actor.planetId===PLANET_GRUNT)
+      ? actors.filter(actor=>actor.alive && actor.planetId===PLANET_GRUNT && this.states.get(actor)?.intent).length +
+        this.projectiles.filter(projectile=>projectile.enemy.planetId===PLANET_GRUNT).length : 0
     if (this.tactics) for (const actor of actors) {
       if (!actor.alive) continue
       const key = Math.floor(actor.position.y / cell) * 65536 + Math.floor(actor.position.x / cell)
@@ -150,7 +156,8 @@ export class EnemyAI {
       if (tactical && target) attackers.set(target, (attackers.get(target) ?? 0) + 1)
       const inRange = (actor: Target, radius: number) => distance(enemy.position, actor.position) <= radius &&
         clearPath(enemy.position, actor.position, 0, this.map)
-      if (time >= state.ready) {
+      const grunt=enemy.planetId===PLANET_GRUNT
+      if (time >= state.ready && (!grunt || planetFire<cap && time>=this.planetNextFire)) {
         const ends = time + enemy.definition.windup
         if (support && inRange(support, enemy.definition.range)) state.intent = {
           kind: 'heal', position: { ...support.position }, target: support, ends,
@@ -167,7 +174,7 @@ export class EnemyAI {
           }
           if (!state.intent && !support && inRange(target, enemy.archetype === 'healer' ? ENEMY_TUNING.supportReach : enemy.definition.range)) {
             const kind = ({
-              shooter: enemy.profile?.projectileSpeed ? 'projectile' : 'beam', tank: 'area', charger: 'charge', explosive: 'explode',
+              shooter: enemy.projectileSpeed ? 'projectile' : 'beam', tank: 'area', charger: 'charge', explosive: 'explode',
               caller: this.canSummon(enemy) ? 'summon' : 'beam',
             } as const)[enemy.archetype as 'shooter' | 'tank' | 'charger' | 'explosive' | 'caller'] ?? 'strike'
             const position = kind === 'charge' ? clipPath(enemy.position, target.position, ENEMY_RADIUS, this.map) : { ...target.position }
@@ -176,6 +183,7 @@ export class EnemyAI {
         }
       }
       if (state.intent) {
+        if(grunt){planetFire++;this.planetNextFire=time+180}
         enemy.body.stop()
         const swing = enemy.profile?.visual === 'wolf' || enemy.profile?.visual === 'ent' || this.world === 'water' || this.world === 'desert'
         if (enemy.profile?.visual === 'spider' && targets.some(target => distance(enemy.position, target.position) < 280)) {
@@ -189,7 +197,8 @@ export class EnemyAI {
           enemy.prehistoricSwing(state.intent.position,time,enemy.definition.windup,kind==='charge'?'charge':'attack','warning')
           if (kind === 'charge') prehistoricSound('triceratops-warning',{priority:3,gain:.49,cooldownMs:340})
           if (kind === 'projectile') prehistoricSound('dilo-warning',{priority:2,gain:.42,cooldownMs:340})
-        } else enemy.anticipate(state.intent.position, time,
+        } else if (enemy.planetId) enemy.anticipate(state.intent.position,time,enemy.definition.windup)
+        else enemy.anticipate(state.intent.position, time,
           swing && (this.world === 'water' || this.world === 'desert' || state.intent.kind === 'strike' || state.intent.kind === 'area') ? enemy.definition.windup * 2 : undefined)
         this.warn(enemy, state.intent)
       } else if (support && !inRange(support, enemy.definition.range * 0.8)) {
@@ -345,7 +354,7 @@ export class EnemyAI {
         const trail = boltTrail(this.scene, origin, Math.atan2(direction.y, direction.x), water ? 'water' : 'seed',
           water ? 0x8feaff : 0xacf270)
         this.projectiles.push({ enemy, image: flight ? undefined : image, flight, trail, position: { ...origin }, direction,
-          remaining: distanceToMark, speed: enemy.profile!.projectileSpeed!, animated,born:time })
+          remaining: distanceToMark, speed: enemy.projectileSpeed!, animated,born:time })
       }
       return
     }

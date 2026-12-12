@@ -1,23 +1,24 @@
 {
   "name": "family-arpg",
-  "version": "0.9.3+c",
+  "version": "0.9.4",
   "private": true,
   "type": "module",
   "engines": {
     "node": "^24.0.0"
   },
   "scripts": {
-    "dev": "npm run --silent prepare:prehistoria && vite",
+    "dev": "npm run --silent prepare:prehistoria && npm run --silent prepare:planet && vite",
     "typecheck": "npm run --silent prepare:prehistoria && tsc --noEmit",
     "test": "npm run --silent prepare:prehistoria && node --test tests/*.test.ts tests/water-package.test.mjs",
     "test:coverage": "npm run --silent prepare:prehistoria && node --experimental-test-coverage --test-coverage-include=\"src/**/*.ts\" --test tests/*.test.ts tests/water-package.test.mjs",
-    "build": "npm run --silent prepare:prehistoria && vite build",
+    "build": "npm run --silent prepare:prehistoria && npm run --silent prepare:planet && vite build",
     "preview": "vite preview",
-    "test:integration": "npm run --silent prepare:prehistoria && node --test tests/browser.test.mjs",
+    "test:integration": "npm run --silent prepare:prehistoria && npm run --silent prepare:planet && node --test tests/browser.test.mjs",
     "benchmark:arena": "npm run --silent prepare:prehistoria && node scripts/arena-benchmark.mjs",
     "test:visual": "npm run --silent prepare:prehistoria && node scripts/verify-art.mjs",
     "benchmark:audit": "npm run --silent prepare:prehistoria && node scripts/audit-benchmark.mjs",
     "benchmark:inventory": "npm run --silent prepare:prehistoria && node scripts/inventory-benchmark.mjs",
+    "prepare:planet": "node scripts/prepare-planet.mjs",
     "prepare:prehistoria": "node scripts/prepare-prehistory.mjs"
   },
   "dependencies": {

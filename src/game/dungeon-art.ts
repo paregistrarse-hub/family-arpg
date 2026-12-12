@@ -1,3 +1,4 @@
+import { planetScenery } from '../graphics/planet-pilot.ts'
 import { PrehistoricScenery } from '../graphics/prehistoric-scenery.ts'
 import { CandyScenery } from '../graphics/candy-scenery.ts'
 import { DESERT, DESERT_HAZARDS } from '../content/desert/catalog.ts'
@@ -237,7 +238,8 @@ export class DungeonTerrain {
     this.columns = Math.ceil(map.geometry.columns / CHUNK)
     this.rows = Math.ceil(map.geometry.rows / CHUNK)
     this.size = map.geometry.tileSize * CHUNK
-    if (map.bestiary === 'water') {
+    if (map.planetBiome) planetScenery(scene,map)
+    else if (map.bestiary === 'water') {
       const landmark = { reef: 'reef-arch', kelp: 'kelp-tall', ruins: 'ruin-portal', abyss: 'abyss-arch', temple: 'temple-dais' }
       const motif = map.regions[0]?.motif
       const frame = motif && motif in landmark ? landmark[motif as keyof typeof landmark] : landmark.reef
@@ -266,6 +268,7 @@ export class DungeonTerrain {
   }
 
   update(camera: Phaser.Cameras.Scene2D.Camera, players: readonly Point[] = []): void {
+    if (this.map.planetBiome) return
     const marker = this.oasisMarker
     if (marker) {
       const covered = players.some(p => p.y < marker.y && p.y > marker.y - marker.displayHeight &&

@@ -1,3 +1,4 @@
+import { PLANET_DESIGN } from '../content/planet/catalog.ts'
 import { CANDY_BOSSES } from '../content/candy/rules.ts'
 import type { DungeonMap, MapEncounter, MapGeometry, MapZone, Point, Rectangle } from '../content/maps/types.ts'
 import { dungeonMap } from '../content/maps/index.ts'
@@ -9,6 +10,8 @@ import { isRecord } from '../storage.ts'
 import { dungeonWildlife, wildlifeXp } from './wildlife.ts'
 
 export interface DungeonProgress {
+  safeCircuits?: string[]
+  generatorsDamaged?: number
   mapId: string
   run: string
   checkpoint: number
@@ -60,7 +63,7 @@ export function startDungeon(map: DungeonMap, count: number, run: string): Dunge
     mapId: map.id, run, checkpoint: 0, cleared: [], chests: [], seen: [], elapsed: 0, active: [],
     stats: Array.from({ length: count }, () => ({ damage: 0, received: 0, downs: 0, revives: 0 })),
     players: dungeonParty(map.zones[0]!.checkpoint, count),
-    ...(map.bestiary === 'candy' ? { trapHits: 0, bossHits: 0, bossPatterns: [] } : {}),
+    ...(map.bestiary === 'candy' || map.bestiary === 'planet' ? { trapHits: 0, bossHits: 0, bossPatterns: [] } : {}),
   }
 }
 
@@ -106,6 +109,7 @@ export function dungeonWalls(map: DungeonMap): readonly Rectangle[] {
 }
 
 export function packArchetypes(pack: MapEncounter, count: number, legacy = false) {
+  if (pack.fixedPatrol) return pack.fixedPatrol.filter(member=>(member.reinforcement??0)<=count).map(member => member.archetype)
   const entries = legacy ? pack.legacyEnemies ?? pack.enemies : pack.enemies
   const types = [...entries, ...entries.slice(0, count - 1)]
   if (pack.boss) types.unshift(pack.boss.archetype)
@@ -119,6 +123,7 @@ const spawnOffsets = [
 ] as const
 
 export function encounterSpawn(pack: MapEncounter, count: number, collision: CollisionMap): RoundState['enemies'] {
+  if (pack.fixedPatrol) return pack.fixedPatrol.filter(member=>(member.reinforcement??0)<=count).map(member => ({ ...member.position, life: ENEMY_LIFE, archetype: member.archetype }))
   const positions = spawnOffsets.map(([x, y]) => ({ x: pack.position.x + x * 1.3, y: pack.position.y + y * 1.3 }))
     .filter(point => canOccupy(point, ENEMY_RADIUS, collision) && clearPath(pack.position, point, 0, collision))
   return packArchetypes(pack, count).map((archetype, index) => ({
@@ -201,17 +206,18 @@ export function parseDungeon(value: unknown, count: number): DungeonSave | undef
     seen: [...seen], elapsed, stats: resultStats }
   for (const key of ['trapHits', 'bossSpecials'] as const) {
     if (value[key] !== undefined) {
-      if (!(map.bestiary === 'desert' || map.bestiary === 'candy' && key === 'trapHits') || !integer(value[key], Number.MAX_SAFE_INTEGER)) return
+      if (!(map.bestiary === 'desert' || (map.bestiary === 'candy' || map.bestiary === 'planet') && key === 'trapHits') || !integer(value[key], Number.MAX_SAFE_INTEGER)) return
       progress[key] = value[key]
     }
   }
   if (value.bossHits !== undefined) {
-    if (map.bestiary !== 'candy' || !integer(value.bossHits, Number.MAX_SAFE_INTEGER)) return
+    if (map.bestiary !== 'candy' && map.bestiary !== 'planet' || !integer(value.bossHits, Number.MAX_SAFE_INTEGER)) return
     progress.bossHits = value.bossHits
   }
   if (value.bossPatterns !== undefined) {
-    if (map.bestiary !== 'candy') return
-    const patterns = new Set<string>(CANDY_BOSSES['nightmare-king'].patterns.map(pattern => pattern.id))
+    if (map.bestiary !== 'candy' && map.bestiary !== 'planet') return
+    const boss = map.encounters.find(pack=>pack.boss)?.fixedPatrol?.[0]?.enemyId
+    const patterns = new Set<string>(map.bestiary==='planet' ? [...PLANET_DESIGN.bosses.find(row=>row.id===boss)?.patterns??[],...(boss==='mechanical-emperor'?['weakpoint-open']:[])] : CANDY_BOSSES['nightmare-king'].patterns.map(pattern => pattern.id))
     if (!ids(value.bossPatterns, patterns)) return
     progress.bossPatterns = [...value.bossPatterns]
   }
@@ -249,7 +255,7 @@ export function parseDungeon(value: unknown, count: number): DungeonSave | undef
     if (!match) return
     const enemies: RoundState['enemies'] = []
     for (const [index, enemy] of stored.entries()) {
-      if (!position(enemy, ENEMY_RADIUS, collision) || !numeric(enemy.life, ENEMY_LIFE)) return
+      if (!position(enemy, definition.pack.fixedPatrol?.[index]?.radius ?? ENEMY_RADIUS, collision) || !numeric(enemy.life, ENEMY_LIFE)) return
       enemies.push({ x: enemy.x, y: enemy.y, life: enemy.life, archetype: match[index] })
     }
     if (enemies.every(enemy => enemy.life === 0)) return

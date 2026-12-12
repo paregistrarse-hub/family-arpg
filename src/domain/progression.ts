@@ -1,3 +1,5 @@
+import { ASTRAL_SET } from '../content/planet/rewards.ts'
+import { planetLegendary } from './inventory.ts'
 import { PREHISTORIC_SET, primevalBonuses } from '../content/prehistoric/rewards.ts'
 import { CANDY_SET } from '../content/candy/rules.ts'
 import { desertEquipment } from '../content/desert/equipment.ts'
@@ -85,30 +87,32 @@ export function deriveStats(character: Character, modifiers: Attributes = {}) {
   const sugarCourt = new Set(items.flatMap(item => item.set === CANDY_SET.id ? [item.kind] : [])).size
   const [sugarLife, sugarDefense, sugarSpeed] = CANDY_SET.bonuses
   const primeval = primevalBonuses(items.flatMap(item => item.set === PREHISTORIC_SET.id ? [item.kind] : []))
+  const astral = new Set(items.flatMap(item=>item.set===ASTRAL_SET.id?[item.kind]:[])).size
+  const spaceWeapon = planetLegendary(legendaryItem)
   const fossilWeapon = prehistoricLegendary(legendaryItem)
   const dynasty = items.filter(item => item.set === 'eternal-dynasty').length
   const bonuses = desertEquipment.set.bonuses
-  const legendary = tideLegendary || sunLegendary || sugarLegendary || fossilWeapon ? undefined : legendaryItem?.kind
+  const legendary = tideLegendary || sunLegendary || sugarLegendary || fossilWeapon || spaceWeapon ? undefined : legendaryItem?.kind
   const earned = (key: Attribute) => Math.max(0,
     Math.floor((character.progression.level - PROGRESSION.firstLevel) * growth[key]) +
     (character.attributes[key] ?? 0) + (equipment[key] ?? 0) + (modifiers[key] ?? 0))
   const attributes = Object.fromEntries(ATTRIBUTES.map(key => [key, baseAttribute + earned(key)])) as Record<Attribute, number>
   const damage = {
     basic: Math.min(caps.damage, 1 + earned('strength') * c.strength),
-    special: Math.min(caps.damage, (1 + earned('power') * c.power) * (dynasty >= 5 ? bonuses[5].specialDamageMultiplier : 1)),
+    special: Math.min(caps.damage, (1 + earned('power') * c.power) * (dynasty >= 5 ? bonuses[5].specialDamageMultiplier : 1) * (astral>=5?1.04:1) * (character.planetMastery?1.05:1)),
   }
   const mastery = character.forestMastery ? forestMasteryLife : 1
   const stats: CombatClass = {
     ...base,
-    life: Math.min(caps.life, Math.round((base.life + guardian.life + reef.life + primeval.life + (sugarCourt >= sugarLife.pieces ? sugarLife.life : 0) + earned('vitality') * c.vitality) * mastery)),
+    life: Math.min(caps.life, Math.round((base.life + (astral>=2?10:0) + guardian.life + reef.life + primeval.life + (sugarCourt >= sugarLife.pieces ? sugarLife.life : 0) + earned('vitality') * c.vitality) * mastery)),
     mana: Math.min(caps.mana, Math.round(base.mana + earned('energy') * c.energy)),
-    defense: Math.min(caps.defense, (base.defense + guardian.defense + reef.defense + primeval.defense + (sugarCourt >= sugarDefense.pieces ? sugarDefense.defense : 0) + (dynasty >= 2 ? bonuses[2].defense / 100 : 0) + earned('defense') * c.defense) * (character.prehistoriaMastery ? 1.05 : 1)),
+    defense: Math.min(caps.defense, (base.defense + (astral>=3?.025:0) + guardian.defense + reef.defense + primeval.defense + (sugarCourt >= sugarDefense.pieces ? sugarDefense.defense : 0) + (dynasty >= 2 ? bonuses[2].defense / 100 : 0) + earned('defense') * c.defense) * (character.prehistoriaMastery ? 1.05 : 1)),
     speed: base.speed * (sugarCourt >= sugarSpeed.pieces ? sugarSpeed.moveMultiplier : 1) * (character.candyMastery ? 1.05 : 1),
     critical: Math.min(caps.critical, base.critical + earned('luck') * c.luck),
     basic: activeSkill(character, 'basic'),
     special: activeSkill(character, 'special'),
   }
-  return { ...stats, attributes, damage, guardian, reef, legendary, tideLegendary, sunLegendary, dynasty, sugarCourt, candyLegendary: sugarLegendary, primeval, prehistoricLegendary: fossilWeapon, prehistoricLegendaryItem: fossilWeapon ? legendaryItem!.id : undefined,
+  return { ...stats, attributes, damage, guardian, reef, legendary, tideLegendary, sunLegendary, dynasty, sugarCourt, astral, planetLegendary:spaceWeapon, planetLegendaryItem:spaceWeapon?legendaryItem!.id:undefined, candyLegendary: sugarLegendary, primeval, prehistoricLegendary: fossilWeapon, prehistoricLegendaryItem: fossilWeapon ? legendaryItem!.id : undefined,
     manaRegen: (character.desertMastery ? 1.05 : 1) * (dynasty >= 3 ? bonuses[3].manaRegenMultiplier : 1),
     recovery: COMBAT.healthPerSecond + guardian.recovery + reef.recovery,
     haste: Math.min(caps.haste, earned('agility') * c.agility + (character.waterMastery ? WATER_MASTERY_HASTE : 0)) }
@@ -116,11 +120,12 @@ export function deriveStats(character: Character, modifiers: Attributes = {}) {
 
 /** Advisory inventory ordering: losing any world's set piece or legendary effect lowers priority. */
 export function equipmentLossPenalty(before: ReturnType<typeof deriveStats>, after: ReturnType<typeof deriveStats>): number {
-  const losesSet = after.guardian.count < before.guardian.count || after.reef.count < before.reef.count || after.dynasty < before.dynasty || after.sugarCourt < before.sugarCourt || after.primeval.count < before.primeval.count
+  const losesSet = after.guardian.count < before.guardian.count || after.reef.count < before.reef.count || after.dynasty < before.dynasty || after.sugarCourt < before.sugarCourt || after.primeval.count < before.primeval.count || after.astral < before.astral
   const losesLegendary = !!(before.legendary && before.legendary !== after.legendary ||
     before.tideLegendary && before.tideLegendary.id !== after.tideLegendary?.id ||
     before.sunLegendary && before.sunLegendary.id !== after.sunLegendary?.id ||
     before.candyLegendary && before.candyLegendary.id !== after.candyLegendary?.id ||
-    before.prehistoricLegendary && before.prehistoricLegendary.id !== after.prehistoricLegendary?.id)
+    before.prehistoricLegendary && before.prehistoricLegendary.id !== after.prehistoricLegendary?.id ||
+    before.planetLegendary && before.planetLegendary.id !== after.planetLegendary?.id)
   return (losesSet ? 10 : 0) + (losesLegendary ? 10 : 0)
 }

@@ -4,13 +4,13 @@ import type { CandyBossId } from '../candy/rules.ts'
 import type { EnemyId } from '../combat.ts'
 
 
-export type WorldId = 'forest' | 'water' | 'desert' | 'candy' | 'prehistoric'
+export type WorldId = 'forest' | 'water' | 'desert' | 'candy' | 'prehistoric' | 'planet'
 export type CandyBiome = 'sugar-meadow' | 'licorice-wood' | 'chocolate-river' | 'caramel-fortress' | 'nightmare-palace'
 export type CandyHazardKind = 'syrup' | 'licorice-snare' | 'hot-chocolate' | 'caramel-fracture' | 'nightmare-fracture'
 export type DesertBiome = 'dunes' | 'oasis' | 'necropolis' | 'hive' | 'temple'
 export type ForestMotif = 'glade' | 'trail' | 'hollow' | 'silk' | 'runes'
 export type WaterBiome = 'reef' | 'kelp' | 'ruins' | 'abyss' | 'temple'
-export type BossAppearance = 'spider' | 'guardian' | 'crab-captain' | 'shark' | 'kraken' | 'temple-guardian' | 'ant-queen' | 'eternal-pharaoh' | CandyBossId | PrehistoricBossId | 'triceratops-elite'
+export type BossAppearance = 'planet-boss' | 'spider' | 'guardian' | 'crab-captain' | 'shark' | 'kraken' | 'temple-guardian' | 'ant-queen' | 'eternal-pharaoh' | CandyBossId | PrehistoricBossId | 'triceratops-elite'
 export interface Point { x: number; y: number }
 export interface Rectangle extends Point { width: number; height: number }
 export type TileRect = readonly [column: number, row: number, columns: number, rows: number]
@@ -55,11 +55,14 @@ export interface MapBoss {
   soloRecovery?: number
 }
 
+export interface PlanetPatrolMember { enemyId: string; archetype: EnemyId; position: Point; radius: number; life: number; damage: number; reinforcement?: number }
+
 export interface MapEncounter {
   id: string
   zone: string
   position: Point
   enemies: readonly EnemyId[]
+  fixedPatrol?: readonly PlanetPatrolMember[]
   legacyEnemies?: readonly EnemyId[]
   boss?: MapBoss
   requires?: readonly string[]
@@ -98,6 +101,8 @@ export interface MapHazard {
 export interface DungeonMap {
   id: string
   bestiary?: WorldId
+  planetBiome?: string
+  planetGenerators?: readonly Point[]
   name: string
   geometry: MapGeometry
   regions: readonly MapRegion[]

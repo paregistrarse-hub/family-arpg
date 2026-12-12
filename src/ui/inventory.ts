@@ -1,3 +1,4 @@
+import { planetItemIcon, planetLegendary } from '../domain/inventory.ts'
 import { PREHISTORIC_SET } from '../content/prehistoric/rewards.ts'
 import { prehistoricInventoryIcon, prehistoricItemFrame } from '../graphics/prehistoric-rewards.ts'
 import { CANDY_SET } from '../content/candy/rules.ts'
@@ -44,6 +45,9 @@ function icon(model: ItemKind, rarity?: Item['rarity'], water?: string): HTMLEle
     image.src = art(`icons/${model}.png`)
     tile.replaceChildren(image)
   }
+  if(water&&(water.startsWith('astral-aegis-')||['ion-edge','quasar-bow','singularity-grimoire','imperial-scepter'].includes(water))){
+    const image=element('img');image.alt='';image.src=new URL(import.meta.env.BASE_URL+'art/planet/icons/'+water+'.png',document.baseURI).href;tile.replaceChildren(image);return tile
+  }
   if (water) {
     const prehistory = prehistoricInventoryIcon(water)
     const candy = (CANDY_ITEM_ATLAS.frames as Readonly<Record<string, { frame: { x:number;y:number;w:number;h:number } }>>)[water]
@@ -85,7 +89,7 @@ export function itemDetail(title: string, item?: Item): HTMLElement {
     section.append(element('p', 'Ranura vacía'))
     return section
   }
-  section.append(icon(item.kind, item.rarity, prehistoricItemFrame(item) ?? candyItemFrame(item) ?? waterItemIcon(item)), element('strong', displayItem(item)))
+  section.append(icon(item.kind, item.rarity, planetItemIcon(item) ?? prehistoricItemFrame(item) ?? candyItemFrame(item) ?? waterItemIcon(item)), element('strong', displayItem(item)))
   const bonuses = itemModifiers(item)
   const values = element('ul')
   for (const key of ATTRIBUTES) if (bonuses[key]) values.append(element('li', `+${bonuses[key]} ${ATTRIBUTE_LABELS[key]}`))
@@ -109,8 +113,9 @@ export function itemDetail(title: string, item?: Item): HTMLElement {
       'current-scepter': 'Las invocaciones se mueven un 15 % más rápido y su intervalo de ataque se multiplica por 0,88.',
     }
     const exclusive = water ?? desert ?? candy
-    section.append(element('p', prehistoricLegendary(item)?.description ?? (exclusive ? descriptions[exclusive.id] : LEGENDARY[item.kind].description)))
+    section.append(element('p', planetLegendary(item)?.description ?? prehistoricLegendary(item)?.description ?? (exclusive ? descriptions[exclusive.id] : LEGENDARY[item.kind].description)))
   }
+  if(item.set==='astral-aegis')section.append(element('p','Égida astral · 2: +10 vida; 3: +2,5 puntos de defensa; 5: +4 % daño especial.'))
   if (item.set === PREHISTORIC_SET.id) section.append(element('p', PREHISTORIC_SET.name + ' · ' + PREHISTORIC_SET.description))
   return section
 }
@@ -302,7 +307,7 @@ export function setupInventory(saves: SaveSession, refreshCombat: (character: Ch
       control.type = 'button'
       control.disabled = !item || busy
       control.setAttribute('aria-label', `${SLOT_NAMES[id]}: ${item ? displayItem(item) : 'vacío'}`)
-      control.append(item ? icon(item.kind, item.rarity, prehistoricItemFrame(item) ?? candyItemFrame(item) ?? waterItemIcon(item)) : element('span', '·', 'item-icon empty-slot'), element('span', item?.set ? `◆ ${SLOT_NAMES[id]}` : SLOT_NAMES[id]))
+      control.append(item ? icon(item.kind, item.rarity, planetItemIcon(item) ?? prehistoricItemFrame(item) ?? candyItemFrame(item) ?? waterItemIcon(item)) : element('span', '·', 'item-icon empty-slot'), element('span', item?.set ? `◆ ${SLOT_NAMES[id]}` : SLOT_NAMES[id]))
       if (item) {
         control.dataset.item = item.id
         control.setAttribute('aria-pressed', String(item.id === selected))
@@ -339,7 +344,7 @@ export function setupInventory(saves: SaveSession, refreshCombat: (character: Ch
       control.title = displayItem(item)
       control.setAttribute('aria-label', `${displayItem(item)}${item.favorite ? ' · Favorito' : ''}`)
       control.setAttribute('aria-pressed', String(item.id === selected))
-      control.append(icon(item.kind, item.rarity, prehistoricItemFrame(item) ?? candyItemFrame(item) ?? waterItemIcon(item)), element('span',
+      control.append(icon(item.kind, item.rarity, planetItemIcon(item) ?? prehistoricItemFrame(item) ?? candyItemFrame(item) ?? waterItemIcon(item)), element('span',
         `N${item.level}${item.upgrade ? ` +${item.upgrade}` : ''}`, 'item-level'))
       if (item.set || item.favorite) control.append(element('span', `${item.set ? '◆' : ''}${item.favorite ? '★' : ''}`, 'favorite-star'))
       control.addEventListener('focus', () => selectItem(item.id))

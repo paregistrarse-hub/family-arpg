@@ -287,7 +287,7 @@ test('exporta JSON, valida y restaura una copia y recupera la versión anterior 
     const { readFile } = await import('node:fs/promises')
     const exported = JSON.parse(await readFile(await download.path(), 'utf8'))
     assert.equal(exported.profiles[0].characters[0].name, 'Luz')
-    assert.equal(exported.version, 15)
+    assert.equal(exported.version, 16)
     assert.equal(exported.profiles[0].characters[0].species, 'dragon')
 
     await page.locator('#import-save').click()
@@ -1472,7 +1472,7 @@ test('una aventura de nivel 1 da botín real y permite comparar, equipar, combat
     await page.locator('#apply-import').click()
     await page.locator('#menu-notice').getByText('Copia restaurada.').waitFor()
     const migrated = await saved(page)
-    assert.equal(migrated.version, 15)
+    assert.equal(migrated.version, 16)
     assert.equal(migrated.profiles[0].characters[0].legacyEquipment.helmet, 'referencia-v06')
     await page.keyboard.press('Escape')
     await page.locator('#open-party').click()
@@ -2435,7 +2435,7 @@ test('portal de Agua migra v10, reanuda el punto de control y permite volver al 
     await page.getByText('Listos para explorar', { exact: true }).waitFor()
     await page.locator('#save-label').getByText('Guardado local activo').waitFor()
     const current = await saved(page)
-    assert.equal(current.version, 15)
+    assert.equal(current.version, 16)
     assert.deepEqual(new Set(current.dungeons.map(entry => entry.dungeon.mapId)),
       new Set(['agua-fase-1', FOREST_DUNGEON.id]))
     assert.equal(current.profiles[0].characters[0].gold, 89)
@@ -2534,7 +2534,8 @@ test('la plaza presenta seis portales espaciales y confirma rutas solo con una s
     await show()
     assert.equal(await forest.getAttribute('data-state'), 'open')
     assert.equal(await water.getAttribute('data-state'), 'locked')
-    assert.equal(await hub.locator('[data-state=future]').count(), 1)
+    assert.equal(await hub.locator('[data-state=future]').count(), 0)
+    assert.equal(await hub.locator('[data-portal=planet]').getAttribute('data-state'),'locked')
     await forest.focus()
     await page.keyboard.press('ArrowRight')
     assert.equal(await water.evaluate(button => button === document.activeElement), true)
@@ -2648,7 +2649,7 @@ test('la plaza presenta seis portales espaciales y confirma rutas solo con una s
     assert.equal(await desert.getAttribute('data-state'), 'open')
     await desert.click()
     assert.equal(await enter.isHidden(), false)
-    assert.equal((await saved(page)).version, 15)
+    assert.equal((await saved(page)).version, 16)
 
     await page.setViewportSize({ width: 1366, height: 768 })
     await water.click()
@@ -3265,7 +3266,7 @@ test('sin IndexedDB avisa durante la expedición, permite exportar y volver con 
     const { readFile } = await import('node:fs/promises')
     const exported = JSON.parse(await readFile(await download.path(), 'utf8'))
     assert.equal(download.suggestedFilename(), 'wildverse-sesion.json')
-    assert.equal(exported.version, 15)
+    assert.equal(exported.version, 16)
     assert.equal(exported.profiles[0].characters[0].name, 'Viento')
     assert.equal(exported.dungeons?.length ?? 0, 0, 'la copia no finge haber registrado progreso no guardado')
     await page.locator('#leave-unsaved-expedition').click()
@@ -4318,4 +4319,88 @@ test('Desierto y Agua conservan tamaño y orientación al desintegrar los enemig
       }
     }
   }finally{await page?.close();await fixture.close()}
+})
+
+test('Espacio se abre desde la aldea, arranca en Pages y conserva el punto de guardado', async()=>{
+  const [{WORLDS},{parseSave}]=await Promise.all([import('../src/content/worlds.ts'),import('../src/persistence/schema.ts')])
+  await scenario(async page=>{
+    await page.locator('#open-profiles').click()
+    await createProfile(page,'Pionera')
+    await createCharacter(page,'Vega','tiger','warrior')
+    const data=await saved(page)
+    for(const world of Object.values(WORLDS).slice(0,5))data.profiles[0][world.victories]=world.phases.map(p=>p.id)
+    data.profiles[0].characters[0].progression={level:40,xp:0,points:78}
+    // Verifies migration from the preceding public format before visiting the new world.
+    data.version=15
+    await overwriteSave(page,data)
+    await page.reload()
+    await page.locator('#open-party').click()
+    await page.locator('#party-size').selectOption('1')
+    await page.locator('#party-selectors fieldset').first().getByLabel('Perfil').selectOption({label:'Pionera'})
+    await page.locator('#enter-village').click()
+    await page.locator('#village-screen').waitFor()
+    const planet=page.locator('[data-portal=planet]')
+    assert.equal(await planet.getAttribute('data-state'),'open')
+    await planet.click()
+    assert.equal(await page.locator('#campaign-cards button').count(),5)
+    assert.equal(await page.locator('#forest-difficulty option').count(),4)
+    await page.getByRole('button',{name:/Portal a Espacio · Entrar en fase/}).click()
+    await page.getByText('Listos para explorar',{exact:true}).waitFor()
+    await page.keyboard.down('KeyD');await page.waitForTimeout(1000);await page.keyboard.up('KeyD')
+    await page.keyboard.press('Escape')
+    await page.locator('#pause-village').click()
+    await page.locator('#confirm-village-return').click()
+    await page.locator('#village-screen').waitFor()
+    const stored=await saved(page)
+    const parsed=parseSave(stored)
+    assert.ok(parsed)
+    assert.equal(parsed.version,16)
+    assert.ok(parsed.dungeons?.some(checkpoint=>checkpoint.dungeon.mapId==='planeta-fase-1'))
+    await page.getByRole('button',{name:/Portal a Espacio · Continuar/}).click()
+    await page.getByText('Listos para explorar',{exact:true}).waitFor()
+  },undefined,false)
+})
+
+test('Espacio vuelve a la aldea veinte veces sin dejar lienzos ni listeners de escena', async()=>{
+  const [{WORLDS},{PLANET_PHASES}]=await Promise.all([import('../src/content/worlds.ts'),import('../src/content/planet/catalog.ts')])
+  await scenario(async page=>{
+    await page.locator('#open-profiles').click()
+    await createProfile(page,'Exploradora')
+    await createCharacter(page,'Nova','panda','mage')
+    const data=await saved(page)
+    for(const world of Object.values(WORLDS))data.profiles[0][world.victories]=world.phases.map(p=>p.id)
+    data.profiles[0].characters[0].progression={level:45,xp:0,points:88}
+    await overwriteSave(page,data)
+    await page.reload()
+    await page.locator('#open-party').click()
+    await page.locator('#party-size').selectOption('1')
+    await page.locator('#party-selectors fieldset').first().getByLabel('Perfil').selectOption({label:'Exploradora'})
+    await page.locator('#enter-village').click()
+    await page.locator('#village-screen').waitFor()
+    await page.locator('[data-portal=planet]').click()
+    const cdp=await page.context().newCDPSession(page)
+    const sample=async()=>{
+      await cdp.send('HeapProfiler.collectGarbage')
+      const heap=await cdp.send('Runtime.getHeapUsage')
+      const dom=await cdp.send('Memory.getDOMCounters')
+      return {heap:Math.round(heap.usedSize/10485.76)/100,embedder:Math.round((heap.embedderHeapUsedSize??0)/10485.76)/100,
+        documents:dom.documents,listeners:dom.jsEventListeners,nodes:dom.nodes}
+    }
+    const rows=[await sample()]
+    for(let i=0;i<20;i++){
+      await page.locator('#forest-phase').selectOption(PLANET_PHASES[i%5].id)
+      await page.locator('#enter-dungeon').click()
+      await page.getByText('Listos para explorar',{exact:true}).waitFor()
+      await page.keyboard.press('Escape')
+      await page.locator('#pause-village').click()
+      await page.locator('#confirm-village-return').click()
+      await page.locator('#village-screen').waitFor()
+      assert.equal(await page.locator('#game canvas').count(),0)
+      if((i+1)%5===0)rows.push(await sample())
+    }
+    console.log('Espacio: ciclos 0, 5, 10, 15, 20 tras GC',JSON.stringify(rows))
+    assert.ok(rows.at(-1).documents<=rows[1].documents+1)
+    assert.ok(rows.at(-1).listeners<=rows[1].listeners+8)
+    await cdp.detach()
+  },undefined,false)
 })
