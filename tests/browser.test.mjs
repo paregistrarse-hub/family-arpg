@@ -4121,3 +4121,11 @@ test('Dulces: los tres jefes se mueven al activarse, no atraviesan paredes y fij
     }
   }finally{await page?.close();await fixture.close()}
 })
+
+test('Dulces: maestría del Rey móvil sin recibir golpes y con recompensa persistente', async () => {
+  const { execFile } = await import('node:child_process')
+  const { promisify } = await import('node:util')
+  const { stdout } = await promisify(execFile)(process.execPath, ['scripts/validate-candy-mastery.mjs'],
+    { timeout: 90000, maxBuffer: 2 * 1024 * 1024 })
+  assert.match(stdout, /"passed": true/)
+})
