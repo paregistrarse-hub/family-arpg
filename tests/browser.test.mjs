@@ -3858,3 +3858,54 @@ test('Prehistoria: las tres maestrías se consiguen en combate completo normaliz
     await fixture.close()
   }
 })
+
+
+test('Agua: las 192 celdas conservan dimensiones y las reparadas tienen margen y silueta',async()=>{
+  const {createServer}=await import('vite')
+  const fixture=await createServer({server:{host:'127.0.0.1',port:0}})
+  let page
+  try{
+    await fixture.listen()
+    const blank=fixture.resolvedUrls.local[0]+'water-quality.html'
+    page=await browser.newPage()
+    await page.route(blank,route=>route.fulfill({contentType:'text/html',body:'<!doctype html>'}))
+    await page.goto(blank)
+    const result=await page.evaluate(async()=>{
+      const {repairWaterSheet,waterRepairFrames}=await import('/src/graphics/water-enemy-quality.ts')
+      const manifest=await fetch('/art/enemies/water/manifest.json').then(r=>r.json())
+      const rows=[]
+      for(const [id,sheet] of Object.entries(manifest.enemies)){
+        const w=sheet.frameWidth,h=sheet.frameHeight
+        const src=await createImageBitmap(await fetch('/art/enemies/water/'+sheet.image).then(r=>r.blob()))
+        const original=document.createElement('canvas');original.width=src.width;original.height=src.height
+        const ctx=original.getContext('2d',{willReadFrequently:true});ctx.drawImage(src,0,0)
+        const repaired=repairWaterSheet(id,src,w,h)??original, out=repaired.getContext('2d')
+        const frames=[]
+        for(let i=0;i<24;i++){
+          const x=i%6*w,y=Math.floor(i/6)*h
+          const a=ctx.getImageData(x,y,w,h).data,b=out.getImageData(x,y,w,h).data
+          let count=0,margin=w,changed=false
+          for(let py=0;py<h;py++)for(let px=0;px<w;px++){
+            const p=(py*w+px)*4
+            if(b[p+3]>0){count++;margin=Math.min(margin,px,py,w-1-px,h-1-py)}
+            if(!changed)for(let k=0;k<4;k++)if(a[p+k]!==b[p+k]){changed=true;break}
+          }
+          frames.push({i,count,margin,changed,repair:waterRepairFrames(id).includes(i)})
+        }
+        rows.push({id,w,h,width:repaired.width,height:repaired.height,frames})
+        src.close()
+      }
+      return rows
+    })
+    assert.equal(result.length,8)
+    for(const row of result){
+      assert.deepEqual([row.width,row.height],[row.w*6,row.h*4])
+      assert.equal(row.frames.length,24)
+      for(const frame of row.frames){
+        assert.ok(frame.count>200,JSON.stringify({id:row.id,frame}))
+        if(frame.repair)assert.ok(frame.margin>=2,JSON.stringify({id:row.id,frame}))
+        else assert.equal(frame.changed,false,JSON.stringify({id:row.id,frame}))
+      }
+    }
+  }finally{await page?.close();await fixture.close()}
+})
