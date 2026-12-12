@@ -3858,3 +3858,111 @@ test('Prehistoria: las tres maestrías se consiguen en combate completo normaliz
     await fixture.close()
   }
 })
+
+test('el portátil encuadra la aldea y la pausa, y mantiene fijo Comprar al cambiar de pieza', async () => {
+  await scenario(async page => {
+    const roles = ['warrior', 'archer', 'mage']
+    const members = roles.map((role, i) => ({
+      id: role, name: ['Bruma', 'Nube', 'Río'][i], role, species: ['tiger', 'panda', 'monkey'][i],
+      color: '#c4a4fd', progression: { level: 20, xp: 0, points: 38 }, attributes: {},
+      equipment: i === 0 ? { weapon: 'espada-fixture' } : {},
+      items: i === 0 ? [{ id: 'espada-fixture', kind: 'sword', rarity: 'legendary', level: 1,
+        affixes: { vitality: 1, defense: 1, energy: 1 } }] : [],
+      skills: {},
+    }))
+    await overwriteSave(page, {
+      format: 'wildverse.save', version: 15, arenas: [], calibrations: [[], []],
+      profiles: [{ id: 'perfil', name: 'Equipo', characters: members,
+        forestVictories: Array.from({ length: 5 }, (_, i) => 'bosque-fase-' + (i + 1)),
+        waterVictories: Array.from({ length: 5 }, (_, i) => 'agua-fase-' + (i + 1)) }],
+    })
+    await page.reload()
+    for (const [control, screen] of [['#open-profiles', '#profiles-screen'], ['#open-saves', '#saves-screen']]) {
+      await page.locator(control).click()
+      const box = await page.locator(screen).boundingBox()
+      assert.ok(box && box.y + box.height <= 769, screen + ' dentro de la pantalla')
+      await page.locator(screen + ' [data-home]').click()
+    }
+    await page.locator('#open-party').click()
+    await page.locator('#party-size').selectOption('3')
+    for (const [i, role] of roles.entries()) {
+      const slot = page.locator('#party-selectors fieldset').nth(i)
+      await slot.getByLabel('Personaje').selectOption(role)
+      await slot.getByLabel('Dispositivo').selectOption(['keyboard', 'pad-0', 'pad-1'][i])
+    }
+    const team = await page.locator('#party-screen').boundingBox()
+    assert.ok(team && team.y + team.height <= 769, 'equipo dentro de la pantalla')
+    await page.locator('#enter-village').click()
+    await page.locator('[data-portal=desert]').click()
+    await page.locator('#campaign-cards button').last().waitFor()
+
+    const viewports = [{ width: 1366, height: 768 }, { width: 1920, height: 1080 }, { width: 1093, height: 614 }]
+    const frame = async selector => page.locator(selector).evaluate(node => {
+      const r = node.getBoundingClientRect()
+      return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: innerWidth, height: innerHeight,
+        scroll: node.scrollHeight - node.clientHeight }
+    })
+    const inside = (r, name) => assert.ok(r.top >= -1 && r.left >= -1 &&
+      r.bottom <= r.height + 1 && r.right <= r.width + 1, name + ': ' + JSON.stringify(r))
+    const pauseVisible = async () => {
+      const rect = await frame('#arena-menu')
+      inside(rect, 'menú de pausa')
+      assert.ok(rect.scroll <= 1, 'no hay scroll en el menú: ' + JSON.stringify(rect))
+      for (const button of await page.locator('#arena-menu .saves-actions button:visible').all()) {
+        const name = await button.textContent()
+        const box = await button.boundingBox()
+        assert.ok(box && box.y >= -1 && box.y + box.height <= rect.height + 1, name)
+      }
+    }
+    const checkMerchant = async viewport => {
+      await page.getByRole('button', { name: 'Mercader' }).click()
+      const shop = page.locator('#village-shop')
+      const listing = shop.locator('#shop-item')
+      const commit = shop.locator('#shop-commit')
+      await listing.locator('option').nth(5).waitFor({ state: 'attached' })
+      await listing.selectOption({ index: 0 })
+      const anchor = await commit.boundingBox()
+      inside(await frame('#shop-commit'), 'Comprar visible sin desplazar la ventana')
+      for (let index = 1; index < 6; index++) {
+        await listing.selectOption({ index })
+        const box = await commit.boundingBox()
+        assert.ok(anchor && box && ['x', 'y', 'width'].every(key => Math.abs(box[key] - anchor[key]) <= .5),
+          'posición estable de Comprar: ' + JSON.stringify({ viewport, index, anchor, box }))
+      }
+      await shop.locator('#close-village-shop').click()
+    }
+    for (const viewport of viewports) {
+      await page.setViewportSize(viewport)
+      await checkMerchant(viewport)
+      inside(await frame('#village-screen'), 'plaza')
+      inside(await frame('#enter-dungeon'), 'entrada a la fase')
+      inside(await frame('#village-party'), 'controles de los tres héroes')
+    }
+
+    await page.setViewportSize(viewports[0])
+    await page.locator('#enter-dungeon').click()
+    await page.getByText('Listos para explorar', { exact: true }).waitFor()
+    await page.keyboard.press('Escape')
+    await page.locator('#pause-party-info summary').click()
+    for (const viewport of viewports) {
+      await page.setViewportSize(viewport)
+      await pauseVisible()
+      await page.locator('#pause-fullscreen').click()
+      await page.waitForFunction(() => !!document.fullscreenElement)
+      await pauseVisible()
+      await page.locator('#pause-fullscreen').click()
+      await page.waitForFunction(() => !document.fullscreenElement)
+    }
+    await page.locator('#pause-inventory').click()
+    inside(await frame('#inventory-dialog'), 'inventario desde pausa')
+    await page.locator('#inventory-close').click()
+    await page.locator('#pause-audio').click()
+    inside(await frame('#audio-settings'), 'audio desde pausa')
+    await page.getByRole('button', { name: 'Cerrar sonido' }).click()
+    await page.locator('#pause-diagnostics').click()
+    inside(await frame('#diagnostics'), 'mandos desde pausa')
+    await page.keyboard.press('Escape')
+    await page.locator('#pause-continue').click()
+    assert.equal(await page.locator('#arena-menu').isVisible(), false)
+  }, undefined, false)
+})
