@@ -24,12 +24,15 @@ export function openWaterChest(scene: Phaser.Scene, image: Phaser.GameObjects.Im
 
 export function waterGate(scene: Phaser.Scene, rectangle: Rectangle, closed: boolean) {
   const { x, y, width, height } = rectangle
-  const group = scene.add.container(x, y).setDepth(1)
+  const group = scene.add.container(x, y).setDepth(closed?1:-.65)
   if (!closed) {
+    const vertical=height>=width,length=vertical?height:width,depth=vertical?width:height
+    const size=Math.min(52,depth*.9*85/96,length/3)
     for (const edge of [-1, 1]) {
-      const end = height >= width ? { x: 0, y: edge * height * .47 } : { x: edge * width * .47, y: 0 }
-      const art = waterImage(scene, end, 'gate-open', 52)
-      if (art) group.add(art)
+      const at=edge*(length/2-size/2-3)
+      const end=vertical?{x:0,y:at}:{x:at,y:0}
+      const art=waterImage(scene,end,'gate-open',size)
+      if(art)group.add(art.setRotation(vertical?Math.PI/2:0))
     }
     return group
   }
