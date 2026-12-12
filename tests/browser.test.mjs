@@ -2746,7 +2746,7 @@ test('Dulces: Phaser dibuja los 24 fotogramas del Gólem caramelizado sin respal
     assert.ok(distinct.size > 6, 'la secuencia renderizada no debe repetir una única imagen')
     for (const frame of frames) {
       assert.equal(frame.drawn, true)
-      assert.equal(frame.texture, 'candy-body-golem-caramelizado')
+      assert.equal(frame.texture, 'candy-body-golem-caramelizado-white-chocolate')
       assert.equal(frame.name, `golem-caramelizado/${frame.pose}/0${frame.i}`)
       assert.deepEqual(frame.origin, [.5, 150 / 192])
       assert.ok(frame.opaque > 100, 'el fotograma debe producir píxeles visibles: ' + frame.name)
@@ -3857,4 +3857,58 @@ test('Prehistoria: las tres maestrías se consiguen en combate completo normaliz
     await page.close()
     await fixture.close()
   }
+})
+
+
+test('Dulces: escala de reposo y ataque coherente, tanque mayor y dos chocolates diferenciados',async()=>{
+  const {createServer}=await import('vite')
+  const fixture=await createServer({server:{host:'127.0.0.1',port:0}})
+  let page
+  try{
+    await fixture.listen()
+    const blank=fixture.resolvedUrls.local[0]+'candy-proportions.html'
+    page=await browser.newPage()
+    await page.route(blank,route=>route.fulfill({contentType:'text/html',body:'<!doctype html>'}))
+    await page.goto(blank)
+    const cases=await page.evaluate(async()=>(await import('/tests/fixtures/candy-golem-visual.mjs')).inspectCandyProportions())
+    assert.equal(cases.length,7)
+    for(const entry of cases){
+      const label=JSON.stringify(entry), [idle,move,hurt,attack,death]=entry.poses
+      assert.ok(entry.poses.every(p=>p.drawn&&p.bodyHeight>0),label)
+      for(const pose of [move,hurt,attack,death])
+        assert.ok(pose.bodyHeight/idle.bodyHeight>.72&&pose.bodyHeight/idle.bodyHeight<1.35,label)
+      if(entry.id==='gominola')assert.equal(idle.display,96,label)
+      if(entry.id==='unicornio-malvado')assert.equal(idle.display,116,label)
+      if(entry.id==='rey-pesadillas-dulces')assert.equal(idle.display,240,label)
+    }
+    const dark=cases.find(v=>v.id==='golem-chocolate'),white=cases.find(v=>v.id==='golem-caramelizado')
+    for(let i=0;i<5;i++){
+      assert.ok(dark.poses[i].texture.endsWith('-dark-chocolate'))
+      assert.ok(white.poses[i].texture.endsWith('-white-chocolate'))
+      assert.ok(white.poses[i].light-dark.poses[i].light>35)
+    }
+  }finally{await page?.close();await fixture.close()}
+})
+
+test('Dulces: los tres jefes se mueven al activarse, no atraviesan paredes y fijan avisos',async()=>{
+  const {createServer}=await import('vite')
+  const fixture=await createServer({server:{host:'127.0.0.1',port:0}})
+  let page
+  try{
+    await fixture.listen()
+    const blank=fixture.resolvedUrls.local[0]+'candy-mobile.html'
+    page=await browser.newPage()
+    await page.route(blank,route=>route.fulfill({contentType:'text/html',body:'<!doctype html>'}))
+    await page.goto(blank)
+    const cases=await page.evaluate(async()=>(await import('/tests/fixtures/transversal-091-probe.mjs')).exerciseMobileCandyBosses())
+    assert.equal(cases.length,6)
+    for(const trial of cases){
+      const label=JSON.stringify(trial)
+      assert.ok(trial.dormant,label)
+      assert.equal(trial.invalid,0,label)
+      assert.ok(trial.warningDrift<1,label)
+      if(trial.blocked)assert.equal(trial.seen,false,label)
+      else{assert.ok(trial.moved>55,label);assert.ok(trial.seen,label)}
+    }
+  }finally{await page?.close();await fixture.close()}
 })
