@@ -352,3 +352,38 @@ export async function exerciseBossRetaliation() {
   }
   return results
 }
+
+
+export async function exerciseMobileCandyBosses() {
+  const { CandyBoss } = await import('../../src/game/candy-boss.ts')
+  const results=[]
+  for(const id of ['chocolate-golem-molten','chocolate-golem-caramel','nightmare-king']){
+    for(const blocked of [false,true])results.push(await probe((scene,tick)=>{
+      const delta=1000/60
+      const map={width:960,height:480,cellSize:30,revision:0,
+        obstacles:blocked?[{x:480,y:240,width:32,height:480}]:[]}
+      const actor=new Enemy(scene,{x:180,y:240,life:ENEMY_LIFE},10,false,undefined,id,map)
+      const player=new Player(scene,{x:740,y:240,life:100,mana:100,heading:0},0xaaffff,1)
+      const behavior=new CandyBoss(scene,actor,id,1,map,()=>{},()=>{})
+      const origin={...actor.position}
+      actor.body.enable=false
+      for(let i=0;i<30;i++)behavior.update([player],[],tick(),delta)
+      const dormant=distance(origin,actor.position)<1&&!behavior.tell
+      actor.body.enable=true
+      let moved=0,invalid=0,warningDrift=0,warningOrigin,seen=false
+      for(let i=0;i<720;i++){
+        behavior.update([player],[],tick(),delta)
+        moved=Math.max(moved,distance(origin,actor.position))
+        if(!canOccupy(actor.position,actor.hitRadius,map))invalid++
+        if(behavior.tell){
+          seen=true;warningOrigin??={...actor.position}
+          warningDrift=Math.max(warningDrift,distance(warningOrigin,actor.position))
+        }else warningOrigin=undefined
+        player.life=player.maxLife
+      }
+      behavior.destroy()
+      return {id,blocked,dormant,moved,invalid,warningDrift,seen}
+    },id+'-'+blocked))
+  }
+  return results
+}
