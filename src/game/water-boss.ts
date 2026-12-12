@@ -86,7 +86,7 @@ export class WaterBoss implements BossBehavior {
       const end = length > 0 && reach ? clipPath(origin, {
         x: origin.x + (cue.target.x - origin.x) * reach / length,
         y: origin.y + (cue.target.y - origin.y) * reach / length,
-      }, Math.max(this.actor.hitRadius, 'width' in pattern ? pattern.width / 2 : 0), this.map) : origin
+      }, Math.max(pattern.id==='shell-charge'||pattern.id==='tidal-charge'?this.actor.hitRadius:0, 'width' in pattern ? pattern.width / 2 : 0), this.map) : origin
       const mark = pattern.id === 'claw-sweep' ? origin : cue.target
       this.strike = { pattern, origin, end, target: mark, hit: new Map() }
       this.actor.anticipate(cue.target, time, pattern.warningMs + pattern.activeMs)
