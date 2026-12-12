@@ -67,7 +67,7 @@ export class WaterBoss implements BossBehavior {
     const at = this.actor.position
     const target = () => nearest(at, players, true, this.map, 435)
     const cue = this.clock.update(time, this.actor.life / this.actor.maxLife, () => target()?.position,
-      () => distantAttacker(this.actor, players, this.map, time)?.position)
+      () => distantAttacker(this.actor, players, this.map, time)?.position, at)
     this.phase = cue.phase
     if (cue.stage === 'rest' || cue.stage === 'recovery') {
       this.tell = undefined
