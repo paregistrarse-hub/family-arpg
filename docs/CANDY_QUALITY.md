@@ -1,0 +1,14 @@
+# Dulces: revisión de calidad tras la partida familiar
+
+Rama independiente, puesta al día con el Desierto publicado en `main` (`a590957`). No incorpora la rama de Prehistoria.
+
+- I01 tiene proporciones de reposo/marcha/daño generalmente coherentes; J01 usa celdas mayores con cuerpos de tamaño similar. En vez de escalar la celda completa a la misma medida, se conserva la relación de píxel del cuerpo I01 para todas las poses. Gominola no cambia. Los fotogramas de muerte originales se mantienen (donut, chamán y unicornio muestran la misma silueta y ornamentos que en reposo).
+- Unicornio: 96 → 116 unidades de tamaño gráfico, sin variar la colisión ni daño de carga. Rey: 150 → 240; radio de colisión 43 → 60, comprobado por el nuevo escenario de navegación; no cambia vida ni daño.
+- Gólems: chocolate negro (primer minijefe) y chocolate blanco (Fortaleza); se conservan IDs, perfiles, patrones y recompensas. Se remapea la paleta de los atlas una vez por textura, incluyendo ataques, sin modificar imágenes originales ni alfa.
+- Los tres jefes se desplazan tras activarse durante reposo y recuperación, conservan origen fijo durante aviso e impacto, respetan radio de colisión, navegación y ralentizaciones. Velocidades: negro 65, blanco 76, Rey 82/108 en fase 2. El blanco puede aproximarse al alcance de su anillo.
+- Puertas: nuevo dibujo cenital repetido, orientado al corredor, centrado en el rectángulo físico. Al abrir solo quedan postes laterales y desaparece la barrera. Sin cambiar colisiones de mapa, efectos ni lógica de desbloqueo.
+- Pruebas: escala efectiva y contraste de los siete cuerpos en Canvas/Phaser, movilidad de tres jefes con y sin pared, geometría de todas las puertas. Pendientes CI y una partida cooperativa real en portátil. Las medidas de escala son tamaños de celda de presentación, no alturas exactas de silueta.
+
+- Integración: las puertas y correcciones de combate del Desierto se mantienen. Los jugadores no empujan a un jefe móvil de Dulces dentro de paredes. La reanudación conserva posición y vida si el jefe cabe en el lugar guardado; si no cabe vuelve al centro original del encuentro. Se verifica también que las diez puertas pierdan su colisión y dejen los postes al abrirse.
+- Maestría del Rey: no se cambió la regla de cero golpes, ni la vida, el daño o los tiempos. La prueba seguía buscando una única escapatoria larga y alternaba entre dos direcciones junto a una pared. En las zonas circulares ahora el jugador automatizado elige pasos cortos que lo alejan del aviso y que respetan la colisión del jefe. El arquero normalizado completó el combate sin golpes del Rey ni caídas, vio los tres patrones y conservó la recompensa al exportar/importar.
+- Recorrido complementario con combate completo y sin equipo: un trío pasó las cinco fases, sus diez puertas y todos los puntos de control, sin guardados inválidos. Los atlas originales I01/J01 se reutilizan; no se necesita otro ZIP.

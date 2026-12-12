@@ -2,6 +2,8 @@ import Phaser from 'phaser'
 import type { CandyBody } from '../content/candy/bestiary.ts'
 import type { DungeonMap, Point } from '../content/maps/types.ts'
 import { actorDepth } from './animation.ts'
+import { candyGateLayout } from '../content/candy/presentation.ts'
+import type { Rectangle } from '../content/maps/types.ts'
 import { compileFrameTimeline, candidateFrame, candidatePhaseFrame } from './candidate-timing.ts'
 import manifest from '../../art-reference/candy-092/candidates-I01/manifest.json'
 import j01 from '../../art-reference/candy-092/candidates-J01/manifest.json'
@@ -60,6 +62,52 @@ export function candyImage(scene:Phaser.Scene,point:Point,key:'interactives',fra
   return img.setDisplaySize(size,size*img.height/img.width)
 }
 
+/** The J01 attack cells contain extra transparent padding for effects, not larger bodies.
+ * Preserve the I01 pixel-to-world ratio, including the neutral entry/exit poses. */
+export function candyDisplaySize(id:AnimatedBody,bodyCell:number,poseCell:number,boss:boolean):number {
+  const size=id==='rey-pesadillas-dulces'?240:id==='unicornio-malvado'?116:boss?150:96
+  return id==='gominola'?size:size*poseCell/bodyCell
+}
+
+/** Palette swap once per source texture; all poses and original alpha are retained. */
+function chocolateTexture(scene:Phaser.Scene,source:Phaser.Textures.Texture,white:boolean) {
+  const key=source.key+(white?'-white-chocolate':'-dark-chocolate')
+  if(scene.textures.exists(key))return tex(scene,key)
+  try {
+    const original=source.getSourceImage() as HTMLImageElement|HTMLCanvasElement
+    const canvas=document.createElement('canvas')
+    canvas.width=original.width;canvas.height=original.height
+    const ctx=canvas.getContext('2d',{willReadFrequently:true})
+    if(!ctx)return source
+    ctx.drawImage(original,0,0)
+    const pixels=ctx.getImageData(0,0,canvas.width,canvas.height),d=pixels.data
+    for(let i=0;i<d.length;i+=4){
+      if(!d[i+3])continue
+      const r=d[i]!,g=d[i+1]!,b=d[i+2]!,l=(.299*r+.587*g+.114*b)/255
+      // Keep molten fissures and eyes warm; remap solid chocolate and highlights.
+      if(r>215&&g>95&&g<r*.93&&b<g*.56)continue
+      if(white){
+        const t=Math.min(1,Math.pow(l,.66)*1.12)
+        d[i]=Math.round(75+180*t);d[i+1]=Math.round(55+192*t);d[i+2]=Math.round(48+177*t)
+      }else{
+        d[i]=Math.round(r*.68);d[i+1]=Math.round(g*.60);d[i+2]=Math.round(b*.67)
+      }
+    }
+    ctx.putImageData(pixels,0,0)
+    const texture=scene.textures.addCanvas(key,canvas)
+    if(!texture)return source
+    for(const name of source.getFrameNames()){
+      const frame=source.get(name)
+      texture.add(name,0,frame.cutX,frame.cutY,frame.cutWidth,frame.cutHeight)
+    }
+    texture.setFilter(Phaser.Textures.FilterMode.NEAREST)
+    return texture
+  }catch{
+    if(scene.textures.exists(key))scene.textures.remove(key)
+    return source
+  }
+}
+
 export type CandyPoseSlice = 'warning'|'active'|'recovery'
 const phaseFrames:Readonly<Record<CandyPoseSlice,readonly [number,number]>> = {warning:[0,2],active:[2,4],recovery:[4,6]}
 type Pose = 'idle'|'move'|'hurt'|'death'|'attack'
@@ -95,12 +143,13 @@ export class CandyView {
       pivot=[.5,.8];cell=1
     }
     if(!body?.has(frame)){this.hide();return false}
-    const size=this.boss?150:96
+    if(this.id==='golem-chocolate'||this.id==='golem-caramelizado')body=chocolateTexture(this.scene,body,this.id==='golem-caramelizado')??body
+    const size=candyDisplaySize(this.id,source.cell,cell===1?source.cell:cell,this.boss)
     this.image ??= this.scene.add.image(at.x,at.y,body.key,frame)
     if(this.image.texture.key!==body.key || this.image.frame.name!==frame)this.image.setTexture(body.key,frame)
     const depth=actorDepth(at.y)
     if(this.image.depth!==depth)this.image.setDepth(depth)
-    this.image.setDisplaySize(size,size).setOrigin(pivot[0]!/cell,pivot[1]!/cell)
+    this.image.setDisplaySize(size,size).setOrigin(facing<0?1-pivot[0]!/cell:pivot[0]!/cell,pivot[1]!/cell)
       .setPosition(at.x,at.y+8).setFlipX(facing<0).setVisible(true)
     return true
   }
@@ -111,4 +160,38 @@ export class CandyView {
   }
   hide(){this.image?.setVisible(false)}
   destroy(){this.image?.destroy()}
+}
+
+
+/** Candy barricade, drawn top-down to fit either corridor orientation without warping an atlas. */
+export function candyGate(scene:Phaser.Scene,gate:Rectangle,closed=true) {
+  const {x,y,rotation,length,depth,count,span,rail}=candyGateLayout(gate)
+  const g=scene.add.graphics({x,y}).setName(closed?'candy-gate':'candy-gate-posts').setRotation(rotation).setDepth(closed?1:-.65)
+  const post=Math.min(rail*.38,span*.22)
+  if(closed){
+    g.fillStyle(0x581b3e,.18).fillRect(-length/2,-depth/2,length,depth)
+    g.lineStyle(2,0xf3b5ae,.64).strokeRect(-length/2+1,-depth/2+1,length-2,depth-2)
+    g.fillStyle(0x50203f,1).fillRoundedRect(-length/2+3,-rail/2,length-6,rail,9)
+    for(let i=0;i<count;i++){
+      const left=-length/2+i*span+3,w=span-6
+      g.fillStyle(0xb22f66).fillRoundedRect(left,-rail/2+4,w,rail-8,8)
+      g.fillStyle(0xe56c93).fillRoundedRect(left+3,-rail/2+7,w-6,rail-14,6)
+      for(let j=1;j<5;j++){
+        const px=left+w*j/5
+        g.lineStyle(2,0x9e315f,.8).lineBetween(px-6,-rail/2+10,px+6,rail/2-10)
+      }
+      g.lineStyle(3,0xffcf70).strokeRoundedRect(left+1,-rail/2+4,w-2,rail-8,7)
+      const cx=left+w/2
+      g.fillStyle(0x66203e).fillCircle(cx,0,Math.min(11,rail/5))
+      g.fillStyle(0xffeed1).fillCircle(cx,0,Math.min(8,rail/6))
+      g.lineStyle(3,0xf14179).beginPath().arc(cx,0,5,0,Math.PI*1.6).strokePath()
+    }
+  }
+  for(const px of [-length/2+post+2,length/2-post-2]){
+    g.fillStyle(0x59203c).fillCircle(px,0,post+1)
+    g.fillStyle(0xd88032).fillCircle(px,0,post-1)
+    g.fillStyle(0xffe6a3).fillCircle(px-2,-2,post*.68)
+    g.fillStyle(0xec4778).fillCircle(px,0,post*.4)
+  }
+  return g
 }

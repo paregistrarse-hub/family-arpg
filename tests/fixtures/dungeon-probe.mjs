@@ -188,9 +188,11 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
     const initialBestiary = bestiary()
     const gates = options.gateAudit ? [...scene.dungeon.gateViews].map(([index, { art, body }]) => {
       const area = scene.dungeon.gates.get(index)
-      const tiles = art.list.filter(child => child.type === 'Image')
+      const tiles = art.list?.filter(child => child.type === 'Image')
       const vertical = area.height >= area.width
-      const fits = tiles.length > 1 && tiles.every(tile =>
+      const fits = art.name === 'candy-gate' ? art.type === 'Graphics' && art.commandBuffer.length > 0 &&
+          art.rotation === (vertical ? Math.PI / 2 : 0) :
+        (tiles?.length ?? 0) > 1 && tiles.every(tile =>
         Math.abs(tile.displayWidth / tile.displayHeight - .82) < .001 &&
         Math.abs(tile.x) + (vertical ? tile.displayHeight : tile.displayWidth) / 2 <= area.width / 2 &&
         Math.abs(tile.y) + (vertical ? tile.displayWidth : tile.displayHeight) / 2 <= area.height / 2)
@@ -296,7 +298,8 @@ export async function exerciseDungeon(party = ['warrior', 'archer'], options = {
       initialBestiary, finalBestiary: bestiary(),
       scenery, captures, diagnostic, nestLife,
       gates: gates?.map(({ index, area, art, body, fits, centered, closed }) => ({ index, fits, centered, closed,
-        open: canOccupy(area, 5, scene.dungeon.collision) && !art.scene && !body.scene })),
+        open: canOccupy(area, 5, scene.dungeon.collision) && !art.scene && !body.scene &&
+          (art.name !== 'candy-gate' || scene.children.list.some(node => node.name === 'candy-gate-posts' && node.x === area.x && node.y === area.y)) })),
       inputAtEnd: options.debug ? scene.options.commands() : undefined,
       actualPositions: options.debug ? scene.players.map(player => ({ ...player.position })) : undefined,
       terrainPainted: finalTerrain.every(key => {

@@ -421,3 +421,58 @@ export async function exerciseMobileDesertBosses() {
   }
   return results
 }
+
+export async function exerciseMobileCandyBosses() {
+  const { CandyBoss } = await import('../../src/game/candy-boss.ts')
+  const results=[]
+  for(const id of ['chocolate-golem-molten','chocolate-golem-caramel','nightmare-king']){
+    for(const blocked of [false,true])results.push(await probe((scene,tick)=>{
+      const delta=1000/60
+      const map={width:960,height:480,cellSize:30,revision:0,
+        obstacles:blocked?[{x:480,y:240,width:32,height:480}]:[]}
+      const actor=new Enemy(scene,{x:180,y:240,life:ENEMY_LIFE},10,false,undefined,id,map)
+      const player=new Player(scene,{x:740,y:240,life:100,mana:100,heading:0},0xaaffff,1)
+      const behavior=new CandyBoss(scene,actor,id,1,map,()=>{},()=>{})
+      const origin={...actor.position}
+      actor.body.enable=false
+      for(let i=0;i<30;i++)behavior.update([player],[],tick(),delta)
+      const dormant=distance(origin,actor.position)<1&&!behavior.tell
+      actor.body.enable=true
+      let moved=0,invalid=0,warningDrift=0,warningOrigin,seen=false
+      for(let i=0;i<720;i++){
+        behavior.update([player],[],tick(),delta)
+        moved=Math.max(moved,distance(origin,actor.position))
+        if(!canOccupy(actor.position,actor.hitRadius,map))invalid++
+        if(behavior.tell){
+          seen=true;warningOrigin??={...actor.position}
+          warningDrift=Math.max(warningDrift,distance(warningOrigin,actor.position))
+        }else warningOrigin=undefined
+        player.life=player.maxLife
+      }
+      behavior.destroy()
+      actor.body.reset(200, 240); actor.blockPlayers([player])
+      for (let frame=0;frame<60;frame++) { player.body.reset(240,240); tick() }
+      const contactDrift = distance(actor.position, { x: 200, y: 240 })
+      const phase = id === 'chocolate-golem-molten' ? 2 : id === 'chocolate-golem-caramel' ? 4 : 5
+      const expedition = dungeonMap('dulces-fase-' + phase)
+      const pack = expedition.encounters.find(p=>p.boss?.appearance===id)
+      const zone = expedition.zones.findIndex(z=>z.id===pack.zone)
+      const state = startDungeon(expedition, 1, 'dulces-jefe-movil')
+      state.checkpoint = zone
+      state.cleared = [...new Set([...expedition.zones.slice(0,zone).flatMap(z=>z.required),...(pack.requires??[])])]
+      const geometry = dungeonCollision(expedition.geometry,dungeonWalls(expedition))
+      const movedTo = [[85,0],[-85,0],[0,85],[0,-85]].map(([x,y])=>({x:pack.position.x+x,y:pack.position.y+y}))
+        .find(at=>canOccupy(at,actor.hitRadius,geometry)&&clearPath(pack.position,at,actor.hitRadius,geometry))
+      if (!movedTo) throw Error('Sin posición de prueba para ' + id)
+      state.active = [{ id:pack.id, enemies: [
+        { ...movedTo, life:ENEMY_LIFE/2, archetype:pack.boss.archetype },
+        ...pack.enemies.map(archetype=>({ ...pack.position, life:0, archetype })) ] }]
+      const save = parseDungeon(JSON.parse(JSON.stringify(state)),1)
+      if (!save) throw Error('Guardado rechazado para ' + id)
+      const recovered = new Dungeon(scene,expedition,save).active.find(p=>p.pack.id===pack.id).enemies[0]
+      return {id,blocked,dormant,moved,invalid,warningDrift,seen,contactDrift,
+        reloadDrift:distance(recovered.position,movedTo),health:recovered.life/recovered.maxLife}
+    },id+'-'+blocked))
+  }
+  return results
+}

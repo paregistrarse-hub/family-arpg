@@ -2699,7 +2699,7 @@ test('Dulces: un trío recorre las cinco fases, obtiene los cofres y libera el t
         const characters = roles.map(role => ({ id: role, name: role, role, species: 'panda', color: '#67edbc',
           skills: {}, attributes: { vitality: 16, defense: 10, strength: 10, power: 10 }, equipment: {},
           progression: { level: 24, xp: 0, points: 0 } }))
-        return exerciseDungeon(roles, { mapId, characters, chests: true, capture })
+        return exerciseDungeon(roles, { mapId, characters, chests: true, capture, gateAudit: true })
       }, { mapId: id, capture: !!output })
       if (output) for (const [name, png] of Object.entries(result.captures)) {
         await writeFile(join(output, `${phase + 1}-${biome}-${name}.png`), Buffer.from(png, 'base64'))
@@ -2709,6 +2709,7 @@ test('Dulces: un trío recorre las cinco fases, obtiene los cofres y libera el t
       assert.equal(result.packs.length, 9, id)
       assert.deepEqual(result.snapshot.chests, ['cofre-1', 'cofre-2'], id)
       assert.equal(result.invalid, 0, id)
+      assert.deepEqual(result.gates, [0, 1].map(index => ({ index, fits: true, centered: true, closed: true, open: true })), id)
       assert.equal(result.terrainPainted, true, id)
       const revisedPalace = id === 'dulces-fase-5'
       assert.deepEqual(result.scenery.terrain, ['candy-scenery-floor-' + biome + (revisedPalace ? '-qa03' : '')], id)
@@ -2746,7 +2747,7 @@ test('Dulces: Phaser dibuja los 24 fotogramas del Gólem caramelizado sin respal
     assert.ok(distinct.size > 6, 'la secuencia renderizada no debe repetir una única imagen')
     for (const frame of frames) {
       assert.equal(frame.drawn, true)
-      assert.equal(frame.texture, 'candy-body-golem-caramelizado')
+      assert.equal(frame.texture, 'candy-body-golem-caramelizado-white-chocolate')
       assert.equal(frame.name, `golem-caramelizado/${frame.pose}/0${frame.i}`)
       assert.deepEqual(frame.origin, [.5, 150 / 192])
       assert.ok(frame.opaque > 100, 'el fotograma debe producir píxeles visibles: ' + frame.name)
@@ -4065,4 +4066,66 @@ test('el arte propio del Faraón conserva 24 celdas, poses distintas y margen de
     assert.ok(result.margins.slice(0,18).every(m=>m>0),JSON.stringify(result))
     for (const pose of [1,2,3]) assert.ok(new Set(result.hashes.slice(pose*6,pose*6+6)).size>=4,JSON.stringify(result))
   } finally { await page?.close(); await fixture.close() }
+})
+
+test('Dulces: escala de reposo y ataque coherente, tanque mayor y dos chocolates diferenciados',async()=>{
+  const {createServer}=await import('vite')
+  const fixture=await createServer({server:{host:'127.0.0.1',port:0}})
+  let page
+  try{
+    await fixture.listen()
+    const blank=fixture.resolvedUrls.local[0]+'candy-proportions.html'
+    page=await browser.newPage()
+    await page.route(blank,route=>route.fulfill({contentType:'text/html',body:'<!doctype html>'}))
+    await page.goto(blank)
+    const cases=await page.evaluate(async()=>(await import('/tests/fixtures/candy-golem-visual.mjs')).inspectCandyProportions())
+    assert.equal(cases.length,7)
+    for(const entry of cases){
+      const label=JSON.stringify(entry), [idle,move,hurt,attack,death]=entry.poses
+      assert.ok(entry.poses.every(p=>p.drawn&&p.bodyHeight>0),label)
+      for(const pose of [move,hurt,attack,death])
+        assert.ok(pose.bodyHeight/idle.bodyHeight>.72&&pose.bodyHeight/idle.bodyHeight<1.35,label)
+      if(entry.id==='gominola')assert.equal(idle.display,96,label)
+      if(entry.id==='unicornio-malvado')assert.equal(idle.display,116,label)
+      if(entry.id==='rey-pesadillas-dulces')assert.equal(idle.display,240,label)
+    }
+    const dark=cases.find(v=>v.id==='golem-chocolate'),white=cases.find(v=>v.id==='golem-caramelizado')
+    for(let i=0;i<5;i++){
+      assert.ok(dark.poses[i].texture.endsWith('-dark-chocolate'))
+      assert.ok(white.poses[i].texture.endsWith('-white-chocolate'))
+      assert.ok(white.poses[i].light-dark.poses[i].light>35)
+    }
+  }finally{await page?.close();await fixture.close()}
+})
+
+test('Dulces: los tres jefes se mueven al activarse, no atraviesan paredes y fijan avisos',async()=>{
+  const {createServer}=await import('vite')
+  const fixture=await createServer({server:{host:'127.0.0.1',port:0}})
+  let page
+  try{
+    await fixture.listen()
+    const blank=fixture.resolvedUrls.local[0]+'candy-mobile.html'
+    page=await browser.newPage()
+    await page.route(blank,route=>route.fulfill({contentType:'text/html',body:'<!doctype html>'}))
+    await page.goto(blank)
+    const cases=await page.evaluate(async()=>(await import('/tests/fixtures/transversal-091-probe.mjs')).exerciseMobileCandyBosses())
+    assert.equal(cases.length,6)
+    for(const trial of cases){
+      const label=JSON.stringify(trial)
+      assert.ok(trial.dormant,label)
+      assert.equal(trial.invalid,0,label)
+      assert.ok(trial.warningDrift<1,label)
+      assert.ok(trial.contactDrift<1&&trial.reloadDrift<1&&trial.health===.5,label)
+      if(trial.blocked)assert.equal(trial.seen,false,label)
+      else{assert.ok(trial.moved>55,label);assert.ok(trial.seen,label)}
+    }
+  }finally{await page?.close();await fixture.close()}
+})
+
+test('Dulces: maestría del Rey móvil sin recibir golpes y con recompensa persistente', async () => {
+  const { execFile } = await import('node:child_process')
+  const { promisify } = await import('node:util')
+  const { stdout } = await promisify(execFile)(process.execPath, ['scripts/validate-candy-mastery.mjs'],
+    { timeout: 90000, maxBuffer: 2 * 1024 * 1024 })
+  assert.match(stdout, /"passed": true/)
 })

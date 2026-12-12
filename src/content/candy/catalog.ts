@@ -36,7 +36,8 @@ const bossDefinition = (id: string): MapBoss => {
   const entry = proposal.bosses.find(candidate => candidate.id === id)
   if (!entry || !Object.hasOwn(CANDY_BOSSES, id)) throw new Error('Jefe de Dulces desconocido: ' + id)
   const strategy = id as CandyBossId
-  return { name: entry.identity, appearance: strategy, strategy, archetype: 'tank', life: bossLife[strategy], soloRecovery: 1.45 }
+  const name = strategy==='chocolate-golem-molten'?'Gólem de chocolate negro':strategy==='chocolate-golem-caramel'?'Gólem de chocolate blanco':entry.identity
+  return { name, appearance: strategy, strategy, archetype: 'tank', life: bossLife[strategy], soloRecovery: 1.45 }
 }
 
 export const CANDY_PHASES = proposal.phases.map(({ id, name, biome, recommended, lootMin, lootMax }) =>
