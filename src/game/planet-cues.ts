@@ -1,3 +1,4 @@
+import { hostileLane, magicBloom } from '../graphics/combat-magic.ts'
 import { sound as sharedSound } from '../audio/game-audio.ts'
 import Phaser from 'phaser'
 import type { Point } from '../content/maps/types.ts'
@@ -45,15 +46,17 @@ export class PlanetCue{
     for(const a of areas){
       if('center' in a){
         this.fill.fillStyle(c,impact?.34:.12).fillCircle(a.center.x,a.center.y,a.radius)
+        if (impact && damaging) magicBloom(this.fill,a.center,a.radius,id.includes('meteor')?'ember':'plasma',.72)
         threatContour(this.outlines,c,impact,g=>g.strokeCircle(a.center.x,a.center.y,a.radius))
       }else{
-        const {x,y}=laneMath(a.from,a.to)
+        const {x,y,length}=laneMath(a.from,a.to)
         const offset={x:-y*a.width,y:x*a.width}
         const corners=[
           {x:a.from.x+offset.x,y:a.from.y+offset.y},{x:a.to.x+offset.x,y:a.to.y+offset.y},
           {x:a.to.x-offset.x,y:a.to.y-offset.y},{x:a.from.x-offset.x,y:a.from.y-offset.y},
         ]
         this.fill.fillStyle(c,impact?.34:.12).fillPoints(corners,true)
+        if (impact && damaging && length > 0) hostileLane(this.fill,a.from,a.to,a.width,id.includes('laser')?'ice':'plasma')
         threatContour(this.outlines,c,impact,g=>g.strokePoints(corners,true))
       }
     }

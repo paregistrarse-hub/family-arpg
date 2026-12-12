@@ -1,3 +1,4 @@
+import { hostileLane, magicBloom } from '../graphics/combat-magic.ts'
 import { qa02ThreatLayer, qa02Threat, qa02Lane } from '../graphics/qa02-art.ts'
 import type Phaser from 'phaser'
 import { sound } from '../audio/game-audio.ts'
@@ -176,6 +177,7 @@ export class WaterBoss implements BossBehavior {
     if ('width' in pattern) {
       g.lineStyle(pattern.width, color, active ? .38 : .20).lineBetween(origin.x, origin.y, end.x, end.y)
         .lineStyle(2, 0xffead1, .95).lineBetween(origin.x, origin.y, end.x, end.y)
+      if (active) hostileLane(g,origin,end,pattern.width/2,'water')
       qa02Threat(this.qa02Outline, color, active, out => qa02Lane(out, origin, end, pattern.width/2))
       return
     }
@@ -184,6 +186,7 @@ export class WaterBoss implements BossBehavior {
     g.fillStyle(color, active ? .42 : .18).fillEllipse(target.x, target.y, width, height)
       .lineStyle(3, color, 1).strokeEllipse(target.x, target.y, width, height)
       .lineStyle(1, 0xffead1, .78).strokeEllipse(target.x, target.y, width - 10, height - 10)
+    if (active) magicBloom(g,target,pattern.radius,'water',.85,height/width)
     qa02Threat(this.qa02Outline, color, active, out => out.strokeEllipse(target.x, target.y, width, height))
   }
 

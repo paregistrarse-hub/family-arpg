@@ -1,3 +1,4 @@
+import { hostileFan, hostileLane, magicBloom } from '../graphics/combat-magic.ts'
 import { qa02ThreatLayer, qa02Threat, qa02Lane } from '../graphics/qa02-art.ts'
 import type Phaser from 'phaser'
 import { sound } from '../audio/game-audio.ts'
@@ -122,6 +123,11 @@ export class DesertBoss implements BossBehavior {
       this.cue.beginPath().moveTo(origin.x, origin.y).arc(origin.x, origin.y, width, direction - aperture, direction + aperture)
         .closePath().fillStyle(active ? 0xf57b4e : 0xfbd36e, .18).fillPath().strokePath()
     } else this.cue.strokeCircle(target.x, target.y, width)
+    if (active && shape === 'lane') hostileLane(this.cue,origin,target,width,this.kind === 'desert-pharaoh' ? 'solar' : 'earth')
+    if (active && aperture) hostileFan(this.cue,origin,width,direction,aperture,
+      this.kind === 'desert-pharaoh' ? 'solar' : 'earth')
+    if (active && !aperture && (shape === 'arc' || shape === 'circle')) magicBloom(this.cue,target,width,
+      this.kind === 'desert-pharaoh' ? 'solar' : 'earth',.75)
     if (shape !== 'summon') qa02Threat(this.qa02Outline, active ? 0xff8167 : 0xffdb87, active, out => {
       if (shape === 'lane') qa02Lane(out, origin, target, width)
       else if (aperture) out.beginPath().moveTo(origin.x, origin.y).arc(origin.x, origin.y, width, direction-aperture, direction+aperture).closePath().strokePath()

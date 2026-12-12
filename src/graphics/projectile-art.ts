@@ -1,3 +1,4 @@
+import { signatureFlight } from './combat-magic.ts'
 import Phaser from 'phaser'
 import type { Skill } from '../content/combat.ts'
 import type { Point } from '../game/arena.ts'
@@ -73,6 +74,8 @@ export function projectileArt(scene: Phaser.Scene, resources: CharacterResources
   skill: Skill, origin: Point, heading: number, started: number, style: BoltStyle): ProjectileArt {
   const specific = qa02Flight(scene, skill, origin, heading, started)
   if (specific) return specific
+  const signature = signatureFlight(scene,skill,origin,heading)
+  if (signature) return signature
   const polished = polishFlight(scene, origin, heading, style, started)
   if (polished) return polished
   const trail = boltTrail(scene, origin, heading, style, skill.color)
