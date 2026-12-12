@@ -3933,3 +3933,25 @@ test('Agua: los tres jefes se desplazan tras activarse, respetan muros y fijan e
     }
   }finally{await page?.close();await fixture.close()}
 })
+
+
+test('Agua: la embestida daña al alcanzar al jugador, no toda la trayectoria de golpe',async()=>{
+  const {createServer}=await import('vite')
+  const fixture=await createServer({server:{host:'127.0.0.1',port:0}})
+  let page
+  try{
+    await fixture.listen()
+    const blank=fixture.resolvedUrls.local[0]+'water-charge-contact.html'
+    page=await browser.newPage()
+    await page.route(blank,route=>route.fulfill({contentType:'text/html',body:'<!doctype html>'}))
+    await page.goto(blank)
+    const rows=await page.evaluate(async()=>(await import('/tests/fixtures/transversal-091-probe.mjs')).exerciseWaterChargeContact())
+    assert.equal(rows.length,2)
+    for(const row of rows){
+      const label=JSON.stringify(row)
+      assert.equal(row.premature,false,label)
+      assert.equal(row.contact,true,label)
+      assert.ok(row.damage>0,label)
+    }
+  }finally{await page?.close();await fixture.close()}
+})
