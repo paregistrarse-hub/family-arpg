@@ -1,5 +1,8 @@
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
+import { waterGatePanels } from '../src/content/water/presentation.ts'
+import { WATER_VARIANTS } from '../src/content/water/rules.ts'
+import { tileRectangle } from '../src/domain/map-geometry.ts'
 import { WaterBossClock } from '../src/content/water/rules.ts'
 import { Navigation } from '../src/game/navigation.ts'
 import { waterRepairFrames } from '../src/graphics/water-enemy-quality.ts'
@@ -34,4 +37,23 @@ test('la reparación conserva los índices de las hojas y no altera el Kraken',(
     assert.ok(frames.every(n=>n>=0&&n<24))
   }
   assert.deepEqual(waterRepairFrames('kraken'),[])
+})
+
+test('las 40 puertas de Agua conservan proporción, centro y huella física',()=>{
+  let total=0
+  for(const map of WATER_VARIANTS)for(const gate of map.geometry.gates){
+    const r=tileRectangle(gate.tiles,map.geometry.tileSize)
+    const panels=waterGatePanels(r)
+    const vertical=r.height>=r.width
+    for(const panel of panels){
+      assert.ok(Math.abs(panel.width/panel.height-92/91)<1e-8)
+      assert.ok(Math.abs(panel.x)+(vertical?panel.height:panel.width)/2<=r.width/2)
+      assert.ok(Math.abs(panel.y)+(vertical?panel.width:panel.height)/2<=r.height/2)
+      assert.equal(panel.rotation,vertical?Math.PI/2:0)
+    }
+    assert.ok(Math.abs(panels.reduce((sum,p)=>sum+p.x,0))<1e-8)
+    assert.ok(Math.abs(panels.reduce((sum,p)=>sum+p.y,0))<1e-8)
+    total++
+  }
+  assert.equal(total,40)
 })
