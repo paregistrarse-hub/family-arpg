@@ -387,3 +387,31 @@ export async function exerciseMobileWaterBosses(){
   }
   return results
 }
+
+
+export async function exerciseWaterChargeContact(){
+  const {WaterBoss}=await import('../../src/game/water-boss.ts')
+  const rows=[]
+  for(const id of ['crab-captain','shark'])rows.push(await probe((scene,tick)=>{
+    const delta=1000/60
+    const map={width:960,height:480,cellSize:30,revision:0,obstacles:[]}
+    const boss=new Enemy(scene,{x:180,y:240,life:ENEMY_LIFE,archetype:'tank'},10,false,undefined,id,map)
+    const player=new Player(scene,{x:400,y:240,life:100,mana:100,heading:0},0xaaffff,1)
+    const behavior=new WaterBoss(scene,boss,id,1,map,1)
+    const initial=player.life
+    let premature=false,contact=false,firstHitDistance=null
+    for(let i=0;i<100;i++){
+      const before=player.life
+      behavior.update([player],[],tick(),delta)
+      if(player.life<before){
+        firstHitDistance??=distance(player.position,boss.position)
+        if(firstHitDistance>55)premature=true
+        else contact=true
+      }
+    }
+    const damage=initial-player.life
+    behavior.destroy()
+    return {id,premature,contact,firstHitDistance,damage}
+  },'water-charge-'+id))
+  return rows
+}
