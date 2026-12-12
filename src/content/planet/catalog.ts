@@ -24,6 +24,11 @@ export const PLANET_ROUTES = PLANET_PHASES.flatMap((phase, index) =>
     }
   }))
 
+export function planetIdentity(id: string) {
+  const route=PLANET_ROUTES.find(row=>row.id===id)
+  return route&&{phase:route.phase.id,difficulty:route.difficulty}
+}
+
 export function planetRouteUnlocked(id: string, victories: readonly string[], completedPrehistory: boolean): boolean {
   const route = PLANET_ROUTES.find(candidate => candidate.id === id)
   if (!route || !completedPrehistory) return false

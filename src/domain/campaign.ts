@@ -1,3 +1,5 @@
+import { PLANET_STARS, isPlanetStar, planetMasteryPassed, withPlanetGenerators } from '../content/planet/masteries.ts'
+import { planetRouteUnlocked } from '../content/planet/catalog.ts'
 import { PREHISTORIC_STARS, isPrehistoricStar, prehistoricUnlocked, withPrehistoricNests } from '../content/prehistoric/catalog.ts'
 import { prehistoricChallengePassed } from './prehistoric-masteries.ts'
 import { CANDY_CAMPAIGN_STARS, candyUnlocked, isCandyStar } from '../content/candy/catalog.ts'
@@ -20,7 +22,8 @@ export const CHALLENGE_PHASE: Record<ForestStar, ForestPhaseId> = {
   'sin-dano': 'bosque-fase-5', 'equipo-unido': 'bosque-fase-3', contrarreloj: 'bosque-fase-2',
 }
 export interface DungeonRoute { mapId: string; fresh?: boolean; star?: CampaignStar }
-export const challengeMapId = (star: CampaignStar) => isPrehistoricStar(star) ? PREHISTORIC_STARS.find(s => s.id === star)!.mapId
+export const challengeMapId = (star: CampaignStar) => isPlanetStar(star)?PLANET_STARS.find(row=>row.id===star)!.mapId
+  : isPrehistoricStar(star) ? PREHISTORIC_STARS.find(s => s.id === star)!.mapId
   : isCandyStar(star) ? CANDY_CAMPAIGN_STARS.find(s => s.id === star)!.mapId
   : isDesertStar(star) ? DESERT_STARS.find(s => s.id === star)!.mapId : isWaterStar(star) ? waterChallengeMap(star) : forestMapId(CHALLENGE_PHASE[star], 'heroic')
 export const CHALLENGE_TIME = 5 * 60_000
@@ -37,7 +40,7 @@ function worldComplete(profile: PlayerProfile, world: WorldId, difficulty: Diffi
 }
 
 export const forestComplete = (profile: PlayerProfile) => worldComplete(profile, 'forest')
-export const previousWorld: Partial<Record<WorldId, WorldId>> = { water: 'forest', desert: 'water', candy: 'desert', prehistoric: 'candy' }
+export const previousWorld: Partial<Record<WorldId, WorldId>> = { water: 'forest', desert: 'water', candy: 'desert', prehistoric: 'candy', planet: 'prehistoric' }
 export const villagePortalId = (world: WorldId): string => world === 'candy' ? 'sweets' : world
 
 export function playableWorld(id: string): WorldId | undefined {
@@ -69,7 +72,8 @@ export function campaignCompletionNotice(world: WorldId): string {
   if (world === 'water') return 'El portal al Desierto perdido está abierto para este equipo.'
   if (world === 'desert') return 'El portal al Mundo de dulces está abierto para este equipo.'
   if (world === 'candy') return 'El portal a Tierra prehistórica está abierto para este equipo.'
-  return 'Tierra prehistórica completada. Próximo mundo · En desarrollo.'
+  if (world==='prehistoric') return 'El portal a Planeta desconocido está abierto para este equipo.'
+  return 'Planeta desconocido completado.'
 }
 
 export function campaignUnlocked(profiles: readonly PlayerProfile[], ids: readonly string[], mapId: string): boolean {
@@ -77,7 +81,9 @@ export function campaignUnlocked(profiles: readonly PlayerProfile[], ids: readon
   if (!route) return mapId === FOREST_DUNGEON.id
   const owners = participantProfiles(profiles, ids)
   return owners.length > 0 && ids.every(id => owners.some(profile => profile.characters.some(character => character.id === id))) &&
-    owners.every(profile => route.world === 'prehistoric'
+    owners.every(profile => route.world === 'planet'
+      ? planetRouteUnlocked(mapId,profile.planetVictories??[],worldComplete(profile,'prehistoric'))
+      : route.world === 'prehistoric'
       ? prehistoricUnlocked(mapId, profile.prehistoriaVictories, worldComplete(profile, 'candy'))
       : route.world === 'candy'
       ? candyUnlocked(mapId, profile.candyVictories, worldComplete(profile, 'desert'))
@@ -111,7 +117,9 @@ export function challengeUnlocked(profiles: readonly PlayerProfile[], ids: reado
   const owners = participantProfiles(profiles, ids)
   return ids.length >= (star === 'equipo-unido' ? 2 : 1) && ids.length <= 3 && new Set(ids).size === ids.length &&
     owners.length > 0 && ids.every(id => owners.some(profile => profile.characters.some(character => character.id === id))) &&
-    owners.every(profile => isPrehistoricStar(star)
+    owners.every(profile => isPlanetStar(star)
+      ? ids.length>=PLANET_STARS.find(row=>row.id===star)!.minimum && worldComplete(profile,'prehistoric') && worldComplete(profile,'planet')
+      : isPrehistoricStar(star)
       ? ids.length >= PREHISTORIC_STARS.find(s=>s.id===star)!.minimum && worldComplete(profile,'candy') && worldComplete(profile,'prehistoric')
       : isCandyStar(star)
       ? ids.length >= CANDY_CAMPAIGN_STARS.find(s => s.id === star)!.minimum && worldComplete(profile, 'desert') && worldComplete(profile, 'candy')
@@ -133,17 +141,19 @@ export function challengeCharacter(character: Character, star?: CampaignStar): C
   const desert = isDesertStar(star)
   const candy = isCandyStar(star)
   const prehistoric = isPrehistoricStar(star)
-  const level = prehistoric ? 40 : candy ? 32 : desert ? 24 : water ? 16 : 8
-  const attributes = prehistoric ? { vitality: 26, defense: 18, strength: 17, power: 17 } : candy ? { vitality: 20, defense: 14, strength: 14, power: 14 } : desert ? { vitality: 15, defense: 11, strength: 10, power: 10 } : water ? { vitality: 8, defense: 4, strength: 9, power: 9 } : { vitality: 4, defense: 2, strength: 4, power: 4 }
+  const planet = isPlanetStar(star)
+  const level = planet ? 50 : prehistoric ? 40 : candy ? 32 : desert ? 24 : water ? 16 : 8
+  const attributes = planet ? {vitality:30,defense:22,strength:22,power:21} : prehistoric ? { vitality: 26, defense: 18, strength: 17, power: 17 } : candy ? { vitality: 20, defense: 14, strength: 14, power: 14 } : desert ? { vitality: 15, defense: 11, strength: 10, power: 10 } : water ? { vitality: 8, defense: 4, strength: 9, power: 9 } : { vitality: 4, defense: 2, strength: 4, power: 4 }
   const skills = { ...character.skills }
   for (const kind of ['basic', 'special'] as const) {
-    if (!SKILLS[character.role].some(skill => skill.id === skills[kind] && skill.kind === kind && skill.level <= (water || desert || candy || prehistoric ? level : 5))) delete skills[kind]
+    if (!SKILLS[character.role].some(skill => skill.id === skills[kind] && skill.kind === kind && skill.level <= (water || desert || candy || prehistoric || planet ? level : 5))) delete skills[kind]
   }
   return { ...character, progression: { level, xp: 0, points: pointBudget(level) - Object.values(attributes).reduce((total, points) => total + points, 0) },
-    attributes, skills, equipment: {}, items: undefined, forestMastery: undefined, waterMastery: undefined, desertMastery: undefined, candyMastery: undefined, prehistoriaMastery: undefined }
+    attributes, skills, equipment: {}, items: undefined, forestMastery: undefined, waterMastery: undefined, desertMastery: undefined, candyMastery: undefined, prehistoriaMastery: undefined, planetMastery:undefined }
 }
 
 export function challengeDungeon(map: DungeonMap, star?: CampaignStar): DungeonMap {
+  if(star==='planeta-cooperacion')map=withPlanetGenerators(map)
   if (star === 'prehistoria-cooperacion') map = withPrehistoricNests(map)
   const desert = map.bestiary === 'desert'
   const pharaoh = map.id === 'desierto-fase-5-heroic'
@@ -155,6 +165,7 @@ export function challengeDungeon(map: DungeonMap, star?: CampaignStar): DungeonM
 
 export function challengePassed(star: CampaignStar, map: DungeonMap, snapshot: DungeonSave): boolean {
   if (map.id !== challengeMapId(star) || snapshot.mapId !== map.id || !dungeonWon(map, snapshot)) return false
+  if(isPlanetStar(star))return planetMasteryPassed(star,snapshot)
   if (isPrehistoricStar(star)) return prehistoricChallengePassed(star,snapshot)
   if (isCandyStar(star)) return candyChallengePassed(star, { ...snapshot, won: true }, map.chests.map(chest => chest.id))
   if (isDesertStar(star)) {

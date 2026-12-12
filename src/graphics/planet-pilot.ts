@@ -14,23 +14,24 @@ const display: Record<string,number> = { 'alien-grunt':88, 'pulse-drone':104, 'a
 
 export function preloadPlanetPilot(scene: Phaser.Scene, map: DungeonMap) {
   if (!map.planetBiome) return
-  const path = base + 'assets/' + map.planetBiome + '/atlas'
+  const media=map.bestiary==='planet'?import.meta.env.BASE_URL+'art/planet/':base
+  const path = media + 'assets/' + map.planetBiome + '/atlas'
   scene.load.atlas(sceneKey, path + '.png', path + '.json')
-  scene.load.json('planet-layout', base + 'environment-placements.json')
-  for (let i=0;i<3;i++) scene.load.image('planet-margin-'+i,base+'environment/'+map.planetBiome+'/margin-'+i+'.png')
+  scene.load.json('planet-layout', media + 'environment-placements.json')
+  for (let i=0;i<3;i++) scene.load.image('planet-margin-'+i,media+'environment/'+map.planetBiome+'/margin-'+i+'.png')
   for (const id of new Set(map.encounters.flatMap(pack => pack.fixedPatrol?.map(member => member.enemyId) ?? []).concat(map.encounters.some(pack=>pack.boss)?['pulse-drone']:[]))) {
-    const key = bodyKey(id), path = base + 'assets/' + id + '/'
+    const key = bodyKey(id), path = media + 'assets/' + id + '/'
     scene.load.atlas(key, path+'atlas.png', path+'atlas.json')
     scene.load.json(key+'-clips', path+'clips.json')
   }
-  scene.load.audio('planet-pilot-music', base + 'music/planet-'+map.planetBiome+'.ogg')
-  scene.load.audio('planet-pilot-air', base + 'ambience/planet-ambience-'+map.planetBiome+'.ogg')
+  if(map.bestiary!=='planet')scene.load.audio('planet-pilot-music', base + 'music/planet-'+map.planetBiome+'.ogg')
+  if(map.bestiary!=='planet')scene.load.audio('planet-pilot-air', base + 'ambience/planet-ambience-'+map.planetBiome+'.ogg')
   const phase=PLANET_PHASES.find(phase=>phase.biome===map.planetBiome)
   const boss=PLANET_DESIGN.bosses.find(boss=>boss.id===phase?.boss)
   const effects=new Set([...(phase?.hazards.map(hazard=>hazard.pattern)??[]),...boss?.patterns??[]])
   for(const id of effects){
-    scene.load.atlas('planet-fx-'+id,base+'effects/'+id+'/atlas.png',base+'effects/'+id+'/atlas.json')
-    for(const cue of ['warning','impact'])scene.load.audio('planet-fx-'+id+'-'+cue,base+'sfx/planet-'+id+'-'+cue+'.ogg')
+    scene.load.atlas('planet-fx-'+id,media+'effects/'+id+'/atlas.png',media+'effects/'+id+'/atlas.json')
+    if(map.bestiary!=='planet')for(const cue of ['warning','impact'])scene.load.audio('planet-fx-'+id+'-'+cue,base+'sfx/planet-'+id+'-'+cue+'.ogg')
   }
 
 }
@@ -43,7 +44,7 @@ export function planetScenery(scene: Phaser.Scene,map: DungeonMap) {
     scene.add.image((col+.5)*size,(row+.5)*size,sceneKey,tile).setDisplaySize(size,size).setDepth(-4)
   }
   const layout = scene.cache.json.get('planet-layout') as {phases: Record<string, {id: string;position: Point}[]>}
-  for (const { id, position } of layout.phases[map.id] ?? [])
+  for (const { id, position } of layout.phases[map.id.replace(/-(veteran|heroic|legendary)$/,'')] ?? [])
     scene.add.image(position.x,position.y,'planet-'+id).setDepth(-3)
   for(const {position,assetId} of map.landmarks)
     if(assetId) scene.add.image(position.x,position.y,sceneKey,assetId).setDepth(-2)

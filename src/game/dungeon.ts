@@ -159,8 +159,11 @@ export class Dungeon {
       const zone = map.zones[zoneIndex]!
       return { pack, zone, zoneIndex, optional: !zone.required.includes(pack.id) }
     })
+    if(map.planetGenerators)this.prehistoricNests=new PrehistoricNests(scene,map.planetGenerators,this.state.players.length,true)
     this.terrain = new DungeonTerrain(scene, map)
-    if(map.planetBiome) this.pilotLasers=new PilotLasers(scene,map.id,this.collision,()=>{this.state.trapHits=(this.state.trapHits??0)+1})
+    if(map.planetBiome) this.pilotLasers=new PilotLasers(scene,map.id,this.collision,()=>{this.state.trapHits=(this.state.trapHits??0)+1},id=>{
+      const safe=this.state.safeCircuits??=[];if(!safe.includes(id))safe.push(id)
+    })
     this.shrines = map.zones.map((zone, index) => map.bestiary === 'candy'
       ? candyImage(scene,zone.checkpoint,'interactives',index <= save.checkpoint?'checkpoint-active':'checkpoint-inactive',84)?.setDepth(-.5) ??
         checkpointArt(scene,zone.checkpoint,index <= save.checkpoint)

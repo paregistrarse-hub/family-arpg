@@ -68,6 +68,7 @@ export class Enemy {
   readonly planetId?: string
   private planetDefinition?: EnemyDefinition
   planetShieldUntil = -Infinity
+  planetExposedUntil = -Infinity
   planetFieldShield = false
   private prehistoric?: PrehistoricView
   private candy?: CandyView
@@ -181,7 +182,7 @@ export class Enemy {
 
   hit(damage: number, time: number, source?: Player): number {
     if (!this.canBeTargeted) return 0
-    const dealt = Math.min(this.life, (this.planetFieldShield || time<this.planetShieldUntil) ? damage*.5 : damage)
+    const dealt = Math.min(this.life, (this.planetFieldShield || time<this.planetShieldUntil) ? damage*.5 : time<this.planetExposedUntil ? damage*1.18 : damage)
     this.life -= dealt
     if (source && this.isBoss && dealt > 0) (this.hitsBy ??= new WeakMap()).set(source, time)
     if (!this.ally && dealt > 0) impactSound(dealt >= 28)

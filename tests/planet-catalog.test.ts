@@ -104,3 +104,61 @@ test('Espacio: los 20 mapas conservan puertas, cofres y formaciones sin duplicad
     }
   }
 })
+
+test('Espacio: la ruta obligatoria da exactamente 237.000 XP y no premia dos veces',async()=>{
+  const [{dungeonMap},{dungeonXp,startDungeon},{grantXp},{adventureRewards}]=await Promise.all([
+    import('../src/content/maps/index.ts'),import('../src/domain/dungeon.ts'),import('../src/domain/progression.ts'),import('../src/domain/loot.ts'),
+  ])
+  let progress={level:40,xp:0,points:78}
+  let total=0
+  for(const phase of PLANET_PHASES){
+    const map=dungeonMap(phase.id)!
+    const run=startDungeon(map,1,phase.id)
+    run.cleared=map.encounters.map(pack=>pack.id)
+    const xp=dungeonXp(map,run)
+    total+=xp
+    progress=grantXp(progress,xp)
+    assert.equal(adventureRewards(map,[],run,run,[]).gold,0)
+  }
+  assert.equal(total,237000)
+  assert.equal(progress.level,50)
+})
+
+test('Espacio: los proc son acotados, dependen del arma y no se encadenan',async()=>{
+  const [{PlanetLegendaryCombat},{PLANET_LEGENDARIES}]=await Promise.all([
+    import('../src/domain/planet-legendary.ts'),import('../src/content/planet/rewards.ts'),
+  ])
+  const combat=new PlanetLegendaryCombat<object,object>()
+  const hero={},target={}
+  const [sword,bow,mage,scepter]=PLANET_LEGENDARIES
+  assert.equal(combat.impact(hero,'sword',sword,'basic',target,1)?.pulse,.25)
+  assert.equal(combat.impact(hero,'sword',sword,'basic',target,2),undefined)
+  assert.equal(combat.impact(hero,'mage',mage,'basic',target,3),undefined)
+  assert.equal(combat.impact(hero,'mage',mage,'special',target,4)?.max,2)
+  assert.equal(combat.impact(hero,'bow',bow,'basic',target,5),undefined)
+  assert.equal(combat.impact(hero,'bow',bow,'basic',target,6),undefined)
+  assert.equal(combat.impact(hero,'bow',bow,'basic',target,7)?.bonus,.35)
+  assert.equal(combat.impact(hero,'scepter',scepter,'companion',target,8),undefined)
+  combat.impact(hero,'scepter',scepter,'basic',target,9)
+  assert.equal(combat.impact(hero,'scepter',scepter,'companion',target,10)?.bonus,.25)
+  assert.equal(combat.impact(hero,'scepter',scepter,'companion',target,11),undefined)
+})
+
+test('Espacio: las maestrías exigen todos sus hitos sin perder condiciones',async()=>{
+  const [{planetMasteryPassed},{planetPilotMap},{startDungeon}]=await Promise.all([
+    import('../src/content/planet/masteries.ts'),import('../src/content/planet/pilot.ts'),import('../src/domain/dungeon.ts'),
+  ])
+  const s=startDungeon(planetPilotMap(2),2,'space-mastery')
+  assert.equal(planetMasteryPassed('planeta-habilidad',s),false)
+  const circuits={...s,safeCircuits:['laser-grid-1','laser-grid-2','laser-grid-3'],trapHits:0}
+  assert.equal(planetMasteryPassed('planeta-habilidad',circuits),true)
+  assert.equal(planetMasteryPassed('planeta-habilidad',{...circuits,trapHits:1}),false)
+  const network={...s,completedNestIds:['nest-1','nest-2','nest-3'],nestsDestroyed:0,generatorsDamaged:0}
+  assert.equal(planetMasteryPassed('planeta-cooperacion',network),true)
+  assert.equal(planetMasteryPassed('planeta-cooperacion',{...network,generatorsDamaged:1}),false)
+  assert.equal(planetMasteryPassed('planeta-cooperacion',{...network,stats:s.stats.slice(0,1)}),false)
+  const boss={...s,bossPatterns:['emperor-sweep','emperor-core','emperor-cross','emperor-drones','emperor-shield']}
+  assert.equal(planetMasteryPassed('planeta-dominio',boss),false)
+  boss.bossPatterns.push('weakpoint-open')
+  assert.equal(planetMasteryPassed('planeta-dominio',boss),true)
+})

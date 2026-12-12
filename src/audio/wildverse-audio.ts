@@ -6,9 +6,12 @@ import type { waterMusicIds, waterSoundIds } from '../content/water/assets.ts'
 /** Standalone Wildverse audio mixer. Connect to game events, never to raw held buttons. */
 export type DesertMusic = `desert-${'dunes' | 'oasis' | 'necropolis' | 'hive' | 'temple' | 'boss'}`
 export type DesertSfx = `desert-${'ant' | 'checkpoint' | 'chest' | 'dart' | 'guardian-strike' | 'guardian-warning' | 'mummy-heal' | 'mummy-summon' | 'pharaoh-storm' | 'pharaoh-warning' | 'poison-hit' | 'poison-shot' | 'portal' | 'queen-swarm' | 'queen-warning' | 'quicksand' | 'sandstorm-warning' | 'sandstorm' | 'scarab-charge' | 'spikes-warning' | 'spikes' | 'sun-strike'}`
-export type Music = PrehistoricMusic | keyof typeof candyMusic | DesertMusic | 'village' | 'forest' | 'boss' | typeof waterMusicIds[number]
+export type PlanetBiomeAudio = 'landing' | 'crystal' | 'factory' | 'citadel' | 'throne'
+type PlanetMusic = `planet-${PlanetBiomeAudio|'victory'|'boss'}`
+type Ambience = PrehistoricAmbience | `planet-ambience-${PlanetBiomeAudio}`
+export type Music = PlanetMusic | PrehistoricMusic | keyof typeof candyMusic | DesertMusic | 'village' | 'forest' | 'boss' | typeof waterMusicIds[number]
 export type AudioBus = 'master' | 'music' | 'sfx'
-export type Sfx = PrehistoricSfx | keyof typeof candySfx | DesertSfx | 'sword-1' | 'sword-2' | 'sword-special' | 'arrow-1' | 'arrow-2' | 'arrow-special' |
+export type Sfx = `planet-${string}-${'warning'|'impact'}` | PrehistoricSfx | keyof typeof candySfx | DesertSfx | 'sword-1' | 'sword-2' | 'sword-special' | 'arrow-1' | 'arrow-2' | 'arrow-special' |
   'magic-1' | 'magic-2' | 'magic-special' | 'spirit-1' | 'spirit-2' | 'summon' |
   'hit-1' | 'hit-2' | 'hit-heavy' | 'hurt' | 'down' | 'revive' | 'wolf-attack' | 'plant-shot' |
   'shaman-heal' | 'ent-charge' | 'boss-warning' | 'boss-impact' | 'pickup' | 'rare-drop' | 'legendary-drop' |
@@ -42,8 +45,8 @@ export class WildverseAudio {
   private fading?: AudioBufferSourceNode
   private desired?: Music
   private completedMusic?: Music
-  private desiredAmbience?: PrehistoricAmbience
-  private ambience?: { name: PrehistoricAmbience; source: AudioBufferSourceNode; gain: GainNode }
+  private desiredAmbience?: Ambience
+  private ambience?: { name: Ambience; source: AudioBufferSourceNode; gain: GainNode }
   private ambienceGeneration = 0
   private musicGeneration = 0
   private sceneGeneration = 0
@@ -172,10 +175,10 @@ export class WildverseAudio {
     if (!buffer || this.disposed || revision !== this.musicGeneration || !this.running) return
     const source = ctx.createBufferSource(), gain = ctx.createGain()
     const mix = (prehistoricTracks as Readonly<Partial<Record<Music, { loop: boolean; gain: number }>>>)[name]
-    source.buffer = buffer; source.loop = mix?.loop ?? true; source.loopStart = 0; source.loopEnd = buffer.duration
+    source.buffer = buffer; source.loop = mix?.loop ?? name!=='planet-victory'; source.loopStart = 0; source.loopEnd = buffer.duration
     source.connect(gain); gain.connect(this.musicBus)
     const now = ctx.currentTime
-    gain.gain.setValueAtTime(0, now); gain.gain.linearRampToValueAtTime(qa05MusicGain(name, mix?.gain ?? 1), now + .65)
+    gain.gain.setValueAtTime(0, now); gain.gain.linearRampToValueAtTime(qa05MusicGain(name, mix?.gain ?? (name.startsWith('planet-')?.42:1)), now + .65)
     const previous = this.track
     this.track = { name, source, gain }
     source.onended = () => {
@@ -198,7 +201,7 @@ export class WildverseAudio {
     }
   }
   stopMusic(): void {
-    if (this.desired && Object.hasOwn(prehistoricTracks, this.desired)) this.buffers.delete(`music/${this.desired}.ogg`)
+    if (this.desired && (Object.hasOwn(prehistoricTracks, this.desired)||this.desired.startsWith('planet-'))) this.buffers.delete(`music/${this.desired}.ogg`)
     this.desired = undefined; this.completedMusic = undefined; this.musicGeneration++
     const track = this.track, ctx = this.context
     this.track = undefined
@@ -210,7 +213,7 @@ export class WildverseAudio {
     try { track.source.stop(now + .3) } catch { /* already stopped */ }
   }
   /** The current phase owns one ambience loop, separate from music and one-shots. */
-  async playAmbience(name?: PrehistoricAmbience): Promise<void> {
+  async playAmbience(name?: Ambience): Promise<void> {
     if (this.desiredAmbience !== name) {
       this.stopAmbience()
       this.desiredAmbience = name
@@ -226,7 +229,7 @@ export class WildverseAudio {
     source.buffer = buffer; source.loop = true
     source.connect(gain); gain.connect(this.sfxBus)
     gain.gain.setValueAtTime(0, ctx.currentTime)
-    gain.gain.linearRampToValueAtTime(prehistoricAmbiences[name].gain, ctx.currentTime + .45)
+    gain.gain.linearRampToValueAtTime((name.startsWith('planet-')?.19:prehistoricAmbiences[name as PrehistoricAmbience].gain), ctx.currentTime + .45)
     this.ambience = { name, source, gain }
     source.onended = () => { source.disconnect(); gain.disconnect() }
     source.start()

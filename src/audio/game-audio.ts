@@ -1,7 +1,7 @@
 import { prehistoricAmbienceFor, prehistoricCue, prehistoricCueFor, prehistoricCueMix, PREHISTORIC_PATTERN_MIX, type PrehistoricSoundEvent } from './prehistoric-audio.ts'
 import type { ClassId } from '../content/characters.ts'
 import type { PlayerSignal } from '../domain/player-signal.ts'
-import { WildverseAudio, type Music, type Sfx, type SoundOptions } from './wildverse-audio.ts'
+import { WildverseAudio, type PlanetBiomeAudio, type Music, type Sfx, type SoundOptions } from './wildverse-audio.ts'
 
 let mixer: WildverseAudio | undefined
 let context: Music | undefined
@@ -71,4 +71,8 @@ export function prehistoricPatternSound(pattern: string, event: PrehistoricSound
   const cue = prehistoricCueFor('bossPatterns', pattern, event)
   const mix = event === 'warning' || event === 'fall' || event === 'active' ? PREHISTORIC_PATTERN_MIX[event] : undefined
   if (cue) prehistoricSound(cue, { ...options, ...mix })
+}
+
+export function planetAmbience(biome?: string):void {
+  void mixer?.playAmbience(biome ? `planet-ambience-${biome as PlanetBiomeAudio}` : undefined)
 }

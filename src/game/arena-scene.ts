@@ -1,3 +1,5 @@
+import { planetAmbience } from '../audio/game-audio.ts'
+import type { PlanetBiomeAudio } from '../audio/wildverse-audio.ts'
 import { preloadPlanetPilot } from '../graphics/planet-pilot.ts'
 import { preloadPrehistoricRewardFx } from '../graphics/prehistoric-rewards.ts'
 import { deriveStats } from '../domain/progression.ts'
@@ -182,7 +184,7 @@ export class ArenaScene extends Phaser.Scene {
       preloadCandyVfx(this)
       preloadCandyScenery(this,config.map)
       preloadPolishBolts(this,false)
-    } else if (world && config) {
+    } else if (world && world!=='planet' && config) {
       this.enemyResources ??= new EnemyResources(this, world)
       if (world === 'water') preloadWater(this)
       preloadCampaignArt(this, world)
@@ -202,7 +204,8 @@ export class ArenaScene extends Phaser.Scene {
     else if (this.options.dungeon) sound(this.options.dungeon.map.bestiary === 'desert' ? 'desert-portal' : this.options.dungeon.map.bestiary === 'water' ? audioMapping.portal : 'portal', { priority: 3, gain: .5 })
     const forest = this.forest
     const config = this.options.dungeon
-    prehistoricAmbience(config?.map.id)
+    if(config?.map.bestiary==='planet')planetAmbience(config.map.planetBiome)
+    else prehistoricAmbience(config?.map.id)
     const enemyArt = config?.map.bestiary && config.map.bestiary!=='candy' && config.map.bestiary!=='prehistoric' ? this.enemyResources : undefined
     this.enemyEffects = enemyArt && config?.map.bestiary === 'forest' ? new EnemyEffects(this, enemyArt) : undefined
     const dungeon = config && new Dungeon(this, config.map, this.nextDungeon ?? config.state, enemyArt, this.enemyEffects, config.loot, config.inhabited)
@@ -600,6 +603,11 @@ export class ArenaScene extends Phaser.Scene {
       const boss = !!dungeon?.boss || !!this.boss?.alive
       const mapId = this.dungeon?.map.id ?? ''
       if (terminal && this.dungeon?.map.bestiary === 'prehistoric') prehistoricAmbience()
+      if(this.dungeon?.map.bestiary==='planet'){
+        if(terminal)planetAmbience()
+        else planetAmbience(this.dungeon.map.planetBiome)
+        music(terminal ? this.phase==='victory'?'planet-victory':undefined : boss?'planet-boss':`planet-${this.dungeon.map.planetBiome as PlanetBiomeAudio}`)
+      }else
       music(terminal ? this.phase === 'victory' ? this.dungeon?.map.bestiary === 'prehistoric' ? PREHISTORIC_VICTORY_MUSIC :
         this.dungeon?.map.bestiary === 'candy' ? 'candy-victoria-dulces' : undefined : undefined :
         (prehistoricMusic(mapId,this.dungeon?.activePrehistoricBoss ?? false) ?? candyMusic(mapId,boss) ??

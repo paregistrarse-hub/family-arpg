@@ -183,3 +183,5 @@ wildverse-copia*.json
 /public/audio/wildverse/prehistoria/
 
 /lab/espacio/media/
+/public/art/planet/
+/public/audio/wildverse/*/planet-*.ogg

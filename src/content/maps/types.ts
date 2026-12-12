@@ -4,7 +4,7 @@ import type { CandyBossId } from '../candy/rules.ts'
 import type { EnemyId } from '../combat.ts'
 
 
-export type WorldId = 'forest' | 'water' | 'desert' | 'candy' | 'prehistoric'
+export type WorldId = 'forest' | 'water' | 'desert' | 'candy' | 'prehistoric' | 'planet'
 export type CandyBiome = 'sugar-meadow' | 'licorice-wood' | 'chocolate-river' | 'caramel-fortress' | 'nightmare-palace'
 export type CandyHazardKind = 'syrup' | 'licorice-snare' | 'hot-chocolate' | 'caramel-fracture' | 'nightmare-fracture'
 export type DesertBiome = 'dunes' | 'oasis' | 'necropolis' | 'hive' | 'temple'
@@ -55,7 +55,7 @@ export interface MapBoss {
   soloRecovery?: number
 }
 
-export interface PlanetPatrolMember { enemyId: string; archetype: EnemyId; position: Point; radius: number; life: number; damage: number }
+export interface PlanetPatrolMember { enemyId: string; archetype: EnemyId; position: Point; radius: number; life: number; damage: number; reinforcement?: number }
 
 export interface MapEncounter {
   id: string
@@ -102,6 +102,7 @@ export interface DungeonMap {
   id: string
   bestiary?: WorldId
   planetBiome?: string
+  planetGenerators?: readonly Point[]
   name: string
   geometry: MapGeometry
   regions: readonly MapRegion[]

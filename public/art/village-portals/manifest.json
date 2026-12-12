@@ -112,7 +112,7 @@
       ],
       "locked": "planet-locked.png",
       "active": "planet-active.png",
-      "implementedInitially": false,
+      "implementedInitially": true,
       "previous": "prehistoric",
       "position": {
         "x": 680,

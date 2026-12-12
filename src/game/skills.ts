@@ -1,3 +1,4 @@
+import { PlanetLegendaryCombat } from '../domain/planet-legendary.ts'
 import { allyColor, allySegments, qa02Mark, qa02Sweep, qa02AreaBurst, qa02FallbackImpact, qa02BoltHit, qa02Burst, qa02Meteor } from '../graphics/qa02-art.ts'
 import { PrehistoricLegendaryCombat, type PrehistoricCast } from '../domain/prehistoric-legendary.ts'
 import { prehistoricBurst } from '../graphics/prehistoric-actors.ts'
@@ -24,7 +25,7 @@ const CANDY_LEGENDARY_VFX = {
   'nightmare-scepter': { id: 'nightmare-scepter-empower', size: 48 },
 } as const
 
-type Execution = Cast & CandyCast & PrehistoricCast & { player: Player; skill: Skill; damage: number; legendary?: NonNullable<Player['stats']>['legendary']; tideLegendary?: NonNullable<Player['stats']>['tideLegendary']; sun?: NonNullable<Player['stats']>['sunLegendary']; candy?: NonNullable<Player['stats']>['candyLegendary']; procUsed?: boolean }
+type Execution = Cast & CandyCast & PrehistoricCast & { player: Player; skill: Skill; damage: number; legendary?: NonNullable<Player['stats']>['legendary']; tideLegendary?: NonNullable<Player['stats']>['tideLegendary']; sun?: NonNullable<Player['stats']>['sunLegendary']; candy?: NonNullable<Player['stats']>['candyLegendary']; procUsed?: boolean; planetItem?: string; planetUsed?: boolean }
 interface Projectile {
   cast: Execution
   position: Point
@@ -72,6 +73,7 @@ export class Skills {
   private navigation: Navigation
   private solarReady = new Map<Player, number>()
   private candyCombat = new CandyLegendaryCombat<Player, Enemy>()
+  private planetCombat = new PlanetLegendaryCombat<Player, Enemy>()
   private prehistoricCombat = new PrehistoricLegendaryCombat<Player, Enemy>()
 
   constructor(private scene: Phaser.Scene, private spawn: (near: Point, ally: boolean, life?: number, color?: number) => Enemy | undefined,
@@ -88,6 +90,7 @@ export class Skills {
   get companions() { return this.allies.map(ally => ally.actor).filter(actor => actor.alive) }
 
   syncEquipment(player: Player): void {
+    this.planetCombat.unequip(player,player.stats?.planetLegendaryItem)
     this.prehistoricCombat.sync(player, player.stats?.prehistoricLegendaryItem)
   }
 
@@ -101,7 +104,7 @@ export class Skills {
     player.recoveryAt = time + COMBAT.recoveryDelay
     const buff = kind === 'basic' && player.buff && player.buff.until > time ? player.buff.damage : 1
     const origin = { ...player.position }
-    const cast: Execution = { prehistoricItem: player.stats?.prehistoricLegendaryItem, prehistoricVariant: player.stats?.prehistoricLegendary, prehistoricOrigin: origin, prehistoricRange: skill.range, player, skill, kind, effective: false, legendary: player.stats!.legendary, tideLegendary: player.stats!.tideLegendary, sun: player.stats!.sunLegendary, candy: player.stats!.candyLegendary, damage: skill.damage * player.stats!.damage[kind] * buff }
+    const cast: Execution = { planetItem: player.stats?.planetLegendaryItem, prehistoricItem: player.stats?.prehistoricLegendaryItem, prehistoricVariant: player.stats?.prehistoricLegendary, prehistoricOrigin: origin, prehistoricRange: skill.range, player, skill, kind, effective: false, legendary: player.stats!.legendary, tideLegendary: player.stats!.tideLegendary, sun: player.stats!.sunLegendary, candy: player.stats!.candyLegendary, damage: skill.damage * player.stats!.damage[kind] * buff }
     this.syncEquipment(player)
     const target = aim(origin, player.heading, skill.range, enemies, skill.halfAngle, this.map)
     let destination = target?.position
@@ -436,7 +439,24 @@ export class Skills {
       ? this.prehistoricCombat.impact(player, player.stats?.prehistoricLegendaryItem, cast, enemy,
         { kind: companion ? 'companion' : cast.kind, time, damage, alive: enemy.alive, visible: true, lifeRatio: ratio, at: impactPoint })
       : 0
-    const dealt = enemy.hit(damage * (1 + (proc?.bonusFactor ?? 0) + fossilBonus), time, player)
+    const space=player.stats?.planetLegendary
+    const planet=space && cast.planetItem && cast.planetItem===player.stats?.planetLegendaryItem &&
+      (companion||!cast.planetUsed) && enemy.alive && enemies
+      ? this.planetCombat.impact(player,cast.planetItem,space,companion?'companion':cast.kind,enemy,time)
+      : undefined
+    if(space&&cast.planetItem&&!companion)cast.planetUsed=true
+    const dealt = enemy.hit(damage * (1 + (proc?.bonusFactor ?? 0) + fossilBonus + (planet?.bonus??0)), time, player)
+    if(planet&&space&&dealt>0){
+      const nearby=(enemies??[]).filter(other=>other!==enemy&&other.alive&&other.canBeTargeted&&
+        distance(enemy.position,other.position)<=75&&clearPath(enemy.position,other.position,0,this.map))
+        .sort((a,b)=>distance(enemy.position,a.position)-distance(enemy.position,b.position)).slice(0,planet.max)
+      for(const other of nearby){
+        const extra=other.hit(damage*planet.pulse,time,player)
+        this.onDamage?.(player,extra)
+        floatDamage(this.scene,other.position,extra)
+      }
+      if(planet.bonus||nearby.length)floatText(this.scene,enemy.position,space.name,'#b4efff','13px')
+    }
     if (fossil && fossilBonus > 0 && dealt > 0) {
       prehistoricBurst(this.scene, fossil.vfx, enemy.position, 70, 420)
       prehistoricSound(fossil.vfx, { group: `prehistoria-proc:${player.number}`, priority: 2, gain: .52 })

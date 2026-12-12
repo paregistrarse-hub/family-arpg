@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.9.4] — Planeta desconocido
+
+- Cinco fases espaciales, patrullas alienígenas, peligros y tres jefes con avisos y movimiento.
+- El portal se abre al completar Prehistoria en Aventurero en todos los perfiles del equipo.
+- Progresión hasta nivel 50, cuatro legendarios, Égida astral, tres maestrías y guardado v16 compatible con v15.
+
 ## [0.9.3.c] — Correcciones acumulativas
 
 - La aldea se ajusta al portátil y sitúa los personajes y sus menús a la derecha, debajo de Campañas.

@@ -1,0 +1,8 @@
+# Validación de Espacio v0.9.4
+
+- Las cinco fases disponen de sus cuatro dificultades y de guardados por grupo y ruta. La aldea desbloquea el planeta solo si todos los perfiles distintos han completado Prehistoria en Aventurero.
+- La versión de guardado v16 lee v15 y versiones anteriores. El recorrido obligatorio sin cofres, desde nivel 40, suma 237.000 XP y alcanza nivel 50. La reedición del mismo checkpoint no vuelve a pagar recompensas. Las grandes patrullas tienen un presupuesto de hasta tres tiradas normales, independiente de su tamaño.
+- Laboratorio Phaser: diez victorias en Aventurero (las cinco fases en solitario y con tres héroes), con puertas/cofres y movimientos de los tres jefes verificados. Las maestrías normalizadas también se completaron mediante controles simulados: tres circuitos sin impactos, seis oleadas con los tres generadores intactos, y cinco patrones del Emperador y núcleo expuesto sin caídas. No se alteran vida, daño ni reglas en el controlador de prueba.
+- Arte de R03 preparado desde ZIP fijados por SHA-256, sin publicar archivos fuente ni ZIP. Carga de enemigos/efectos por fase. Audio de campaña pasa por la mezcla compartida.
+- En la compilación servida desde la ruta de Pages: portal accesible con perfil v15, transición a la fase, guardado v16 y reanudación. Veinte entradas/salidas pasando por los cinco biomas: 0 lienzos retenidos por el contenedor tras salir, documentos 4→4, listeners 239 desde la primera vuelta; heap JS tras GC 8,79→9,42 MiB y memoria nativa de Chromium reportada por CDP 3,23→4,03 MiB entre los ciclos 5 y 20. No es una medición de memoria total ni prueba física en el portátil.
+- Los mandos físicos y la percepción de la mezcla en los altavoces familiares no se han certificado.

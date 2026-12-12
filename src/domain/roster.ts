@@ -1,3 +1,6 @@
+import { PLANET_STARS, isPlanetStar, type PlanetStar } from '../content/planet/masteries.ts'
+import { PLANET_PHASES } from '../content/planet/catalog.ts'
+import { planetRouteUnlocked } from '../content/planet/catalog.ts'
 import { PREHISTORIC_PHASES, PREHISTORIC_STARS, isPrehistoricStar, prehistoricUnlocked, type PrehistoricStar } from '../content/prehistoric/catalog.ts'
 import { CANDY_PHASES, candyUnlocked, type CandyStar } from '../content/candy/catalog.ts'
 import { CANDY_STARS } from '../content/candy/rules.ts'
@@ -42,6 +45,7 @@ export interface Character {
   waterMastery?: true
   desertMastery?: true
   candyMastery?: true
+  planetMastery?: true
   prehistoriaMastery?: true
   legacyEquipment?: Partial<Record<Slot, string>>
 }
@@ -58,6 +62,8 @@ export interface PlayerProfile {
   desertStars?: DesertStar[]
   candyVictories?: string[]
   candyStars?: CandyStar[]
+  planetVictories?: string[]
+  planetStars?: PlanetStar[]
   prehistoriaVictories?: string[]
   prehistoriaStars?: PrehistoricStar[]
 }
@@ -88,7 +94,7 @@ function dict<T extends string, V>(value: unknown, keys: readonly T[], check: (f
   return { ...value } as Partial<Record<T, V>>
 }
 
-function parseCharacter(value: unknown, legacy: boolean, inventory: boolean, economy: boolean, candy: boolean, prehistoric: boolean): Character | undefined {
+function parseCharacter(value: unknown, legacy: boolean, inventory: boolean, economy: boolean, candy: boolean, prehistoric: boolean, planet: boolean): Character | undefined {
   if (!isRecord(value) || !validId(value.id)) return
   // Early v0.2 saves used these IDs. Normalize only when reading a saved character.
   const speciesId = value.species === 'wolf' ? 'tiger' : value.species === 'fox' ? 'monkey' : value.species
@@ -153,7 +159,7 @@ function parseCharacter(value: unknown, legacy: boolean, inventory: boolean, eco
     const items: Item[] = []
     const ids = new Set<string>()
     for (const raw of value.items) {
-      const item = parseSavedItem(economy || !isRecord(raw) ? raw : { ...raw, upgrade: undefined }, candy, prehistoric)
+      const item = parseSavedItem(economy || !isRecord(raw) ? raw : { ...raw, upgrade: undefined }, candy, prehistoric, planet)
       if (!item || ids.has(item.id)) return
       ids.add(item.id)
       items.push(item)
@@ -167,7 +173,7 @@ function parseCharacter(value: unknown, legacy: boolean, inventory: boolean, eco
 
 const sealedProfiles = new WeakSet<PlayerProfile>()
 
-export function parseRoster(value: unknown, legacy = false, inventory = false, reuse = false, economy = false, campaign = false, water = false, desert = false, candy = false, prehistoric = false): PlayerProfile[] | undefined {
+export function parseRoster(value: unknown, legacy = false, inventory = false, reuse = false, economy = false, campaign = false, water = false, desert = false, candy = false, prehistoric = false, planet = false): PlayerProfile[] | undefined {
   if (!Array.isArray(value)) return
   const profiles: PlayerProfile[] = []
   const ids = new Set<string>()
@@ -213,6 +219,15 @@ export function parseRoster(value: unknown, legacy = false, inventory = false, r
     if (!sealed && prehistoriaStars !== undefined && (!Array.isArray(prehistoriaStars) || !Array.from(prehistoriaStars).every(isPrehistoricStar) ||
         new Set(prehistoriaStars).size !== prehistoriaStars.length ||
         !PREHISTORIC_PHASES.every(p => (prehistoriaVictories as string[] | undefined)?.includes(p.id)))) return
+    const planetStars=planet?profile.planetStars:undefined
+    const planetVictories=planet?profile.planetVictories:undefined
+    const prehistoricDone=Array.isArray(prehistoriaVictories)&&PREHISTORIC_PHASES.every(p=>prehistoriaVictories.includes(p.id))
+    if(!sealed&&planetVictories!==undefined&&(!Array.isArray(planetVictories)||planetVictories.length>20||
+        new Set(planetVictories).size!==planetVictories.length||!Array.from(planetVictories).every(id=>
+          typeof id==='string'&&planetRouteUnlocked(id,planetVictories,prehistoricDone)))) return
+    if(!sealed&&planetStars!==undefined&&(!Array.isArray(planetStars)||planetStars.length>3||
+      new Set(planetStars).size!==planetStars.length||!Array.from(planetStars).every(isPlanetStar)||
+      !Array.isArray(planetVictories)||!PLANET_PHASES.every(p=>planetVictories.includes(p.id))))return
     const forestDone = FOREST_PHASES.every(phase => (victories as string[] | undefined)?.includes(phase.id))
     if (!sealed && waterVictories !== undefined && !validWaterVictories(waterVictories, forestDone)) return
     if (!sealed && waterStars !== undefined && (!Array.isArray(waterStars) || !Array.from(waterStars).every(isWaterStar) ||
@@ -220,7 +235,7 @@ export function parseRoster(value: unknown, legacy = false, inventory = false, r
         !WATER_PHASES.every(phase => (waterVictories as string[] | undefined)?.includes(phase.id)))) return
     const characters: Character[] = []
     for (const entry of profile.characters) {
-      const character: Character | undefined = sealed ? entry : parseCharacter(entry, legacy, inventory, economy, candy, prehistoric)
+      const character: Character | undefined = sealed ? entry : parseCharacter(entry, legacy, inventory, economy, candy, prehistoric, planet)
       if (!character || characterIds.has(character.id)) return
       for (const item of character.items ?? []) {
         if (instanceIds.has(item.id)) return
@@ -232,6 +247,7 @@ export function parseRoster(value: unknown, legacy = false, inventory = false, r
       if (!sealed && Array.isArray(desertStars) && desertStars.length === 3) character.desertMastery = true
       if (!sealed && Array.isArray(candyStars) && candyStars.length === CANDY_STARS.length) character.candyMastery = true
       if (!sealed && Array.isArray(prehistoriaStars) && prehistoriaStars.length === PREHISTORIC_STARS.length) character.prehistoriaMastery = true
+      if(!sealed&&Array.isArray(planetStars)&&planetStars.length===PLANET_STARS.length)character.planetMastery=true
       characters.push(character)
     }
     ids.add(profile.id)
@@ -244,6 +260,8 @@ export function parseRoster(value: unknown, legacy = false, inventory = false, r
       ...(Array.isArray(desertStars) && desertStars.length ? { desertStars: [...desertStars] } : {}),
       ...(Array.isArray(candyVictories) && candyVictories.length ? { candyVictories: [...candyVictories] } : {}),
       ...(Array.isArray(candyStars) && candyStars.length ? { candyStars: [...candyStars] } : {}),
+      ...(Array.isArray(planetStars) && planetStars.length ? { planetStars: [...planetStars] } : {}),
+      ...(Array.isArray(planetVictories) && planetVictories.length ? { planetVictories: [...planetVictories] } : {}),
       ...(Array.isArray(prehistoriaVictories) && prehistoriaVictories.length ? { prehistoriaVictories: [...prehistoriaVictories] } : {}),
       ...(Array.isArray(prehistoriaStars) && prehistoriaStars.length ? { prehistoriaStars: [...prehistoriaStars] } : {}) }
     if (reuse && water && !sealed) sealedProfiles.add(seal(parsed))
@@ -273,7 +291,7 @@ export function addCharacter(
   return profiles.map(other => other !== profile ? other : {
     ...profile,
     characters: [...profile.characters, {
-      ...character, id, ...(profile.prehistoriaStars?.length === 3 ? { prehistoriaMastery: true as const } : {}), progression: { level: PROGRESSION.firstLevel, xp: 0, points: 0 }, attributes: {}, skills: {}, equipment: {},
+      ...character, id, ...(profile.planetStars?.length===3?{planetMastery:true as const}:{}), ...(profile.prehistoriaStars?.length === 3 ? { prehistoriaMastery: true as const } : {}), progression: { level: PROGRESSION.firstLevel, xp: 0, points: 0 }, attributes: {}, skills: {}, equipment: {},
     }],
   })
 }

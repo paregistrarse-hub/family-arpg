@@ -23,14 +23,15 @@ export class PlanetBoss implements BossBehavior{
   private move?:Move
   private ready=-1
   private sequence=0
+  private recoveryLabel?:string
   private readonly army:Enemy[]=[]
   private readonly dronesFallen:Enemy[]=[]
   get adds(){return this.army}
   get phase(){return this.actor.life/this.actor.maxLife<=this.config.threshold?2:1}
-  get tell(){return this.move&&labels[this.move.id]}
+  get tell(){return this.move?labels[this.move.id]:this.recoveryLabel}
   constructor(private readonly scene:Phaser.Scene,private readonly actor:Enemy,private readonly scale:number,
     private readonly map:CollisionMap,private readonly walls:Phaser.Physics.Arcade.StaticGroup,
-    private readonly soloRecovery:number,private readonly home:Point,private readonly mark:(id:Pattern,hit?:boolean)=>void){
+    private readonly soloRecovery:number,private readonly home:Point,private readonly mark:(id:Pattern|'weakpoint-open',hit?:boolean)=>void){
     const config=PLANET_DESIGN.bosses.find(row=>row.id===actor.planetId)
     if(!config)throw new Error('Unregistered Space boss')
     this.config=config
@@ -87,13 +88,20 @@ export class PlanetBoss implements BossBehavior{
     this.actor.body.stop()
     this.actor.anticipate(at,time,rule.warningMs)
     this.move={id,origin:from,target:at,areas,started:time,impact:false,previous:from,hit:new Set()}
+    this.recoveryLabel=undefined
     this.cue.sound(id,'warning')
   }
   private secondShown=false
   private execute(move:Move,players:readonly Player[],time:number,delta:number){
     const rule=rules[move.id],age=time-move.started,active=age>=rule.warningMs,elapsed=age-rule.warningMs
     if(elapsed>=rule.activeMs){
-      this.actor.body.stop();this.move=undefined;this.ready=time+rule.recoveryMs*this.soloRecovery;return
+      this.actor.body.stop();this.move=undefined;this.ready=time+rule.recoveryMs*this.soloRecovery
+      if(move.id==='emperor-core'&&this.phase===2){
+        this.mark('weakpoint-open')
+        this.recoveryLabel='Núcleo expuesto'
+        this.actor.planetExposedUntil=this.ready
+      }
+      return
     }
     this.cue.draw(move.id,move.areas,active,rule.damage,active?elapsed/rule.activeMs:age/rule.warningMs)
     if(!active)return

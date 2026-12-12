@@ -24,7 +24,7 @@ import './village.css'
 const asset = (path: string) => new URL(import.meta.env.BASE_URL + path, document.baseURI).href
 const plazaAsset = (path: string) => asset('art/village-portals/' + path)
 const [portalCellWidth = 192, portalCellHeight = 192] = plaza.cell
-const previousWorldLabel = { forest: 'el Bosque', water: 'el Reino de las mareas', desert: 'el Desierto perdido', candy: 'el Mundo de dulces', prehistoric: 'Tierra prehistórica' } as const
+const previousWorldLabel = { forest: 'el Bosque', water: 'el Reino de las mareas', desert: 'el Desierto perdido', candy: 'el Mundo de dulces', prehistoric: 'Tierra prehistórica', planet: 'Planeta desconocido' } as const
 
 function button(label: string, clicked: (control: HTMLButtonElement) => void) {
   const control = document.createElement('button')
@@ -139,9 +139,9 @@ export function setupVillage(saves: SaveSession, openInventory: (ids: string[], 
     const summary = star ? campaignStar(star)!.description :
       identity ? `${map.name} · Nivel orientativo ${catalogue.phases.find(entry => entry.id === identity.phase)!.recommended}` : 'Expedición clásica'
     const hint = available ? completed ? 'Completada' : 'Disponible' : star ?
-      (star === 'equipo-unido' || star === 'agua-equipo' || star === 'desierto-equipo' || star === 'dulces-equipo' || star === 'prehistoria-cooperacion' ? 'Requiere 2–3 participantes y completar Aventurero en cada perfil' : 'Completa Aventurero en cada perfil') :
+      (star === 'equipo-unido' || star === 'agua-equipo' || star === 'desierto-equipo' || star === 'dulces-equipo' || star === 'prehistoria-cooperacion' || star === 'planeta-cooperacion' ? 'Requiere 2–3 participantes y completar Aventurero en cada perfil' : 'Completa Aventurero en cada perfil') :
       'Bloqueada · Completa las fases anteriores en todos los perfiles'
-    const masteryReward = star && (world === 'candy' || world === 'prehistoric') ? ' · Recompensa con 3 estrellas: ' + WORLDS[world].bonus : ''
+    const masteryReward = star && (world === 'candy' || world === 'prehistoric' || world === 'planet') ? ' · Recompensa con 3 estrellas: ' + WORLDS[world].bonus : ''
     routeStatus.textContent = `${summary} · ${hint}${masteryReward}`
     for (const control of cards.querySelectorAll<HTMLButtonElement>('button')) {
       const phase = control.dataset.phase!

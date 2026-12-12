@@ -15,7 +15,7 @@ export class PilotLasers {
   private lastCycle=''
   private clockOrigin=0
   private zone=''
-  constructor(scene:Phaser.Scene, mapId:string, private readonly collision:CollisionMap,private readonly record:()=>void){
+  constructor(scene:Phaser.Scene, mapId:string, private readonly collision:CollisionMap,private readonly record:()=>void,private readonly cross:(id:string)=>void){
     this.hazards=PLANET_PHASES.find(p=>mapId===p.id||mapId.startsWith(p.id+'-'))?.hazards??[]
     this.cue=new PlanetCue(scene)
   }
@@ -30,11 +30,12 @@ export class PilotLasers {
     const elapsed=time-this.clockOrigin-1000-(p.offsetMs??0)
     if(elapsed<0)return
     const period=rule.warningMs+rule.activeMs+rule.recoveryMs,age=elapsed%period
-    if(age>=rule.warningMs+rule.activeMs)return
-    const impact=age>=rule.warningMs,name=impact?'impact':'warning'
+    const cooling=age>=rule.warningMs+rule.activeMs
+    if(cooling&&p.kind!=='laser-grid')return
+    const impact=age>=rule.warningMs&&!cooling,name=impact?'impact':'warning'
     const cycle=p.id+'/'+Math.floor(elapsed/period)
     if(!this.lastCycle.startsWith(cycle+':'))this.hit.clear()
-    if(this.lastCycle!==cycle+':'+name){this.lastCycle=cycle+':'+name;this.cue.sound(p.pattern,name)}
+    if(!cooling&&this.lastCycle!==cycle+':'+name){this.lastCycle=cycle+':'+name;this.cue.sound(p.pattern,name)}
     const horizontal=p.axis==='horizontal',along=rule.reach/2,origin=p.position
     let areas:PlanetArea[]
     if(rule.shape==='lane'){
@@ -43,6 +44,8 @@ export class PilotLasers {
         planetLane(origin,point(along),rule.radiusOrHalfWidth,this.collision)]
     }else areas=[{center:origin,radius:rule.radiusOrHalfWidth}]
     const inside=(at:Player|Enemy)=>areas.some(a=>planetContains(at.position,a,this.collision))
+    if(!impact&&p.kind==='laser-grid'&&players.some(p=>p.alive&&inside(p)))this.cross(p.id)
+    if(cooling)return
     this.cue.draw(p.pattern,areas,impact,rule.damage,impact?(age-rule.warningMs)/rule.activeMs:age/rule.warningMs)
     if(!impact)return
     if(p.kind==='shield-field'){

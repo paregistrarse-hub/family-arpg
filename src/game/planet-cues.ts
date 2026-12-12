@@ -1,3 +1,4 @@
+import { sound as sharedSound } from '../audio/game-audio.ts'
 import Phaser from 'phaser'
 import type { Point } from '../content/maps/types.ts'
 import { clearPath,clipPath, type CollisionMap } from './arena.ts'
@@ -31,6 +32,7 @@ export class PlanetCue{
   clear(){this.outlines.clear();this.fill.clear();this.icon.setVisible(false)}
   sound(id:string,cue:'warning'|'impact'){
     const key='planet-fx-'+id+'-'+cue
+    if(!this.scene.cache.audio.exists(key)){sharedSound(`planet-${id}-${cue}`,{priority:cue==='warning'?4:2,gain:cue==='warning'?.61:.36,cooldownMs:180});return}
     if(this.scene.sound.get('planet-pilot-music')?.isPlaying&&this.scene.cache.audio.exists(key))
       this.scene.sound.play(key,{volume:cue==='warning'?.51:.32})
   }

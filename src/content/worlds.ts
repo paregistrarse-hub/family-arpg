@@ -1,3 +1,5 @@
+import { PLANET_STARS, type PlanetStar } from './planet/masteries.ts'
+import { PLANET_PHASES, planetIdentity } from './planet/catalog.ts'
 import { PREHISTORIC_PHASES, PREHISTORIC_STARS, prehistoricIdentity, type PrehistoricStar } from './prehistoric/catalog.ts'
 import { CANDY_PHASES, CANDY_CAMPAIGN_STARS, candyIdentity, type CandyStar } from './candy/catalog.ts'
 import { FOREST_DIFFICULTIES, FOREST_PHASES, FOREST_STARS, forestMapIdentity } from './forest-campaign.ts'
@@ -8,7 +10,7 @@ import { WATER_PHASES } from './water/catalog.ts'
 import { WATER_STARS, waterIdentity, type WaterStar } from './water/rules.ts'
 
 export type ForestStar = typeof FOREST_STARS[number]['id']
-export type CampaignStar = ForestStar | WaterStar | DesertStar | CandyStar | PrehistoricStar
+export type CampaignStar = ForestStar | WaterStar | DesertStar | CandyStar | PrehistoricStar | PlanetStar
 export type Difficulty = keyof typeof FOREST_DIFFICULTIES
 export const DIFFICULTIES = FOREST_DIFFICULTIES
 
@@ -38,6 +40,11 @@ export const WORLDS = {
     identity: prehistoricIdentity, victories: 'prehistoriaVictories', earned: 'prehistoriaStars', mastery: 'prehistoriaMastery',
     bonus: '+5 % de defensa relativa',
   },
+  planet: {
+    name: 'Planeta desconocido', portal: 'Portal a Espacio', phases: PLANET_PHASES, stars: PLANET_STARS,
+    identity: planetIdentity, victories: 'planetVictories', earned: 'planetStars', mastery: 'planetMastery',
+    bonus: '+5 % daño especial',
+  },
 } as const
 
 export function campaignIdentity(mapId: string): { world: WorldId; phase: string; difficulty: Difficulty } | undefined {
@@ -52,7 +59,7 @@ export function campaignMapId(phase: string, difficulty: Difficulty): string {
 }
 
 export function campaignStar(id: string) {
-  return [...FOREST_STARS, ...WATER_STARS, ...DESERT_STARS, ...CANDY_CAMPAIGN_STARS, ...PREHISTORIC_STARS].find(star => star.id === id)
+  return [...FOREST_STARS, ...WATER_STARS, ...DESERT_STARS, ...CANDY_CAMPAIGN_STARS, ...PREHISTORIC_STARS, ...PLANET_STARS].find(star => star.id === id)
 }
 
 export function isWaterStar(id: unknown): id is WaterStar {
