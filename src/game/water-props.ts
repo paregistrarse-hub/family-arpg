@@ -40,9 +40,11 @@ export function waterGate(scene: Phaser.Scene, rectangle: Rectangle, closed: boo
   const count = Math.max(1, Math.ceil(length / 109))
   for (let i = 0; i < count; i++) {
     const at = ((i + .5) / count - .5) * length
-    const visual = waterImage(scene, vertical ? { x: 0, y: at } : { x: at, y: 0 }, 'gate-closed',
-      vertical ? width * .95 : length / count, vertical ? length / count : height * .95)
-    if (visual) group.add(visual)
+    const span=length/count, depth=vertical?width:height
+    // Original atlas panel is 92×91. Rotate the complete panel, never stretch it.
+    const size=Math.min(span*.98,depth*.95*92/91)
+    const visual = waterImage(scene, vertical ? { x: 0, y: at } : { x: at, y: 0 }, 'gate-closed',size)
+    if (visual) group.add(visual.setRotation(vertical?Math.PI/2:0))
   }
   return group
 }
