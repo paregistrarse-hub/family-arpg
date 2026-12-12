@@ -32,6 +32,7 @@ type Strike = {
   target: Point
   end: Point
   hit: Map<Player | Enemy, number>
+  previous: Point
 }
 
 export class WaterBoss implements BossBehavior {
@@ -88,7 +89,7 @@ export class WaterBoss implements BossBehavior {
         y: origin.y + (cue.target.y - origin.y) * reach / length,
       }, Math.max(pattern.id==='shell-charge'||pattern.id==='tidal-charge'?this.actor.hitRadius:0, 'width' in pattern ? pattern.width / 2 : 0), this.map) : origin
       const mark = pattern.id === 'claw-sweep' ? origin : cue.target
-      this.strike = { pattern, origin, end, target: mark, hit: new Map() }
+      this.strike = { pattern, origin, end, target: mark, hit: new Map(), previous: origin }
       this.actor.anticipate(cue.target, time, pattern.warningMs + pattern.activeMs)
       sound(this.kind === 'kraken' ? audioMapping['kraken-warning'] : audioMapping[this.kind],
         { priority: 4, cooldownMs: 1000, gain: .54 })
@@ -115,6 +116,8 @@ export class WaterBoss implements BossBehavior {
         strike.pattern.id === 'abyss-whirlpool' ? audioMapping.whirlpool : audioMapping['kraken-impact'], { priority: 4, gain: .55 })
     }
     const rush = strike.pattern.id === 'shell-charge' || strike.pattern.id === 'tidal-charge'
+    const current = { ...this.actor.position }, previous = strike.previous
+    strike.previous = current
     if (rush && 'length' in strike.pattern) this.actor.moveToward(strike.end, strike.pattern.length * 1000 / strike.pattern.activeMs, delta)
     else this.actor.body.stop()
     for (const actor of [...players, ...allies]) {
@@ -122,7 +125,9 @@ export class WaterBoss implements BossBehavior {
       if (!actor.alive || !clearPath(origin, actor.position, 0, this.map)) continue
       const whirlpool = pattern.id === 'abyss-whirlpool'
       const radius = 'radius' in pattern ? pattern.radius : 0
-      const inside = 'width' in pattern ? traceFraction(origin, end, actor.position, pattern.width / 2) !== undefined :
+      const inside = 'width' in pattern ? (rush
+        ? distance(current,actor.position)<=pattern.width/2 || traceFraction(previous,current,actor.position,pattern.width/2)!==undefined
+        : traceFraction(origin, end, actor.position, pattern.width / 2) !== undefined) :
         whirlpool ? Math.hypot(actor.position.x - target.x, (actor.position.y - target.y) / .72) <= radius :
           distance(target, actor.position) <= radius
       if (!inside) continue
