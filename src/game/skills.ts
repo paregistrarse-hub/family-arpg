@@ -1,5 +1,6 @@
 import { PlanetLegendaryCombat } from '../domain/planet-legendary.ts'
-import { allyColor, allySegments, qa02Mark, qa02Sweep, qa02AreaBurst, qa02FallbackImpact, qa02BoltHit, qa02Burst, qa02Meteor } from '../graphics/qa02-art.ts'
+import { allyColor, qa02Mark, qa02Sweep, qa02AreaBurst, qa02BoltHit, qa02Burst, qa02Meteor } from '../graphics/qa02-art.ts'
+import { chainArc, rainApproach, signatureImpact, signatureSweep, summonSeal } from '../graphics/combat-magic.ts'
 import { PrehistoricLegendaryCombat, type PrehistoricCast } from '../domain/prehistoric-legendary.ts'
 import { prehistoricBurst } from '../graphics/prehistoric-actors.ts'
 import { CandyLegendaryCombat, candyPulseTargets, type CandyCast } from '../domain/candy-legendary.ts'
@@ -44,6 +45,7 @@ interface Area {
   remaining: number
   art?: Phaser.GameObjects.Graphics
   meteor?: Phaser.GameObjects.Image
+  approach?: Phaser.GameObjects.Graphics
 }
 interface Ally {
   actor: Enemy
@@ -151,7 +153,8 @@ export class Skills {
         this.prehistoricCombat.summon(player, cast.prehistoricItem, cast, time, spawned.length > 0)
       }
       if (this.allies.some(ally => ally.cast === cast)) {
-        if (skill.id === 'spirit-army') qa02Burst(this.scene, 'spirit-army-summon', origin, .60, 300)
+        const authored = skill.id === 'spirit-army' && qa02Burst(this.scene, 'spirit-army-summon', origin, .60, 300)
+        if (!authored) for (const ally of spawned) summonSeal(this.scene,skill,ally.actor.position)
         sound('summon', { group: `special:${player.number}`, cooldownMs: 250, priority: 2, gain: .53 })
       }
       this.report(`Aliados activos: ${this.companions.length}`)
@@ -193,10 +196,13 @@ export class Skills {
     this.areas = this.areas.filter(area => {
       if (time < area.at) {
         if (area.cast.skill.id === 'meteor-shower') area.meteor = qa02Meteor(this.scene, area.position, area.at-time, area.meteor)
+        if (area.cast.skill.id === 'arrow-rain') area.approach = rainApproach(this.scene,area.cast.skill,area.position,area.at-time,area.approach)
         return true
       }
       area.meteor?.destroy()
       area.meteor = undefined
+      area.approach?.destroy()
+      area.approach = undefined
       const { cast } = area
       const shape = cast.skill.shape
       if (shape === 'arc') {
@@ -269,25 +275,19 @@ export class Skills {
         if (enemy.alive && Math.random() < LEGENDARY_RULES.cutChance) this.hit(cast, enemy, time, LEGENDARY_RULES.bonusDamage)
       }
     }
-    if (!qa02Sweep(this.scene, skill, origin, angle)) {
-      const effect = this.scene.add.graphics().setPosition(origin.x, origin.y).setDepth(4.85)
-      effect.lineStyle(3, allyColor(skill), .83)
-      if (arc) effect.beginPath().arc(0, 0, skill.range, angle - halfAngle, angle + halfAngle).strokePath()
-      else allySegments(effect, 0, 0, skill.range, allyColor(skill), 4, .75, 3)
-      this.fade(effect, 245)
-    }
+    if (!qa02Sweep(this.scene,skill,origin,angle)) signatureSweep(this.scene,skill,origin,angle,halfAngle)
   }
 
   private chain(cast: Execution, origin: Point, first: Enemy | undefined, enemies: readonly Enemy[], time: number): void {
     if (!first) return
     const jumps = cast.skill.jumps!
     const struck = new Set<Enemy>()
-    const art = this.scene.add.graphics().setDepth(5).lineStyle(4, cast.skill.color, 0.9)
+    const art = this.scene.add.graphics().setDepth(4.97).setName('combat-magic:' + cast.skill.id + ':chain')
     let target: Enemy | undefined = first
     let from = origin
     for (let index = 0; index < jumps.count && target; index++) {
       const end: Point = { ...target.position }
-      art.lineBetween(from.x, from.y, end.x, end.y)
+      chainArc(art,from,end,cast.skill.color,index)
       this.hit(cast, target, time, jumps.falloff ** index, enemies)
       this.waterProc(cast, target, enemies, time)
       struck.add(target)
@@ -298,7 +298,7 @@ export class Skills {
     if (cast.kind === 'basic' && cast.legendary === 'spellbook' && struck.size) {
       const extra = nearest(from, enemies.filter(enemy => !struck.has(enemy)), true, this.map, LEGENDARY_RULES.jumpRadius)
       if (extra) {
-        art.lineBetween(from.x, from.y, extra.position.x, extra.position.y)
+        chainArc(art,from,extra.position,cast.skill.color,struck.size)
         this.hit(cast, extra, time, LEGENDARY_RULES.bonusDamage)
       }
     }
@@ -346,8 +346,8 @@ export class Skills {
             true, this.map, LEGENDARY_RULES.jumpRadius)
           if (target) {
             this.hit(cast, target, time, LEGENDARY_RULES.bonusDamage)
-            const art = this.scene.add.graphics().setDepth(5).lineStyle(3, cast.skill.color, 0.9)
-            art.lineBetween(enemy.position.x, enemy.position.y, target.position.x, target.position.y)
+            const art = this.scene.add.graphics().setDepth(4.97).setName('combat-magic:legendary-chain')
+            chainArc(art,enemy.position,target.position,cast.skill.color)
             this.fade(art, 260)
           }
         }
@@ -413,11 +413,7 @@ export class Skills {
       if (enemy !== skip && enemy.alive && distance(position, enemy.position) <= radius &&
           clearPath(position, enemy.position, 0, this.map)) this.hit(cast, enemy, time, 1, enemies)
     }
-    if (!qa02AreaBurst(this.scene, cast.skill, position)) {
-      const art = this.scene.add.graphics().setPosition(position.x, position.y).setDepth(4.85)
-      qa02FallbackImpact(art, cast.skill)
-      this.fade(art, 270)
-    }
+    if (!qa02AreaBurst(this.scene,cast.skill,position)) signatureImpact(this.scene,cast.skill,position)
   }
 
   private hit(cast: Execution, enemy: Enemy, time: number, factor = 1,

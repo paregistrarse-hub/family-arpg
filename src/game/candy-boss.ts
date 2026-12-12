@@ -1,3 +1,4 @@
+import { hostileLane, magicBloom } from '../graphics/combat-magic.ts'
 import { qa02ThreatLayer, qa02Threat, qa02Lane } from '../graphics/qa02-art.ts'
 import type Phaser from 'phaser'
 import { candyBurst, candyTelegraph } from '../graphics/candy-vfx.ts'
@@ -125,6 +126,7 @@ export class CandyBoss implements BossBehavior {
       g.lineStyle(p.radius*2,color,active?.39:.18).lineBetween(origin.x,origin.y,end.x,end.y)
       g.lineStyle(5,0x211522,.87).lineBetween(origin.x,origin.y,end.x,end.y)
         .lineStyle(2,0xffedc4,1).lineBetween(origin.x,origin.y,end.x,end.y)
+      if (active) hostileLane(g,origin,end,p.radius,p.id==='molten-wave'?'ember':'sugar')
       qa02Threat(this.qa02Outline,color,active,out=>qa02Lane(out,origin,end,p.radius,false))
       return end
     }
@@ -132,6 +134,7 @@ export class CandyBoss implements BossBehavior {
       .lineStyle(6,0x211522,.87).strokeCircle(at.x,at.y,p.radius)
       .lineStyle(3,color,1).strokeCircle(at.x,at.y,p.radius)
       .lineStyle(1,0xfff0d7,.78).strokeCircle(at.x,at.y,p.radius-7)
+    if (active) magicBloom(g,at,p.radius,p.id==='crystal-impact'?'ice':p.id==='caramel-break'?'earth':'sugar',.75)
     qa02Threat(this.qa02Outline,color,active,out=>out.strokeCircle(at.x,at.y,p.radius))
   }
   destroy(){this.qa02Outline.destroy();this.graphic.destroy();this.decal?.destroy();this.hit.clear()}

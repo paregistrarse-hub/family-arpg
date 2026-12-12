@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.9.4.d] · Identidad visual de combate
+
+- Tajos, estocadas, aludes de hielo, rayos ramificados, raíces, flechas, explosiones arcanas y sellos de invocación.
+- Los jefes reutilizan sus contornos de peligro precisos, con gráficos interiores propios de cada mundo.
+- Se preservan las animaciones S01, los tiempos, los daños, las áreas reales y la configuración de movimiento reducido.
+
 ## [0.9.4.c] · Revisión de los seis mundos
 
 - La ficha de inventario muestra primero los cambios y efectos; la tabla completa se abre cuando hace falta.

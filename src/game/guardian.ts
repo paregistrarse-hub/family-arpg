@@ -1,3 +1,4 @@
+import { hostileLane, magicBloom } from '../graphics/combat-magic.ts'
 import { sound } from '../audio/game-audio.ts'
 import { qa02ThreatLayer, qa02Threat, qa02Lane } from '../graphics/qa02-art.ts'
 import type Phaser from 'phaser'
@@ -106,6 +107,7 @@ export class Guardian {
       g.lineStyle(radius * 2, color, alpha).lineBetween(origin.x, origin.y, end.x, end.y)
       g.lineStyle(3, color, 0.97).lineBetween(origin.x, origin.y, end.x, end.y)
       g.strokeCircle(end.x, end.y, radius)
+      hostileLane(g,origin,end,radius,'roots')
       qa02Threat(this.qa02Outline, color, false, out => qa02Lane(out, origin, end, radius))
     } else {
       for (const mark of marks) {
@@ -113,8 +115,8 @@ export class Guardian {
         g.lineStyle(2, color, 0.98).strokeCircle(mark.x, mark.y, radius)
         qa02Threat(this.qa02Outline, color, false, out => out.strokeCircle(mark.x, mark.y, radius))
         g.lineStyle(2, color, 0.85).strokeCircle(mark.x, mark.y, radius * Math.max(0.12, remaining))
-        if (kind === 'roots') g.lineBetween(mark.x - 12, mark.y, mark.x + 12, mark.y)
-          .lineBetween(mark.x, mark.y - 12, mark.x, mark.y + 12)
+        if (kind === 'roots') magicBloom(g,mark,radius,'roots',.65)
+        else magicBloom(g,mark,radius,'earth',.42)
       }
     }
   }

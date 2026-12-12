@@ -1,3 +1,4 @@
+import { hostileLane, magicBloom } from '../graphics/combat-magic.ts'
 import type Phaser from 'phaser'
 import { prehistoricPatternSound, prehistoricSound } from '../audio/game-audio.ts'
 import type { PrehistoricBossId } from '../content/prehistoric/bestiary.ts'
@@ -90,10 +91,12 @@ export class PrehistoricBoss implements BossBehavior {
       const edges = [{x:origin.x+x,y:origin.y+y},{x:area.x+x,y:area.y+y},
         {x:area.x-x,y:area.y-y},{x:origin.x-x,y:origin.y-y}]
       g.fillStyle(color,stage==='active'?.38:.17).fillPoints(edges,true)
-       threatContour(this.outline,color,stage==='active',g=>g.strokePoints(edges,true))
+      if (stage === 'active') hostileLane(g,origin,area,pattern.radius,'earth')
+      threatContour(this.outline,color,stage==='active',g=>g.strokePoints(edges,true))
     } else {
       g.fillStyle(color,stage==='active'?.38:.17).fillCircle(area.x,area.y,pattern.radius)
-       threatContour(this.outline,color,stage==='active',g=>g.strokeCircle(area.x,area.y,pattern.radius))
+      if (stage === 'active') magicBloom(g,area,pattern.radius,pattern.id==='rex-meteor'?'ember':'earth',.75)
+      threatContour(this.outline,color,stage==='active',g=>g.strokeCircle(area.x,area.y,pattern.radius))
     }
     if (stage === 'warning' && pattern.id === 'rex-meteor' && cue.elapsed >= pattern.warningMs - 410) {
       // The descending art does not cause damage. The existing active cue is

@@ -4714,3 +4714,42 @@ test('Espacio: campaña completa de nivel 40 a 50 y guardado coherente sin cofre
     assert.deepEqual(errors,[])
   } finally { await page?.close(); await fixture.close() }
 })
+
+test('los ataques usan efectos distintos de duración finita sin alterar impactos',async()=>{
+  const {createServer}=await import('vite')
+  const fixture=await createServer({server:{host:'127.0.0.1',port:0}})
+  let page
+  try {
+    await fixture.listen()
+    const blank=fixture.resolvedUrls.local[0]+'combat-magic.html'
+    page=await browser.newPage()
+    const errors=[]
+    page.on('pageerror',error=>errors.push(error.message))
+    await page.route(blank,route=>route.fulfill({contentType:'text/html',body:'<!doctype html>'}))
+    await page.goto(blank)
+    const cases=[['warrior','steel-whirlwind'],['warrior','piercing-thrust'],['warrior','shockwave'],
+      ['warrior','devastating-leap'],['archer','arrow-rain'],['archer','root-trap'],['archer','explosive-arrows'],
+      ['mage','ice-nova'],['mage','chain-lightning'],['mage','elemental-blast'],['summoner','ghost-orb'],['summoner','summon-wolves']]
+    const read=async list=>page.evaluate(async cases=>{
+      const {inspectMagic}=await import('/tests/fixtures/combat-magic-probe.mjs')
+      const rows=[]
+      for(const [role,id] of cases)rows.push({id,...await inspectMagic(role,id)})
+      return rows
+    },list)
+    const rows=await read(cases)
+    for(const row of rows){
+      const detail=JSON.stringify(row)
+      assert.ok(row.seen.some(([name,commands,depth])=>name.includes(row.id)&&commands>15&&depth<6),detail)
+      assert.equal(row.expiry,0,detail)
+      if(row.id==='summon-wolves')assert.equal(row.summons,2,detail)
+      else assert.ok(row.damage.some(x=>x>0),detail)
+    }
+    await page.emulateMedia({reducedMotion:'reduce'})
+    const reduced=await read([['mage','ice-nova']])
+    const regular=rows.find(row=>row.id==='ice-nova')
+    assert.deepEqual(reduced[0].damage,regular.damage)
+    assert.equal(reduced[0].spent,regular.spent)
+    assert.ok(reduced[0].seen[0][1]<regular.seen[0][1])
+    assert.deepEqual(errors,[])
+  } finally { await page?.close(); await fixture.close() }
+})
