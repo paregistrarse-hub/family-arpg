@@ -359,7 +359,7 @@ export async function exerciseBossRetaliation() {
 export async function exerciseMobileDesertBosses() {
   const { DesertBoss } = await import('../../src/game/desert-boss.ts')
   const results = []
-  for (const [body, strategy] of [['temple-guardian', 'desert-guardian'], ['ant-queen', 'desert-queen']]) {
+  for (const [body, strategy] of [['temple-guardian', 'desert-guardian'], ['ant-queen', 'desert-queen'], ['eternal-pharaoh', 'desert-pharaoh']]) {
     for (const blocked of [false, true]) results.push(await probe((scene, tick) => {
       const delta = 1000 / 60
       const map = { width: 960, height: 480, cellSize: 30, revision: 0,
