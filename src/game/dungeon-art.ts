@@ -27,10 +27,30 @@ const UNDERGROWTH = {
   runes: ['crystal', 'roots', 'mushrooms-purple'],
 } as const
 
+interface TerrainChunk { destroy(): void }
+
+function drawFallbackChunk(scene: Phaser.Scene, map: DungeonMap, startX: number, startY: number): TerrainChunk {
+  const { columns, rows, tileSize } = map.geometry
+  const graphics = scene.add.graphics().setDepth(-4).setName('terrain-fallback')
+  const colors = new Map<string, number>()
+  for (let row = startY; row < Math.min(rows, startY + CHUNK); row++) {
+    for (let col = startX; col < Math.min(columns, startX + CHUNK); col++) {
+      const palette = (map.regions.find(region => inTiles(col, row, region.bounds)) ?? map.regions[0])!.palette
+      const swatch = walkableTile(map.geometry,col,row) ? palette.ground : palette.shade
+      if (!colors.has(swatch)) colors.set(swatch,Phaser.Display.Color.HexStringToColor(swatch).color)
+      graphics.fillStyle(colors.get(swatch)!).fillRect(col*tileSize,row*tileSize,tileSize,tileSize)
+    }
+  }
+  return graphics
+}
+
 function drawChunk(scene: Phaser.Scene, map: DungeonMap, startX: number, startY: number, candy?: CandyScenery, prehistoric?:PrehistoricScenery):
-  { key: string; image: Phaser.GameObjects.Image } | undefined {
+  TerrainChunk {
   const { columns, rows, tileSize } = map.geometry
   const motif = map.regions[0]?.motif ?? 'glade'
+  if (candy && motif === 'licorice-wood') {
+    return candy.drawTiles(scene,startX,startY,Math.min(CHUNK,columns-startX),Math.min(CHUNK,rows-startY))
+  }
   const frames = qa03Frames(scene,map,campaignFrames(scene, map.bestiary ?? 'forest'))
   const desert = DESERT.terrain[motif as keyof typeof DESERT.terrain]
   const art = map.bestiary === 'desert' ? desert && { ...desert, shade: map.regions[0]!.palette.shade } : DETAIL_BIOMES[motif as keyof typeof DETAIL_BIOMES]
@@ -41,44 +61,48 @@ function drawChunk(scene: Phaser.Scene, map: DungeonMap, startX: number, startY:
   const height = Math.min(CHUNK, rows - startY) * side
   const key = `map-${map.id}-${startX}-${startY}`
   if (!scene.textures.exists(key)) {
-    const canvas = Phaser.Display.Canvas.CanvasPool.create2D(scene, width, height)
-    const ctx = canvas.getContext('2d')
-    if (!ctx) {
-      Phaser.Display.Canvas.CanvasPool.remove(canvas)
-      return
-    }
-    if (prehistoric) prehistoric.paint(ctx,startX,startY,width,height,side)
-    else if (detailed) {
-      const biome = (column: number, row: number) => {
-        if (map.regions.length < 2 || map.bestiary === 'desert') return art
-        const local = map.regions.find(region => inTiles(column, row, region.bounds))?.motif
-        return local && DETAIL_BIOMES[local as keyof typeof DETAIL_BIOMES] || art
+    let canvas: HTMLCanvasElement | undefined
+    try {
+      canvas = Phaser.Display.Canvas.CanvasPool.create2D(scene, width, height)
+      const ctx = canvas.getContext('2d')
+      if (!ctx || ctx.isContextLost?.()) throw new Error('Terrain canvas unavailable')
+      if (prehistoric) prehistoric.paint(ctx,startX,startY,width,height,side)
+      else if (detailed) {
+        const biome = (column: number, row: number) => {
+          if (map.regions.length < 2 || map.bestiary === 'desert') return art
+          const local = map.regions.find(region => inTiles(column, row, region.bounds))?.motif
+          return local && DETAIL_BIOMES[local as keyof typeof DETAIL_BIOMES] || art
+        }
+        const phase = desertIdentity(map.id)?.phase
+        const hazards = phase ? DESERT_HAZARDS[phase] : undefined
+        drawDetailChunk(ctx, map.geometry, biome, frames, startX, startY, width / side, height / side, side, map.paths, 0, phase === 'desierto-fase-1' ? map.landmarks.map(landmark=>landmark.position) : undefined,
+          map.id === 'bosque-fase-4' ? {kind:'silk', hazards:[]} :
+          map.id === 'agua-fase-4' ? {kind:'abyss', hazards:[]} :
+          phase === 'desierto-fase-2' ? {kind:'oasis', hazards:DESERT_HAZARDS['desierto-fase-2'].map(h=>h.bounds), sand:DESERT_HAZARDS['desierto-fase-2'].find(h=>h.kind==='quicksand')?.bounds} : undefined,
+          phase ? {style: motif==='necropolis'||motif==='hive'||motif==='temple' ? motif : undefined,
+            hazards: hazards?.map(h=>h.bounds) ?? [],landmarks:map.landmarks.map(landmark=>landmark.position)} : undefined)
       }
-      const phase = desertIdentity(map.id)?.phase
-      const hazards = phase ? DESERT_HAZARDS[phase] : undefined
-      drawDetailChunk(ctx, map.geometry, biome, frames, startX, startY, width / side, height / side, side, map.paths, 0, phase === 'desierto-fase-1' ? map.landmarks.map(landmark=>landmark.position) : undefined,
-        map.id === 'bosque-fase-4' ? {kind:'silk', hazards:[]} :
-        map.id === 'agua-fase-4' ? {kind:'abyss', hazards:[]} :
-        phase === 'desierto-fase-2' ? {kind:'oasis', hazards:DESERT_HAZARDS['desierto-fase-2'].map(h=>h.bounds), sand:DESERT_HAZARDS['desierto-fase-2'].find(h=>h.kind==='quicksand')?.bounds} : undefined,
-        phase ? {style: motif==='necropolis'||motif==='hive'||motif==='temple' ? motif : undefined,
-          hazards: hazards?.map(h=>h.bounds) ?? [],landmarks:map.landmarks.map(landmark=>landmark.position)} : undefined)
+      else if (candy) candy.paint(ctx, startX, startY, width, height, side)
+      else if (map.bestiary === 'water') drawWaterChunk(ctx, map.geometry, map.regions[0]!.motif ?? 'reef',
+        waterFrames(scene), startX, startY, width / side, height / side, side, map.paths)
+      else paintForest(scene, ctx, map, startX, startY, width, height, side, scale)
+      // The terrain is immutable. Register the finished canvas to upload it once, without a pixel readback.
+      const texture = scene.textures.create(key, canvas)
+      if (!texture) throw new Error('Terrain texture unavailable')
+      texture.add('__BASE', 0, 0, 0, width, height)
+      texture.setFilter(Phaser.Textures.FilterMode.NEAREST)
+    } catch {
+      if (scene.textures.exists(key)) scene.textures.remove(key)
+      if (canvas) Phaser.Display.Canvas.CanvasPool.remove(canvas)
+      return drawFallbackChunk(scene,map,startX,startY)
     }
-    else if (candy) candy.paint(ctx, startX, startY, width, height, side)
-    else if (map.bestiary === 'water') drawWaterChunk(ctx, map.geometry, map.regions[0]!.motif ?? 'reef',
-      waterFrames(scene), startX, startY, width / side, height / side, side, map.paths)
-    else paintForest(scene, ctx, map, startX, startY, width, height, side, scale)
-    // The terrain is immutable. Register the finished canvas to upload it once, without a pixel readback.
-    const texture = scene.textures.create(key, canvas)
-    if (!texture) {
-      Phaser.Display.Canvas.CanvasPool.remove(canvas)
-      return
-    }
-    texture.add('__BASE', 0, 0, 0, width, height)
-    texture.setFilter(Phaser.Textures.FilterMode.NEAREST)
   }
   const image = scene.add.image(startX * tileSize, startY * tileSize, key).setOrigin(0)
     .setDisplaySize(width * scale, height * scale).setDepth(-4)
-  return { key, image }
+  return { destroy: () => {
+    image.destroy()
+    if (scene.textures.exists(key)) scene.textures.remove(key)
+  } }
 }
 
 function paintForest(scene: Phaser.Scene, ctx: CanvasRenderingContext2D, map: DungeonMap,
@@ -224,7 +248,7 @@ function landmarkArt(scene: Phaser.Scene, { kind, position, color }: MapLandmark
 }
 
 export class DungeonTerrain {
-  private views = new Map<number, NonNullable<ReturnType<typeof drawChunk>>>()
+  private views = new Map<number, TerrainChunk>()
   private pending: number[] = []
   private lastView?: string
   private readonly columns: number
@@ -319,12 +343,11 @@ export class DungeonTerrain {
   private load(index: number): void {
     if (this.views.has(index)) return
     const chunk = drawChunk(this.scene, this.map, index % this.columns * CHUNK, Math.floor(index / this.columns) * CHUNK, this.candy, this.prehistoric)
-    if (chunk) this.views.set(index, chunk)
+    this.views.set(index, chunk)
   }
 
-  private unload(index: number, chunk: NonNullable<ReturnType<typeof drawChunk>>): void {
-    chunk.image.destroy()
-    if (this.scene.textures.exists(chunk.key)) this.scene.textures.remove(chunk.key)
+  private unload(index: number, chunk: TerrainChunk): void {
+    chunk.destroy()
     this.views.delete(index)
   }
 
