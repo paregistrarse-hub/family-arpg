@@ -1,4 +1,5 @@
-import { PLANET_DESIGN, PLANET_GRUNT } from '../content/planet/catalog.ts'
+import { PLANET_DESIGN, PLANET_GRUNT, planetEnemyPattern, type PlanetPatternId } from '../content/planet/catalog.ts'
+import { planetEnemyImpact } from '../graphics/planet-pilot.ts'
 import { prehistoricBurst, prehistoricLoop } from '../graphics/prehistoric-actors.ts'
 import { prehistoricSound } from '../audio/game-audio.ts'
 import { candyBurst, candyLoop } from '../graphics/candy-vfx.ts'
@@ -54,6 +55,7 @@ interface Projectile {
 export class EnemyAI {
   private states = new WeakMap<Enemy, State>()
   private temporary: Enemy[] = []
+  private temporaryFallen: Enemy[] = []
   private owners = new WeakMap<Enemy, Enemy>()
   private projectiles: Projectile[] = []
   private navigation: Navigation
@@ -83,8 +85,16 @@ export class EnemyAI {
     this.warning.clear()
     this.temporary = this.temporary.filter(enemy => {
       if (enemy.alive && time < enemy.expiresAt) return true
-      enemy.destroy()
+      if (!enemy.alive && !enemy.deathFinished(time)) {
+        enemy.releaseCollider()
+        this.temporaryFallen.push(enemy)
+      } else enemy.destroy()
       return false
+    })
+    this.temporaryFallen=this.temporaryFallen.filter(enemy=>{
+      if(enemy.deathFinished(time)){enemy.destroy();return false}
+      enemy.render(time,delta)
+      return true
     })
     const targets = [...players, ...allies].filter(actor => actor.alive)
     if (this.projectiles.length) this.projectiles = this.projectiles.filter(projectile => this.moveProjectile(projectile, targets, time, delta))
@@ -134,7 +144,7 @@ export class EnemyAI {
         continue
       }
 
-      const support = enemy.archetype === 'healer' ? nearest(enemy.position, wounded.filter(ally => ally !== enemy)) : undefined
+      const support = enemy.archetype === 'healer' ? nearest(enemy.position, wounded.filter(ally => ally !== enemy), enemy.planetId==='alien-medic', this.map) : undefined
       const decoy = nearest(enemy.position, allies, true, this.map, COMBAT.ally.notice)
       let target: Target | undefined = decoy
       if (!target && tactical) {
@@ -169,7 +179,7 @@ export class EnemyAI {
             state.intent = { kind: 'summon', position: this.summonPoint(enemy), ends }
           } else if (charge && time >= (state.chargeReady ?? 0) && inRange(target, charge.range) &&
               distance(enemy.position, target.position) > enemy.definition.range * 0.8) {
-            const goal = clipPath(enemy.position, target.position, ENEMY_RADIUS, this.map)
+            const goal = clipPath(enemy.position, target.position, enemy.hitRadius, this.map)
             if (distance(enemy.position, goal) >= 20) state.intent = { kind: 'charge', position: goal, ends }
           }
           if (!state.intent && !support && inRange(target, enemy.archetype === 'healer' ? ENEMY_TUNING.supportReach : enemy.definition.range)) {
@@ -177,7 +187,7 @@ export class EnemyAI {
               shooter: enemy.projectileSpeed ? 'projectile' : 'beam', tank: 'area', charger: 'charge', explosive: 'explode',
               caller: this.canSummon(enemy) ? 'summon' : 'beam',
             } as const)[enemy.archetype as 'shooter' | 'tank' | 'charger' | 'explosive' | 'caller'] ?? 'strike'
-            const position = kind === 'charge' ? clipPath(enemy.position, target.position, ENEMY_RADIUS, this.map) : { ...target.position }
+            const position = kind === 'charge' ? clipPath(enemy.position, target.position, enemy.hitRadius, this.map) : { ...target.position }
             state.intent = { kind, position, ends }
           }
         }
@@ -197,7 +207,12 @@ export class EnemyAI {
           enemy.prehistoricSwing(state.intent.position,time,enemy.definition.windup,kind==='charge'?'charge':'attack','warning')
           if (kind === 'charge') prehistoricSound('triceratops-warning',{priority:3,gain:.49,cooldownMs:340})
           if (kind === 'projectile') prehistoricSound('dilo-warning',{priority:2,gain:.42,cooldownMs:340})
-        } else if (enemy.planetId) enemy.anticipate(state.intent.position,time,enemy.definition.windup)
+        } else if (enemy.planetId) {
+          const kind=state.intent.kind
+          enemy.planetSwing(state.intent.position,time,enemy.definition.windup,kind==='heal'||kind==='summon'||kind==='charge')
+          const pattern=this.planetPattern(enemy,kind)
+          if(pattern)sound(`planet-${pattern}-warning`,{priority:3,gain:.39,cooldownMs:220})
+        }
         else enemy.anticipate(state.intent.position, time,
           swing && (this.world === 'water' || this.world === 'desert' || state.intent.kind === 'strike' || state.intent.kind === 'area') ? enemy.definition.windup * 2 : undefined)
         this.warn(enemy, state.intent)
@@ -241,8 +256,8 @@ export class EnemyAI {
     const push = Math.hypot(pushX, pushY)
     const k = push > 34 ? 34 / push : 1
     const goal = { x: desired.x + pushX * k, y: desired.y + pushY * k }
-    if (!clearPath(origin, goal, ENEMY_RADIUS, this.map)) {
-      if (push < 1 || !clearPath(origin, desired, ENEMY_RADIUS, this.map)) return false
+    if (!clearPath(origin, goal, enemy.hitRadius, this.map)) {
+      if (push < 1 || !clearPath(origin, desired, enemy.hitRadius, this.map)) return false
       enemy.moveToward(desired, enemy.definition!.speed, delta)
     } else if (distance(origin, goal) < 6) enemy.body.stop()
     else enemy.moveToward(goal, enemy.definition!.speed, delta)
@@ -267,6 +282,14 @@ export class EnemyAI {
     }
   }
 
+  /** Do not label generic fallback attacks as an authored support power. */
+  private planetPattern(enemy: Enemy, kind: Intent['kind']): PlanetPatternId|undefined {
+    if(kind==='projectile'&&(enemy.planetId===PLANET_GRUNT||enemy.planetId==='pulse-drone')||
+       kind==='heal'&&enemy.planetId==='alien-medic'||
+       kind==='summon'&&enemy.planetId==='alien-technician'||
+       kind==='charge'&&enemy.planetId==='shield-tank')return planetEnemyPattern(enemy.planetId)
+  }
+
   private resolve(enemy: Enemy, intent: Intent, state: State, targets: readonly Target[], time: number): void {
     const origin = enemy.position
     const camera = this.scene.cameras.main
@@ -278,6 +301,10 @@ export class EnemyAI {
     if (this.world === 'prehistoric')
       enemy.prehistoricSwing(intent.position,time,intent.kind==='charge'?650:360,intent.kind==='charge'?'charge':'attack','active')
     if(this.world==='candy'&&intent.kind!=='charge')enemy.candySwing(intent.position,time,360,'active')
+    const planetPattern=this.planetPattern(enemy,intent.kind)
+    if(enemy.planetId)enemy.planetSwing(intent.position,time,intent.kind==='charge'?650:360,
+      intent.kind==='heal'||intent.kind==='summon'||intent.kind==='charge')
+    const planetImpact=(at:Point)=>{if(planetPattern){planetEnemyImpact(this.scene,planetPattern,at);audible(`planet-${planetPattern}-impact`,2)}}
     if (intent.kind === 'heal') {
       const target = intent.target
       if (target?.alive && distance(origin, target.position) <= enemy.definition!.range && clearPath(origin, target.position, 0, this.map)) {
@@ -285,7 +312,8 @@ export class EnemyAI {
         if (enemy.profile?.visual === 'shaman') this.effects?.play('shaman-heal', target.position, time, { duration: 720 })
         if (this.world === 'water' || this.world === 'desert') this.waterEffect('heal-ring', target.position)
         if(this.world==='candy')candyBurst(this.scene,'lollipop-heal',target.position,65)
-        audible(this.world==='candy'?'candy-bruja-curacion':this.world === 'water' ? audioMapping.healer : this.world === 'desert' ? 'desert-mummy-heal' : 'shaman-heal')
+        if(planetPattern)planetImpact(target.position)
+        else audible(this.world==='candy'?'candy-bruja-curacion':this.world === 'water' ? audioMapping.healer : this.world === 'desert' ? 'desert-mummy-heal' : 'shaman-heal')
         if(this.world==='prehistoric'){
           prehistoricBurst(this.scene,'nest-heal',target.position,65)
           if(visible)prehistoricSound('nest-heal',{cooldownMs:300,gain:.43})
@@ -301,6 +329,7 @@ export class EnemyAI {
         summon.expiresAt = time + COMBAT.enemySummon.duration
         this.temporary.push(summon)
         this.owners.set(summon, enemy)
+        if(planetPattern)planetImpact(summon.position)
         if (enemy.profile?.summon) {
           state.summonReady = time + enemy.profile.summon.interval
           this.effects?.play('shaman-summon', summon.position, time, { duration: 890 })
@@ -327,6 +356,7 @@ export class EnemyAI {
         prehistoricBurst(this.scene,'triceratops-charge',origin,72)
         if(visible)prehistoricSound('triceratops-charge',{priority:3,cooldownMs:280,gain:.43})
       } else if(this.world==='candy'){audible('candy-unicornio-embestida',3);candyBurst(this.scene,'unicorn-charge',origin,72)}
+      else if(planetPattern)audible(`planet-${planetPattern}-impact`,2)
       else if (enemy.profile?.visual === 'spider') audible('boss-impact', 4)
       else if (this.world === 'water') audible(audioMapping.tank, 2)
       else if (this.world === 'desert') { audible('desert-scarab-charge', 2); this.waterEffect('charge-dust', origin) }
@@ -343,6 +373,7 @@ export class EnemyAI {
       const distanceToMark = distance(origin, intent.position)
       if (distanceToMark > 0) {
         if(this.world==='prehistoric'){if(visible)prehistoricSound('dilo-spit',{cooldownMs:280,gain:.4})}
+        else if(planetPattern)audible(`planet-${planetPattern}-impact`,2)
         else audible(this.world==='candy'?'candy-regaliz-disparo':this.world === 'water' ? audioMapping.shooter : this.world === 'desert' ? 'desert-poison-shot' : 'plant-shot')
         const direction = { x: (intent.position.x - origin.x) / distanceToMark, y: (intent.position.y - origin.y) / distanceToMark }
         const water = this.world === 'water'
@@ -351,8 +382,8 @@ export class EnemyAI {
           this.world==='prehistoric'?prehistoricLoop(this.scene,'dilo-projectile',origin,28):undefined
         const image = animated?.image.setDepth(5)??(water ? waterImage(this.scene, origin, 'bubble-shot', 17)?.setDepth(5) : this.world === 'desert' ? desertImage(this.scene, origin, 'poison-shot', 22)?.setDepth(5).setRotation(Math.atan2(direction.y, direction.x)) : undefined)
         if (flight) image?.destroy()
-        const trail = boltTrail(this.scene, origin, Math.atan2(direction.y, direction.x), water ? 'water' : 'seed',
-          water ? 0x8feaff : 0xacf270)
+        const trail = boltTrail(this.scene, origin, Math.atan2(direction.y, direction.x), water ? 'water' : planetPattern ? 'magic' : 'seed',
+          water ? 0x8feaff : planetPattern ? 0x78edff : 0xacf270)
         this.projectiles.push({ enemy, image: flight ? undefined : image, flight, trail, position: { ...origin }, direction,
           remaining: distanceToMark, speed: enemy.projectileSpeed!, animated,born:time })
       }
@@ -400,6 +431,7 @@ export class EnemyAI {
           prehistoricBurst(this.scene,'triceratops-impact',target.position,76)
           prehistoricSound('triceratops-impact',{priority:3,gain:.48,cooldownMs:180})
         }
+        if(dealt&&enemy.planetId==='shield-tank')planetEnemyImpact(this.scene,'shield-charge',target.position)
         if (dealt && enemy.profile?.visual === 'spider') this.effects?.play('spider-impact', target.position, time, { duration: 620 })
       }
     }
@@ -417,6 +449,11 @@ export class EnemyAI {
   }
 
   private canSummon(enemy: Enemy): boolean {
+    if(enemy.planetId==='alien-technician'){
+      const drones=this.temporary.filter(actor=>actor.alive&&actor.planetId==='pulse-drone')
+      const limits=PLANET_DESIGN.patterns['drone-deploy'].spawn
+      return drones.length<limits.maxPerEncounter&&drones.filter(actor=>this.owners.get(actor)===enemy).length<limits.maxPerCaster
+    }
     const config = enemy.profile?.summon
     return config ? this.temporary.filter(actor => actor.alive && this.owners.get(actor) === enemy).length < config.limit :
       this.temporary.length < COMBAT.enemySummon.limit
@@ -450,8 +487,11 @@ export class EnemyAI {
       }
       if (dealt > 0 && this.world === 'desert') sound('desert-poison-hit', { cooldownMs: 260, gain: .38 })
       const water = this.world === 'water'
-      boltImpact(this.scene, { x: position.x + (end.x - position.x) * first, y: position.y + (end.y - position.y) * first },
-        Math.atan2(direction.y, direction.x), water ? 0x8feaff : 0xacf270, water ? 'water' : this.world === 'desert' ? 'poison' : 'seed')
+      const point={ x: position.x + (end.x - position.x) * first, y: position.y + (end.y - position.y) * first }
+      const pattern=this.planetPattern(enemy,'projectile')
+      if(dealt>0&&pattern)planetEnemyImpact(this.scene,pattern,point)
+      boltImpact(this.scene,point,Math.atan2(direction.y,direction.x),
+        water?0x8feaff:pattern?0x78edff:0xacf270,water?'water':pattern?'magic':this.world==='desert'?'poison':'seed')
     }
     projectile.remaining -= step
     if (impact || end !== goal || projectile.remaining <= 0) {
