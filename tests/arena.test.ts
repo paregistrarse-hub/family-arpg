@@ -99,3 +99,21 @@ test('las cargas de diagnóstico tienen apariciones válidas y reproducibles par
     }
   }
 })
+
+
+test('la navegación no conecta centros libres separados por una pared delgada y revalida al abrirla', () => {
+  const map = {width:192,height:64,cellSize:64,revision:0,obstacles:[{x:64,y:32,width:4,height:64}]}
+  const a={x:32,y:32},b={x:96,y:32}
+  assert.ok(canOccupy(a,ENEMY_RADIUS+1,map) && canOccupy(b,ENEMY_RADIUS+1,map))
+  const nav=new Navigation(map)
+  const shared=new Navigation(map)
+  nav.update([b]);shared.update([a])
+  assert.equal(nav.waypoint(a),undefined)
+  assert.equal(shared.waypoint(b),undefined)
+  map.obstacles=[];map.revision++
+  nav.update([b]);shared.update([a])
+  assert.deepEqual(nav.waypoint(a),b)
+  assert.deepEqual(shared.waypoint(b),a)
+  map.obstacles=[{x:64,y:32,width:4,height:64}];map.revision++
+  nav.update([b]);assert.equal(nav.waypoint(a),undefined)
+})

@@ -704,10 +704,12 @@ export class ArenaScene extends Phaser.Scene {
     if (!point) return
     const lifeScale = this.dungeon?.reinforcementLife() ?? (this.forest ? forestScale(this.forest.encounter, this.players.length).life :
       cooperativeScale(this.players.length).life)
-    const actor = new Enemy(this, { ...point, life: ENEMY_LIFE, archetype: 'basic' },
+    const drone = !ally && this.dungeon?.map.bestiary==='planet' ?
+      {enemyId:'pulse-drone',archetype:'shooter' as const,position:point,radius:12,life:1,damage:1} : undefined
+    const actor = new Enemy(this, { ...point, life: ENEMY_LIFE, archetype: drone?.archetype??'basic' },
       ally ? life / ENEMIES.basic.life : lifeScale, ally, color, undefined, map,
       ally ? undefined : this.dungeon?.map.bestiary==='prehistoric' ? prehistoricProfile('basic') : this.dungeon?.map.bestiary==='candy' ? candyProfile('basic') : this.dungeon?.map.bestiary === 'desert' ? sandLarva : this.dungeon?.water ? jellyling :
-        this.dungeon?.map.bestiary === 'forest' ? FOREST_BESTIARY.basic : undefined, this.enemyResources)
+        this.dungeon?.map.bestiary === 'forest' ? FOREST_BESTIARY.basic : undefined, this.enemyResources, drone)
     actor.collider = this.physics.add.collider(actor.sprite, this.walls!)
     return actor
   }

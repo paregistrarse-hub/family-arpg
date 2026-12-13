@@ -1,4 +1,4 @@
-import { PLANET_DESIGN, PLANET_GRUNT } from '../content/planet/catalog.ts'
+import { PLANET_DESIGN, PLANET_GRUNT, planetEnemyPattern } from '../content/planet/catalog.ts'
 import { PlanetEnemyView } from '../graphics/planet-pilot.ts'
 import type { PlanetPatrolMember } from '../content/maps/types.ts'
 import { PREHISTORIC_BOSS_RADIUS, isPrehistoricBody, isPrehistoricBoss, PREHISTORIC_ELITE } from '../content/prehistoric/bestiary.ts'
@@ -76,7 +76,7 @@ export class Enemy {
   private pose?: ForestPose
   private poseTime = 0
   private diedAt?: number
-  private swing?: { start: number; duration: number; phase?: CandyPoseSlice; prehistoric?: PrehistoricPose; prehistoricSlice?: PrehistoricPoseSlice }
+  private swing?: { start: number; duration: number; phase?: CandyPoseSlice; prehistoric?: PrehistoricPose; prehistoricSlice?: PrehistoricPoseSlice; planet?: 'attack' | 'special' }
   private facing = 1
   expiresAt = Infinity
   private slows: { until: number; factor: number }[] = []
@@ -102,9 +102,14 @@ export class Enemy {
     this.archetype = initial.archetype
     this.planetId = planet?.enemyId
     this.planetRadius = planet?.radius
-    if(planet?.enemyId===PLANET_GRUNT){
-      const blaster=PLANET_DESIGN.patterns['alien-blaster']
-      this.planetDefinition={ ...ENEMIES.shooter, windup:blaster.warningMs, cooldown:blaster.recoveryMs, range:blaster.reach }
+    const planetEntry=PLANET_DESIGN.enemies.find(entry=>entry.id===planet?.enemyId)
+    if(planetEntry && this.archetype) {
+      const pattern=planetEnemyPattern(planetEntry.id)
+      const base=ENEMIES[this.archetype]
+      // Preserve approved stats. The two authored projectile enemies use their own reach and timing.
+      const projectile=pattern==='alien-blaster'||pattern==='pulse-shot' ? PLANET_DESIGN.patterns[pattern] : undefined
+      this.planetDefinition={...base,name:planetEntry.name,
+        ...(projectile?{windup:projectile.warningMs,cooldown:projectile.recoveryMs,range:projectile.reach}:{})}
     }
     if (planet) this.planetArt = new PlanetEnemyView(scene,planet.enemyId)
     this.maxLife = (this.definition?.life ?? ENEMY_LIFE) * scale
@@ -139,7 +144,8 @@ export class Enemy {
   }
 
   get definition() { return this.planetDefinition ?? this.profile?.definition ?? (this.archetype ? ENEMIES[this.archetype] : undefined) }
-  get projectileSpeed() { return this.planetId===PLANET_GRUNT ? PLANET_DESIGN.patterns['alien-blaster'].projectileSpeed : this.profile?.projectileSpeed }
+  get projectileSpeed() { return this.planetId===PLANET_GRUNT ? PLANET_DESIGN.patterns['alien-blaster'].projectileSpeed :
+    this.planetId==='pulse-drone' ? PLANET_DESIGN.patterns['pulse-shot'].projectileSpeed : this.profile?.projectileSpeed }
 
   get isBoss(): boolean { return this.boss !== undefined }
   get canBeTargeted(): boolean { return !this.isBoss || this.body.enable }
@@ -156,7 +162,7 @@ export class Enemy {
 
   chase(targets: readonly BodyTarget[], navigation: Navigation, delta: number, speed = this.definition?.speed ?? 68): void {
     const closest = nearest(this.position, targets)
-    const target = closest && clearPath(this.position, closest.position, ENEMY_RADIUS, this.map)
+    const target = closest && clearPath(this.position, closest.position, this.hitRadius, this.map)
       ? closest.position
       : navigation.waypoint(this.position)
     if (target) this.moveToward(target, speed, delta)
@@ -200,6 +206,11 @@ export class Enemy {
     const dx = target.x - this.position.x
     if (dx) this.facing = Math.sign(dx)
     if (swingDuration) this.swing = { start: time, duration: swingDuration }
+  }
+
+  planetSwing(target:Point,time:number,duration:number,special=false):void {
+    this.anticipate(target,time,duration)
+    if(this.swing)this.swing.planet=special?'special':'attack'
   }
 
   candySwing(target:Point,time:number,duration:number,phase:CandyPoseSlice):void {
@@ -316,7 +327,7 @@ export class Enemy {
       }
       const swing=this.swing
       if(swing && time>=swing.start && time<swing.start+swing.duration)
-        return this.planetArt.draw(this.position,'attack',time-swing.start,this.facing,swing.duration)
+        return this.planetArt.draw(this.position,swing.planet??'attack',time-swing.start,this.facing,swing.duration)
       if(Math.abs(this.body.velocity.x)>5)this.facing=Math.sign(this.body.velocity.x)
       const hurt=time-(this.candyHurtAt??-Infinity)
       if(hurt>=0&&hurt<400)return this.planetArt.draw(this.position,'hurt',hurt,this.facing)

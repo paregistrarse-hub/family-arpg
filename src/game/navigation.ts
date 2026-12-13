@@ -1,7 +1,8 @@
 import { ARENA_COLLISION, ENEMY_RADIUS, canOccupy, clearPath, type CollisionMap, type Point } from './arena.ts'
 
 const neighborOffsets = [[1, 0], [0, 1], [-1, 0], [0, -1]] as const
-const grids = new WeakMap<CollisionMap, Map<number, { revision: number | undefined; cells: Uint8Array }>>()
+type Grid = { revision: number | undefined; cells: Uint8Array; checked: Uint8Array; connected: Uint8Array }
+const grids = new WeakMap<CollisionMap, Map<number, Grid>>()
 
 export class Navigation {
   private readonly map: CollisionMap
@@ -11,6 +12,7 @@ export class Navigation {
   private next: Int32Array
   private queue: Int32Array
   private open: Uint8Array
+  private links: Grid
   private revision?: number
   private lastTargets = ''
   private targets: number[] = []
@@ -25,19 +27,21 @@ export class Navigation {
     this.rows = Math.ceil(map.height / map.cellSize)
     this.next = new Int32Array(this.columns * this.rows).fill(-1)
     this.queue = new Int32Array(this.next.length)
-    this.open = this.openCells()
+    this.links = this.openCells()
+    this.open = this.links.cells
     this.revision = map.revision
   }
 
-  private openCells(): Uint8Array {
-    const entries = grids.get(this.map) ?? new Map<number, { revision: number | undefined; cells: Uint8Array }>()
+  private openCells(): Grid {
+    const entries = grids.get(this.map) ?? new Map<number, Grid>()
     const cached = entries.get(this.radius)
-    if (cached && cached.revision === this.map.revision) return cached.cells
+    if (cached && cached.revision === this.map.revision) return cached
     const cells = Uint8Array.from({ length: this.next.length }, (_, cell) =>
       Number(canOccupy(this.centerOf(cell), this.radius + 1, this.map)))
-    entries.set(this.radius, { cells, revision: this.map.revision })
+    const grid={cells,revision:this.map.revision,checked:new Uint8Array(cells.length),connected:new Uint8Array(cells.length)}
+    entries.set(this.radius, grid)
     grids.set(this.map, entries)
-    return cells
+    return grid
   }
 
   private cellOf(point: Point): number {
@@ -76,7 +80,8 @@ export class Navigation {
   update(targets: readonly Point[]): void {
     if (this.revision !== this.map.revision) {
       this.revision = this.map.revision
-      this.open = this.openCells()
+      this.links = this.openCells()
+      this.open = this.links.cells
       this.lastTargets = 'rebuild'
     }
     const cells = [...new Set(targets.map(point => this.reachableCell(point)).filter(cell => cell >= 0))]
@@ -85,6 +90,20 @@ export class Navigation {
     this.lastTargets = signature
     this.targets = cells
     this.pending = true
+  }
+
+  // Open endpoints are not sufficient: a narrow obstacle can cross the edge.
+  // Cache each symmetric edge lazily for this map, radius and collision revision.
+  private linked(from:number,to:number,direction:number):boolean {
+    const {checked,connected}=this.links
+    const bit=1<<direction, reverse=1<<((direction+2)%4)
+    if(!(checked[from]!&bit)){
+      checked[from]=checked[from]!|bit;checked[to]=checked[to]!|reverse
+      if(clearPath(this.centerOf(from),this.centerOf(to),this.radius+1,this.map)){
+        connected[from]=connected[from]!|bit;connected[to]=connected[to]!|reverse
+      }
+    }
+    return !!(connected[from]!&bit)
   }
 
   private extendTo(cell: number): void {
@@ -103,12 +122,12 @@ export class Navigation {
       const current = this.queue[this.head++]!
       const x = current % this.columns
       const y = Math.floor(current / this.columns)
-      for (const [dx, dy] of neighborOffsets) {
+      for (const [direction,[dx, dy]] of neighborOffsets.entries()) {
         const col = x + dx
         const row = y + dy
         if (col < 0 || col >= this.columns || row < 0 || row >= this.rows) continue
         const adjacent = row * this.columns + col
-        if (!this.open[adjacent] || this.next[adjacent] !== -1) continue
+        if (!this.open[adjacent] || this.next[adjacent] !== -1 || !this.linked(current,adjacent,direction)) continue
         this.next[adjacent] = current
         this.queue[this.length++] = adjacent
       }

@@ -1,6 +1,6 @@
-# Wildverse · v0.9.4.e
+# Wildverse · v0.9.4.f
 
-ARPG familiar para 1–3 jugadores en pantalla compartida. Crea tus perfiles y personajes, elige quién juega con cada dispositivo y parte de la Aldea del Umbral hacia el Bosque encantado, el Reino de las mareas, el Desierto perdido, el Mundo de dulces y Tierra prehistórica. Wildverse usa Phaser 3, TypeScript y Vite. El sitio funciona en el navegador sin backend.
+ARPG familiar para 1–3 jugadores en pantalla compartida. Crea tus perfiles y personajes, elige quién juega con cada dispositivo y parte de la Aldea del Umbral hacia el Bosque encantado, el Reino de las mareas, el Desierto perdido, el Mundo de dulces, Tierra prehistórica y Planeta desconocido. Wildverse usa Phaser 3, TypeScript y Vite. El sitio funciona en el navegador sin backend.
 
 [Jugar a la última versión publicada en GitHub Pages](https://paregistrarse-hub.github.io/family-arpg/).
 
@@ -46,7 +46,7 @@ Las marcas del Guardián anticipan el pisotón, el barrido de espinas y las raí
 
 El Reino de las mareas se abre cuando todos los perfiles del equipo han superado en Aventurero las cinco fases del Bosque. Explora **La costa de los ajolotes**, **El arrecife luminoso**, **El puerto naufragado**, **La fosa del tiburón** y **El templo del Kraken**. Lee los avisos del suelo, aprovecha las corrientes y busca los dos cofres de cada fase. Podéis salir a la aldea y continuar el recorrido con el mismo equipo.
 
-La plaza muestra seis destinos. Elige un portal, revisa la fase, dificultad y requisitos, y confirma con el botón del panel de campaña. Los cinco primeros destinos son jugables; Planeta se muestra como Próximamente. Cada mundo guarda sus victorias y estrellas por separado. Tras vencer al Kraken en Aventurero se habilitan tres retos acuáticos. Ganar sus tres estrellas otorga +5 % de velocidad de ataque a los personajes del perfil. [Reglas, validación y capturas](docs/PLAYABLE_090.md)
+La plaza muestra seis destinos. Elige un portal, revisa la fase, dificultad y requisitos, y confirma con el botón del panel de campaña. Los seis destinos son jugables y se desbloquean en orden. Cada mundo guarda sus victorias y estrellas por separado. Tras vencer al Kraken en Aventurero se habilitan tres retos acuáticos. Ganar sus tres estrellas otorga +5 % de velocidad de ataque a los personajes del perfil. [Reglas, validación y capturas](docs/PLAYABLE_090.md)
 
 ### Desierto perdido
 
@@ -61,6 +61,10 @@ Se abre al completar el Desierto en Aventurero en todos los perfiles participant
 Se abre cuando **todos los perfiles participantes** han completado las cinco fases de Dulces en Aventurero. Recorre el Valle de los Helechos Gigantes, el Pantano del Ámbar Vivo, el Cañón del Meteoro Caído, el Río Magmático de la Caldera y el Trono del Rey de la Prehistoria. El recorrido en Aventurero parte del nivel 32 y alcanza el 40 sin depender de cofres ni repeticiones.
 
 Estampida intacta, Defender los tres nidos y Tríada ancestral son retos con equipo normalizado. Sus tres estrellas otorgan **+5 % de defensa relativa** al perfil en campaña, con el tope de defensa habitual. El conjunto Bastión primordial y los cuatro legendarios se consiguen jugando. [Integración](docs/PREHISTORIA_093_INTEGRACION.md) · [Progresión y guardado](docs/PREHISTORIA_093_PROGRESION.md).
+
+### Planeta desconocido
+
+Se abre cuando todos los perfiles del equipo han completado Prehistoria en Aventurero. Recorre la Zona de aterrizaje, el Bosque de cristales, la Fábrica de autómatas, la Ciudad de los centinelas y el Trono del Emperador mecánico. Las patrullas de pequeños alienígenas, drones, láseres, generadores y jefes forman el último tramo de la campaña, de nivel 40 a 50. Hay cuatro legendarios exclusivos, el conjunto Égida astral y tres maestrías. [Validación de Espacio](docs/ESPACIO_094_VALIDACION.md).
 
 Los mundos jugables incluyen patrullas de objetivo y enemigos individuales opcionales con bajas persistentes por expedición. Los jefes se instancian cuando se cumplen sus requisitos y la zona está abierta; su barra refleja la vida real. La fauna individual no bloquea la progresión.
 

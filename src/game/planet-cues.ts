@@ -50,6 +50,7 @@ export class PlanetCue{
         threatContour(this.outlines,c,impact,g=>g.strokeCircle(a.center.x,a.center.y,a.radius))
       }else{
         const {x,y,length}=laneMath(a.from,a.to)
+        if(!length)continue
         const offset={x:-y*a.width,y:x*a.width}
         const corners=[
           {x:a.from.x+offset.x,y:a.from.y+offset.y},{x:a.to.x+offset.x,y:a.to.y+offset.y},
@@ -60,7 +61,7 @@ export class PlanetCue{
         threatContour(this.outlines,c,impact,g=>g.strokePoints(corners,true))
       }
     }
-    const a=areas[0],key='planet-fx-'+id
+    const a=areas.find(area=>'center' in area||laneMath(area.from,area.to).length>0),key='planet-fx-'+id
     if(!a||!this.scene.textures.exists(key))return
     const frame=(impact?'impact':'warning')+'/'+String(Math.max(0,Math.min(5,Math.floor(fraction*6)))).padStart(2,'0')
     if (!this.scene.textures.get(key).has(frame)) return
