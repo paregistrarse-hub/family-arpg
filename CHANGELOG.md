@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.4.f] · Auditoría transversal
+
+- Bordes y obstáculos R03 de Espacio visibles; animaciones especiales y efectos ordinarios conectados.
+- Refuerzos espaciales con identidad de dron y límites por técnico; caídas de refuerzos visibles.
+- Navegación con enlaces físicos por radio y avisos espaciales sin segmentos anulados.
+- Inventario de defectos y comprobaciones pendientes: [auditoría](docs/AUDITORIA_094_F.md).
+
 ## [0.9.4.e] · Suelos y decorado
 
 - Relieve y transiciones de suelo propios de los seis mundos, sin alterar los atlas aprobados, los avisos de combate ni las rutas.
