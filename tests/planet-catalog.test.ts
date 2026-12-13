@@ -162,3 +162,15 @@ test('Espacio: las maestrías exigen todos sus hitos sin perder condiciones',asy
   boss.bossPatterns.push('weakpoint-open')
   assert.equal(planetMasteryPassed('planeta-dominio',boss),true)
 })
+
+
+test('Espacio: los seis especialistas tienen un patrón de recursos estable', async()=>{
+  const {planetEnemyPattern}=await import('../src/content/planet/catalog.ts')
+  assert.equal(PLANET_DESIGN.enemies.length,6)
+  for(const entry of PLANET_DESIGN.enemies){
+    assert.equal(planetEnemyPattern(entry.id),entry.pattern)
+    assert.ok(Object.hasOwn(PLANET_DESIGN.patterns,entry.pattern))
+  }
+  assert.equal(planetEnemyPattern(undefined),undefined)
+  assert.equal(planetEnemyPattern('unknown'),undefined)
+})
