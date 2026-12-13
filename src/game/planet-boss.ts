@@ -86,7 +86,7 @@ export class PlanetBoss implements BossBehavior{
     else if(rule.shape==='cross')areas=[0,Math.PI/2,Math.PI,3*Math.PI/2].map(angle=>planetLane(at,offset(at,angle,rule.reach/2),rule.radiusOrHalfWidth,this.map))
     else areas=[{center:id.endsWith('shield')||id==='forge-slam'?from:at,radius:rule.radiusOrHalfWidth}]
     this.actor.body.stop()
-    this.actor.anticipate(at,time,rule.warningMs)
+    this.actor.planetSwing(at,time,rule.warningMs,id!=='forge-slam'&&id!=='forge-charge'&&id!=='emperor-sweep')
     this.move={id,origin:from,target:at,areas,started:time,impact:false,previous:from,hit:new Set()}
     this.recoveryLabel=undefined
     this.cue.sound(id,'warning')
@@ -107,7 +107,7 @@ export class PlanetBoss implements BossBehavior{
     if(!active)return
     if(!move.impact){
       move.impact=true;this.cue.sound(move.id,'impact');this.mark(move.id)
-      this.actor.anticipate(move.target,time,rule.activeMs)
+      this.actor.planetSwing(move.target,time,rule.activeMs,move.id!=='forge-slam'&&move.id!=='forge-charge'&&move.id!=='emperor-sweep')
       if(move.id.endsWith('shield'))this.actor.planetShieldUntil=time+rule.activeMs
       if(move.id.endsWith('drones'))this.deploy(time)
     }
