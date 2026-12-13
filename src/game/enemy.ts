@@ -162,7 +162,7 @@ export class Enemy {
 
   chase(targets: readonly BodyTarget[], navigation: Navigation, delta: number, speed = this.definition?.speed ?? 68): void {
     const closest = nearest(this.position, targets)
-    const target = closest && clearPath(this.position, closest.position, ENEMY_RADIUS, this.map)
+    const target = closest && clearPath(this.position, closest.position, this.hitRadius, this.map)
       ? closest.position
       : navigation.waypoint(this.position)
     if (target) this.moveToward(target, speed, delta)
