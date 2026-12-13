@@ -4835,3 +4835,93 @@ test('Los acabados del suelo no crean costuras entre tramos ni alteran el terren
     assert.ok(result.maxDifference <= 2, JSON.stringify(result))
   } finally { await page.close(); await fixture.close() }
 })
+
+
+test('Espacio: los cinco escenarios muestran sus bordes y obstáculos originales y el técnico invoca drones visibles', async()=>{
+  const {createServer}=await import('vite')
+  const fixture=await createServer({server:{host:'127.0.0.1',port:0}})
+  let page
+  try{
+    await fixture.listen()
+    const blank=fixture.resolvedUrls.local[0]+'planet-art-contract.html'
+    page=await browser.newPage()
+    const errors=[]
+    page.on('pageerror',error=>errors.push(error.message))
+    await page.route(blank,route=>route.fulfill({contentType:'text/html',body:'<!doctype html>'}))
+    await page.goto(blank)
+    const result=await page.evaluate(async()=>{
+      const {exerciseDungeon}=await import('/tests/fixtures/dungeon-probe.mjs')
+      const {PLANET_PHASES,PLANET_DESIGN}=await import('/src/content/planet/catalog.ts')
+      const {walkableTile,inTiles}=await import('/src/domain/map-geometry.ts')
+      const {Enemy}=await import('/src/game/enemy.ts')
+      const {ENEMY_LIFE}=await import('/src/game/arena.ts')
+      const {PlanetCue}=await import('/src/game/planet-cues.ts')
+      const rows=[]
+      for(const phase of PLANET_PHASES){
+        rows.push(await exerciseDungeon(['warrior'],{mapId:phase.id,inspectScenery:scene=>{
+          const geo=scene.dungeon.map.geometry
+          let edges=0,obstacles=0
+          for(let row=0;row<geo.rows;row++)for(let col=0;col<geo.columns;col++){
+            if(walkableTile(geo,col,row)){
+              for(const [dx,dy] of [[0,-1],[1,0],[0,1],[-1,0]])
+                if(!walkableTile(geo,col+dx,row+dy))edges++
+            }else if(geo.obstacles.some(rect=>inTiles(col,row,rect)))obstacles++
+          }
+          const images=scene.children.list
+          const row={id:phase.id,edges,obstacles,
+            drawnEdges:images.filter(n=>n.name==='planet-edge'&&n.alpha===1).length,
+            drawnObstacles:images.filter(n=>n.name==='planet-obstacle'&&n.alpha===1).length,
+            effects:PLANET_DESIGN.enemies.every(e=>scene.textures.exists('planet-fx-'+e.pattern))}
+          if(phase===PLANET_PHASES[0]){
+            const at={...scene.dungeon.map.zones[0].checkpoint}
+            const make=()=>new Enemy(scene,{...at,life:ENEMY_LIFE,archetype:'caller'},1,false,undefined,undefined,
+              scene.dungeon.collision,undefined,undefined,{enemyId:'alien-technician',archetype:'caller',position:at,radius:12,damage:1,life:1})
+            const technicians=[make(),make(),make()]
+            const ai=scene.enemyAI
+            technicians[0].planetSwing({x:at.x+100,y:at.y},100,500,true)
+            technicians[0].render(150,0,true)
+            row.special=technicians[0].planetArt.image?.frame.name.includes('/special/')
+            const counts=[]
+            for(const tech of technicians){
+              for(let i=0;i<3;i++)ai.resolve(tech,{kind:'summon',position:at,ends:0},{ready:0},[],200+i)
+              counts.push(ai.reinforcements.length)
+            }
+            row.counts=counts
+            row.drones=ai.reinforcements.every(d=>d.planetId==='pulse-drone'&&d.projectileSpeed===PLANET_DESIGN.patterns['pulse-shot'].projectileSpeed)
+            const drone=ai.reinforcements[0]
+            drone.render(300,0,true)
+            row.droneVisible=drone.planetArt.image?.visible
+            drone.hit(drone.life,400)
+            ai.update([],[],[],410,16)
+            row.death=drone.planetArt.image?.frame.name.includes('/death/')
+            row.remaining=ai.reinforcements.length
+            for(const tech of technicians)tech.destroy()
+          }
+          if(phase===PLANET_PHASES[4]){
+            const cue=new PlanetCue(scene),at=scene.dungeon.map.zones[2].checkpoint
+            cue.draw('emperor-cross',[{from:at,to:at,width:46}],true,true,.5)
+            row.blockedCue=cue.icon.visible
+            cue.destroy()
+          }
+          return row
+        }}))
+      }
+      return rows
+    })
+    assert.equal(result.length,5)
+    for(const row of result){
+      assert.ok(row.edges>0&&row.obstacles>0,row.id)
+      assert.equal(row.drawnEdges,row.edges,row.id)
+      assert.equal(row.drawnObstacles,row.obstacles,row.id)
+      assert.ok(row.effects,row.id)
+    }
+    assert.equal(result[0].special,true)
+    assert.deepEqual(result[0].counts,[2,4,4])
+    assert.equal(result[0].drones,true)
+    assert.equal(result[0].droneVisible,true)
+    assert.equal(result[0].death,true)
+    assert.equal(result[0].remaining,3)
+    assert.equal(result[4].blockedCue,false)
+    assert.deepEqual(errors,[])
+  }finally{await page?.close();await fixture.close()}
+})
