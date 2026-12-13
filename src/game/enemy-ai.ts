@@ -18,6 +18,7 @@ import { ARENA_COLLISION, ENEMY_RADIUS, PLAYER_RADIUS, clearPath, clipPath, type
 import type { EnemyEffects } from '../graphics/enemy-art.ts'
 import { Enemy, nearest } from './enemy.ts'
 import { Navigation } from './navigation.ts'
+import { threatContour, threatContourLayer } from './prehistoric-threat-art.ts'
 import type { Player } from './player.ts'
 import { floatDamage } from './skills.ts'
 
@@ -27,6 +28,7 @@ interface Intent {
   position: Point
   target?: Enemy
   ends: number
+  planetPower?: 'blade-dash' | 'shield-charge' | 'repair-pulse' | 'drone-deploy'
 }
 interface State {
   ready: number
@@ -36,7 +38,7 @@ interface State {
   summonReady?: number
   chargeReady?: number
   intent?: Intent
-  dash?: { goal: Point; previous: Point; until: number; hit: Set<Target> }
+  dash?: { goal: Point; previous: Point; until: number; hit: Set<Target>; speed?: number; width?: number; pattern?: PlanetPatternId }
 }
 
 interface Projectile {
@@ -61,11 +63,13 @@ export class EnemyAI {
   private navigation: Navigation
   private readonly radiusNavigation = new Map<number,Navigation>()
   private healingNavigation: Navigation
+  private medicNavigation?: Navigation
   private serial = 0
   private planetNextFire=0
   private readonly attackers = new Map<Target, number>()
   private readonly grid = new Map<number, Enemy[]>()
   private warning: Phaser.GameObjects.Graphics
+  private planetOutline?: Phaser.GameObjects.Graphics
 
   constructor(private scene: Phaser.Scene, private spawn: (near: Point, ally: boolean) => Enemy | undefined,
     private scale: number | ((enemy: Enemy) => number), private report: (message: string) => void,
@@ -84,6 +88,7 @@ export class EnemyAI {
 
   update(enemies: readonly Enemy[], players: readonly Player[], allies: readonly Enemy[], time: number, delta: number): void {
     this.warning.clear()
+    this.planetOutline?.clear()
     this.temporary = this.temporary.filter(enemy => {
       if (enemy.alive && time < enemy.expiresAt) return true
       if (!enemy.alive && !enemy.deathFinished(time)) {
@@ -141,13 +146,20 @@ export class EnemyAI {
         if (time < intent.ends) this.warn(enemy, intent)
         else {
           state.intent = undefined
-          state.ready = time + enemy.definition.cooldown + (tactical ? attackJitter(state.number!) * 0.6 : 0)
+          state.ready = time + (intent.planetPower ? PLANET_DESIGN.patterns[intent.planetPower].recoveryMs +
+            PLANET_DESIGN.patterns[intent.planetPower].activeMs : enemy.definition.cooldown) +
+            (tactical && !intent.planetPower ? attackJitter(state.number!) * 0.6 : 0)
           this.resolve(enemy, intent, state, targets, time)
         }
         continue
       }
 
-      const support = enemy.archetype === 'healer' ? nearest(enemy.position, wounded.filter(ally => ally !== enemy), enemy.planetId==='alien-medic', this.map) : undefined
+      const medic = enemy.planetId === 'alien-medic'
+      const repair = PLANET_DESIGN.patterns['repair-pulse']
+      const healReach = medic ? repair.reach : enemy.definition.range
+      const injured = medic ? actors.filter(actor => actor.alive && actor.life < actor.maxLife) : wounded
+      const support = enemy.archetype === 'healer' ? nearest(enemy.position,
+        injured.filter(ally => ally !== enemy && (!medic || ally.canBeTargeted)), medic, this.map) : undefined
       const decoy = nearest(enemy.position, allies, true, this.map, COMBAT.ally.notice)
       let target: Target | undefined = decoy
       if (!target && tactical) {
@@ -172,15 +184,30 @@ export class EnemyAI {
       const grunt=enemy.planetId===PLANET_GRUNT
       if (time >= state.ready && (!grunt || planetFire<cap && time>=this.planetNextFire)) {
         const ends = time + enemy.definition.windup
-        if (support && inRange(support, enemy.definition.range)) state.intent = {
-          kind: 'heal', position: { ...support.position }, target: support, ends,
+        if (support && inRange(support, healReach)) state.intent = {
+          kind: 'heal', position: { ...support.position }, target: support,
+          ends: medic ? time + repair.warningMs : ends, planetPower: medic ? 'repair-pulse' : undefined,
         }
         else if (target) {
           const summon = enemy.profile?.summon
           const charge = enemy.profile?.charge
-          if (summon && time >= (state.summonReady ?? 0) && inRange(target, summon.range) && this.canSummon(enemy)) {
+          const dashPower = enemy.planetId === 'blade-scout' ? 'blade-dash' :
+            enemy.planetId === 'shield-tank' ? 'shield-charge' : undefined
+          if (dashPower) {
+            const rule = PLANET_DESIGN.patterns[dashPower]
+            if (inRange(target, rule.reach)) {
+              const goal = clipPath(enemy.position, target.position, enemy.hitRadius, this.map)
+              if (distance(enemy.position, goal) >= 1)
+                state.intent = { kind: 'charge', position: goal, ends: time + rule.warningMs, planetPower: dashPower }
+            }
+          } else if (enemy.planetId === 'alien-technician' && this.canSummon(enemy)) {
+            const rule = PLANET_DESIGN.patterns['drone-deploy']
+            if (inRange(target, rule.reach)) state.intent = { kind: 'summon', position: this.summonPoint(enemy),
+              ends: time + rule.warningMs, planetPower: 'drone-deploy' }
+          }
+          if (!state.intent && summon && time >= (state.summonReady ?? 0) && inRange(target, summon.range) && this.canSummon(enemy)) {
             state.intent = { kind: 'summon', position: this.summonPoint(enemy), ends }
-          } else if (charge && time >= (state.chargeReady ?? 0) && inRange(target, charge.range) &&
+          } else if (!state.intent && charge && time >= (state.chargeReady ?? 0) && inRange(target, charge.range) &&
               distance(enemy.position, target.position) > enemy.definition.range * 0.8) {
             const goal = clipPath(enemy.position, target.position, enemy.hitRadius, this.map)
             if (distance(enemy.position, goal) >= 20) state.intent = { kind: 'charge', position: goal, ends }
@@ -188,7 +215,7 @@ export class EnemyAI {
           if (!state.intent && !support && inRange(target, enemy.archetype === 'healer' ? ENEMY_TUNING.supportReach : enemy.definition.range)) {
             const kind = ({
               shooter: enemy.projectileSpeed ? 'projectile' : 'beam', tank: 'area', charger: 'charge', explosive: 'explode',
-              caller: this.canSummon(enemy) ? 'summon' : 'beam',
+              caller: enemy.planetId !== 'alien-technician' && this.canSummon(enemy) ? 'summon' : 'beam',
             } as const)[enemy.archetype as 'shooter' | 'tank' | 'charger' | 'explosive' | 'caller'] ?? 'strike'
             const position = kind === 'charge' ? clipPath(enemy.position, target.position, enemy.hitRadius, this.map) : { ...target.position }
             state.intent = { kind, position, ends }
@@ -212,19 +239,21 @@ export class EnemyAI {
           if (kind === 'projectile') prehistoricSound('dilo-warning',{priority:2,gain:.42,cooldownMs:340})
         } else if (enemy.planetId) {
           const kind=state.intent.kind
-          enemy.planetSwing(state.intent.position,time,enemy.definition.windup,kind==='heal'||kind==='summon'||kind==='charge')
-          const pattern=this.planetPattern(enemy,kind)
+          enemy.planetSwing(state.intent.position,time,state.intent.ends-time,kind==='heal'||kind==='summon'||kind==='charge')
+          const pattern=state.intent.planetPower??this.planetPattern(enemy,kind)
           if(pattern)sound(`planet-${pattern}-warning`,{priority:3,gain:.39,cooldownMs:220})
         }
         else enemy.anticipate(state.intent.position, time,
           swing && (this.world === 'water' || this.world === 'desert' || state.intent.kind === 'strike' || state.intent.kind === 'area') ? enemy.definition.windup * 2 : undefined)
         this.warn(enemy, state.intent)
-      } else if (support && !inRange(support, enemy.definition.range * 0.8)) {
-        this.healingNavigation.update([support.position])
-        enemy.chase([support], this.healingNavigation, delta)
+      } else if (support && !inRange(support, healReach * 0.8)) {
+        // Medic searches must not overwrite the shared hero pursuit field.
+        const supportNavigation = medic ? this.medicNavigation ??= new Navigation(this.map, enemy.hitRadius) : this.healingNavigation
+        supportNavigation.update([support.position])
+        enemy.chase([support], supportNavigation, delta)
       }
       else if (tactical && target && !support && this.position(enemy, target, state.number!, grid, cell, delta, state.ready > time + 190)) continue
-      else if ((support && inRange(support, enemy.definition.range * 0.8)) ||
+      else if ((support && inRange(support, healReach * 0.8)) ||
           (target && inRange(target, enemy.archetype === 'healer' ? ENEMY_TUNING.supportReach : enemy.definition.range * 0.78))) enemy.body.stop()
       else {
         let navigation=this.navigation
@@ -279,6 +308,28 @@ export class EnemyAI {
     const origin = enemy.position
     const color = intent.kind === 'heal' ? 0x7dff99 : 0xff795b
     const g = this.warning
+    if (intent.planetPower === 'repair-pulse' || intent.planetPower === 'drone-deploy') {
+      const radius = PLANET_DESIGN.patterns[intent.planetPower].radiusOrHalfWidth
+      g.fillStyle(0x7dff99, .13).fillCircle(intent.position.x, intent.position.y, radius)
+      const outline = this.planetOutline ??= threatContourLayer(this.scene).setName('planet-ordinary-warning')
+      threatContour(outline, 0x7dff99, false, ink => ink.strokeCircle(intent.position.x, intent.position.y, radius))
+      return
+    }
+    const dashRule = intent.planetPower && intent.kind === 'charge' ? PLANET_DESIGN.patterns[intent.planetPower] : undefined
+    if (dashRule) {
+      const dx = intent.position.x - origin.x, dy = intent.position.y - origin.y
+      const length = Math.hypot(dx, dy)
+      if (!length) return
+      const x = -dy * dashRule.radiusOrHalfWidth / length, y = dx * dashRule.radiusOrHalfWidth / length
+      const corners = [
+        {x: origin.x+x, y: origin.y+y}, {x: intent.position.x+x, y: intent.position.y+y},
+        {x: intent.position.x-x, y: intent.position.y-y}, {x: origin.x-x, y: origin.y-y},
+      ]
+      g.fillStyle(color, .18).fillPoints(corners, true)
+      const outline = this.planetOutline ??= threatContourLayer(this.scene).setName('planet-ordinary-warning')
+      threatContour(outline, color, false, ink => ink.strokePoints(corners, true))
+      return
+    }
     if (intent.kind === 'beam' || intent.kind === 'projectile' || intent.kind === 'charge' || intent.kind === 'heal') {
       g.lineStyle(intent.kind === 'charge' ? 17 : 10, color, 0.26)
         .lineBetween(origin.x, origin.y, intent.position.x, intent.position.y)
@@ -312,14 +363,18 @@ export class EnemyAI {
     if (this.world === 'prehistoric')
       enemy.prehistoricSwing(intent.position,time,intent.kind==='charge'?650:360,intent.kind==='charge'?'charge':'attack','active')
     if(this.world==='candy'&&intent.kind!=='charge')enemy.candySwing(intent.position,time,360,'active')
-    const planetPattern=this.planetPattern(enemy,intent.kind)
-    if(enemy.planetId)enemy.planetSwing(intent.position,time,intent.kind==='charge'?650:360,
+    const power = intent.planetPower ? PLANET_DESIGN.patterns[intent.planetPower] : undefined
+    const planetPattern=intent.planetPower??this.planetPattern(enemy,intent.kind)
+    if(enemy.planetId)enemy.planetSwing(intent.position,time,power?.activeMs??(intent.kind==='charge'?650:360),
       intent.kind==='heal'||intent.kind==='summon'||intent.kind==='charge')
     const planetImpact=(at:Point)=>{if(planetPattern){planetEnemyImpact(this.scene,planetPattern,at);audible(`planet-${planetPattern}-impact`,2)}}
     if (intent.kind === 'heal') {
       const target = intent.target
-      if (target?.alive && distance(origin, target.position) <= enemy.definition!.range && clearPath(origin, target.position, 0, this.map)) {
-        target.life = Math.min(target.maxLife, target.life + ENEMY_TUNING.heal * this.damageScale(enemy))
+      const repair = intent.planetPower === 'repair-pulse' ? PLANET_DESIGN.patterns['repair-pulse'] : undefined
+      if (target?.alive && (!repair || target.canBeTargeted && distance(intent.position, target.position) <= repair.radiusOrHalfWidth) &&
+          distance(origin, target.position) <= (repair?.reach ?? enemy.definition!.range) && clearPath(origin, target.position, 0, this.map)) {
+        const amount = repair ? target.maxLife * repair.heal.fractionMaxLife : ENEMY_TUNING.heal * this.damageScale(enemy)
+        target.life = Math.min(target.maxLife, target.life + amount)
         if (enemy.profile?.visual === 'shaman') this.effects?.play('shaman-heal', target.position, time, { duration: 720 })
         if (this.world === 'water' || this.world === 'desert') this.waterEffect('heal-ring', target.position)
         if(this.world==='candy')candyBurst(this.scene,'lollipop-heal',target.position,65)
@@ -335,7 +390,7 @@ export class EnemyAI {
     }
     if (intent.kind === 'summon') {
       if (!this.canSummon(enemy)) return
-      const summon = this.spawn(enemy.profile?.summon ? intent.position : this.summonPoint(enemy), false)
+      const summon = this.spawn(enemy.profile?.summon || intent.planetPower === 'drone-deploy' ? intent.position : this.summonPoint(enemy), false)
       if (summon) {
         summon.expiresAt = time + COMBAT.enemySummon.duration
         this.temporary.push(summon)
@@ -373,7 +428,9 @@ export class EnemyAI {
       else if (this.world === 'desert') { audible('desert-scarab-charge', 2); this.waterEffect('charge-dust', origin) }
       else if (enemy.profile?.visual === 'ent') audible('ent-charge', 2)
       if(this.world==='candy')enemy.candySwing(intent.position,time,650,'active')
-      state.dash = { goal: intent.position, previous: { ...origin }, until: time + 650, hit: new Set() }
+      state.dash = { goal: intent.position, previous: { ...origin }, until: time + (power?.activeMs ?? 650), hit: new Set(),
+        speed: power ? distance(origin, intent.position) * 1000 / power.activeMs : undefined,
+        width: power?.radiusOrHalfWidth, pattern: intent.planetPower }
       if (enemy.profile?.charge) {
         state.chargeReady = time + enemy.profile.charge.interval
         this.effects?.play('ent-charge', origin, time, { end: intent.position, duration: 620 })
@@ -431,7 +488,9 @@ export class EnemyAI {
   private advanceDash(enemy: Enemy, state: State, targets: readonly Target[], time: number, delta: number): void {
     const dash = state.dash!
     for (const target of targets) {
-      if (!dash.hit.has(target) && traceFraction(dash.previous, enemy.position, target.position, ENEMY_TUNING.chargeWidth) !== undefined) {
+      if (!dash.hit.has(target) &&
+          (!dash.pattern || clearPath(enemy.position, target.position, 0, this.map)) &&
+          traceFraction(dash.previous, enemy.position, target.position, dash.width ?? ENEMY_TUNING.chargeWidth) !== undefined) {
         dash.hit.add(target)
         const dealt = this.damage(enemy, target, time)
         if(dealt&&this.world==='candy'){
@@ -442,7 +501,7 @@ export class EnemyAI {
           prehistoricBurst(this.scene,'triceratops-impact',target.position,76)
           prehistoricSound('triceratops-impact',{priority:3,gain:.48,cooldownMs:180})
         }
-        if(dealt&&enemy.planetId==='shield-tank')planetEnemyImpact(this.scene,'shield-charge',target.position)
+        if(dealt&&dash.pattern)planetEnemyImpact(this.scene,dash.pattern,target.position)
         if (dealt && enemy.profile?.visual === 'spider') this.effects?.play('spider-impact', target.position, time, { duration: 620 })
       }
     }
@@ -451,7 +510,7 @@ export class EnemyAI {
       enemy.body.stop()
     } else {
       dash.previous = { ...enemy.position }
-      enemy.moveToward(dash.goal, ENEMY_TUNING.chargeSpeed, delta)
+      enemy.moveToward(dash.goal, dash.speed ?? ENEMY_TUNING.chargeSpeed, delta)
     }
   }
 

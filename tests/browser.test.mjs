@@ -4925,3 +4925,83 @@ test('Espacio: los cinco escenarios muestran sus bordes y obstáculos originales
     assert.deepEqual(errors,[])
   }finally{await page?.close();await fixture.close()}
 })
+
+test('Espacio: explorador, tanque y médico ejecutan las técnicas y tiempos del bestiario', async () => {
+  const {createServer} = await import('vite')
+  const fixture = await createServer({server: {host: '127.0.0.1', port: 0}})
+  let page
+  try {
+    await fixture.listen()
+    const blank = fixture.resolvedUrls.local[0] + 'planet-ordinary-powers.html'
+    page = await browser.newPage({viewport: {width: 1366, height: 768}})
+    await page.route(blank, route => route.fulfill({contentType: 'text/html', body: '<!doctype html>'}))
+    await page.goto(blank)
+    const result = await page.evaluate(async () => {
+      const {exerciseDungeon} = await import('/tests/fixtures/dungeon-probe.mjs')
+      const {Enemy} = await import('/src/game/enemy.ts')
+      const {EnemyAI} = await import('/src/game/enemy-ai.ts')
+      const {PLANET_PHASES, PLANET_DESIGN} = await import('/src/content/planet/catalog.ts')
+      return exerciseDungeon(['warrior'], {mapId: PLANET_PHASES[0].id, inspectScenery: scene => {
+        const map = {width: 1400, height: 1400, cellSize: 64, obstacles: [], revision: 0}
+        const make = (id, archetype, x, y = 400) => new Enemy(scene, {x,y,life:100,archetype}, 1, false,
+          undefined,undefined,map,undefined,undefined,{enemyId:id,archetype,position:{x,y},radius:12,damage:1,life:1})
+        const ai = new EnemyAI(scene, () => undefined, 1, () => {}, map, undefined, false, 'planet')
+        const target = {position:{x:240,y:400},alive:true,hitRadius:12,life:100,hurt(damage){this.life -= damage;return damage}}
+        const scout = make('blade-scout','swift',100)
+        const tank = make('shield-tank','charger',25)
+        const dashes = []
+        for (const [actor,id] of [[scout,'blade-dash'],[tank,'shield-charge']]) {
+          const rule = PLANET_DESIGN.patterns[id]
+          ai.update([actor],[target],[],1000,16)
+          const planned = ai.states.get(actor).intent
+          const initialLife = target.life
+          ai.update([actor],[target],[],planned.ends-1,16)
+          const safeWarning = target.life === initialLife
+          const visibleWarning = ai.planetOutline?.depth > 5 && ai.planetOutline.commandBuffer.length > 0
+          ai.update([actor],[target],[],planned.ends,16)
+          const state = ai.states.get(actor)
+          const active = state.dash
+          const x = active.goal.x
+          // Emulate physics after the sweep has begun; the victim must not be hit twice.
+          actor.body.reset(x,400)
+          ai.advanceDash(actor,state,[target],planned.ends + rule.activeMs,16)
+          const once = target.life
+          state.dash = active
+          ai.advanceDash(actor,state,[target],planned.ends + rule.activeMs + 1,16)
+          dashes.push({id,power:planned.planetPower,warning:planned.ends-1000,active:active.until-planned.ends,
+            recovery:state.ready-active.until,width:active.width,hit:once < initialLife,once:target.life === once,safeWarning,visibleWarning})
+        }
+        const medic = make('alien-medic','healer',100)
+        const ally = make('pulse-drone','shooter',280)
+        ally.life = ally.maxLife * .90
+        medic.life = medic.maxLife * .5
+        ai.update([medic,ally],[target],[],4000,16)
+        const state = ai.states.get(medic)
+        const intent = state.intent
+        const unchanged = ally.life
+        ai.update([medic,ally],[target],[],intent.ends-1,16)
+        const safeHeal = unchanged === ally.life
+        ai.update([medic,ally],[target],[],intent.ends,16)
+        const healed = (ally.life - unchanged)/ally.maxLife
+        // Line of sight at impact is mandatory, including a barrier inserted during the warning.
+        const initialHeal = ally.life
+        map.obstacles.push({x:200,y:400,width:12,height:110})
+        ai.resolve(medic,intent,state,[],intent.ends+1)
+        const blockedHeal = ally.life === initialHeal
+        for (const actor of [scout,tank,medic,ally]) actor.destroy()
+        ai.warning.destroy()
+        ai.planetOutline.destroy()
+        return {dashes, heal:{healed,warning:intent.ends-4000,safeHeal,blockedHeal,self:medic.life/medic.maxLife}}
+      }})
+    })
+    for (const [actual,id,warning,active,recovery,width] of [
+      [result.dashes[0],'blade-dash',700,260,650,24],
+      [result.dashes[1],'shield-charge',1050,420,1200,36],
+    ]) assert.deepEqual(actual,{id,power:id,warning,active,recovery,width,hit:true,once:true,safeWarning:true,visibleWarning:true})
+    assert.equal(result.heal.warning,800)
+    assert.ok(Math.abs(result.heal.healed-.08) < 1e-8)
+    assert.equal(result.heal.safeHeal,true)
+    assert.equal(result.heal.blockedHeal,true)
+    assert.equal(result.heal.self,.5)
+  } finally {await page?.close();await fixture.close()}
+})
