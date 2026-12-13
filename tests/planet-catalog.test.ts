@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { sfxAudioPath } from '../src/audio/wildverse-audio.ts'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { PLANET_DESIGN, PLANET_GRUNT, PLANET_PHASES, PLANET_ROUTES, planetPatrol, planetRouteUnlocked } from '../src/content/planet/catalog.ts'
@@ -173,4 +175,13 @@ test('Espacio: los seis especialistas tienen un patrón de recursos estable', as
   }
   assert.equal(planetEnemyPattern(undefined),undefined)
   assert.equal(planetEnemyPattern('unknown'),undefined)
+})
+
+test('Espacio: todo patrón resuelve un aviso y un impacto Ogg reales', () => {
+  for (const id of Object.keys(PLANET_DESIGN.patterns)) for (const cue of ['warning', 'impact'] as const) {
+    const path = sfxAudioPath(`planet-${id}-${cue}`)
+    const bytes = readFileSync(new URL('../public/audio/wildverse/' + path, import.meta.url))
+    assert.equal(bytes.subarray(0, 4).toString('ascii'), 'OggS', path)
+  }
+  assert.notEqual(sfxAudioPath('planet-alien-blaster-warning'), sfxAudioPath('planet-alien-blaster-impact'))
 })
