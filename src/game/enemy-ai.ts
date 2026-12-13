@@ -59,6 +59,7 @@ export class EnemyAI {
   private owners = new WeakMap<Enemy, Enemy>()
   private projectiles: Projectile[] = []
   private navigation: Navigation
+  private readonly radiusNavigation = new Map<number,Navigation>()
   private healingNavigation: Navigation
   private serial = 0
   private planetNextFire=0
@@ -99,7 +100,9 @@ export class EnemyAI {
     const targets = [...players, ...allies].filter(actor => actor.alive)
     if (this.projectiles.length) this.projectiles = this.projectiles.filter(projectile => this.moveProjectile(projectile, targets, time, delta))
     if (!enemies.some(enemy => enemy.alive) && !this.temporary.length) return
-    this.navigation.update(targets.map(actor => actor.position))
+    const targetPositions=targets.map(actor=>actor.position)
+    this.navigation.update(targetPositions)
+    for(const navigation of this.radiusNavigation.values())navigation.update(targetPositions)
     const wounded = enemies.filter(enemy => enemy.alive && enemy.life < enemy.maxLife * 0.8)
 
     const { attackers, grid } = this
@@ -223,7 +226,15 @@ export class EnemyAI {
       else if (tactical && target && !support && this.position(enemy, target, state.number!, grid, cell, delta, state.ready > time + 190)) continue
       else if ((support && inRange(support, enemy.definition.range * 0.8)) ||
           (target && inRange(target, enemy.archetype === 'healer' ? ENEMY_TUNING.supportReach : enemy.definition.range * 0.78))) enemy.body.stop()
-      else enemy.chase(targets, this.navigation, delta)
+      else {
+        let navigation=this.navigation
+        if(enemy.hitRadius!==ENEMY_RADIUS){
+          let own=this.radiusNavigation.get(enemy.hitRadius)
+          if(!own){own=new Navigation(this.map,enemy.hitRadius);own.update(targetPositions);this.radiusNavigation.set(enemy.hitRadius,own)}
+          navigation=own
+        }
+        enemy.chase(targets,navigation,delta)
+      }
     }
     for (const enemy of this.temporary) enemy.render(time, delta)
   }
