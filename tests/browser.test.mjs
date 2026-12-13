@@ -4375,7 +4375,11 @@ test('Espacio se abre desde la aldea, arranca en Pages y conserva el punto de gu
     assert.equal(await page.locator('#forest-difficulty option').count(),4)
     await page.getByRole('button',{name:/Portal a Espacio · Entrar en fase/}).click()
     await page.getByText('Listos para explorar',{exact:true}).waitFor()
+    const audio = Promise.all(['warning','impact'].map(cue => page.waitForResponse(response =>
+      new URL(response.url()).pathname.endsWith('/sfx/planet-pulse-shot-' + cue + '.ogg') && response.ok(),
+      {timeout: 15000})))
     await page.keyboard.down('KeyD');await page.waitForTimeout(1000);await page.keyboard.up('KeyD')
+    await audio
     await page.keyboard.press('Escape')
     await page.locator('#pause-village').click()
     await page.locator('#confirm-village-return').click()

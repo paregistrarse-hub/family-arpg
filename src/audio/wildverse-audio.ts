@@ -17,6 +17,12 @@ export type Sfx = `planet-${string}-${'warning'|'impact'}` | PrehistoricSfx | ke
   'shaman-heal' | 'ent-charge' | 'boss-warning' | 'boss-impact' | 'pickup' | 'rare-drop' | 'legendary-drop' |
   'chest' | 'checkpoint' | 'level-up' | 'victory' | 'defeat' | 'ui-focus' | 'ui-confirm' | 'ui-back' |
   'ui-denied' | 'equip' | 'trade' | 'destroy' | 'portal' | typeof waterSoundIds[number]
+// The approved space package uses the pulse pair for energy shots.
+export function sfxAudioPath(id: Sfx): string {
+  if (id === 'planet-alien-blaster-warning') return 'sfx/planet-pulse-shot-warning.ogg'
+  if (id === 'planet-alien-blaster-impact') return 'sfx/planet-pulse-shot-impact.ogg'
+  return `sfx/${id}.ogg`
+}
 export type AudioSettings = Record<AudioBus, number> & { muted: boolean }
 const DEFAULTS: AudioSettings = { master: .8, music: .32, sfx: .65, muted: false }
 const KEY = 'wildverse.audio.v1'
@@ -160,7 +166,7 @@ export class WildverseAudio {
     this.warmed = true
     void (async () => {
       for (let i = 0; i < COMMON.length && !this.disposed && !this.settings.muted; i += 3) {
-        await Promise.all(COMMON.slice(i, i + 3).map(id => this.getBuffer(`sfx/${id}.ogg`)))
+        await Promise.all(COMMON.slice(i, i + 3).map(id => this.getBuffer(sfxAudioPath(id))))
       }
     })()
   }
@@ -272,7 +278,7 @@ export class WildverseAudio {
     if (this.cooldown.size > 256) this.cooldown.clear()
     this.cooldown.set(group, now + interval)
     const generation = this.sceneGeneration
-    const buffer = await this.getBuffer(`sfx/${id}.ogg`)
+    const buffer = await this.getBuffer(sfxAudioPath(id))
     if (generation !== this.sceneGeneration || !buffer || this.disposed || !this.running || !this.effectsAudible || performance.now() - now > ((options.priority ?? 1) >= 3 ? 850 : 250)) return
     const priority = options.priority ?? 1
     if (this.voices.size >= MAX_VOICES) {

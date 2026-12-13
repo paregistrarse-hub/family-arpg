@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.9.4.g] · Audio del bláster espacial
+
+- El bláster alienígena utiliza los sonidos de aviso y disparo del pulso espacial, sin peticiones a archivos inexistentes. La CI comprueba los 44 referencias de aviso e impacto resueltos por el catálogo.
+
 ## [0.9.4.f] · Auditoría transversal
 
 - Bordes y obstáculos R03 de Espacio visibles; animaciones especiales y efectos ordinarios conectados.
