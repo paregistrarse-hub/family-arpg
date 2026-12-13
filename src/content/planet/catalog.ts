@@ -6,6 +6,13 @@ import type { Point } from '../maps/types.ts'
 export const PLANET_DESIGN = design
 export const PLANET_PHASES = design.phases
 export const PLANET_GRUNT = 'alien-grunt'
+export type PlanetPatternId = keyof typeof PLANET_DESIGN.patterns
+/** The authored pattern is also the media/audio identifier. */
+export function planetEnemyPattern(id: string | undefined): PlanetPatternId | undefined {
+  const entry = PLANET_DESIGN.enemies.find(enemy => enemy.id === id)
+  const pattern = entry?.pattern
+  return pattern && Object.hasOwn(PLANET_DESIGN.patterns, pattern) ? pattern as PlanetPatternId : undefined
+}
 const PLANET_GRUNT_CAP = 10
 
 export function planetMapId(phase: string, difficulty: ForestDifficulty): string {
