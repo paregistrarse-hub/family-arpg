@@ -63,3 +63,11 @@ Copia del 9 de diciembre de 2026: `main` en `628d4d335fd1ab9aa8f0d8715b2ff2cca2f
 | Partidas de jugadores | Van en IndexedDB local, no en GitHub. Desde Wildverse: **Copias de partidas → Exportar partida**. Guarda el JSON privado; prueba **Importar partida → Revisar copia → Restaurar esta copia** en otra copia del juego, nunca sobre la partida cotidiana sin copia previa. |
 
 Referencias oficiales: [copias de GitHub](https://docs.github.com/en/repositories/archiving-a-github-repository/backing-up-a-repository), [Git bundle](https://git-scm.com/docs/git-bundle), [integridad Git](https://git-scm.com/docs/git-fsck), [API de issues](https://docs.github.com/en/rest/issues/issues) y [API de pull requests](https://docs.github.com/en/rest/pulls/pulls).
+
+## Comprobaciones antes de publicar
+
+La CI general cubre los envíos a `main` y `development/**` y las PR **dirigidas** a esas ramas. Mantener el check obligatorio `build`, sin activar `pull_request_target` ni cambiar excepciones. El despliegue y su token de Pages quedan limitados a `main`.
+
+Cada build comprueba `dist` antes de pasar a las pruebas de navegador: no acepta enlaces simbólicos, ni nombres de copias de partidas, archivos de claves, comprimidos de fuentes o directorios de trabajo. Esto no sustituye un escaneo de contenido y no protege un archivo sensible renombrado como recurso normal. .gitignore también excluye `wildverse-anterior*.json` en la copia de trabajo: nunca guardar partidas ni bundles en el repositorio público, ni siquiera en una rama temporal.
+
+Antes de publicar una versión, comprobar la última copia independiente con una restauración y conservar una nueva copia tras consolidarla. La autenticación en dos pasos y los permisos privados de apps, colaboradores y claves se revisan en Settings sin revocar accesos durante una integración.
